@@ -6,7 +6,7 @@ Status and phase (Idea → Grill → Spec → Build → Done) live only here.
 ## Now (v1)
 
 - [ ] [002 Clarify AutoSave behaviour](backlog/002-clarify-autosave.md) · Phase: Idea
-- [ ] [003 CLI: `fetch` and `list` over SSH](backlog/003-cli-fetch-list.md) · Phase: Idea
+- [ ] [003 CLI: `fetch` and `list` over SSH](backlog/003-cli-fetch-list.md) · Phase: Grill (2 device facts open)
 - [ ] [004 MCP server](backlog/004-mcp-server.md) · Phase: Idea
 
 ## Next (v2: Lua script on the MPC)
