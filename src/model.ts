@@ -1,0 +1,168 @@
+/**
+ * Song model: what an AI assistant needs to talk about a song. Built from a raw `.xpj` by `parse.ts`.
+ * Times are in MPC pulses (ticks): 960 per quarter note.
+ */
+
+export const PPQ = 960;
+
+export type TrackKind =
+  | "drum"
+  | "keygroup"
+  | "plugin"
+  | "midi"
+  | "cv"
+  | "audio"
+  | "return"
+  | "submix"
+  | "output"
+  | "unknown";
+
+/** Tracks that carry musical content (as opposed to mixer buses and outputs). */
+export const MUSICAL_KINDS: ReadonlySet<TrackKind> = new Set(["drum", "keygroup", "plugin", "midi", "cv", "audio"]);
+
+export interface Project {
+  /** File name without `.xpj`, if known. */
+  name?: string;
+  firmware: string;
+  /** Tempo that is actually in effect for the current sequence. */
+  bpm: number;
+  masterTempo: number;
+  masterTempoEnabled: boolean;
+  currentSequenceIndex: number;
+  currentTrackIndex: number;
+  engineMode?: string;
+  tracks: Track[];
+  sequences: Sequence[];
+}
+
+export interface Track {
+  index: number;
+  name: string;
+  kind: TrackKind;
+  programType: number;
+  programName: string;
+  mute: boolean;
+  /** 0..1 (MPC fader position) */
+  volume: number;
+  /** 0 = left, 0.5 = centre, 1 = right */
+  pan: number;
+  transposition: number;
+  plugin?: PluginInfo;
+  /** Drum programs: pads that have at least one sample. */
+  pads: Pad[];
+  /** Samples referenced by the program (drum/keygroup), with metadata if present. */
+  samples: SampleInfo[];
+}
+
+export interface PluginInfo {
+  name: string;
+  manufacturer?: string;
+  category?: string;
+}
+
+export interface Pad {
+  /** 0-based pad index (A01 = 0, pad 16 of bank A = 15, B01 = 16 …) */
+  index: number;
+  /** MPC pad label, e.g. "A01" */
+  label: string;
+  /** MIDI note that triggers this pad */
+  note: number;
+  sampleNames: string[];
+}
+
+export interface SampleInfo {
+  name: string;
+  tempo?: number;
+  rootNote?: number;
+  key?: string;
+}
+
+export interface TimeSignature {
+  beatsPerBar: number;
+  /** pulses per beat: 960 = quarter, 480 = eighth */
+  beatLength: number;
+  barStart: number;
+}
+
+export interface Sequence {
+  index: number;
+  name: string;
+  bpm: number;
+  tempoEnabled: boolean;
+  lengthBars: number;
+  lengthPulses: number;
+  loop: LoopRange;
+  timeSignatures: TimeSignature[];
+  clips: Clip[];
+}
+
+export interface LoopRange {
+  enabled: boolean;
+  startPulses: number;
+  endPulses: number;
+}
+
+export interface Clip {
+  /** Clip-matrix row (scene) */
+  row: number;
+  trackName: string;
+  /** Index into Project.tracks, -1 if the name does not resolve */
+  trackIndex: number;
+  name: string;
+  startPulses: number;
+  endPulses: number;
+  loop: LoopRange;
+  /** All note events, sorted by time then pitch. Includes events outside the clip range. */
+  notes: Note[];
+  automationEventCount: number;
+}
+
+export interface Note {
+  /** pulses from clip start */
+  time: number;
+  /** MIDI note number */
+  note: number;
+  /** 1..127 */
+  velocity: number;
+  /** pulses */
+  length: number;
+  /** 0..100 */
+  probability: number;
+  ratchet: number;
+  muted: boolean;
+}
+
+/**
+ * Notes that sound when the clip plays: inside [startPulses, end), where end is the loop end if the
+ * clip loops, otherwise the clip end. Events beyond that are kept by the MPC but not played.
+ * Confirmed on device 2026-11-28 (Berlin-35 "Lead 2": no notes in range → silent).
+ */
+export function audibleNotes(clip: Clip): Note[] {
+  const end = clip.loop.enabled ? Math.min(clip.loop.endPulses, clip.endPulses) : clip.endPulses;
+  return clip.notes.filter((n) => n.time >= clip.startPulses && n.time < end);
+}
+
+export function pulsesPerBar(ts: TimeSignature): number {
+  return ts.beatsPerBar * ts.beatLength;
+}
+
+/** 1-based "bar.beat.tick" position, like the MPC shows it (single time signature assumed). */
+export function formatPosition(pulses: number, ts: TimeSignature = { beatsPerBar: 4, beatLength: PPQ, barStart: 0 }): string {
+  const bar = Math.floor(pulses / pulsesPerBar(ts));
+  const rest = pulses - bar * pulsesPerBar(ts);
+  const beat = Math.floor(rest / ts.beatLength);
+  const tick = rest - beat * ts.beatLength;
+  return `${bar + 1}.${beat + 1}.${String(tick).padStart(3, "0")}`;
+}
+
+const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"] as const;
+
+/** MIDI note → name with octave, MPC convention C3 = 60. */
+export function noteName(midi: number): string {
+  return `${NOTE_NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 2}`;
+}
+
+export function padLabel(index: number): string {
+  const bank = String.fromCharCode("A".charCodeAt(0) + Math.floor(index / 16));
+  return `${bank}${String((index % 16) + 1).padStart(2, "0")}`;
+}

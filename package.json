@@ -1,0 +1,23 @@
+{
+  "name": "mpc-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MCP-Server + CLI, der den Song-Inhalt einer Akai MPC (.xpj) für KI-Assistenten lesbar macht",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc",
+    "cli": "node src/cli.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^5.9.3"
+  },
+  "bin": {
+    "mpc-bridge": "src/cli.ts"
+  },
+  "license": "MIT"
+}

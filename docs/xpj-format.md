@@ -1,0 +1,238 @@
+# The MPC `.xpj` project format
+
+How the MPC (OS 3.x) stores a project and what `mpc-bridge` reads from it.
+Verified on real projects from an **MPC Live III, firmware 3.10.1.12** (`samples/Berlin-35.xpj`,
+`samples/Berlin-34-autosave.xpj`), cross-checked with `../refs/MPC-project-file-definitions` (kurtjcu, 3.7+).
+
+Markers: ✅ verified on own projects · ⚠️ assumption / open
+
+---
+
+## 1. At a glance
+
+```
+Berlin-35.xpj                       ← gzip, ~200 KB
+└─ unpacked (~12 MB of text)
+   ├─ 5 header lines                ACVS / 3.10.1.12 / SerialisableProjectData / json / Linux
+   └─ JSON  { "data": { … } }
+      ├─ masterTempo, masterTempoEnabled
+      ├─ currentSequence, currentTrackIndex, engineMode     ← UI state at save time
+      ├─ tracks[]          tracks incl. program (drum kit, plugin, …)
+      ├─ sequences[]       sequences with clip matrix and notes
+      ├─ songs[]           song mode (not evaluated yet)
+      └─ mixer, qlink…, locators, …   (not evaluated yet)
+
+Berlin-35_[ProjectData]/           ← samples as WAV
+Berlin-35_[AutoSave]/Berlin-35.xpj ← automatic backup by the MPC (same format)
+```
+
+On the Live III, user projects can live e.g. on an external SSD: `/media/<drive>/Projects/`.
+
+---
+
+## 2. File layout ✅
+
+1. The whole file is **gzip**-compressed.
+2. Unpacked, it starts with **5 text lines**:
+
+   | Line | Value (example) | Meaning |
+   |---|---|---|
+   | 1 | `ACVS` | Magic |
+   | 2 | `3.10.1.12` | Firmware that saved the file |
+   | 3 | `SerialisableProjectData` | Object type |
+   | 4 | `json` | Encoding of the rest |
+   | 5 | `Linux` | Platform (device) |
+
+3. **One JSON document** `{ "data": { … } }` follows.
+
+Important for **writing** (later): float fields must keep a decimal point (`1.0`, not `1`), otherwise the MPC
+misreads them. Plain `JSON.stringify` is not enough (solution: `../refs/mpcsample/src/xpj/jsonLossless.ts`).
+Reading is unaffected.
+
+Code: `src/xpj.ts` (`decodeXpj`).
+
+---
+
+## 3. Project level (`data`) ✅
+
+| Field | Example | Meaning |
+|---|---|---|
+| `masterTempo` | `118.0` | Master tempo |
+| `masterTempoEnabled` | `false` | If `false`, the sequence tempo applies |
+| `currentSequence` | `0` | Selected sequence at save time (0-based) |
+| `currentTrackIndex` | `4` | Selected track at save time |
+| `engineMode` | `"Main Mode"`, `"Browser"` | View at save time |
+| `tracks` | list | All tracks, see 4 |
+| `sequences` | list of `{key, value}` | All sequences, see 6 |
+
+**Effective tempo:** `masterTempoEnabled ? masterTempo : sequence.bpm` (if `sequence.tempoEnable`).
+Example Berlin-35: master 118, but master off → the sequence's **180 BPM** applies.
+
+---
+
+## 4. Tracks (`tracks[]`) ✅
+
+Each track has mixer values and a **program**. The program type determines what kind of track it is.
+Buses and outputs are also listed as tracks.
+
+| Field | Meaning |
+|---|---|
+| `name` | Track name, also the key in the clip matrix |
+| `volume` | 0…1 (fader position) |
+| `pan` | 0 = left, 0.5 = centre, 1 = right |
+| `mute` | muted |
+| `transposition` | Transposition in semitones |
+| `program.type` | Program type, see table |
+| `program.name` | Program name (the kit name for drum kits) |
+
+| `program.type` | Kind | In `mpc-bridge` | Seen |
+|---|---|---|---|
+| 0 | Drum | `drum` | ✅ |
+| 1 | Keygroup | `keygroup` | ⚠️ docs only |
+| 3 | Plugin | `plugin` | ✅ |
+| 4 | MIDI | `midi` | ⚠️ |
+| 5 | CV | `cv` | ⚠️ |
+| 6 | Audio | `audio` | ⚠️ |
+| 7 | Return bus | `return` | ✅ |
+| 8 | Submix bus | `submix` | ✅ |
+| 9 | Output (Out 1/2, USB Out …) | `output` | ✅ |
+
+A typical project has ~35 entries, of which only 6–8 are real instruments; the rest are buses and outputs.
+
+### 4.1 Plugin tracks (type 3) ✅
+
+Plugin name and manufacturer are in `program.plugin.plugin.description`:
+
+```json
+"description": { "name": "Hype", "manufacturerName": "AIR Music Technology", "category": "Synth", "isInstrument": true }
+```
+
+Seen: Hype, Bassline, OPx-4, DrumSynth:Multi (AIR), Utopia, Homage, Feel It (Native Instruments).
+The plugin state (`state`) is an opaque blob → sounds/presets are not readable.
+
+### 4.2 Drum programs (type 0): pads, notes, samples ✅
+
+A drum program has 128 pads (8 banks A–H of 16). Three places belong together:
+
+```
+program.padNoteMap.noteForPad.value<i>   → MIDI note that triggers pad i   (value0 = 36, value1 = 37, …)
+program.drum.instruments[i].layersv[]    → sample layers of pad i           (sampleName, sampleFile, active)
+program.samples[]                        → all samples in the program       (name, path, metadata: tempo, rootNote, key)
+```
+
+Example Berlin-35, kit "TrapSoul-Kit-JS Pure Love 90 F#m":
+
+| Pad | Note | Sample |
+|---|---|---|
+| A01 | 36 (C1) | TrapSoul-Kick-JS Pure Love Kick |
+| A02 | 37 (C#1) | TrapSoul-Snare-JS Pure Love Snare |
+| A03 | 38 (D1) | TrapSoul-Hat-JS Pure Love Hat |
+| … | … | … |
+
+Notes in drum clips are **MIDI notes** (36, 37, …), not pad numbers. `padNoteMap` turns them into "Kick", "Snare"
+and so on. `mpc-bridge` only returns pads with at least one active sample layer.
+
+Sample metadata may contain key and tempo, e.g. `"key": "F# Natural Minor", "tempo": 90.0`.
+That is a good hint at the song's key.
+
+---
+
+## 5. Time, notes, velocity ✅
+
+| Quantity | Unit |
+|---|---|
+| Time, length | **Pulses (ticks), 960 per quarter note** |
+| 1 bar of 4/4 | 3840 pulses |
+| Velocity | float 0…1 → MIDI = `round(v × 127)` |
+| Note names | MPC convention **C3 = 60**, so 36 = C1 |
+| Position | as on the MPC, `bar.beat.tick`, 1-based: pulse 1440 = `1.2.480` |
+
+The time signature is stored per sequence in `timeSignatureTrack.timeSignatures[]` (`beatsPerBar`, `beatLength` =
+pulses per beat, `barStart`). Only 4/4 seen so far.
+
+---
+
+## 6. Sequences and clip matrix ✅
+
+`sequences` is a list of `{ "key": <index>, "value": { … } }`.
+
+| Field | Meaning |
+|---|---|
+| `name` | e.g. "Sequence 01" |
+| `bpm`, `tempoEnable` | Sequence tempo |
+| `lengthBars`, `lengthPulses` | Length |
+| `loop`, `loopStartPulses`, `loopEndPulses` | Sequence loop range |
+| `trackClipMaps` | **Clip matrix**, see below |
+
+```
+trackClipMaps[row]            ← row = scene in the clip matrix
+  └─ [ { key: "<track name>", value: <clip> }, … ]   ← one clip per track, matched by NAME
+```
+
+Every track has a clip in every row, buses and outputs included (empty then).
+Only projects with **one** row seen so far.
+
+### 6.1 Clip
+
+| Field | Meaning |
+|---|---|
+| `name` | Clip name (usually = track name) |
+| `startPulses`, `endPulses` | Clip range |
+| `loop`, `loopStartPulses`, `loopEndPulses` | Loop within the clip |
+| `eventList.events[]` | All events, see 7 |
+
+---
+
+## 7. Events ✅
+
+Common fields: `time` (pulses from clip start), `type`, `muted`, `selected`, `channel`.
+
+**Note (`type: 3`):**
+
+```json
+{ "time": 0, "type": 3, "muted": false,
+  "note": { "note": 49, "velocity": 0.9055, "length": 958, "probability": 100, "ratchet": 1, "articulation": 197, "modifierValue0": 0.5, … } }
+```
+
+**Automation (`type: 1`):**
+
+```json
+{ "time": 0, "type": 1, "invented": true, "automation": { "parameter": 114, "value": 0.504, "note": 256 } }
+```
+
+What `parameter` means is not evaluated yet. `mpc-bridge` only counts automation events.
+
+### 7.1 ✅ Notes past the clip end
+
+In Berlin-35 most notes lie **far past the clip end**. The clip is 8 bars long with loop 1–4, but the events reach
+bar 245. Example bass: 500 notes, 11 of them in the loop. Berlin-34 does not show this.
+
+The MPC keeps these events (e.g. after shortening a clip or long recordings) but does not play them. `mpc-bridge`
+keeps all notes in the model; `audibleNotes()` returns only `startPulses ≤ time < (loop ? loopEnd : end)`.
+**Confirmed on the device (2026-11-28):** "Lead 2" in Berlin-35 (0 notes in the loop, 398 after it) plays nothing.
+Notes past the clip end are inaudible leftovers (ADR 0003).
+
+---
+
+## 8. Not evaluated yet
+
+- `songs` (song mode), arranger (`track.arrangementClipMap`)
+- `mixer`, sends, insert effects, routing (`program.mixable.audioRoute`)
+- Q-Link assignments, pad perform settings (scale/root!), locators
+- Keygroup zones, audio tracks (audio events), MIDI and CV tracks
+- Meaning of the automation parameters
+
+---
+
+## 9. Where things live in the code
+
+| File | Content |
+|---|---|
+| `src/xpj.ts` | gzip + header + JSON (`decodeXpj`) |
+| `src/raw.ts` | Types for the raw JSON (only the fields in use) |
+| `src/model.ts` | Song model (`Project`, `Track`, `Pad`, `Sequence`, `Clip`, `Note`) and helpers (`audibleNotes`, `formatPosition`, `noteName`, `padLabel`) |
+| `src/parse.ts` | Raw JSON → song model (`loadProject`, `parseProject`) |
+| `src/theory.ts` | Key estimate (Krumhansl), chord names, note lengths |
+| `src/render.ts` | Text output for assistants and the terminal: overview, track, drum grid |
+| `src/cli.ts` | CLI: `overview`, `track`, `tracks` |
+| `test/*.test.ts` | Tests: synthetic + against the sample projects |

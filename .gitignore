@@ -1,0 +1,14 @@
+# Users' songs stay local
+samples/*
+!samples/.gitkeep
+.cache/
+
+# Local configuration (MPC IP etc.) and secrets, e.g. the script-signing salt (ADR 0005)
+.env
+.env.*
+*.local.json
+*.salt
+secrets/
+
+node_modules/
+.DS_Store

@@ -1,0 +1,78 @@
+/**
+ * Loose types for the parts of the raw `.xpj` JSON we read.
+ * Only fields we use are listed; everything is optional because the format is reverse-engineered
+ * (verified on MPC 3.10.1.12, cross-checked with refs/MPC-project-file-definitions).
+ */
+
+export interface RawProject {
+  masterTempo?: number;
+  masterTempoEnabled?: boolean;
+  currentSequence?: number;
+  currentTrackIndex?: number;
+  engineMode?: string;
+  tracks?: RawTrack[];
+  sequences?: { key: number; value: RawSequence }[];
+}
+
+export interface RawTrack {
+  name?: string;
+  volume?: number;
+  pan?: number;
+  mute?: boolean;
+  transposition?: number;
+  colour?: number;
+  program?: RawProgram;
+}
+
+export interface RawProgram {
+  name?: string;
+  type?: number;
+  padNoteMap?: { noteForPad?: Record<string, number> };
+  drum?: { instruments?: RawInstrument[] };
+  plugin?: { plugin?: { description?: RawPluginDescription } };
+  samples?: { name?: string; path?: string; metadata?: { tempo?: number; rootNote?: number; key?: string } }[];
+}
+
+export interface RawInstrument {
+  layersv?: { active?: boolean; sampleName?: string; sampleFile?: string }[];
+}
+
+export interface RawPluginDescription {
+  name?: string;
+  manufacturerName?: string;
+  category?: string;
+  isInstrument?: boolean;
+}
+
+export interface RawSequence {
+  name?: string;
+  bpm?: number;
+  tempoEnable?: boolean;
+  lengthBars?: number;
+  lengthPulses?: number;
+  loop?: boolean;
+  loopStartPulses?: number;
+  loopEndPulses?: number;
+  timeSignatureTrack?: { timeSignatures?: { beatsPerBar: number; beatLength: number; barStart: number }[] };
+  /** trackClipMaps[row] = list of { key: trackName, value: clip } */
+  trackClipMaps?: { key: string; value: RawClip }[][];
+}
+
+export interface RawClip {
+  name?: string;
+  startPulses?: number;
+  endPulses?: number;
+  loop?: boolean;
+  loopStartPulses?: number;
+  loopEndPulses?: number;
+  eventList?: { events?: RawEvent[] };
+}
+
+export interface RawEvent {
+  time: number;
+  /** 3 = note, 1 = automation (others not yet seen) */
+  type: number;
+  muted?: boolean;
+  note?: { note: number; velocity: number; length: number; probability?: number; ratchet?: number };
+  automation?: { parameter: number; value: number; note: number };
+}
