@@ -12,3 +12,6 @@ secrets/
 
 node_modules/
 .DS_Store
+
+# Tool-specific agent entry points stay out of the repo; shared instructions live in AGENTS.md
+CLAUDE.md
