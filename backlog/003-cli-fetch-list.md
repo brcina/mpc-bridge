@@ -1,28 +1,32 @@
 # 003 CLI: `fetch` and `list` over SSH
 
-**Area:** code · **Version:** v1 · **Depends on:** – (002 improves the selection) · **Spec:** –
+**Area:** code · **Version:** v1 · **Depends on:** – (002 improves the selection) · **Spec:** [`specs/cli.md`](../specs/cli.md)
 
 ## Goal
 The current project comes straight from the MPC with one command, without copying files by hand.
 
 ## Open questions (for the grill phase)
-- **Fact, on the device:** how can the currently open project be detected? Candidates: MPC log (`journalctl -u acvs`),
-  a recent-projects list in the MPC preferences, files held open by the MPC process, the most recently written AutoSave.
-- **Fact, on the device:** does mDNS run on the MPC (`mpc-live-iii.local`)?
+- None. Both device facts were checked on 2026-11-29 (see D2, D5).
 
 ## Shared understanding
-*Grill phase 2026-11-29; open: the two device facts above.*
+*Grill phase 2026-11-29, complete.*
 
 **Decisions**
-- **D1** The CLI only reads on the MPC; it never writes, deletes or moves anything. — *because* writing on the device
-  belongs to v2 and the official script API (005/008).
+- **D1** The commands of this ticket (`list`, `fetch`, `overview`/`track` against the MPC) only read. Writing commands come
+  with their own tickets (005 deploy, 008 notes) and their own rules. Project files (`.xpj`) are **never modified directly
+  over SSH**; projects only change through the MPC itself or the official script API (ADR 0001, ADR 0004). — *because*
+  a file overwritten while the project is open gets overwritten again on the next save, or corrupts the project.
 - **D2** "The current project" is the project **currently open** on the MPC. — *because* that is what is being worked on.
+  Detected from `/data/Settings/MPC/CurrentProject` (XML, `<VALUE name="lastProjectPath" val="…"/>`): MPC writes the
+  path as soon as a project is opened. `val=""` after a restart / with a new, never-saved project → D3. The Lua API
+  has no getter for the open project (`mpc.project` only offers Load/Save/New …).
 - **D3** If the open project cannot be detected, the most recently modified `.xpj` is used, with a notice
   ("open project not detectable, most recently modified: …").
 - **D4** Search locations: `Projects/` on every mounted drive (`/media/*`) and `/nvme/MPC Documents`; additional
   folders are configurable.
-- **D5** Host: from the config file, overridable with `MPC_HOST`; no network scan in v1. Default `mpc-live-iii.local`
-  if mDNS works on the device (see open question), so a new IP does not break anything.
+- **D5** Host: from the config file, overridable with `MPC_HOST`; no network scan in v1. Default `root@mpc-live-iii.local`:
+  the MPC answers mDNS (verified 2026-11-29), so a new IP does not break anything. The SSH host key must be known
+  under that name once (setup step).
 - **D6** SSH via the system `ssh` binary, not a Node library. — *because* `~/.ssh/config`, keys and known hosts apply
   automatically and there is no extra dependency (ADR 0002).
 - **D7** Only the `.xpj` is transferred (~200 KB), no samples or `[ProjectData]`. — *because* samples are only needed for v4.

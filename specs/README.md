@@ -14,4 +14,5 @@ The binding description of what `mpc-bridge` does. Comes out of a ticket's grill
 
 | Spec | Content |
 |---|---|
+| [`cli.md`](cli.md) | Commands, config, talking to the MPC, project choice, cache, source line, exit codes (ticket 003) |
 | [`../docs/xpj-format.md`](../docs/xpj-format.md) | The `.xpj` file format (reference, verified on the device) |

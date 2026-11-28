@@ -17,3 +17,5 @@ v1: the project is saved on the MPC, `mpc-bridge` fetches the `.xpj` over SSH an
 - Works right away, without signing or touching the MPC.
 - The assistant only sees the most recently saved state (AutoSave may help, ticket 002).
 - Developer mode with password-less root SSH must be secured (ticket 001).
+- SSH access is for reading: `.xpj` files are never modified directly over SSH, because the MPC overwrites or corrupts
+  a project that is changed behind its back (ticket 003, D1).
