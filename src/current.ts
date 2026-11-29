@@ -1,4 +1,5 @@
-import { statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { FetchFailure } from "./errors.ts";
 import type { Project } from "./model.ts";
 import { loadProject } from "./parse.ts";
@@ -23,11 +24,10 @@ export function loadSourceProject(source: ResolvedSource): Project {
 
 let memo: { key: string; project: Project } | undefined;
 
-/** The project open on the MPC; never served from the cache when the MPC is unreachable. Parsed files are kept in memory. */
+/** The project open on the MPC, read anew on every call; parsed only when its content changed (004/D4). */
 export async function loadCurrentProject(deps: Deps): Promise<CurrentProject> {
   const source = await resolveSource(undefined, deps, "song");
-  const st = statSync(source.path);
-  const key = `${source.path}\0${st.mtimeMs}\0${st.size}`;
+  const key = createHash("sha256").update(readFileSync(source.path)).digest("hex");
   if (memo?.key !== key) {
     const project = loadSourceProject(source);
     memo = { key, project };

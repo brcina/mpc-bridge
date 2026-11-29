@@ -76,14 +76,14 @@ test("004/D5: offline never serves the cache", async () => {
   assert.doesNotMatch(text(r), /cache|Song/i);
 });
 
-test("004/D4: every call asks the MPC; an unchanged file is transferred and parsed once", async () => {
+test("004/D4: every call reads the project from the MPC; unchanged content is parsed once", async () => {
   const { mpc, deps } = online();
   const h = handlers(deps);
   await h.get_overview();
   await h.get_sequence({});
   await h.get_material({ scene: 1 });
   assert.equal(mpc.calls.filter((c) => c.args.includes("sh")).length, 3);
-  assert.equal(mpc.calls.filter((c) => !c.args.includes("sh")).length, 1);
+  assert.equal(mpc.calls.filter((c) => !c.args.includes("sh")).length, 3);
   const a = await loadCurrentProject(deps);
   const b = await loadCurrentProject(deps);
   assert.equal(a.project, b.project);
