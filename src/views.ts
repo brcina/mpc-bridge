@@ -11,27 +11,29 @@ export type ViewResult =
   | { notFound: string }
   | { invalid: string; /** Contradictory arguments (the CLI's usage error). */ usage: boolean };
 
-export interface TrackArgs {
+interface TrackArgs {
   /** Names or 1-based numbers; missing or empty means all tracks. */
   tracks?: readonly (string | number)[];
   steps?: 16 | 32;
 }
 
-export interface SequenceArgs extends TrackArgs {
+interface SequenceArgs extends TrackArgs {
   sequence?: string | number;
   locator?: string | number;
-  bars?: string;
+  /** `"17"` or `"17-32"`; a number is that bar. */
+  bars?: string | number;
 }
 
-export interface MaterialArgs extends TrackArgs {
+interface MaterialArgs extends TrackArgs {
   scene: string | number;
 }
 
 function pickTracks(project: Project, refs?: readonly (string | number)[]): Track[] | { notFound: string } | undefined {
-  if (!refs?.length) return undefined;
+  const wanted = (refs ?? []).map((r) => (typeof r === "string" ? r.trim() : r)).filter((r) => r !== "");
+  if (!wanted.length) return undefined;
   const tracks: Track[] = [];
   const missing: string[] = [];
-  for (const ref of refs) {
+  for (const ref of wanted) {
     const t = resolveTrack(project, ref);
     if (t) tracks.push(t);
     else missing.push(String(ref));
@@ -52,7 +54,7 @@ export function sequenceText(project: Project, args: SequenceArgs = {}): ViewRes
   }
   const sel = selectRange(seq, {
     ...(args.locator !== undefined && { locator: String(args.locator) }),
-    ...(args.bars !== undefined && { bars: args.bars }),
+    ...(args.bars !== undefined && { bars: String(args.bars) }),
   });
   if (sel.kind === "error") {
     return sel.invalid ? { invalid: sel.message, usage: sel.usage === true } : { notFound: sel.message };

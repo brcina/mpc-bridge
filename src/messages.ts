@@ -3,11 +3,12 @@ import type { FetchError } from "./errors.ts";
 import { MAX_SIMILAR } from "./projects.ts";
 
 export const WIFI_HINT = "Is the MPC on, on the same Wi-Fi (not the guest Wi-Fi), with developer mode enabled?";
+const MCP_WIFI_HINT = "Is the MPC on, on the same Wi-Fi, with developer mode enabled?";
 
 const similarList = (names: string[]) =>
   names.length > MAX_SIMILAR ? `${names.slice(0, MAX_SIMILAR).join(", ")} …` : names.join(", ");
 
-export interface Described {
+interface Described {
   message: string;
   /** CLI exit code. */
   code: number;
@@ -39,7 +40,7 @@ export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
       const host = hostName(e.host);
       const lines = cli
         ? [`Offline: ${host} not reachable.`, WIFI_HINT]
-        : [`Offline: ${host} not reachable. Is the MPC on, on the same Wi-Fi, with developer mode enabled?`];
+        : [`Offline: ${host} not reachable. ${MCP_WIFI_HINT}`];
       if (e.notCached) {
         const { name, similar } = e.notCached;
         lines.push(`"${name}" is not cached.${similar.length > 0 ? ` Similar: ${similarList(similar)}` : ""}`);

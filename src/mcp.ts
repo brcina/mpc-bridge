@@ -25,7 +25,7 @@ export interface ToolResult {
   isError?: boolean;
 }
 
-export type Loader = () => Promise<CurrentProject>;
+type Loader = () => Promise<CurrentProject>;
 
 const result = (text: string, isError = false): ToolResult => ({
   content: [{ type: "text", text }],
@@ -49,11 +49,14 @@ const trackRefs = z
   .optional()
   .describe("Tracks by name (partial, case-insensitive) or 1-based number; omitted or empty means all tracks.");
 
-export const schemas = {
+const schemas = {
   get_sequence: z.object({
     sequence: z.union([z.number(), z.string()]).optional().describe("Sequence by 1-based number or name; default: the one selected on the MPC."),
     locator: z.union([z.string(), z.number()]).optional().describe("Locator by name, or slot 1-6. Not together with bars."),
-    bars: z.string().optional().describe('Bar range, 1-based and inclusive: "17" or "17-32". Not together with locator.'),
+    bars: z
+      .union([z.string(), z.number()])
+      .optional()
+      .describe('Bar range, 1-based and inclusive: "17" or "17-32"; a number is that bar. Not together with locator.'),
     tracks: trackRefs,
   }),
   get_material: z.object({
@@ -71,7 +74,7 @@ export function toolHandlers(load: Loader) {
   };
 }
 
-export function createServer(load: Loader): McpServer {
+function createServer(load: Loader): McpServer {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
   const server = new McpServer({ name: "mpc-bridge", version: pkg.version }, { instructions: INSTRUCTIONS });
   const handlers = toolHandlers(load);
@@ -113,8 +116,8 @@ export function createServer(load: Loader): McpServer {
 }
 
 /** Serves until the client closes stdin. */
-export async function startMcpServer(deps: Deps, load: Loader = () => loadCurrentProject(deps)): Promise<void> {
-  const server = createServer(load);
+export async function startMcpServer(deps: Deps): Promise<void> {
+  const server = createServer(() => loadCurrentProject(deps));
   const closed = new Promise<void>((resolve) => {
     server.server.onclose = resolve;
   });

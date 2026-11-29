@@ -46,10 +46,25 @@ test("004/D17: locator with bars, and unreadable bars, are invalid input", () =>
   assert.ok("invalid" in bad && !bad.usage);
 });
 
-test("004/D13: material and overview", () => {
+test("004/D13: material by name and overview", () => {
   assert.match(text(materialText(project, { scene: "verse" })), /Verse/);
   assert.match(text(overviewText(project)), /Short/);
+});
+
+test("004/D14: empty or blank track references mean all tracks", () => {
+  const all = text(sequenceText(project));
+  for (const tracks of [[], [""], [" ", ""]]) assert.equal(text(sequenceText(project, { tracks })), all);
   assert.equal(text(materialText(project, { scene: 1, tracks: [] })), text(materialText(project, { scene: 1 })));
+  const withBlank = text(sequenceText(project, { tracks: ["bass", " "] }));
+  assert.equal(withBlank, text(sequenceText(project, { tracks: ["bass"] })));
+});
+
+test("004/D17: an empty sequence reference is not found, not sequence 1", () => {
+  for (const sequence of ["", "  "]) assert.match((sequenceText(project, { sequence }) as { notFound: string }).notFound, /Sequence .* not found/);
+});
+
+test("004/D14: bars may be a number: that bar", () => {
+  assert.equal(text(sequenceText(project, { sequence: 2, bars: 2 })), text(sequenceText(project, { sequence: 2, bars: "2" })));
 });
 
 test("004/D5: MCP messages name no CLI commands and no cache", () => {

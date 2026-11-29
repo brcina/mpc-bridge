@@ -15,7 +15,7 @@ import { spawnSsh } from "./device.ts";
 import { FetchFailure, type FetchError } from "./errors.ts";
 import { listCached, type CachedState } from "./cache.ts";
 import { startMcpServer } from "./mcp.ts";
-import { loadProject } from "./parse.ts";
+import { loadSourceProject } from "./current.ts";
 import { describeError, WIFI_HINT } from "./messages.ts";
 import { materialText, overviewText, sequenceText, type ViewResult } from "./views.ts";
 import { formatAge, formatTime, listProjects, resolveSource, type Deps, type ProjectList } from "./source.ts";
@@ -38,7 +38,6 @@ export interface Io {
 
 /** CLI error: the shared message, plus the cached projects when offline without a name. */
 function describe(e: FetchError, deps: Deps, noName: boolean): Exit {
-  const d = describeError(e, "cli");
   if (e.kind === "offline" && noName) {
     const now = deps.now();
     const cached = listCached(cacheDir(deps.env))
@@ -48,6 +47,7 @@ function describe(e: FetchError, deps: Deps, noName: boolean): Exit {
     if (cached) lines.push(`Cached: ${cached} · mpc-bridge overview <name>`);
     return new Exit(3, lines.join("\n"));
   }
+  const d = describeError(e, "cli");
   return new Exit(d.code, d.message);
 }
 
@@ -167,14 +167,14 @@ async function run(argv: string[], deps: Deps, io: Io): Promise<number> {
   }
   let project: Project;
   try {
-    project = loadProject(source.path);
-    project.name = source.name;
+    project = loadSourceProject(source);
   } catch (err) {
-    throw new Exit(4, `${source.label}: ${(err as Error).message}`);
+    if (err instanceof FetchFailure) throw describe(err.error, deps, false);
+    throw err;
   }
   const steps = values.steps === "32" ? 32 : values.steps === "16" ? 16 : undefined;
 
-  const tracks = values.track?.split(",").map((r) => r.trim()).filter(Boolean);
+  const tracks = values.track?.split(",");
   let result: ViewResult;
   if (command === "overview") {
     result = overviewText(project);
