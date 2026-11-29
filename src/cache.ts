@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import type { StateKind, XpjFileInfo } from "./projects.ts";
 
 export interface CachedState {
@@ -110,6 +110,14 @@ export function storeState(
   index.observed = { ...dev, file };
   writeIndex(dir, index);
   return toState(dir, index, entry);
+}
+
+/** Project name of a file inside a cached project folder (e.g. a path printed by `fetch`), else undefined. */
+export function cachedProjectName(file: string): string | undefined {
+  const dir = dirname(file);
+  if (!existsSync(join(dir, "index.json"))) return undefined;
+  const index = readIndex(dir, "", "");
+  return index.entries.some((e) => e.file === basename(file)) && index.name ? index.name : undefined;
 }
 
 /** The newest state of every cached project, newest first. */
