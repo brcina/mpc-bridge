@@ -50,6 +50,13 @@ One pull request per spec, covering one coherent end-to-end function (not artifi
    The review findings and what became of them go into one PR comment.
    The AI review is a trial: each finding is marked real (fixed) or noise (dropped). After three pull requests
    (012, 003, 004) the user decides to keep it, switch to a different model as reviewer, or drop it.
+
+**Models (trial, same evaluation):** a reviewer that is a different and stronger model finds more than the same
+model reviewing itself (models favour their own output); a weaker reviewer adds little.
+- **Spec check** before the build: a small model (Haiku) reads `requirements.md` and `design.md` and lists what is
+  unclear, no code. A weaker model fills fewer gaps with its own assumptions, so ambiguities surface.
+- **Build** with Sonnet.
+- **Review** with Opus, in a fresh context.
 4. The user reviews the code (on GitHub or in the IDE) and comments; changes go onto the branch.
 5. The user tests the function by hand, end to end (e.g. on the MPC). Without this manual test a spec is not Done.
 6. The user merges. An AI assistant never merges.
