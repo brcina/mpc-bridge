@@ -74,8 +74,14 @@ model reviewing itself (models favour their own output); a weaker reviewer adds 
 
 **Merge rule** (GitHub ruleset on `main`): a pull request into `main` can only be merged when the checks `test`
 (type check, tests, Markdown format) and `checklist` (no unticked `- [ ]` in the description) are green. A checklist
-item that does not apply is struck through (`~~…~~`) with the reason, not ticked. `main` takes no direct pushes,
-force pushes or deletion; every change goes through a pull request.
+item that does not apply stays unticked and is struck through from the start of its text, with the reason after it:
+
+```markdown
+- [ ] ~~MPC off: offline message, exit 3~~ not testable on this trip
+```
+
+Strikethrough anywhere else in the line (`- [ ] MPC off ~~…~~`) does not count. `main` takes no direct pushes, force
+pushes or deletion; every change goes through a pull request.
 
 ### Where things live
 
