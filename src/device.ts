@@ -49,14 +49,23 @@ export function shellQuote(s: string): string {
   return `'${s.replaceAll("'", `'\\''`)}'`;
 }
 
+export interface DeviceRoots {
+  media: string;
+  nvme: string;
+  currentProject: string;
+}
+const DEVICE_ROOTS: DeviceRoots = { media: "/media", nvme: "/nvme", currentProject: "/data/Settings/MPC/CurrentProject" };
+
 // BusyBox sh/find/stat/awk only. `[`/`]` in find patterns are escaped; the tab comes from printf because
 // `stat -c` does not expand `\t`.
-export function discoveryScript(extraDirs: string[]): string {
-  const dirs = ["/media/*/Projects", shellQuote("/nvme/MPC Documents"), ...extraDirs.map(shellQuote)].join(" ");
+/** `roots` exists so that tests can run the script against a local folder tree. */
+export function discoveryScript(extraDirs: string[], roots: DeviceRoots = DEVICE_ROOTS): string {
+  const dirs = [`${roots.media}/*/Projects`, shellQuote(`${roots.nvme}/MPC Documents`), ...extraDirs.map(shellQuote)].join(" ");
+  const q = shellQuote;
   return String.raw`T=$(printf '\t')
-v=$(sed -n 's/.*name="lastProjectPath"[[:space:]]*val="\([^"]*\)".*/\1/p' /data/Settings/MPC/CurrentProject 2>/dev/null | head -n 1)
+v=$(sed -n 's/.*name="lastProjectPath"[[:space:]]*val="\([^"]*\)".*/\1/p' ${q(roots.currentProject)} 2>/dev/null | head -n 1)
 printf 'CURRENT\t%s\n' "$v"
-for d in /media/*; do
+for d in ${q(roots.media)}/*; do
   [ -d "$d" ] || continue
   dev=$(awk -v m="$d" '$2==m {print $1; exit}' /proc/mounts)
   label=
@@ -70,6 +79,7 @@ for d in ${dirs}; do
   [ -d "$d" ] || continue
   find "$d" \( -name Expansions -o -name '*_\[ProjectData\]' \) -prune -o -type f -name '*.xpj' -exec stat -c "XPJ$T%Y$T%s$T%n" {} + 2>/dev/null
 done
+exit 0
 `;
 }
 

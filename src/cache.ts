@@ -1,14 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { StateKind } from "./projects.ts";
-
-export interface DeviceFile {
-  path: string;
-  /** Epoch seconds on the MPC. */
-  mtime: number;
-  size: number;
-}
+import type { StateKind, XpjFileInfo } from "./projects.ts";
 
 export interface CachedState {
   name: string;
@@ -32,7 +25,8 @@ interface Index {
   name: string;
   drive: string;
   entries: IndexEntry[];
-  observed?: DeviceFile;
+  /** The device file seen last and the cached entry that holds its content. */
+  observed?: XpjFileInfo & { file: string };
 }
 
 const safe = (s: string) => {
@@ -65,50 +59,55 @@ function toState(dir: string, index: Index, e: IndexEntry): CachedState {
   return { name: index.name, drive: index.drive, kind: e.kind, mtime: e.mtime, path: join(dir, e.file) };
 }
 
-/** The newest cached state if the device file is unchanged since the last look (no transfer needed). */
-export function lookupFresh(cacheRoot: string, drive: string, name: string, dev: DeviceFile): CachedState | undefined {
-  const dir = projectDir(cacheRoot, drive, name);
-  const index = readIndex(dir, name, drive);
+/** The cached state of the device file if it is unchanged since the last look (no transfer needed). */
+export function lookupFresh(cacheRoot: string, driveKey: string, name: string, dev: XpjFileInfo): CachedState | undefined {
+  const dir = projectDir(cacheRoot, driveKey, name);
+  const index = readIndex(dir, name, driveKey);
   const o = index.observed;
-  const top = newest(index);
-  if (!o || !top || o.path !== dev.path || o.mtime !== dev.mtime || o.size !== dev.size) return undefined;
-  return existsSync(join(dir, top.file)) ? toState(dir, index, top) : undefined;
+  if (!o || o.path !== dev.path || o.mtime !== dev.mtime || o.size !== dev.size) return undefined;
+  const entry = index.entries.find((e) => e.file === o.file);
+  return entry && existsSync(join(dir, entry.file)) ? toState(dir, index, entry) : undefined;
 }
 
 const stamp = (mtime: number) => new Date(mtime * 1000).toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
 
-/** Stores the bytes unless they equal the newest cached state; keeps the last `keep` states. */
+/**
+ * Stores the bytes unless they equal the last stored state; keeps the last `keep` states (by insertion, so the
+ * state just stored is never pruned).
+ */
 export function storeState(
   cacheRoot: string,
+  driveKey: string,
   drive: string,
   name: string,
   kind: StateKind,
-  dev: DeviceFile,
+  dev: XpjFileInfo,
   bytes: Uint8Array,
   keep: number,
 ): CachedState {
-  const dir = projectDir(cacheRoot, drive, name);
+  const dir = projectDir(cacheRoot, driveKey, name);
   mkdirSync(dir, { recursive: true });
   const index = readIndex(dir, name, drive);
   index.name = name;
   index.drive = drive;
-  index.observed = dev;
   const sha256 = createHash("sha256").update(bytes).digest("hex");
 
-  const top = newest(index);
-  if (top && top.sha256 === sha256 && existsSync(join(dir, top.file))) {
+  const last = index.entries.at(-1);
+  if (last && last.sha256 === sha256 && existsSync(join(dir, last.file))) {
+    index.observed = { ...dev, file: last.file };
     writeIndex(dir, index);
-    return toState(dir, index, top);
+    return toState(dir, index, last);
   }
 
   const file = `${stamp(dev.mtime)}_${kind}.xpj`;
   writeFileSync(join(dir, file), bytes);
   const entry: IndexEntry = { file, kind, devicePath: dev.path, mtime: dev.mtime, size: dev.size, sha256 };
-  index.entries = [...index.entries.filter((e) => e.file !== file), entry].sort((a, b) => a.mtime - b.mtime);
+  index.entries = [...index.entries.filter((e) => e.file !== file), entry];
   while (index.entries.length > keep) {
     const old = index.entries.shift()!;
     rmSync(join(dir, old.file), { force: true });
   }
+  index.observed = { ...dev, file };
   writeIndex(dir, index);
   return toState(dir, index, entry);
 }

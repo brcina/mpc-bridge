@@ -8,14 +8,14 @@
  *   node src/cli.ts material [project|file.xpj] <scene> [--track a,b] [--steps 16|32]
  */
 import { parseArgs } from "node:util";
-import { cacheDir } from "./config.ts";
+import { cacheDir, hostName } from "./config.ts";
 import { spawnSsh } from "./device.ts";
-import { FetchFailure, hostName, type FetchError } from "./errors.ts";
-import { listCached } from "./cache.ts";
+import { FetchFailure, type FetchError } from "./errors.ts";
+import { listCached, type CachedState } from "./cache.ts";
 import { loadProject } from "./parse.ts";
 import { selectRange } from "./range.ts";
 import { renderMaterial, renderOverview, renderSequence, resolveScene, resolveSequence, resolveTracks, trackList } from "./render.ts";
-import { formatAge, listProjects, resolveSource, type Deps } from "./source.ts";
+import { formatAge, formatTime, listProjects, resolveSource, type Deps, type ProjectList } from "./source.ts";
 import type { Project, Track } from "./model.ts";
 
 const USAGE = `Usage:
@@ -86,6 +86,40 @@ function describe(e: FetchError, deps: Deps, noName: boolean): Exit {
   }
 }
 
+function columns(rows: { mark: string; name: string; when: string; drive: string }[]): string[] {
+  const nameW = Math.max(20, ...rows.map((r) => r.name.length));
+  const whenW = Math.max(0, ...rows.map((r) => r.when.length));
+  return rows.map((r) => `  ${r.mark}${r.name.padEnd(nameW)} ${r.when.padEnd(whenW)}  ${r.drive}`);
+}
+
+function renderProjectList(list: ProjectList, now: Date): string {
+  const at = (epoch: number) => formatTime(new Date(epoch * 1000), now);
+  const rows = list.projects.map((p) => ({
+    mark: p === list.open ? "▶ " : "  ",
+    name: p.name,
+    when: [p.saved && `saved ${at(p.saved.mtime)}`, p.autosave && `AutoSave ${at(p.autosave.mtime)}`]
+      .filter(Boolean)
+      .join(" · "),
+    drive: p.drive,
+  }));
+  const openNote = list.open
+    ? ` (open: ${list.open.name})`
+    : list.openNotFound !== undefined
+      ? ` (open: ${list.openNotFound}, not found on the drives)`
+      : "";
+  return [`Projects on ${hostName(list.host)}${openNote}`, ...columns(rows)].join("\n");
+}
+
+function renderOfflineList(host: string, cached: CachedState[], now: Date): string {
+  const head = `Offline: ${hostName(host)} not reachable.`;
+  if (!cached.length) return `${head} No cached states.`;
+  const rows = cached.map((c) => {
+    const d = new Date(c.mtime * 1000);
+    return { mark: "  ", name: c.name, when: `state of ${formatTime(d, now)} (${formatAge(d, now)})`, drive: c.drive };
+  });
+  return [`${head} Cached states:`, ...columns(rows)].join("\n");
+}
+
 function pickTracks(project: Project, list?: string): Track[] | undefined {
   if (list === undefined) return undefined;
   const { tracks, missing } = resolveTracks(project, list);
@@ -122,9 +156,14 @@ async function run(argv: string[], deps: Deps, io: Io): Promise<number> {
   const usage = () => new Exit(2, USAGE);
   if (command === "list") {
     if (args.length) throw usage();
-    const list = await listProjects(deps);
-    io.stdout(list.text + "\n");
-    return list.offline ? 3 : 0;
+    try {
+      io.stdout(renderProjectList(await listProjects(deps), deps.now()) + "\n");
+      return 0;
+    } catch (err) {
+      if (!(err instanceof FetchFailure && err.error.kind === "offline")) throw err;
+      io.stdout(renderOfflineList(err.error.host, listCached(cacheDir(deps.env)), deps.now()) + "\n");
+      return 3;
+    }
   }
   if (command === "fetch") {
     if (args.length > 1) throw usage();

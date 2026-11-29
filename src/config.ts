@@ -19,6 +19,11 @@ export const DEFAULT_CONFIG: Config = {
 
 type Env = Record<string, string | undefined>;
 
+/** `root@mpc.local` → `mpc.local` */
+export function hostName(host: string): string {
+  return host.slice(host.lastIndexOf("@") + 1);
+}
+
 export function configFile(env: Env): string {
   return join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "mpc-bridge", "config.json");
 }
