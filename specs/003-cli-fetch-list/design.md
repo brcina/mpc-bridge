@@ -72,8 +72,9 @@ Search folders: `/media/*/Projects`, `/nvme/MPC Documents`, `extraProjectDirs`. 
   is `drive-<8 hex>` from the SHA-256 of the mount folder name. It must not depend on the position (`drive N`
   changes when a drive is unplugged) and must not show the mount path (D17: `fetch` prints this path). The output
   still says `drive N`.
-- Every read transfers the file and overwrites the copy (D8); written to a temp file per process, then renamed, so a
-  CLI call and the MCP server can write at the same time.
+- **Skip transfer** when the copy has the size and mtime that discovery reports for the file on the MPC (D8). After
+  a transfer the copy gets that mtime (`utimes`); no index file. Written to a temp file per process, then renamed, so
+  a CLI call and the MCP server can write at the same time.
 - The copy is never read in place of the MPC (D10); it is only the file `fetch` prints and the song commands parse.
 
 ## Errors
@@ -110,7 +111,8 @@ type FetchError =
 - [x] `projects.ts`: listing parser, AutoSave pairing, drive labels, name matching (+ tests)
 - [x] `config.ts`: defaults, validation, `MPC_HOST` (+ tests)
 - [x] `device.ts`: runner, discovery script, transfer, failure classification (+ tests with fake runner)
-- [x] `copy.ts`: one local copy per project (+ tests via `source.ts`); replaced the cache with history (2026-11-30)
+- [x] `copy.ts`: one local copy per project, transfer skipped when unchanged (+ tests via `source.ts`); replaced the
+      cache with history (2026-11-30)
 - [x] `source.ts`: source argument resolution, source line, ages (+ tests)
 - [x] `cli.ts`: async, `list`, `fetch`, source handling for `overview`/`sequence`/`material`, exit codes
 - [ ] Manual check on the device against the acceptance criteria

@@ -22,7 +22,10 @@ async function cli(args: string[], run: SshRunner, env = tempEnv()) {
 }
 
 const online = (current: string, files = [b35, b34]) =>
-  fakeMpc(ok(listingText(current, mounts, files)), Object.fromEntries(files.map((f) => [f.path, project])));
+  fakeMpc(
+    ok(listingText(current, mounts, files.map((f) => ({ size: project.length, ...f })))),
+    Object.fromEntries(files.map((f) => [f.path, project])),
+  );
 const offline = () => fakeMpc(fail(255, "ssh: connect to host x port 22: Operation timed out"));
 
 test("003/D9: overview of the current project starts with the source line", async () => {
@@ -216,11 +219,11 @@ test("003/D7: an invalid file exits 4 with file name and problem", async () => {
   assert.match(r.stderr, /^Berlin-35\.xpj: not a gzip/);
 });
 
-test("003/D8: every read transfers again and overwrites the one local copy", async () => {
+test("003/D8: a second fetch of an unchanged project prints the same path without a transfer", async () => {
   const first = await cli(["fetch"], online(b35.path).run);
   const mpc = online(b35.path);
   const again = await cli(["fetch"], mpc.run, first.env);
   assert.equal(again.stdout, first.stdout);
-  assert.equal(mpc.calls.filter((c) => !c.args.includes("sh")).length, 1);
+  assert.equal(mpc.calls.filter((c) => !c.args.includes("sh")).length, 0);
 });
 

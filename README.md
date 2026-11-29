@@ -83,8 +83,9 @@ The newer of the saved file and its AutoSave is used.
 at 1) or by name (also partial, case-insensitive). Unknown names exit with status 1 and list what exists.
 
 `fetch` prints only the local path, so it chains: `node src/cli.ts fetch | xargs -d '\n' node src/cli.ts overview`.
-Every read from the MPC overwrites one local copy per project under `~/.cache/mpc-bridge/`. Every command needs the
-MPC: when it is unreachable there is no song, only a message (exit 3); a copy from before is never used instead.
+Each project has one local copy under `~/.cache/mpc-bridge/`; it is transferred again only when the file on the MPC
+changed (size or time). Every command needs the MPC: when it is unreachable there is no song, only a message (exit 3);
+a copy from before is never used instead.
 
 Exit codes: 0 ok, 1 not found, 2 usage or invalid configuration, 3 MPC not reachable or SSH problem, 4 invalid `.xpj`.
 

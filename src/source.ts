@@ -4,7 +4,7 @@ import { decodeXpj } from "./xpj.ts";
 import { cacheDir, loadConfig } from "./config.ts";
 import { discover, transfer, type SshRunner } from "./device.ts";
 import { FetchFailure } from "./errors.ts";
-import { saveCopy } from "./copy.ts";
+import { copyIsCurrent, copyPath, saveCopy } from "./copy.ts";
 import { buildProjects, chooseByName, projectNameOf, type DeviceProject, type Projects } from "./projects.ts";
 
 export interface Deps {
@@ -93,14 +93,18 @@ export async function resolveSource(arg: string | undefined, deps: Deps, mode: "
 
   const dev = project.state.file;
   const line = deviceLine(project, deps.now());
+  const path = copyPath(cacheDir(deps.env), project.driveKey, project.name);
+  const result = { path, name: project.name, label: basename(dev.path), line };
+  if (copyIsCurrent(path, dev)) return result;
+
   const bytes = await transfer(deps.run, config, dev.path);
   try {
     decodeXpj(bytes);
   } catch (err) {
     throw new FetchFailure({ kind: "invalidFile", path: basename(dev.path), problem: (err as Error).message });
   }
-  const path = saveCopy(cacheDir(deps.env), project.driveKey, project.name, bytes);
-  return { path, name: project.name, label: basename(dev.path), line };
+  saveCopy(path, bytes, dev.mtime);
+  return result;
 }
 
 export interface ProjectList extends Projects {
