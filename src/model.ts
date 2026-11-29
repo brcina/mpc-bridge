@@ -17,7 +17,7 @@ export type TrackKind =
   | "output"
   | "unknown";
 
-/** Tracks that carry musical content (as opposed to mixer buses and outputs). */
+/** Track kinds that carry musical content (as opposed to mixer buses and outputs). */
 export const MUSICAL_KINDS: ReadonlySet<TrackKind> = new Set(["drum", "keygroup", "plugin", "midi", "cv", "audio"]);
 
 export interface Project {
@@ -33,6 +33,35 @@ export interface Project {
   engineMode?: string;
   tracks: Track[];
   sequences: Sequence[];
+  /** Clip matrix rows with audible notes, shared by all sequences. */
+  scenes: Scene[];
+  /** Declared key, a hint (notes outside it are allowed). Absent if none is set (Chromatic) or the setting is missing. */
+  padPerform?: PadPerform;
+}
+
+export interface PadPerform {
+  /** e.g. "C#" */
+  root: string;
+  /** MPC scale name, e.g. "Natural Minor" */
+  scale: string;
+}
+
+export interface Scene {
+  /** 1-based, as in the UI (8 rows by default, can be more) */
+  number: number;
+  name: string;
+  colour?: number;
+  /** Only clips with audible notes. */
+  clips: Clip[];
+  lengthBars: number;
+}
+
+export interface Locator {
+  name: string;
+  /** 1-based */
+  bar: number;
+  /** 1..6 */
+  slot: number;
 }
 
 export interface Track {
@@ -93,7 +122,11 @@ export interface Sequence {
   lengthPulses: number;
   loop: LoopRange;
   timeSignatures: TimeSignature[];
-  clips: Clip[];
+  /** The Arrange clips, one per track. */
+  arrangement: Clip[];
+  /** Used locators inside the sequence, sorted by bar. */
+  locators: Locator[];
+  locatorNotices: string[];
 }
 
 export interface LoopRange {
@@ -103,8 +136,6 @@ export interface LoopRange {
 }
 
 export interface Clip {
-  /** Clip-matrix row (scene) */
-  row: number;
   trackName: string;
   /** Index into Project.tracks, -1 if the name does not resolve */
   trackIndex: number;
@@ -115,6 +146,10 @@ export interface Clip {
   /** All note events, sorted by time then pitch. Includes events outside the clip range. */
   notes: Note[];
   automationEventCount: number;
+  /** Identity of the audible notes; "" if there are none. */
+  fingerprint: string;
+  /** Scene number for scene clips, absent for the arrangement. */
+  scene?: number;
 }
 
 export interface Note {
@@ -122,13 +157,14 @@ export interface Note {
   time: number;
   /** MIDI note number */
   note: number;
-  /** 1..127 */
+  /** 0..127; 0 counts as muted */
   velocity: number;
   /** pulses */
   length: number;
   /** 0..100 */
   probability: number;
   ratchet: number;
+  /** Muted on the MPC, or velocity 0. */
   muted: boolean;
 }
 
@@ -138,8 +174,41 @@ export interface Note {
  * Confirmed on device 2026-11-28 (Berlin-35 "Lead 2": no notes in range → silent).
  */
 export function audibleNotes(clip: Clip): Note[] {
-  const end = clip.loop.enabled ? Math.min(clip.loop.endPulses, clip.endPulses) : clip.endPulses;
-  return clip.notes.filter((n) => n.time >= clip.startPulses && n.time < end);
+  const { start, end } = playRange(clip);
+  return clip.notes.filter((n) => n.time >= start && n.time < end);
+}
+
+/** Whether the loop ends before the clip does. */
+export function isLooped(clip: Pick<Clip, "endPulses" | "loop">): boolean {
+  return clip.loop.enabled && clip.loop.endPulses < clip.endPulses;
+}
+
+/** The part of a clip that plays: [start, loop end or clip end). */
+export function playRange(clip: Pick<Clip, "startPulses" | "endPulses" | "loop">): { start: number; end: number } {
+  return { start: clip.startPulses, end: isLooped(clip) ? clip.loop.endPulses : clip.endPulses };
+}
+
+export const DEFAULT_TIME_SIGNATURE: TimeSignature = { beatsPerBar: 4, beatLength: PPQ, barStart: 0 };
+
+/** Tempo in effect for a sequence: master tempo if enabled, otherwise the sequence's own if enabled. */
+export function effectiveBpm(p: Pick<Project, "masterTempo" | "masterTempoEnabled">, seq?: Pick<Sequence, "bpm" | "tempoEnabled">): number {
+  return !p.masterTempoEnabled && seq?.tempoEnabled ? seq.bpm : p.masterTempo;
+}
+
+/**
+ * Plugin instruments that are drum machines, as name patterns; `*` matches any text (e.g. "DrumSynth:Multi",
+ * "DrumSynth:HiHat"). Extend when a new one shows up.
+ */
+export const DRUM_PLUGINS: readonly string[] = ["DrumSynth:*"];
+
+const DRUM_PLUGIN_PATTERNS = DRUM_PLUGINS.map(
+  (p) => new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`, "i"),
+);
+
+/** Drum kits, and tracks whose plugin matches `DRUM_PLUGINS`. The track name is not looked at. */
+export function isDrumTrack(t: Track): boolean {
+  const plugin = t.plugin?.name ?? "";
+  return t.kind === "drum" || (t.kind === "plugin" && DRUM_PLUGIN_PATTERNS.some((re) => re.test(plugin)));
 }
 
 export function pulsesPerBar(ts: TimeSignature): number {
@@ -147,7 +216,7 @@ export function pulsesPerBar(ts: TimeSignature): number {
 }
 
 /** 1-based "bar.beat.tick" position, like the MPC shows it (single time signature assumed). */
-export function formatPosition(pulses: number, ts: TimeSignature = { beatsPerBar: 4, beatLength: PPQ, barStart: 0 }): string {
+export function formatPosition(pulses: number, ts: TimeSignature = DEFAULT_TIME_SIGNATURE): string {
   const bar = Math.floor(pulses / pulsesPerBar(ts));
   const rest = pulses - bar * pulsesPerBar(ts);
   const beat = Math.floor(rest / ts.beatLength);

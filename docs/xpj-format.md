@@ -18,9 +18,11 @@ Berlin-35.xpj                       ← gzip, ~200 KB
       ├─ masterTempo, masterTempoEnabled
       ├─ currentSequence, currentTrackIndex, engineMode     ← UI state at save time
       ├─ tracks[]          tracks incl. program (drum kit, plugin, …)
-      ├─ sequences[]       sequences with clip matrix and notes
-      ├─ songs[]           song mode (not evaluated yet)
-      └─ mixer, qlink…, locators, …   (not evaluated yet)
+      ├─ sequences[]       sequences with Arrange clips, locators and notes
+      ├─ sharedClipMatrixData[]  the clip matrix (scenes), shared by all sequences
+      ├─ padPerformSettings      intended key and scale (Pad Perform)
+      ├─ songs[]           32 song mode slots (never used so far)
+      └─ mixer, qlink…, clipPlayerData, …   (not evaluated yet)
 
 Berlin-35_[ProjectData]/           ← samples as WAV
 Berlin-35_[AutoSave]/Berlin-35.xpj ← automatic backup by the MPC (same format)
@@ -35,13 +37,13 @@ On the Live III, user projects can live e.g. on an external SSD: `/media/<drive>
 1. The whole file is **gzip**-compressed.
 2. Unpacked, it starts with **5 text lines**:
 
-   | Line | Value (example) | Meaning |
-   |---|---|---|
-   | 1 | `ACVS` | Magic |
-   | 2 | `3.10.1.12` | Firmware that saved the file |
-   | 3 | `SerialisableProjectData` | Object type |
-   | 4 | `json` | Encoding of the rest |
-   | 5 | `Linux` | Platform (device) |
+   | Line | Value (example)           | Meaning                      |
+   | ---- | ------------------------- | ---------------------------- |
+   | 1    | `ACVS`                    | Magic                        |
+   | 2    | `3.10.1.12`               | Firmware that saved the file |
+   | 3    | `SerialisableProjectData` | Object type                  |
+   | 4    | `json`                    | Encoding of the rest         |
+   | 5    | `Linux`                   | Platform (device)            |
 
 3. **One JSON document** `{ "data": { … } }` follows.
 
@@ -55,15 +57,17 @@ Code: `src/xpj.ts` (`decodeXpj`).
 
 ## 3. Project level (`data`) ✅
 
-| Field | Example | Meaning |
-|---|---|---|
-| `masterTempo` | `118.0` | Master tempo |
-| `masterTempoEnabled` | `false` | If `false`, the sequence tempo applies |
-| `currentSequence` | `0` | Selected sequence at save time (0-based) |
-| `currentTrackIndex` | `4` | Selected track at save time |
-| `engineMode` | `"Main Mode"`, `"Browser"` | View at save time |
-| `tracks` | list | All tracks, see 4 |
-| `sequences` | list of `{key, value}` | All sequences, see 6 |
+| Field                  | Example                    | Meaning                                  |
+| ---------------------- | -------------------------- | ---------------------------------------- |
+| `masterTempo`          | `118.0`                    | Master tempo                             |
+| `masterTempoEnabled`   | `false`                    | If `false`, the sequence tempo applies   |
+| `currentSequence`      | `0`                        | Selected sequence at save time (0-based) |
+| `currentTrackIndex`    | `4`                        | Selected track at save time              |
+| `engineMode`           | `"Main Mode"`, `"Browser"` | View at save time                        |
+| `tracks`               | list                       | All tracks, see 4                        |
+| `sequences`            | list of `{key, value}`     | All sequences, see 6                     |
+| `sharedClipMatrixData` | list of 8                  | Clip matrix, see 6.2                     |
+| `padPerformSettings`   | object                     | Key and scale, see 6.4                   |
 
 **Effective tempo:** `masterTempoEnabled ? masterTempo : sequence.bpm` (if `sequence.tempoEnable`).
 Example Berlin-35: master 118, but master off → the sequence's **180 BPM** applies.
@@ -75,27 +79,27 @@ Example Berlin-35: master 118, but master off → the sequence's **180 BPM** app
 Each track has mixer values and a **program**. The program type determines what kind of track it is.
 Buses and outputs are also listed as tracks.
 
-| Field | Meaning |
-|---|---|
-| `name` | Track name, also the key in the clip matrix |
-| `volume` | 0…1 (fader position) |
-| `pan` | 0 = left, 0.5 = centre, 1 = right |
-| `mute` | muted |
-| `transposition` | Transposition in semitones |
-| `program.type` | Program type, see table |
-| `program.name` | Program name (the kit name for drum kits) |
+| Field           | Meaning                                     |
+| --------------- | ------------------------------------------- |
+| `name`          | Track name, also the key in the clip matrix |
+| `volume`        | 0…1 (fader position)                        |
+| `pan`           | 0 = left, 0.5 = centre, 1 = right           |
+| `mute`          | muted                                       |
+| `transposition` | Transposition in semitones                  |
+| `program.type`  | Program type, see table                     |
+| `program.name`  | Program name (the kit name for drum kits)   |
 
-| `program.type` | Kind | In `mpc-bridge` | Seen |
-|---|---|---|---|
-| 0 | Drum | `drum` | ✅ |
-| 1 | Keygroup | `keygroup` | ⚠️ docs only |
-| 3 | Plugin | `plugin` | ✅ |
-| 4 | MIDI | `midi` | ⚠️ |
-| 5 | CV | `cv` | ⚠️ |
-| 6 | Audio | `audio` | ⚠️ |
-| 7 | Return bus | `return` | ✅ |
-| 8 | Submix bus | `submix` | ✅ |
-| 9 | Output (Out 1/2, USB Out …) | `output` | ✅ |
+| `program.type` | Kind                        | In `mpc-bridge` | Seen         |
+| -------------- | --------------------------- | --------------- | ------------ |
+| 0              | Drum                        | `drum`          | ✅           |
+| 1              | Keygroup                    | `keygroup`      | ⚠️ docs only |
+| 3              | Plugin                      | `plugin`        | ✅           |
+| 4              | MIDI                        | `midi`          | ⚠️           |
+| 5              | CV                          | `cv`            | ⚠️           |
+| 6              | Audio                       | `audio`         | ⚠️           |
+| 7              | Return bus                  | `return`        | ✅           |
+| 8              | Submix bus                  | `submix`        | ✅           |
+| 9              | Output (Out 1/2, USB Out …) | `output`        | ✅           |
 
 A typical project has ~35 entries, of which only 6–8 are real instruments; the rest are buses and outputs.
 
@@ -122,12 +126,12 @@ program.samples[]                        → all samples in the program       (n
 
 Example Berlin-35, kit "TrapSoul-Kit-JS Pure Love 90 F#m":
 
-| Pad | Note | Sample |
-|---|---|---|
-| A01 | 36 (C1) | TrapSoul-Kick-JS Pure Love Kick |
+| Pad | Note     | Sample                            |
+| --- | -------- | --------------------------------- |
+| A01 | 36 (C1)  | TrapSoul-Kick-JS Pure Love Kick   |
 | A02 | 37 (C#1) | TrapSoul-Snare-JS Pure Love Snare |
-| A03 | 38 (D1) | TrapSoul-Hat-JS Pure Love Hat |
-| … | … | … |
+| A03 | 38 (D1)  | TrapSoul-Hat-JS Pure Love Hat     |
+| …   | …        | …                                 |
 
 Notes in drum clips are **MIDI notes** (36, 37, …), not pad numbers. `padNoteMap` turns them into "Kick", "Snare"
 and so on. `mpc-bridge` only returns pads with at least one active sample layer.
@@ -139,53 +143,96 @@ That is a good hint at the song's key.
 
 ## 5. Time, notes, velocity ✅
 
-| Quantity | Unit |
-|---|---|
-| Time, length | **Pulses (ticks), 960 per quarter note** |
-| 1 bar of 4/4 | 3840 pulses |
-| Velocity | float 0…1 → MIDI = `round(v × 127)` |
-| Note names | MPC convention **C3 = 60**, so 36 = C1 |
-| Position | as on the MPC, `bar.beat.tick`, 1-based: pulse 1440 = `1.2.480` |
+| Quantity     | Unit                                                                      |
+| ------------ | ------------------------------------------------------------------------- |
+| Time, length | **Pulses (ticks), 960 per quarter note**                                  |
+| 1 bar of 4/4 | 3840 pulses                                                               |
+| Velocity     | float 0…1 → MIDI = `round(v × 127)`; 0 does not sound and counts as muted |
+| Note names   | MPC convention **C3 = 60**, so 36 = C1                                    |
+| Position     | as on the MPC, `bar.beat.tick`, 1-based: pulse 1440 = `1.2.480`           |
 
 The time signature is stored per sequence in `timeSignatureTrack.timeSignatures[]` (`beatsPerBar`, `beatLength` =
 pulses per beat, `barStart`). Only 4/4 seen so far.
 
 ---
 
-## 6. Sequences and clip matrix ✅
+## 6. Sequences, arrangement and clip matrix ✅
 
 `sequences` is a list of `{ "key": <index>, "value": { … } }`.
 
-| Field | Meaning |
-|---|---|
-| `name` | e.g. "Sequence 01" |
-| `bpm`, `tempoEnable` | Sequence tempo |
-| `lengthBars`, `lengthPulses` | Length |
-| `loop`, `loopStartPulses`, `loopEndPulses` | Sequence loop range |
-| `trackClipMaps` | **Clip matrix**, see below |
+| Field                                      | Meaning                                                 |
+| ------------------------------------------ | ------------------------------------------------------- |
+| `name`                                     | e.g. "Sequence 01"                                      |
+| `bpm`, `tempoEnable`                       | Sequence tempo                                          |
+| `lengthBars`, `lengthPulses`               | Length                                                  |
+| `loop`, `loopStartPulses`, `loopEndPulses` | Sequence loop range                                     |
+| `trackClipMaps[0]`                         | The sequence's **Arrange** (its arrangement), see below |
+| `locators`                                 | Six locator slots, see 6.3                              |
 
 ```
-trackClipMaps[row]            ← row = scene in the clip matrix
+trackClipMaps[0]              ← the Arrange row of this sequence
   └─ [ { key: "<track name>", value: <clip> }, … ]   ← one clip per track, matched by NAME
 ```
 
-Every track has a clip in every row, buses and outputs included (empty then).
-Only projects with **one** row seen so far.
+Every track has a clip in the Arrange, buses and outputs included (empty then). Only `trackClipMaps[0]` has been
+seen. The clip matrix is **not** stored per sequence (see 6.2).
+
+**Row numbering** in the UI, in `currentClipRow` and in `clipPlayerData`: 0 = Arrange, 1… = `sharedClipMatrixData[0…]`.
+
+**Recording an arrangement copies the notes** into the Arrange clips (a sequence grew from 8 to 70 bars, loop off).
+No structure is stored with the notes. `track.arrangementClipMap` (called the arranger map) and `sharedClipMap` stay empty.
 
 ### 6.1 Clip
 
-| Field | Meaning |
-|---|---|
-| `name` | Clip name (usually = track name) |
-| `startPulses`, `endPulses` | Clip range |
-| `loop`, `loopStartPulses`, `loopEndPulses` | Loop within the clip |
-| `eventList.events[]` | All events, see 7 |
+| Field                                      | Meaning                          |
+| ------------------------------------------ | -------------------------------- |
+| `name`                                     | Clip name (usually = track name) |
+| `startPulses`, `endPulses`                 | Clip range                       |
+| `loop`, `loopStartPulses`, `loopEndPulses` | Loop within the clip             |
+| `eventList.events[]`                       | All events, see 7                |
+
+### 6.2 Clip matrix (`sharedClipMatrixData`)
+
+Top level, **shared by all sequences**: 8 rows (scenes) by default; the user can add more.
+
+| Field                                             | Meaning                                                         |
+| ------------------------------------------------- | --------------------------------------------------------------- |
+| `name`                                            | Scene name; unreliable (default "1"…"8", copies keep old names) |
+| `optionalColour`                                  | Colour                                                          |
+| `clips[]`                                         | `{ key: "<track name>", value: <clip> }`                        |
+| `optionalTempo`, `optionalWhen`, `optionalAction` | Tempo and follow action (live state, not evaluated)             |
+
+Content is the source of truth, not names: clips with the same audible notes are found by a fingerprint
+(`src/content.ts`). Automation is not part of it. Same notes on two tracks are usually intended (layering with
+different instruments), so they are reported as a fact, not as a mistake. The older `MPC-project-file-definitions` knows the matrix only as "always empty".
+
+### 6.3 Locators
+
+Per sequence `locators = { positions[], names[], colours[] }`, parallel arrays of exactly **6 slots**.
+`positions[i] = { bar, beat, pulse }`; **`bar` is 0-based**, unused slots have `bar = -1`; unnamed locators get
+default names ("5", "6"). The top-level `locators` stay empty.
+
+### 6.4 Pad Perform
+
+`padPerformSettings.baseNote` (e.g. `"C#"`) and `scaleType` (e.g. `"Natural Minor"`, `"Chromatic"` = none) are the
+key and scale the user intends to play in. A hint, not a constraint: notes outside it can still be recorded, e.g.
+from a MIDI keyboard. `padPerformSettings.type` (Chromatic/Scales/Harmonize) and `startOctave` only lay out the
+pads. The top-level `key` is always "C Major" so far and is ignored.
+
+### 6.5 Song mode and clip player (work in progress, not evaluated)
+
+Preliminary observations, to be checked when a spec needs them (song mode: 012/D7, live state: 009):
+
+- `songs` has 32 slots (`name`, `ignoreTempo`, `items[]`); `items` was empty in every project seen.
+- `clipPlayerData.trackClipTransportMap` seems to hold what each track plays (row number, 0 = Arrange).
+- `currentClipRow` seems to be the selected scene.
 
 ---
 
 ## 7. Events ✅
 
-Common fields: `time` (pulses from clip start), `type`, `muted`, `selected`, `channel`.
+Common fields: `time` (pulses from clip start), `type`, `muted`, `selected`, `channel`. A note with `muted: true` or
+velocity 0 does not sound; both count as muted.
 
 **Note (`type: 3`):**
 
@@ -216,9 +263,9 @@ Notes past the clip end are inaudible leftovers (ADR 0003).
 
 ## 8. Not evaluated yet
 
-- `songs` (song mode), arranger (`track.arrangementClipMap`)
+- Song mode item format (`songs[].items`), arranger (`track.arrangementClipMap`)
 - `mixer`, sends, insert effects, routing (`program.mixable.audioRoute`)
-- Q-Link assignments, pad perform settings (scale/root!), locators
+- Q-Link assignments
 - Keygroup zones, audio tracks (audio events), MIDI and CV tracks
 - Meaning of the automation parameters
 
@@ -226,13 +273,15 @@ Notes past the clip end are inaudible leftovers (ADR 0003).
 
 ## 9. Where things live in the code
 
-| File | Content |
-|---|---|
-| `src/xpj.ts` | gzip + header + JSON (`decodeXpj`) |
-| `src/raw.ts` | Types for the raw JSON (only the fields in use) |
-| `src/model.ts` | Song model (`Project`, `Track`, `Pad`, `Sequence`, `Clip`, `Note`) and helpers (`audibleNotes`, `formatPosition`, `noteName`, `padLabel`) |
-| `src/parse.ts` | Raw JSON → song model (`loadProject`, `parseProject`) |
-| `src/theory.ts` | Key estimate (Krumhansl), chord names, note lengths |
-| `src/render.ts` | Text output for assistants and the terminal: overview, track, drum grid |
-| `src/cli.ts` | CLI: `overview`, `track`, `tracks` |
-| `test/*.test.ts` | Tests: synthetic + against the sample projects |
+| File             | Content                                                                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/xpj.ts`     | gzip + header + JSON (`decodeXpj`)                                                                                                                            |
+| `src/raw.ts`     | Types for the raw JSON (only the fields in use)                                                                                                               |
+| `src/model.ts`   | Song model (`Project`, `Track`, `Pad`, `Sequence`, `Scene`, `Locator`, `Clip`, `Note`) and helpers (`audibleNotes`, `formatPosition`, `noteName`, `padLabel`) |
+| `src/parse.ts`   | Raw JSON → song model (`loadProject`, `parseProject`)                                                                                                         |
+| `src/content.ts` | Clip fingerprints, tracks with the same notes                                                                                                                 |
+| `src/range.ts`   | Range selection by locator or bars                                                                                                                            |
+| `src/theory.ts`  | Key estimate (Krumhansl), declared key facts, chord names, note lengths                                                                                       |
+| `src/render.ts`  | Text output for assistants and the terminal: overview, sequence, material, drum grid                                                                          |
+| `src/cli.ts`     | CLI: `overview`, `sequence`, `material`                                                                                                                       |
+| `test/*.test.ts` | Tests: synthetic + against the sample projects                                                                                                                |

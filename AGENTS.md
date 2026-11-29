@@ -13,6 +13,7 @@ applies as well, if present; for anything about this repo, this file and `CONTRI
 4. ADRs in [docs/adr/](docs/adr/README.md) for architecture, [docs/xpj-format.md](docs/xpj-format.md) for the file format.
 
 What to do depends on the phase:
+
 - **Idea:** run the grill phase with the user; record the outcome in `requirements.md`.
 - **Requirements** approved: write `design.md`, then let the user review it.
 - **Ready** (design approved): wait. The build starts only when the user explicitly asks for it.

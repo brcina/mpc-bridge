@@ -4,6 +4,7 @@
 `overview`/`track`/`tracks` (v1, local files)
 
 ## Goal
+
 `mpc-bridge` describes a project the way it is built on the MPC: the song as sequences (its building blocks) with
 their arrangement and locators, and the clip matrix as shared material. Today's parser only reads each sequence's Arrange layer
 and ignores the clip matrix and the locators.
@@ -11,12 +12,14 @@ and ignores the clip matrix and the locators.
 ## Findings (2026-11-29; projects with firmware 3.9/3.10, device tests on copies of one project)
 
 **Structure**
-- `sharedClipMatrixData` (top level) is the clip matrix, **shared by all sequences**: always 8 rows (scenes) with
+
+- `sharedClipMatrixData` (top level) is the clip matrix, **shared by all sequences**: 8 rows (scenes) by default, more if
+  the user adds them, with
   `name`, `optionalColour`, `optionalTempo`, `clips[]` (keyed by track name), `optionalWhen`, `optionalAction`.
   `../refs/MPC-project-file-definitions` (older firmware) only knows it as "always empty".
 - Each sequence has its own **Arrange**: `sequences[].trackClipMaps[0]`, one clip per track. In the matrix view it is
   the extra row "Arrange".
-- Row numbering, in the UI and in `currentClipRow` / `clipPlayerData`: **0 = Arrange, 1–8 = `sharedClipMatrixData[0–7]`**.
+- Row numbering, in the UI and in `currentClipRow` / `clipPlayerData`: **0 = Arrange, 1… = `sharedClipMatrixData[0…]`**.
 - **Recording an arrangement copies notes** into the Arrange clips (sequence grew from 8 to 70 bars, loop off);
   `track.arrangementClipMap`, `sharedClipMap` stay empty. No structure is stored with the notes.
 - **Locators**: per sequence exactly **6 slots** (`positions[{bar,beat,pulse}]`, `names`, `colours`), the MPC allows no
@@ -26,23 +29,27 @@ and ignores the clip matrix and the locators.
   (song mode never used), format unknown.
 
 **Playback (live state, for reference)**
+
 - On Play, each track plays its clip in the selected scene, otherwise its Arrange clip.
 - `clipPlayerData.trackClipTransportMap` holds what each track plays (row number, 0 = Arrange). A missing track means
   "follows Arrange" in a sparse map and "stopped" in a full map (written after a track was stopped).
 
 **Names**
+
 - Scene and clip names are unreliable: default names ("1"…"8"), clips on different tracks named alike ("Chorus"), a
   scene named "1" that is a copy of "Chorus". **Content (notes, automation) is the source of truth.**
-- Content fingerprints (hash over audible notes and automation) find identical clips across scenes and tracks.
+- Content fingerprints (hash over audible notes) find clips with the same notes across scenes and tracks.
 - The structure of an Arrange can be reconstructed from content (each bar matched against scene clips: Intro 1–9,
   Bridge 10–17, Chorus 19–50, Verse 51–70 as recorded). Not used here: clips are temporary material and may be gone
   once a song is arranged; locators carry the structure (→ 013).
 
 ## Requirements
-*Grill phase 2026-11-29, complete.*
+
+_Grill phase 2026-11-29, complete._
 
 **Decisions**
-- **D1** Song model, three levels — *because* that is how songs are built on the MPC (user's workflow):
+
+- **D1** Song model, three levels — _because_ that is how songs are built on the MPC (user's workflow):
   - **Song** = the sequences. Ordered by song mode once its format is verified (D7); until then in sequence order.
   - **Sequence** = a song part with its own **arrangement** (the Arrange clips: what plays, bar by bar) and up to six
     **locators**: named positions inside the part, used as shortcuts.
@@ -50,7 +57,7 @@ and ignores the clip matrix and the locators.
     song until recorded into an arrangement.
   - Terms: "building block" always means a sequence; clips and scenes are "material" (glossary).
 - **D2** What a sequence contains musically is its **arrangement**: per track the audible notes of the Arrange clip
-  (ADR 0003). Scene clips are material, not part of the song until recorded into an arrangement. — *because* clips are
+  (ADR 0003). Scene clips are material, not part of the song until recorded into an arrangement. — _because_ clips are
   temporary and only play while launched live.
 - **D3** **Locators** are named positions inside a sequence, shortcuts to a point within the part (e.g. "drop" inside
   a chorus sequence), not names of song parts. They are shown with their bar (1-based: file `bar` + 1) and can be
@@ -59,13 +66,15 @@ and ignores the clip matrix and the locators.
   sequence are ignored. Two locators on the same bar are reported as a notice (likely a mistake).
 - **D4** A sequence without locators simply has none; addressing then works by bar range. Structure is not
   reconstructed from content (→ 013).
-- **D5** **Scenes** are listed only if they contain at least one clip with audible notes or automation inside its play
-  range (ADR 0003), with their name and number (1–8), the tracks they have such clips on, and their length. Other
+- **D5** **Scenes** are listed only if they contain at least one clip with audible notes inside its play range
+  (ADR 0003); automation alone is not content. Listed with their name and number (1-based, 8 by default, can be more), the tracks they have such clips on, and their length. Other
   scenes and clips are omitted.
-- **D6** **Clips are identified by content**, not by name: a fingerprint over audible notes and automation (not name,
-  colour, selection, events past the clip end). Reported: tracks with identical content within an arrangement or a
-  scene (e.g. `Sub = Bass`, layering). Copies between scenes are not reported (scenes are temporary material).
-  The fingerprint is also the basis for 013.
+- **D6** **Clips are identified by content**, not by name: a fingerprint over the audible notes (not automation,
+  name, colour, selection, events past the clip end). Tracks with the same notes within an arrangement or a scene
+  are usually intended (layering, e.g. Bass and Sub with different instruments), not a mistake: the output shows the
+  notes once and says which tracks play the same notes (`Sub: same notes as Bass`). This keeps the output short
+  without losing anything. Copies between scenes are not reported (scenes are temporary material). Near-copies
+  (one note different, transposed) are not detected here (→ 013). The fingerprint is also the basis for 013.
 - **D7** Song mode is not evaluated until a project uses it; then a device test fixes the format and this spec is
   extended.
 - **D8** Live state is not part of the model: which scene is selected (`currentClipRow`), what each track plays
@@ -75,19 +84,21 @@ and ignores the clip matrix and the locators.
 - **D10** Detail is addressed by sequence, then by locator range or bar range, then by track (needed by 004's lazy loading).
   Scene clips can be shown on request, as material.
 
-- **D11** **Key**: the Pad Perform setting (`padPerformSettings.baseNote`, `scaleType`, `startOctave`) is the key and
-  scale the user plays in and wants to keep to. `mpc-bridge` delivers **facts, the assistant judges**:
-  - the declared key and octave;
+- **D11** **Key**: the Pad Perform setting (`padPerformSettings.baseNote`, `scaleType`) is the key and scale the
+  user intends to play in. It is a hint, not a constraint: notes outside it can be played anyway (e.g. from a MIDI
+  keyboard). `mpc-bridge` delivers **facts, the assistant judges**:
+  - the declared key;
   - the notes outside the declared scale: pitch class, share of note time, bars and tracks;
   - a key estimate from the audible notes, labelled as an estimate.
-  Whether an out-of-scale note is a passing tone, a blue note, a borrowed chord or a mistake is a musical judgement;
-  the assistant raises it with the user when it looks unintended (004/D15). There is no fixed threshold. — *because*
-  in music theory the key is a centre, not a rule: notes outside the scale are common and often intended.
-  If `scaleType` is "Chromatic", no key is set and only the estimate is given. `padPerformSettings.type`
-  (Chromatic/Scales/Harmonize) is only how the pads are laid out and is not evaluated. The top-level `key` (always
-  "C Major" so far) is ignored. Verified on 4 projects: setting and estimate agree.
-  The facts are given per sequence (its arrangement): audible notes of non-drum, non-muted tracks, weighted by note
-  length. If there are too few notes for an estimate, the output says so.
+    Whether an out-of-scale note is a passing tone, a blue note, a borrowed chord or a mistake is a musical judgement;
+    the assistant raises it with the user when it looks unintended (004/D15). There is no fixed threshold. — _because_
+    in music theory the key is a centre, not a rule: notes outside the scale are common and often intended.
+    If `scaleType` is "Chromatic", no key is declared and only the estimate is given. `padPerformSettings.type`
+    (Chromatic/Scales/Harmonize) and `startOctave` only lay out the pads and are not evaluated. The top-level `key` (always
+    "C Major" so far) is ignored. Verified on 4 projects: setting and estimate agree.
+    The facts are given per sequence (its arrangement): audible notes of non-drum, non-muted tracks, weighted by note
+    length. Muted notes do not count; a note with velocity 0 is muted as well. If there are too few notes for an
+    estimate, the output says so.
 
 - **D12** Output is English (004/D3); the German glossary column goes away.
 - **D13** Commands (user-visible, one per 004 tool; changes 003/D9, replaces `track`/`tracks`):
@@ -104,12 +115,13 @@ and ignores the clip matrix and the locators.
   - Not found (sequence, locator, scene, track, bars past the end): exit 1, naming what exists.
 
 **Non-goals**
+
 - Song mode (until used), live state, follow actions, `track.arrangementClipMap`, reconstructing structure from content.
 
 ### Overview content (example, wording and layout are up to the design)
 
 ```
-Project Berlin-32 · 140 BPM · 4/4 · key C# natural minor (Pad Perform, octave 2)
+Project Berlin-32 · 140 BPM · 4/4 · key C# natural minor (Pad Perform)
   outside the scale: C 12% (bars 19–22, Bass-2) · estimate from notes: C# minor
 Sequences (building blocks of the song; order unknown, song mode not used):
   1 "Sequence 01" · 93 bars · locators: Intro @1 · Bridge @9 · Chorus @19 · Verse @51 · "5" @72 · "6" @79
@@ -123,9 +135,10 @@ Material (clip matrix, shared by all sequences, not part of the song until recor
 ```
 
 ## Acceptance criteria
+
 - [ ] For the test project with locators, `overview` shows the six locators with their bars as above.
 - [ ] Scenes match what the MPC shows in the clip matrix (names, which tracks have clips); empty scenes are omitted.
-- [ ] Identical clips on two tracks are reported (`Sub = Bass` in Berlin-35).
+- [ ] Clips with the same notes on two tracks are shown once (`Sub: same notes as Bass` in Berlin-35).
 - [ ] `sequence` shows the arrangement notes for a locator range or a bar range of a sequence.
 - [ ] Two locators on the same bar produce a notice; a locator past the end is ignored.
 - [ ] `material 2` shows the clips of scene 2 with their notes.
@@ -133,4 +146,5 @@ Material (clip matrix, shared by all sequences, not part of the song until recor
 - [ ] `docs/xpj-format.md` describes clip matrix, Arrange, locators and song mode slots as found here.
 
 ## Outcome
-*After the build: findings, deviations.*
+
+_After the build: findings, deviations._

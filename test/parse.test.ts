@@ -132,10 +132,10 @@ test("parseProject: clips, notes, automation, audible range", () => {
   const p = parseProject(decodeXpj(makeXpj(synthetic)));
   const seq = p.sequences[0]!;
   assert.equal(seq.lengthBars, 2);
-  // sorted by row, then track index: Kit (0) before Bass (1)
-  assert.deepEqual(seq.clips.map((c) => c.trackName), ["Kit", "Bass"]);
+  // sorted by track index: Kit (0) before Bass (1)
+  assert.deepEqual(seq.arrangement.map((c) => c.trackName), ["Kit", "Bass"]);
 
-  const bass = seq.clips[1]!;
+  const bass = seq.arrangement[1]!;
   assert.equal(bass.trackIndex, 1);
   assert.equal(bass.automationEventCount, 1);
   assert.deepEqual(bass.notes.map((n) => n.time), [0, 960, 4000, 900000]);
@@ -143,7 +143,7 @@ test("parseProject: clips, notes, automation, audible range", () => {
   assert.equal(bass.notes[1]!.velocity, 64);
   assert.deepEqual(audibleNotes(bass).map((n) => n.note), [49, 52]);
 
-  const kit = seq.clips[0]!;
+  const kit = seq.arrangement[0]!;
   assert.deepEqual(audibleNotes(kit).map((n) => n.note), [36]);
 });
 
@@ -190,7 +190,7 @@ test("real: Berlin-35", { skip: !existsSync(B35) && "samples/Berlin-35.xpj missi
 
   const seq = p.sequences[0]!;
   assert.equal(seq.lengthBars, 8);
-  const bass = seq.clips.find((c) => c.trackName === "Bass")!;
+  const bass = seq.arrangement.find((c) => c.trackName === "Bass")!;
   assert.equal(bass.notes.length, 500);
   assert.equal(audibleNotes(bass).length, 11);
   assert.deepEqual(audibleNotes(bass).slice(0, 3).map((n) => [n.time, n.note, n.velocity]), [[0, 49, 115], [960, 49, 67], [1920, 49, 103]]);
@@ -200,10 +200,10 @@ test("real: Berlin-34 autosave", { skip: !existsSync(B34) && "samples/Berlin-34-
   const p = loadProject(B34);
   assert.equal(p.bpm, 134);
   const seq = p.sequences[0]!;
-  const counts = Object.fromEntries(seq.clips.filter((c) => c.notes.length).map((c) => [c.trackName, audibleNotes(c).length]));
+  const counts = Object.fromEntries(seq.arrangement.filter((c) => c.notes.length).map((c) => [c.trackName, audibleNotes(c).length]));
   assert.deepEqual(counts, {
     "TrapSoul-Kit-JS Surreal 134 D#m": 69, "Bass 1": 9, "Bass 2": 34, "Drum Synth": 70, Keys: 30, Pad: 6,
   });
   // every note of this project lies inside the clip
-  for (const c of seq.clips) assert.equal(audibleNotes(c).length, c.notes.length, c.trackName);
+  for (const c of seq.arrangement) assert.equal(audibleNotes(c).length, c.notes.length, c.trackName);
 });

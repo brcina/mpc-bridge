@@ -3,14 +3,16 @@
 **Status:** Accepted · **Date:** 2026-11-29 · **Spec:** – · Supersedes [0006](0006-ticket-grill-spec-workflow.md)
 
 ## Context
+
 ADR 0006 kept tickets in `backlog/` and specs by topic in `specs/` side by side. In practice the two overlapped (the
 ticket's decisions and the topic spec told the same story), topic specs mixed requirements with implementation
 details, and there was no reviewed design step between spec and code.
 
-Spec-driven development as practised with GitHub spec-kit and Kiro cuts specs per piece of work and separates *what*
-from *how*.
+Spec-driven development as practised with GitHub spec-kit and Kiro cuts specs per piece of work and separates _what_
+from _how_.
 
 ## Decision
+
 - One folder per piece of work: `specs/NNN-title/`.
 - An idea starts as `requirements.md` with goal and open questions; the grill phase turns it into the requirements
   (what and why, numbered decisions, acceptance criteria, no implementation). There is no separate ticket.
@@ -20,6 +22,7 @@ from *how*.
 - ADRs and the glossary stay as they are.
 
 ## Consequences
+
 - One document per question: what (requirements), how (design), when (roadmap), why long-term (ADR).
 - Specs are snapshots of a piece of work. The current behaviour of the whole tool is described by README, `--help`
   and the tests; a later spec that changes earlier behaviour says so explicitly ("changes 003/D9").

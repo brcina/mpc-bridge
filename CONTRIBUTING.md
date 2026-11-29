@@ -10,10 +10,11 @@ nvm use             # Node 24 (.nvmrc)
 npm install
 npm test            # node:test; tests against real projects are skipped when samples/ is empty
 npm run typecheck   # tsc, type check only (noEmit)
+npm run format      # Prettier over all Markdown files
 ```
 
 **Test data:** `samples/` is git-ignored because it holds real songs. Put your own `.xpj` files there.
-The tests for `Berlin-35.xpj` / `Berlin-34-autosave.xpj` only run when those files exist.
+The tests for `Berlin-28.xpj`, `Berlin-32.xpj`, `Berlin-32-locators.xpj`, `Berlin-34-autosave.xpj` and `Berlin-35.xpj` only run when those files exist.
 
 ## Workflow
 
@@ -25,15 +26,15 @@ idea ──▶ requirements.md ──▶ design.md ──▶ code ──▶ revi
           (grill phase)       (tasks at the end)    (AI review, PR, user review + manual test)
 ```
 
-| Phase | What happens | Result |
-|---|---|---|
-| **Idea** | Copy `specs/_template/requirements.md` to `specs/NNN-short-title/requirements.md` (next free number, never reused): goal and open questions. Add a line to `ROADMAP.md`. | `requirements.md` with goal and questions |
-| **Requirements** | Grill phase: work through the open questions until nothing essential is left open. The user approves. | `requirements.md`: what and why |
-| **Design** | Derive the technical plan from the requirements. The user approves. | `design.md`: how, ending with the tasks |
-| **Ready** | Requirements and design approved. Nothing happens until the build is explicitly started. | – |
-| **Build** | On a branch `spec/NNN-short-title`: code and tests against requirements and design, tasks ticked off | Code, tests |
-| **Review** | See [Review](#review) | Pull request, merged by the user |
-| **Done** | Findings under "Outcome", deviations written back into the spec, checkbox in `ROADMAP.md` | – |
+| Phase            | What happens                                                                                                                                                             | Result                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| **Idea**         | Copy `specs/_template/requirements.md` to `specs/NNN-short-title/requirements.md` (next free number, never reused): goal and open questions. Add a line to `ROADMAP.md`. | `requirements.md` with goal and questions |
+| **Requirements** | Grill phase: work through the open questions until nothing essential is left open. The user approves.                                                                    | `requirements.md`: what and why           |
+| **Design**       | Derive the technical plan from the requirements. The user approves.                                                                                                      | `design.md`: how, ending with the tasks   |
+| **Ready**        | Requirements and design approved. Nothing happens until the build is explicitly started.                                                                                 | –                                         |
+| **Build**        | On a branch `spec/NNN-short-title`: code and tests against requirements and design, tasks ticked off                                                                     | Code, tests                               |
+| **Review**       | See [Review](#review)                                                                                                                                                    | Pull request, merged by the user          |
+| **Done**         | Findings under "Outcome", deviations written back into the spec, checkbox in `ROADMAP.md`                                                                                | –                                         |
 
 Shortcuts are fine: small pieces of work may skip the design, pure probes need no long grill phase.
 
@@ -53,25 +54,27 @@ One pull request per spec, covering one coherent end-to-end function (not artifi
 
 **Models (trial, same evaluation):** a reviewer that is a different and stronger model finds more than the same
 model reviewing itself (models favour their own output); a weaker reviewer adds little.
+
 - **Spec check** before the build: a small model (Haiku) reads `requirements.md` and `design.md` and lists what is
   unclear, no code. A weaker model fills fewer gaps with its own assumptions, so ambiguities surface.
 - **Build** with Sonnet.
 - **Review** with Opus, in a fresh context.
+
 4. The user reviews the code (on GitHub or in the IDE) and comments; changes go onto the branch.
 5. The user tests the function by hand, end to end (e.g. on the MPC). Without this manual test a spec is not Done.
 6. The user merges. An AI assistant never merges.
 
 ### Where things live
 
-| What | Where | Holds |
-|---|---|---|
-| Roadmap | [ROADMAP.md](ROADMAP.md) | Order, phase and link of every spec. The only place for status. |
-| Requirements | `specs/NNN-title/requirements.md` | *What and why*: goal, decisions with reasons, non-goals, user-visible behaviour, acceptance criteria. No implementation. |
-| Design | `specs/NNN-title/design.md` | *How*: modules, interfaces, data formats, errors, testing, tasks. |
-| ADR | [docs/adr/](docs/adr/README.md) | A decision that outlives a single spec. |
-| Glossary | [GLOSSARY.md](GLOSSARY.md) | Fixed terms. |
-| Research | [docs/research.md](docs/research.md) | Research, rejected paths, device findings. |
-| Format | [docs/xpj-format.md](docs/xpj-format.md) | The `.xpj` file format, verified on the device. |
+| What         | Where                                    | Holds                                                                                                                    |
+| ------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Roadmap      | [ROADMAP.md](ROADMAP.md)                 | Order, phase and link of every spec. The only place for status.                                                          |
+| Requirements | `specs/NNN-title/requirements.md`        | _What and why_: goal, decisions with reasons, non-goals, user-visible behaviour, acceptance criteria. No implementation. |
+| Design       | `specs/NNN-title/design.md`              | _How_: modules, interfaces, data formats, errors, testing, tasks.                                                        |
+| ADR          | [docs/adr/](docs/adr/README.md)          | A decision that outlives a single spec.                                                                                  |
+| Glossary     | [GLOSSARY.md](GLOSSARY.md)               | Fixed terms.                                                                                                             |
+| Research     | [docs/research.md](docs/research.md)     | Research, rejected paths, device findings.                                                                               |
+| Format       | [docs/xpj-format.md](docs/xpj-format.md) | The `.xpj` file format, verified on the device.                                                                          |
 
 **Requirements or design?** Whatever a user sees or decides (commands, output, messages, configuration) is a
 requirement. How it is built (modules, algorithms, commands on the device, cache file layout) is design.
@@ -79,7 +82,7 @@ requirement. How it is built (modules, algorithms, commands on the device, cache
 ### Writing specs
 
 - Decisions are numbered `D1`, `D2` … and referred to as `003/D2` from designs, code, tests and other specs.
-- Every decision says *why*. Decisions that outlive the spec become an ADR; the spec links it (`→ ADR 0004`).
+- Every decision says _why_. Decisions that outlive the spec become an ADR; the spec links it (`→ ADR 0004`).
   New terms go into the glossary.
 - Concrete rather than prose: syntax, output examples, messages, acceptance criteria. Tests refer to the decision or
   criterion they check.
@@ -95,14 +98,17 @@ requirement. How it is built (modules, algorithms, commands on the device, cache
 ## Conventions
 
 - **Language:** everything in the repo is English: code, comments, docs, file names, commit messages. The CLI's text
-  output is still German and switches to English with specs 003/004 (004/D3).
+  output is English since spec 012 (004/D3).
 - **TypeScript** with erasable syntax only (`erasableSyntaxOnly`, [ADR 0002](docs/adr/0002-typescript-node-no-build.md)):
   no `enum`, no parameter properties, imports with a `.ts` extension.
-- **Dependencies:** none at runtime except the MCP SDK and the `zod` it requires (arrive with spec 004, ADR 0002).
+- **Dependencies** (ADR 0002), each with its purpose:
+  - `commander`: CLI commands, options and help;
+  - `@modelcontextprotocol/server` and the `zod` it requires: MCP server and tool input schemas (spec 004).
 - **Terms** as in the [glossary](GLOSSARY.md). Scenes and tracks are numbered from 1 for the user, from 0 in code;
   note names with C3 = 60.
 - **Song content** means audible notes only (`audibleNotes()`, [ADR 0003](docs/adr/0003-audible-notes-only.md)).
-- **Docs** are written for the reader of the repo, impersonal, not as a dialogue.
+- **Docs** are written for the reader of the repo, impersonal, not as a dialogue. Markdown is formatted with
+  Prettier: `npm run format` (CI-style check: `npm run format:check`).
 - **Comments and function docs in code**: short, one sentence, only where the why is not obvious. No references to
   the docs from code.
 - **Done** means `npm test` and `npm run typecheck` are green, the pull request is merged after the user's review and
@@ -111,6 +117,7 @@ requirement. How it is built (modules, algorithms, commands on the device, cache
 ## Public repo
 
 Everything committed is public.
+
 - Docs and code use placeholders (`<MPC-IP>`, `/media/<drive>`). Real IPs, network names, device identifiers and
   paths belong in local, ignored files (`.env*`, `*.local.json`).
 - Songs stay in `samples/` (ignored).
