@@ -1,0 +1,83 @@
+import { spawn } from "node:child_process";
+import type { Config } from "./config.ts";
+import { FetchFailure, type FetchError } from "./errors.ts";
+import { parseListing, type Listing } from "./projects.ts";
+
+export interface SshResult {
+  stdout: Buffer;
+  stderr: string;
+  code: number;
+}
+export type SshRunner = (args: string[], options: { input?: string }) => Promise<SshResult>;
+
+export const spawnSsh: SshRunner = (args, { input }) =>
+  new Promise((resolve) => {
+    const child = spawn("ssh", args, { stdio: ["pipe", "pipe", "pipe"] });
+    const out: Buffer[] = [];
+    const err: Buffer[] = [];
+    child.stdout.on("data", (c: Buffer) => out.push(c));
+    child.stderr.on("data", (c: Buffer) => err.push(c));
+    child.on("error", (e) => resolve({ stdout: Buffer.alloc(0), stderr: `ssh: ${e.message}`, code: 127 }));
+    child.on("close", (code) =>
+      resolve({ stdout: Buffer.concat(out), stderr: Buffer.concat(err).toString("utf8"), code: code ?? 255 }),
+    );
+    child.stdin.on("error", () => {});
+    child.stdin.end(input);
+  });
+
+export function classify(result: SshResult, host: string): FetchError | undefined {
+  if (result.code === 0) return undefined;
+  if (result.code === 255) {
+    if (result.stderr.includes("Host key verification failed")) return { kind: "hostKey", host };
+    if (result.stderr.includes("Permission denied")) return { kind: "loginRefused", host };
+    if (result.stderr.includes("Connection refused")) return { kind: "connectionRefused", host };
+    return { kind: "offline", host };
+  }
+  return { kind: "device", stderr: result.stderr.trim() };
+}
+
+async function ssh(run: SshRunner, config: Config, remote: string[], input?: string): Promise<Buffer> {
+  const args = ["-o", "BatchMode=yes", "-o", `ConnectTimeout=${config.connectTimeoutSeconds}`, config.host, ...remote];
+  const result = await run(args, input === undefined ? {} : { input });
+  const error = classify(result, config.host);
+  if (error) throw new FetchFailure(error);
+  return result.stdout;
+}
+
+/** Single-quote for the remote `sh`. */
+export function shellQuote(s: string): string {
+  return `'${s.replaceAll("'", `'\\''`)}'`;
+}
+
+// BusyBox sh/find/stat/awk only. `[`/`]` in find patterns are escaped; the tab comes from printf because
+// `stat -c` does not expand `\t`.
+export function discoveryScript(extraDirs: string[]): string {
+  const dirs = ["/media/*/Projects", shellQuote("/nvme/MPC Documents"), ...extraDirs.map(shellQuote)].join(" ");
+  return String.raw`T=$(printf '\t')
+v=$(sed -n 's/.*name="lastProjectPath"[[:space:]]*val="\([^"]*\)".*/\1/p' /data/Settings/MPC/CurrentProject 2>/dev/null | head -n 1)
+printf 'CURRENT\t%s\n' "$v"
+for d in /media/*; do
+  [ -d "$d" ] || continue
+  dev=$(awk -v m="$d" '$2==m {print $1; exit}' /proc/mounts)
+  label=
+  for l in /dev/disk/by-label/*; do
+    [ -e "$l" ] || continue
+    if [ -n "$dev" ] && [ "$(readlink -f "$l")" = "$dev" ]; then label=$(basename "$l"); fi
+  done
+  printf 'MOUNT\t%s\t%s\n' "$d" "$label"
+done
+for d in ${dirs}; do
+  [ -d "$d" ] || continue
+  find "$d" \( -name Expansions -o -name '*_\[ProjectData\]' \) -prune -o -type f -name '*.xpj' -exec stat -c "XPJ$T%Y$T%s$T%n" {} + 2>/dev/null
+done
+`;
+}
+
+export async function discover(run: SshRunner, config: Config): Promise<Listing> {
+  const out = await ssh(run, config, ["sh", "-s"], discoveryScript(config.extraProjectDirs));
+  return parseListing(out.toString("utf8"));
+}
+
+export async function transfer(run: SshRunner, config: Config, path: string): Promise<Buffer> {
+  return ssh(run, config, [`cat ${shellQuote(path)}`]);
+}

@@ -1,0 +1,51 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { configFile, loadConfig, DEFAULT_CONFIG } from "../src/config.ts";
+import { FetchFailure } from "../src/errors.ts";
+import { tempEnv } from "./helpers.ts";
+
+function withConfig(content: string, extra: Record<string, string> = {}) {
+  const env = tempEnv(extra);
+  mkdirSync(dirname(configFile(env)), { recursive: true });
+  writeFileSync(configFile(env), content);
+  return env;
+}
+
+const problem = (env: ReturnType<typeof tempEnv>) => {
+  try {
+    loadConfig(env);
+  } catch (err) {
+    assert.ok(err instanceof FetchFailure);
+    assert.equal(err.error.kind, "config");
+    return err.error.kind === "config" ? err.error : undefined;
+  }
+  assert.fail("expected a config error");
+};
+
+test("003/D13: no config file means defaults", () => {
+  assert.deepEqual(loadConfig(tempEnv()), DEFAULT_CONFIG);
+});
+
+test("003/D13: keys are read, the rest keeps defaults", () => {
+  const c = loadConfig(withConfig(JSON.stringify({ host: "mpc", extraProjectDirs: ["/x/y"], cacheVersions: 3 })));
+  assert.deepEqual(c, { host: "mpc", extraProjectDirs: ["/x/y"], cacheVersions: 3, connectTimeoutSeconds: 5 });
+});
+
+test("003/D5: MPC_HOST overrides the config file", () => {
+  assert.equal(loadConfig(withConfig(`{"host":"a"}`, { MPC_HOST: "root@b" })).host, "root@b");
+  assert.equal(loadConfig(tempEnv({ MPC_HOST: "root@b" })).host, "root@b");
+});
+
+test("003/D13: invalid config names the file and the problem", () => {
+  const env = withConfig("{nope");
+  assert.equal(problem(env)?.file, configFile(env));
+  assert.match(problem(env)!.problem, /invalid JSON/);
+  assert.match(problem(withConfig(`{"cacheVersions":0}`))!.problem, /cacheVersions/);
+  assert.match(problem(withConfig(`{"connectTimeoutSeconds":"5"}`))!.problem, /connectTimeoutSeconds/);
+  assert.match(problem(withConfig(`{"extraProjectDirs":["rel"]}`))!.problem, /extraProjectDirs/);
+  assert.match(problem(withConfig(`{"host":""}`))!.problem, /host/);
+  assert.match(problem(withConfig(`{"hots":"x"}`))!.problem, /unknown key "hots"/);
+  assert.match(problem(withConfig(`[]`))!.problem, /JSON object/);
+});
