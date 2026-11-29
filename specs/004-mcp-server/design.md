@@ -57,7 +57,7 @@ tool call
 | `config`                        | `Invalid config file <file>: <problem>`                                                         |
 | `invalidFile`, `XpjFormatError` | `Project file is not valid: <problem>`                                                          |
 
-`notFound`, `ambiguous` and `fileNotFound` cannot occur (no project parameter, 004/D12).
+`notFound` and `fileNotFound` cannot occur (no project parameter, 004/D12).
 
 - **stdout is the protocol channel.** Nothing in the server path writes to stdout; diagnostics go to stderr.
 
