@@ -184,3 +184,6 @@ An unknown key, or a value of the wrong type, is an invalid configuration (exit 
 - [ ] With the MPC off, `overview berlin-35` shows the cached state with `Source: cache (offline)`, exit 0.
 - [ ] With a new, unsaved project open, `overview` shows the "No open project" message, not another project.
 - [ ] Manual: after a restart of the MPC, check what `CurrentProject` holds and whether `overview` behaves per D2/D3.
+- [ ] `list` shows drive labels (or `drive N`) that match the drives on the MPC; no mount path in any output.
+- [ ] `list` and `overview` do not make the MPC's touchscreen lag (D18).
+- [ ] With an unknown host key, `overview` shows the setup message, exit 3, and nothing from the cache (D16).
