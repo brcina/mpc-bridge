@@ -36,7 +36,7 @@ test("003/D9: fetch prints only the path on stdout and the source line on stderr
   const r = await cli(["fetch"], online(b35.path).run);
   assert.equal(r.code, 0);
   assert.equal(r.stdout.trim().split("\n").length, 1);
-  assert.match(r.stdout, /projects\/drive-[0-9a-f]{8}\/Berlin-35\/\d{8}T\d{6}Z_saved\.xpj\n$/);
+  assert.match(r.stdout, /mpc-bridge\/drive-[0-9a-f]{8}\/Berlin-35\.xpj\n$/);
   assert.match(r.stderr, /^Source: MPC · Berlin-35 · /);
   const again = await cli(["overview", r.stdout.trim()], offline().run, r.env);
   assert.equal(again.code, 0);
@@ -111,47 +111,18 @@ test("003/D9: a missing file", async () => {
   assert.equal(r.stderr, "File not found: /nope/x.xpj\n");
 });
 
-test("003/D10: offline without a name shows no song, lists the cache, exit 3", async () => {
-  const first = await cli(["fetch"], online(b35.path).run);
-  await cli(["fetch", "berlin-34"], online(b35.path).run, first.env);
-  const r = await cli(["overview"], offline().run, first.env);
-  assert.equal(r.code, 3);
-  assert.equal(r.stdout, "");
-  assert.equal(
-    r.stderr,
-    [
-      "Offline: mpc-live-iii.local not reachable, no current project.",
-      "Is the MPC on, on the same Wi-Fi (not the guest Wi-Fi), with developer mode enabled?",
-      "Cached: Berlin-34 (1 day ago), Berlin-35 (2 days ago) · mpc-bridge overview <name>",
-      "",
-    ].join("\n"),
-  );
-});
-
-test("003/D10: offline with a name serves the cache, exit 0", async () => {
-  const first = await cli(["fetch"], online(b35.path).run);
-  const r = await cli(["overview", "berlin-35"], offline().run, first.env);
-  assert.equal(r.code, 0);
-  assert.match(r.stdout, /^Source: cache \(offline\) · Berlin-35 · state of 2026-11-28 11:21 \(2 days ago\)\n/);
-});
-
-test("003/D10: offline with an uncached name, and fetch offline, exit 3 with the Wi-Fi hint", async () => {
+test("003/D10: MPC off: no song, not even a fetched one, exit 3 with the Wi-Fi hint", async () => {
   const first = await cli(["fetch"], online(b35.path).run);
   const expected = [
     "Offline: mpc-live-iii.local not reachable.",
     "Is the MPC on, on the same Wi-Fi (not the guest Wi-Fi), with developer mode enabled?",
     "",
   ].join("\n");
-  const cases: [string[], string][] = [
-    [["overview", "zzz"], `${expected}"zzz" is not cached.\n`],
-    [["fetch", "berlin-35"], expected],
-    [["fetch"], expected],
-  ];
-  for (const [args, stderr] of cases) {
+  for (const args of [["overview"], ["overview", "berlin-35"], ["fetch", "berlin-35"], ["fetch"], ["list"]]) {
     const r = await cli(args, offline().run, first.env);
     assert.equal(r.code, 3, args.join(" "));
     assert.equal(r.stdout, "");
-    assert.equal(r.stderr, stderr);
+    assert.equal(r.stderr, expected);
   }
 });
 
@@ -189,31 +160,6 @@ test("003/D2: the list header says when the open project was not found", async (
   assert.doesNotMatch(r.stdout, /▶/);
 });
 
-test("003/D10: list offline without cache says so, exit 3", async () => {
-  const r = await cli(["list"], offline().run);
-  assert.equal(r.code, 3);
-  assert.equal(r.stdout, "Offline: mpc-live-iii.local not reachable. No cached states.\n");
-});
-
-test("003/D10: list offline shows the cached states with age", async () => {
-  const first = await cli(["fetch"], online(b35.path).run);
-  const r = await cli(["list"], offline().run, first.env);
-  assert.equal(
-    r.stdout,
-    "Offline: mpc-live-iii.local not reachable. Cached states:\n    Berlin-35            state of 2026-11-28 11:21 (2 days ago)  drive 1\n",
-  );
-});
-
-test("003/D10, D14: offline, a name that is not cached is not guessed from similar cached ones", async () => {
-  const first = await cli(["fetch"], online(b35.path).run);
-  await cli(["fetch", "berlin-34"], online(b35.path).run, first.env);
-  const r = await cli(["overview", "berlin"], offline().run, first.env);
-  assert.equal(r.code, 3);
-  assert.match(r.stderr, /^Offline: .* not reachable\.\n.*Wi-Fi.*\n"berlin" is not cached\. Similar: Berlin-34, Berlin-35\n$/);
-  const none = await cli(["overview", "zzz"], offline().run, first.env);
-  assert.match(none.stderr, /\n"zzz" is not cached\.\n$/);
-});
-
 test("003/D9: -h and --help print the usage, exit 0", async () => {
   for (const flag of ["-h", "--help"]) {
     const r = await cli([flag], online("").run);
@@ -239,7 +185,7 @@ test("003/D16: SSH failure messages and exit codes", async () => {
     assert.equal(r.code, code);
     assert.equal(r.stderr, message);
   }
-  // an ssh setup error is shown as it is, not mistaken for offline with a cached song
+  // an ssh setup error is shown as ssh printed it, not as offline
   const cached = await cli(["fetch"], online(b35.path).run);
   const setup = await cli(["overview", "berlin-35"], fakeMpc(fail(255, "Bad configuration option: foo\n")).run, cached.env);
   assert.equal(setup.code, 3);
@@ -257,7 +203,7 @@ test("003/D5: the host from MPC_HOST appears in the messages", async () => {
 test("003/D13: an invalid config file exits 2 with file name and problem", async () => {
   const env = tempEnv();
   mkdirSync(dirname(configFile(env)), { recursive: true });
-  writeFileSync(configFile(env), `{"cacheVersions":0}`);
+  writeFileSync(configFile(env), `{"connectTimeoutSeconds":0}`);
   const r = await cli(["list"], online("").run, env);
   assert.equal(r.code, 2);
   assert.ok(r.stderr.startsWith(`${configFile(env)}: `));
@@ -270,8 +216,11 @@ test("003/D7: an invalid file exits 4 with file name and problem", async () => {
   assert.match(r.stderr, /^Berlin-35\.xpj: not a gzip/);
 });
 
-test("003/D8: without a name the cache is not used when the MPC answers", async () => {
-  const r = await cli(["overview"], online(b35.path).run);
-  const again = await cli(["overview"], online(b35.path).run, r.env);
-  assert.match(again.stdout, /^Source: MPC/);
+test("003/D8: every read transfers again and overwrites the one local copy", async () => {
+  const first = await cli(["fetch"], online(b35.path).run);
+  const mpc = online(b35.path);
+  const again = await cli(["fetch"], mpc.run, first.env);
+  assert.equal(again.stdout, first.stdout);
+  assert.equal(mpc.calls.filter((c) => !c.args.includes("sh")).length, 1);
 });
+

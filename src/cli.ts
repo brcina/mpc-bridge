@@ -2,10 +2,9 @@
  * mpc-bridge CLI. `mpc-bridge --help` lists the commands, `mpc-bridge <command> --help` their options.
  */
 import { Command, CommanderError, InvalidArgumentError, Option } from "commander";
-import { cacheDir, hostName } from "./config.ts";
+import { hostName } from "./config.ts";
 import { spawnSsh } from "./device.ts";
 import { FetchFailure, type FetchError } from "./errors.ts";
-import { listCached, type CachedState } from "./cache.ts";
 import { loadProject } from "./parse.ts";
 import { MAX_SIMILAR } from "./projects.ts";
 import { selectRange } from "./range.ts";
@@ -34,7 +33,7 @@ const similarList = (names: string[]) =>
 
 const WIFI_HINT = "Is the MPC on, on the same Wi-Fi (not the guest Wi-Fi), with developer mode enabled?";
 
-function describe(e: FetchError, deps: Deps, noName: boolean): Exit {
+function describe(e: FetchError): Exit {
   switch (e.kind) {
     case "config":
       return new Exit(2, `${e.file}: ${e.problem}`);
@@ -52,24 +51,8 @@ function describe(e: FetchError, deps: Deps, noName: boolean): Exit {
       );
     case "openNotFound":
       return new Exit(1, `Open project "${e.name}" not found on the drives (drive removed?).`);
-    case "offline": {
-      const host = hostName(e.host);
-      if (!noName) {
-        const lines = [`Offline: ${host} not reachable.`, WIFI_HINT];
-        if (e.notCached) {
-          const { name, similar } = e.notCached;
-          lines.push(`"${name}" is not cached.${similar.length > 0 ? ` Similar: ${similarList(similar)}` : ""}`);
-        }
-        return new Exit(3, lines.join("\n"));
-      }
-      const now = deps.now();
-      const cached = listCached(cacheDir(deps.env))
-        .map((c) => `${c.name} (${formatAge(new Date(c.mtime * 1000), now)})`)
-        .join(", ");
-      const lines = [`Offline: ${host} not reachable, no current project.`, WIFI_HINT];
-      if (cached) lines.push(`Cached: ${cached} · mpc-bridge overview <name>`);
-      return new Exit(3, lines.join("\n"));
-    }
+    case "offline":
+      return new Exit(3, `Offline: ${hostName(e.host)} not reachable.\n${WIFI_HINT}`);
     case "hostKey":
       return new Exit(
         3,
@@ -112,16 +95,6 @@ function renderProjectList(list: ProjectList, now: Date): string {
   return [`Projects on ${hostName(list.host)}${openNote}`, ...columns(rows)].join("\n");
 }
 
-function renderOfflineList(host: string, cached: CachedState[], now: Date): string {
-  const head = `Offline: ${hostName(host)} not reachable.`;
-  if (!cached.length) return `${head} No cached states.`;
-  const rows = cached.map((c) => {
-    const d = new Date(c.mtime * 1000);
-    return { mark: "  ", name: c.name, when: `state of ${formatTime(d, now)} (${formatAge(d, now)})`, drive: c.drive };
-  });
-  return [`${head} Cached states:`, ...columns(rows)].join("\n");
-}
-
 function pickTracks(project: Project, list?: string): Track[] | undefined {
   if (list === undefined) return undefined;
   const { tracks, missing } = resolveTracks(project, list);
@@ -145,7 +118,7 @@ async function loadSong(sourceArg: string | undefined, deps: Deps) {
   try {
     source = await resolveSource(sourceArg, deps, "song");
   } catch (err) {
-    if (err instanceof FetchFailure) throw describe(err.error, deps, sourceArg === undefined);
+    if (err instanceof FetchFailure) throw describe(err.error);
     throw err;
   }
   try {
@@ -157,8 +130,8 @@ async function loadSong(sourceArg: string | undefined, deps: Deps) {
   }
 }
 
-/** The command tree; a new one per run, since commander keeps parse state. Sets `exit` to the exit code. */
-function buildProgram(deps: Deps, io: Io, setExit: (code: number) => void): Command {
+/** The command tree; a new one per run, since commander keeps parse state. */
+function buildProgram(deps: Deps, io: Io): Command {
   const program = new Command("mpc-bridge")
     .description("Reads Akai MPC projects (.xpj) over SSH or from a file and describes their song content as text.")
     .addHelpText("after", SOURCE_HELP)
@@ -174,18 +147,12 @@ function buildProgram(deps: Deps, io: Io, setExit: (code: number) => void): Comm
     .command("list")
     .description("projects on the MPC, the open one marked")
     .action(async () => {
-      try {
-        io.stdout(renderProjectList(await listProjects(deps), deps.now()) + "\n");
-      } catch (err) {
-        if (!(err instanceof FetchFailure && err.error.kind === "offline")) throw err;
-        io.stdout(renderOfflineList(err.error.host, listCached(cacheDir(deps.env)), deps.now()) + "\n");
-        setExit(3);
-      }
+      io.stdout(renderProjectList(await listProjects(deps), deps.now()) + "\n");
     });
 
   program
     .command("fetch")
-    .description("copy a project from the MPC into the cache; prints its path")
+    .description("copy a project from the MPC to a local file; prints its path")
     .argument("[project]")
     .action(async (name?: string) => {
       const source = await resolveSource(name, deps, "fetch");
@@ -245,15 +212,14 @@ function buildProgram(deps: Deps, io: Io, setExit: (code: number) => void): Comm
 }
 
 async function run(argv: string[], deps: Deps, io: Io): Promise<number> {
-  let code = 0;
   try {
-    await buildProgram(deps, io, (c) => (code = c)).parseAsync(argv, { from: "user" });
+    await buildProgram(deps, io).parseAsync(argv, { from: "user" });
   } catch (err) {
     // commander has already printed its message; --help exits 0, every other usage error 2
     if (err instanceof CommanderError) return err.exitCode === 0 ? 0 : 2;
     throw err;
   }
-  return code;
+  return 0;
 }
 
 export async function runCli(argv: string[], deps: Deps, io: Io): Promise<number> {
@@ -265,7 +231,7 @@ export async function runCli(argv: string[], deps: Deps, io: Io): Promise<number
       return err.code;
     }
     if (err instanceof FetchFailure) {
-      const e = describe(err.error, deps, false);
+      const e = describe(err.error);
       io.stderr(e.message + "\n");
       return e.code;
     }

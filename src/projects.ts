@@ -25,7 +25,7 @@ export interface DeviceProject {
   name: string;
   /** Shown to the user. */
   drive: string;
-  /** Stable folder name for the cache; never contains the mount path. */
+  /** Stable folder name for the local copy; never contains the mount path. */
   driveKey: string;
   saved?: XpjFileInfo;
   autosave?: XpjFileInfo;
@@ -71,7 +71,7 @@ export function driveInfo(path: string, mounts: Mount[]): { label: string; key: 
   if (i < 0) return { label: "internal", key: "internal" };
   const m = sorted[i]!;
   if (m.label) return { label: m.label, key: m.label };
-  // The position changes when a drive is unplugged, so the cache key comes from the mount name instead.
+  // The position changes when a drive is unplugged, so the folder key comes from the mount name instead.
   const hash = createHash("sha256").update(basename(m.path)).digest("hex").slice(0, 8);
   return { label: `drive ${i + 1}`, key: `drive-${hash}` };
 }
@@ -129,7 +129,7 @@ export function buildProjects(listing: Listing): Projects {
   const isOpen = (p: DeviceProject) =>
     listing.current !== "" && (p.saved?.path === listing.current || p.autosave?.path === listing.current);
 
-  // The cache is keyed by drive and name, so one name per drive: the open one, else the newest.
+  // The local copy is keyed by drive and name, so one name per drive: the open one, else the newest.
   const best = new Map<string, DeviceProject>();
   for (const p of all) {
     const key = `${p.driveKey}\0${p.name}`;
