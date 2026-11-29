@@ -47,6 +47,14 @@ song parts are the old way (e.g. Thai-11) and come later.
 - The structure can be **reconstructed from content**: matching each Arrange bar against the bars of the scene clips
   (same track, identical note pattern) gave Intro 1–9, Bridge 10–17, (18 unmatched), Chorus 19–50, Verse 51–70 —
   matching what was recorded. Proof of concept: per-bar votes over tracks, exact pattern match.
+- **Locators** (device test 2026-11-29): per sequence exactly **6 slots** (`positions`, `names`, `colours`), the MPC
+  allows no more. `bar` is **0-based** (bar 18 = bar 19 on the display), `beat`/`pulse` 0. Unused slots have
+  `bar=-1`. Unnamed locators get default names "5", "6". The top-level `locators` stay empty.
+- **Song mode:** `songs` has 32 slots (`name`, `ignoreTempo`, `items[]`); `items` is empty in every project so far
+  (song mode never used), so its format is unknown.
+- Resulting model (user, 2026-11-29): the clip matrix (`sharedClipMatrixData`) is **shared by all sequences** and holds
+  the building blocks; each **sequence** has its own Arrange (recorded from clips) and up to 6 locators; **song mode**
+  orders sequences into the song.
 
 ## Open questions
 - What is `sequences[].trackClipMaps` relative to `sharedClipMatrixData` (arranger/linear content? legacy?)
