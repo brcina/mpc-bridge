@@ -59,8 +59,9 @@ and ignores the clip matrix and the locators.
   sequence are ignored. Two locators on the same bar are reported as a notice (likely a mistake).
 - **D4** A sequence without locators simply has none; addressing then works by bar range. Structure is not
   reconstructed from content (→ 013).
-- **D5** **Scenes** are listed only if they contain at least one clip with notes or automation, with their name and
-  number (1–8), the tracks they have clips on, and their length. Empty scenes are omitted.
+- **D5** **Scenes** are listed only if they contain at least one clip with audible notes or automation inside its play
+  range (ADR 0003), with their name and number (1–8), the tracks they have such clips on, and their length. Other
+  scenes and clips are omitted.
 - **D6** **Clips are identified by content**, not by name: a fingerprint over audible notes and automation (not name,
   colour, selection, events past the clip end). Reported: tracks with identical content within an arrangement or a
   scene (e.g. `Sub = Bass`, layering). Copies between scenes are not reported (scenes are temporary material).
@@ -85,6 +86,22 @@ and ignores the clip matrix and the locators.
   If `scaleType` is "Chromatic", no key is set and only the estimate is given. `padPerformSettings.type`
   (Chromatic/Scales/Harmonize) is only how the pads are laid out and is not evaluated. The top-level `key` (always
   "C Major" so far) is ignored. Verified on 4 projects: setting and estimate agree.
+  The facts are given per sequence (its arrangement): audible notes of non-drum, non-muted tracks, weighted by note
+  length. If there are too few notes for an estimate, the output says so.
+
+- **D12** Output is English (004/D3); the German glossary column goes away.
+- **D13** Commands (user-visible, one per 004 tool; changes 003/D9, replaces `track`/`tracks`):
+  ```
+  mpc-bridge overview  [project|file.xpj]
+  mpc-bridge sequence  [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--steps 16|32]
+  mpc-bridge material  [project|file.xpj] <scene> [--track a,b] [--steps 16|32]
+  ```
+  - `overview` covers all sequences; it has no `--seq`.
+  - `--seq`: default is the sequence selected on the MPC. `--locator`: a name first, otherwise a slot number 1–6.
+    `--bars 17` is bar 17 only, `--bars 17-32` both inclusive, 1-based. `--locator` and `--bars` together is a usage
+    error. Without both: the whole sequence up to 16 bars, otherwise length and locators with a request to choose.
+  - `<scene>`: number 1–8 or name (case-insensitive).
+  - Not found (sequence, locator, scene, track, bars past the end): exit 1, naming what exists.
 
 **Non-goals**
 - Song mode (until used), live state, follow actions, `track.arrangementClipMap`, reconstructing structure from content.
@@ -111,6 +128,8 @@ Material (clip matrix, shared by all sequences, not part of the song until recor
 - [ ] Identical clips on two tracks are reported (`Sub = Bass` in Berlin-35).
 - [ ] `sequence` shows the arrangement notes for a locator range or a bar range of a sequence.
 - [ ] Two locators on the same bar produce a notice; a locator past the end is ignored.
+- [ ] `material 2` shows the clips of scene 2 with their notes.
+- [ ] `sequence` on a sequence over 16 bars without `--locator`/`--bars` shows its length and locators, no notes.
 - [ ] `docs/xpj-format.md` describes clip matrix, Arrange, locators and song mode slots as found here.
 
 ## Outcome

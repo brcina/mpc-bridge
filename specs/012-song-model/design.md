@@ -106,17 +106,8 @@ added by the caller (CLI/MCP), not by `render.ts`.
 
 ## CLI (`src/cli.ts`)
 
-Changes 003/D9 (the command list of 003):
-
-```
-mpc-bridge overview  [project|file.xpj]
-mpc-bridge sequence  [project|file.xpj] [--seq N|name] [--locator name|N | --bars 17-32] [--track a,b]
-mpc-bridge material  [project|file.xpj] <scene> [--track a,b]
-```
-
-- `sequence` replaces `track`/`tracks`: `--track` with one name is the old `track`, without it the old `tracks`.
-- `--steps 16|32` stays on `sequence` and `material`.
-- Mapping to the MCP tools: `overview` = `get_overview`, `sequence` = `get_sequence`, `material` = `get_material`.
+Commands and their semantics: requirements D13. `--steps` keeps its current meaning. Mapping to the MCP tools:
+`overview` = `get_overview`, `sequence` = `get_sequence`, `material` = `get_material`.
 
 ## Docs
 
@@ -126,6 +117,41 @@ mpc-bridge material  [project|file.xpj] <scene> [--track a,b]
   the "German output" column is dropped.
 - `README.md`: usage examples with the new commands.
 
+## Clarifications (spec check 2026-11-29)
+
+- **Time base:** `Note.time` stays on the clip's own axis, as today (`audibleNotes` compares it with `startPulses`).
+  All clips seen start at 0, so arrangement note times are sequence positions.
+- **Play range:** one exported `playRange(clip)` in `model.ts` (`[startPulses, loop ? min(loopEnd, end) : end)`),
+  used by `audibleNotes`, rendering and the fingerprint. `parseClip` builds the `Clip`, then computes the
+  fingerprint from the raw events and that range.
+- **Fingerprint vs ADR 0003:** ADR 0003 decides which notes are song content; the fingerprint is identity and also
+  covers automation in the play range. No conflict.
+- **Fingerprint string:** one line per event, sorted lexicographically, joined with `\n`; notes
+  `n|<time>|<note>|<length>|<velocity>|<probability>|<ratchet>|<muted 0/1>`, automation
+  `a|<time>|<parameter>|<value.toFixed(4)>`; times relative to `startPulses`. Automation's `note` field is not used.
+- **`identicalTracks`** compares whole-clip fingerprints (arrangement clips or scene clips), not bar windows.
+- **Rows:** only `trackClipMaps[0]` is read (the only row ever seen; the old parser read all rows, which made no
+  difference).
+- **Raw shapes:** `sequence.locators = { positions: {bar, beat, pulse}[], names: string[], colours: number[] }`
+  (parallel arrays, 6 entries); `sharedClipMatrixData = { name, optionalColour, clips: {key: trackName, value:
+  RawClip}[] }[]`; top-level `padPerformSettings = { baseNote: "C#", scaleType: "Natural Minor", startOctave: 2, … }`.
+- **Locators:** `lengthBars` is the sequence's. Same bar = same `bar` (beat and pulse were always 0); the lower slot
+  wins, the other is dropped from ranges and named in the notice. Output form: `<name> @<bar>`.
+- **Pad Perform:** `root` = `baseNote` as is; `scale` = `scaleType` as is; `octave` = `startOctave` as is. Whether
+  the MPC display shows the same octave number is checked on the device during the build.
+- **Scale table** (semitones from the root): Major 0 2 4 5 7 9 11; Natural Minor 0 2 3 5 7 8 10; Harmonic Minor
+  0 2 3 5 7 8 11; Melodic Minor 0 2 3 5 7 9 11 (ascending); Dorian 0 2 3 5 7 9 10; Phrygian 0 1 3 5 7 8 10; Lydian
+  0 2 4 6 7 9 11; Mixolydian 0 2 4 5 7 9 10; Locrian 0 1 3 5 6 8 10; Pentatonic Major 0 2 4 7 9; Pentatonic Minor
+  0 3 5 7 10; Blues 0 3 5 6 7 10. The MPC's full list is checked on the device; unknown names → no check.
+- **Key facts:** per sequence, over the arrangement; non-drum, non-muted tracks; muted notes excluded; share =
+  out-of-scale note length / all note length; bars 1-based, inclusive. No estimate → "too few notes for an estimate".
+- **Lengths:** `Scene.lengthBars` = max play-range end over its clips, from bar 1, rounded up. Arrangement windows
+  are bounded by the sequence length. A clip whose track name does not resolve is shown under that name with
+  "unknown track".
+- **Terms:** "arrangement" means the Arrange clips; MPC's `track.arrangementClipMap` is called "arranger map" in docs.
+  The glossary entries "Sequence", "Clip matrix", "Song" are rewritten (they predate the shared clip matrix).
+- **Docs:** `CONTRIBUTING.md` says the output switches to English with 012.
+
 ## Testing
 
 - **Synthetic** (`test/model.test.ts`): raw JSON built in the test for
@@ -134,7 +160,9 @@ mpc-bridge material  [project|file.xpj] <scene> [--track a,b]
   - fingerprint: equal for same notes with different names/colours, different for a changed velocity, `""` for empty,
     events past the clip end ignored;
   - key: Pad Perform present / "Chromatic" / unknown scale; out-of-scale notes with share, bars and tracks;
-  - range: locator by name/slot, bars, default ≤ 16 bars, > 16 bars → locator list.
+  - range: locator by name/slot, bars, default ≤ 16 bars, > 16 bars → locator list, both given → error;
+  - `identicalTracks`: equal clips on two tracks reported, different ones not;
+  - Pad Perform: mapping of `baseNote`/`scaleType`/`startOctave`, "Chromatic" → absent.
 - **Real projects** in `samples/` (git-ignored, local only; tests skip when a file is missing):
   - `Berlin-35.xpj`: scenes, `Sub = Bass`;
   - `Berlin-32.xpj`: named scenes, Pad Perform C# natural minor, several tracks;
