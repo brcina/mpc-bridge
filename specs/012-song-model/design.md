@@ -6,7 +6,7 @@ How [requirements.md](requirements.md) is built. **Status:** draft, not yet revi
 
 ```
 .xpj ─▶ decodeXpj ─▶ parse.ts ─▶ Project (model.ts) ─▶ render.ts ─▶ text (CLI, later MCP)
-                        │            ├─ sequences[]: arrangement clips, sections (locators)
+                        │            ├─ sequences[]: arrangement clips, locators
                         │            ├─ scenes[]: material clips
                         │            └─ padPerform: declared key
                         └─ content.ts: fingerprints, identical tracks
@@ -22,10 +22,10 @@ Changes to existing types, new types in **bold**:
 | Type | Change |
 |---|---|
 | `Project` | + `scenes: Scene[]`, + `padPerform?: PadPerform` |
-| `Sequence` | `clips` → `arrangement: Clip[]` (one per track, from `trackClipMaps[0]`); + `sections: Section[]`; + `locatorNotices: string[]` |
+| `Sequence` | `clips` → `arrangement: Clip[]` (one per track, from `trackClipMaps[0]`); + `locators: Locator[]`; + `locatorNotices: string[]` |
 | `Clip` | − `row`; + `fingerprint: string` (`""` if no audible content); + `scene?: number` (1–8 for material, absent for arrangement) |
 | **`Scene`** | `number` (1–8, as in the UI), `name`, `colour?`, `clips: Clip[]` (only clips with events), `lengthBars` (longest play range) |
-| **`Section`** | `name`, `startBar`, `endBar` (1-based, inclusive), `locator?: number` (slot 1–6; absent for an implicit section) |
+| **`Locator`** | `name`, `bar` (1-based), `slot` (1–6) |
 | **`PadPerform`** | `root` (e.g. `"C#"`), `scale` (MPC name, e.g. `"Natural Minor"`), `octave` (`startOctave`) |
 
 - `padPerform` is absent if `scaleType` is `"Chromatic"` or missing (012/D11).
@@ -41,13 +41,11 @@ file ever has them, are ignored (never seen).
 **Scenes:** `sharedClipMatrixData[i]` → scene `number = i + 1`. Clips without events are dropped; a scene without
 clips is dropped (012/D5). Scene `lengthBars` = longest clip play range, rounded up to bars.
 
-**Sections** (012/D3, D4) from `sequence.locators`:
-1. Take slots with `bar >= 0`; sort by bar. A slot past the end (`bar >= lengthBars`) or on the same bar as an
-   earlier slot does not form a section and goes into `Sequence.locatorNotices` (e.g. `locators 3 "Chorus" and 4
-   "Verse" are both at bar 19`), which the overview shows.
-2. Section *k* runs from `bar_k + 1` to `bar_{k+1}` (or `lengthBars` for the last).
-3. If the first locator is after bar 1, bars 1…(first − 1) become an implicit section named `start`.
-4. No usable locator → one implicit section `whole sequence` over all bars.
+**Locators** (012/D3, D4) from `sequence.locators`:
+1. Take slots with `bar >= 0` and `bar < lengthBars` (past the end: ignored); `bar + 1` = 1-based bar; sort by bar.
+2. A slot on the same bar as an earlier one is dropped and noted in `Sequence.locatorNotices`
+   (e.g. `locators 3 "Chorus" and 4 "Verse" are both at bar 19`); the overview shows the notice.
+3. A locator range runs from its bar to the bar before the next locator, or to the end of the sequence.
 
 **Pad Perform:** `padPerformSettings.{baseNote, scaleType, startOctave}` → `PadPerform`, unless `scaleType` is
 `"Chromatic"`. The top-level `key` is not read.
@@ -84,11 +82,10 @@ checked on the device during the build.
 
 ## Selecting a range
 
-`selectRange(seq, { section?, bars? })` → `{ startBar, endBar }` or an error listing the sections (004/D17).
-- `section`: case-insensitive name; a number is the section's position (1-based); duplicates by name → first, with a
-  note.
+`selectRange(seq, { locator?, bars? })` → `{ startBar, endBar }` or an error listing the locators (004/D17).
+- `locator`: case-insensitive name or slot number (1–6); duplicate names → first, with a note.
 - `bars`: `"17-32"` or `"17"`; clamped to the sequence length.
-- Neither: whole sequence if `lengthBars ≤ 16`, otherwise a "choose a section" result with the section list (004/D14).
+- Neither: whole sequence if `lengthBars ≤ 16`, otherwise a "choose a range" result with length and locators (004/D14).
   The limit is the constant `WHOLE_SEQUENCE_MAX_BARS = 16`.
 
 Notes are filtered to the window by their time in the sequence (arrangement clips start at 0); positions stay
@@ -100,8 +97,8 @@ Output switches to English (004/D3). Three entry points, one per 004 tool, used 
 
 | Function | Content (004 "Content of the tool results") |
 |---|---|
-| `renderOverview(project)` | project, tempo, time signature, key (declared, notes outside the scale, estimate), sequences with sections, tracks with notes in the selected sequence, material scenes |
-| `renderSequence(project, seq, range, tracks?)` | header (sequence, section/bars), per track: summary + notes / drum grid for the window |
+| `renderOverview(project)` | project, tempo, time signature, key (declared, notes outside the scale, estimate), sequences with locators, tracks with notes in the selected sequence, material scenes |
+| `renderSequence(project, seq, range, tracks?)` | header (sequence, locator/bars), per track: summary + notes / drum grid for the window |
 | `renderMaterial(project, scene, tracks?)` | header (scene, length, identical tracks), per track: summary + notes / drum grid of the clip |
 
 The existing note list and drum grid renderers are reused with a bar window instead of a clip. The source line is
@@ -113,7 +110,7 @@ Changes 003/D9 (the command list of 003):
 
 ```
 mpc-bridge overview  [project|file.xpj]
-mpc-bridge sequence  [project|file.xpj] [--seq N|name] [--section name|N | --bars 17-32] [--track a,b]
+mpc-bridge sequence  [project|file.xpj] [--seq N|name] [--locator name|N | --bars 17-32] [--track a,b]
 mpc-bridge material  [project|file.xpj] <scene> [--track a,b]
 ```
 
@@ -125,30 +122,28 @@ mpc-bridge material  [project|file.xpj] <scene> [--track a,b]
 
 - `docs/xpj-format.md`: §6 rewritten (arrangement per sequence, shared clip matrix, row numbering), new sections for
   locators, Pad Perform, song mode slots, clip player state (as found, marked unused).
-- `GLOSSARY.md`: building block (= sequence), material, scene, arrangement, section, Pad Perform key, fingerprint;
+- `GLOSSARY.md`: building block (= sequence), material, scene, arrangement, locator, Pad Perform key, fingerprint;
   the "German output" column is dropped.
 - `README.md`: usage examples with the new commands.
 
 ## Testing
 
 - **Synthetic** (`test/model.test.ts`): raw JSON built in the test for
-  - sections: no locators, locators unsorted, first locator after bar 1; locator past the end and two on the same
-    bar → notices;
+  - locators: none, unsorted, 0-based → 1-based, past the end ignored, two on the same bar → notice;
   - scenes: empty rows dropped, numbering 1–8, scene length;
   - fingerprint: equal for same notes with different names/colours, different for a changed velocity, `""` for empty,
     events past the clip end ignored;
   - key: Pad Perform present / "Chromatic" / unknown scale; out-of-scale notes with share, bars and tracks;
-  - range: section by name/number, bars, default ≤ 16 bars, > 16 bars → section list.
+  - range: locator by name/slot, bars, default ≤ 16 bars, > 16 bars → locator list.
 - **Sample projects** (skipped when missing): `samples/Berlin-35.xpj` (scenes, `Sub = Bass`),
-  plus the test copy with locators saved locally as `samples/Berlin-32-locators.xpj` (sections Intro 1–8 … as in the
-  requirements' example). `samples/` stays git-ignored.
+  plus the test copy with locators saved locally as `samples/Berlin-32-locators.xpj` (locators as in the requirements' example). `samples/` stays git-ignored.
 - Existing render tests move to the new entry points and English text.
 
 ## Tasks
 
 - [ ] `raw.ts` + `model.ts`: new fields and types
 - [ ] `content.ts`: fingerprint, `identicalTracks` (+ tests)
-- [ ] `parse.ts`: arrangement, scenes, sections, Pad Perform (+ tests)
+- [ ] `parse.ts`: arrangement, scenes, locators, Pad Perform (+ tests)
 - [ ] `theory.ts`: scale table, `describeKey` (+ tests)
 - [ ] `selectRange` (+ tests)
 - [ ] `render.ts`: English, `renderOverview` / `renderSequence` / `renderMaterial` with bar windows (+ tests)

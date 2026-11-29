@@ -26,7 +26,7 @@ The AI assistant reads the project itself during a conversation, instead of CLI 
 - **D7** Ideas come back as plain conversational text the user understands; no special notation, no MIDI export.
   Practice will show whether a shared notation helps (→ 014).
 - **D8** Overview first, details on demand (lazy loading), sized for finished songs, not the sketches measured so far.
-- **D9** The song model is 012: sequences are the building blocks of the song (arrangement, locator sections); the
+- **D9** The song model is 012: sequences are the building blocks of the song (arrangement, locators as shortcuts); the
   clip matrix holds shared material.
 - **D10** Clips are identified by content, not by name (012/D6); naming by content is 013.
 - **D11** These requirements fix the **content** of the tool results, not their layout. The layout is designed for the
@@ -35,17 +35,18 @@ The AI assistant reads the project itself during a conversation, instead of CLI 
 - **D12** Only the project open on the MPC; no project parameter, no project list.
 - **D13** Three tools (D14 for defaults):
   - `get_overview()`: the song, always small, no notes.
-  - `get_sequence(sequence?, section? | bars?, tracks?)`: the arrangement notes of a building block.
+  - `get_sequence(sequence?, locator? | bars?, tracks?)`: the arrangement notes of a building block.
   - `get_material(scene, tracks?)`: the clips of a scene, as material.
-- **D14** Defaults: `sequence` = the sequence selected on the MPC; `tracks` = all tracks; without `section`/`bars` the
-  whole sequence only if it has at most 16 bars, otherwise the list of its sections with a request to choose one.
+- **D14** Defaults: `sequence` = the sequence selected on the MPC; `tracks` = all tracks; without `locator`/`bars` the
+  whole sequence only if it has at most 16 bars, otherwise its locators and length with a request to choose a
+  locator or a bar range.
   The limit may be tuned in the design. — *because* one call must never flood the context with a 93-bar arrangement.
 - **D15** Key as in 012/D11: Pad Perform is the key the assistant's suggestions keep to. The server delivers facts
   (declared key, notes outside the scale with share, bars and tracks, estimate); the assistant judges whether they
   are intended and raises doubts with the user instead of resolving them silently.
 - **D16** The server gives the assistant short instructions: call `get_overview` first, then load details as needed;
   keep to the Pad Perform key and ask about notes outside it that look unintended; mind the source line and mention an old state (ask to save).
-- **D17** Not found (sequence, section, scene, track): the result names what exists, so the assistant can retry.
+- **D17** Not found (sequence, locator, scene, track): the result names what exists, so the assistant can retry.
 - **D18** Song data (notes, track and project names) goes to the provider of the AI assistant; the README says so.
 
 **Non-goals**
@@ -60,13 +61,13 @@ Every result starts with the source line (003/D12).
 - Project name, tempo, time signature.
 - Key per 012/D11: Pad Perform key and octave; notes outside the scale (share, bars, tracks); the estimate, labelled
   as such.
-- Sequences: number, name, length in bars, tempo if it differs, which one is selected on the MPC; its sections
-  (locator name + bar range, 012/D3).
+- Sequences: number, name, length in bars, tempo if it differs, which one is selected on the MPC; its locators
+  (name + bar, 012/D3) and locator notices.
 - Tracks with notes: number, name, instrument (drum kit / plugin name / program type), mute state.
 - Material: scenes with content (number, name, tracks with clips, length) and identical-content hints (012/D5, D6).
 
 **`get_sequence` / `get_material`**
-- Header: what was requested (sequence + section/bars, or scene) and its bar range.
+- Header: what was requested (sequence + locator/bars, or scene) and its bar range.
 - Per track: instrument; only audible notes (ADR 0003); per note bar, beat, tick, note name (C3 = 60), length,
   velocity; drum tracks with pad/sample names instead of note numbers; notes past the clip end only counted.
 - Per track a short summary: range, pitch classes by weight, note count.
@@ -78,8 +79,8 @@ Full `tracks` output per sequence: 4 KB (4 bars), 11 KB (8 bars), 25 KB (47 bars
 ## Acceptance criteria
 - [ ] `claude mcp add mpc-bridge -- mpc-bridge mcp` sets it up; the README describes this.
 - [ ] Asked "what is in the song right now?", the assistant calls `get_overview` and answers from it.
-- [ ] Asked for ideas on one section, the assistant loads only that section via `get_sequence`.
-- [ ] `get_sequence` on a 93-bar sequence without `section`/`bars` returns the section list, not the notes.
+- [ ] Asked for ideas on one part, the assistant loads only that range via `get_sequence`.
+- [ ] `get_sequence` on a 93-bar sequence without `locator`/`bars` returns the locators, not the notes.
 - [ ] For a project with notes outside its Pad Perform scale, the assistant mentions them and asks whether they are
   intended.
 - [ ] With the MPC off, every tool returns the offline message; nothing comes from the cache.

@@ -45,19 +45,20 @@ and ignores the clip matrix and the locators.
 - **D1** Song model, three levels — *because* that is how songs are built on the MPC (user's workflow):
   - **Song** = the sequences. Ordered by song mode once its format is verified (D7); until then in sequence order.
   - **Sequence** = a song part with its own **arrangement** (the Arrange clips: what plays, bar by bar) and up to six
-    **sections** from its locators.
+    **locators**: named positions inside the part, used as shortcuts.
   - **Clip matrix** = shared **material**: the scenes with their clips, the same for every sequence. Not part of the
     song until recorded into an arrangement.
   - Terms: "building block" always means a sequence; clips and scenes are "material" (glossary).
 - **D2** What a sequence contains musically is its **arrangement**: per track the audible notes of the Arrange clip
   (ADR 0003). Scene clips are material, not part of the song until recorded into an arrangement. — *because* clips are
   temporary and only play while launched live.
-- **D3** **Sections** come from locators: a section runs from its locator to the next locator or the end of the
-  sequence. Bars are shown 1-based (file `bar` + 1). Unused slots are ignored. Names are shown as they are, always
-  together with the bar range (e.g. `"5" bars 72–78`), so a wrong or default name is visible as such.
-  Locators that cannot form a section are reported as a notice, not dropped silently: two locators on the same bar
-  (likely a mistake), a locator past the end of the sequence.
-- **D4** Without locators a sequence is one section ("whole sequence"). Structure is not reconstructed from content (→ 013).
+- **D3** **Locators** are named positions inside a sequence, shortcuts to a point within the part (e.g. "drop" inside
+  a chorus sequence), not names of song parts. They are shown with their bar (1-based: file `bar` + 1) and can be
+  used to address a range: from a locator to the next one or the end of the sequence. Names are shown as they are,
+  always with the bar, so a default name ("5") is visible as such. Unused slots and locators past the end of the
+  sequence are ignored. Two locators on the same bar are reported as a notice (likely a mistake).
+- **D4** A sequence without locators simply has none; addressing then works by bar range. Structure is not
+  reconstructed from content (→ 013).
 - **D5** **Scenes** are listed only if they contain at least one clip with notes or automation, with their name and
   number (1–8), the tracks they have clips on, and their length. Empty scenes are omitted.
 - **D6** **Clips are identified by content**, not by name: a fingerprint over audible notes and automation (not name,
@@ -70,7 +71,7 @@ and ignores the clip matrix and the locators.
   (`clipPlayerData`), stopped tracks, follow actions (`optionalWhen`/`optionalAction`).
 - **D9** The parser, the model and the output of `overview`/`track`/`tracks` switch to this model;
   `docs/xpj-format.md` §6 is rewritten (its "only one row seen" looked at the wrong structure).
-- **D10** Detail is addressed by sequence, then by section or bar range, then by track (needed by 004's lazy loading).
+- **D10** Detail is addressed by sequence, then by locator range or bar range, then by track (needed by 004's lazy loading).
   Scene clips can be shown on request, as material.
 
 - **D11** **Key**: the Pad Perform setting (`padPerformSettings.baseNote`, `scaleType`, `startOctave`) is the key and
@@ -94,7 +95,7 @@ and ignores the clip matrix and the locators.
 Project Berlin-32 · 140 BPM · 4/4 · key C# natural minor (Pad Perform, octave 2)
   outside the scale: C 12% (bars 19–22, Bass-2) · estimate from notes: C# minor
 Sequences (building blocks of the song; order unknown, song mode not used):
-  1 "Sequence 01" · 93 bars · sections: Intro 1–8 · Bridge 9–18 · Chorus 19–50 · Verse 51–71 · "5" 72–78 · "6" 79–93
+  1 "Sequence 01" · 93 bars · locators: Intro @1 · Bridge @9 · Chorus @19 · Verse @51 · "5" @72 · "6" @79
      tracks with notes: Drill-Kit (drums), Bass-2 (Filthy 808), Drum Synth, Pad, Chill Cut, Congas, Lead 1
 Material (clip matrix, shared by all sequences, not part of the song until recorded):
   scene 1 "Chorus" · 5 clips · 8 bars
@@ -105,11 +106,11 @@ Material (clip matrix, shared by all sequences, not part of the song until recor
 ```
 
 ## Acceptance criteria
-- [ ] For the test project with locators, `overview` shows the six sections with the bar ranges above.
+- [ ] For the test project with locators, `overview` shows the six locators with their bars as above.
 - [ ] Scenes match what the MPC shows in the clip matrix (names, which tracks have clips); empty scenes are omitted.
 - [ ] Identical clips on two tracks are reported (`Sub = Bass` in Berlin-35).
-- [ ] `track` shows the arrangement notes of a track for a section or bar range of a sequence.
-- [ ] A project without locators shows each sequence as one section.
+- [ ] `sequence` shows the arrangement notes for a locator range or a bar range of a sequence.
+- [ ] Two locators on the same bar produce a notice; a locator past the end is ignored.
 - [ ] `docs/xpj-format.md` describes clip matrix, Arrange, locators and song mode slots as found here.
 
 ## Outcome
