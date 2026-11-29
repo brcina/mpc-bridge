@@ -1,0 +1,20 @@
+# Fails while the pull request description has an unticked checklist item ("- [ ]"), e.g. the manual test;
+# struck-through items do not count.
+# Runs again when the description is edited. The body goes through env, never into the script itself.
+name: checklist
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+permissions: {}
+jobs:
+  checklist:
+    runs-on: ubuntu-latest
+    steps:
+      - name: All checklist items ticked
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          # struck-through items ("- [ ] ~~…~~ reason") do not apply and do not count
+          open=$(printf '%s\n' "$BODY" | grep -E '^\s*[-*] \[ \]' | grep -vE '^\s*[-*] \[ \] ~~' || true)
+          if [ -n "$open" ]; then echo "Not ticked yet:"; echo "$open"; exit 1; fi
+          echo "All items ticked."

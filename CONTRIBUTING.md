@@ -64,6 +64,11 @@ model reviewing itself (models favour their own output); a weaker reviewer adds 
 5. The user tests the function by hand, end to end (e.g. on the MPC). Without this manual test a spec is not Done.
 6. The user merges. An AI assistant never merges.
 
+**Merge rule** (GitHub ruleset on `main`): a pull request into `main` can only be merged when the checks `test`
+(type check, tests, Markdown format) and `checklist` (no unticked `- [ ]` in the description) are green. A checklist
+item that does not apply is struck through (`~~…~~`) with the reason, not ticked. `main` takes no direct pushes,
+force pushes or deletion; every change goes through a pull request.
+
 ### Where things live
 
 | What         | Where                                    | Holds                                                                                                                    |
