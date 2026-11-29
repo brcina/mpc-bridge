@@ -5,10 +5,9 @@ Phases: Idea → Requirements → Design → Ready → Build → Done ([CONTRIBU
 
 ## Now (v1)
 
-- [ ] [002 Clarify AutoSave behaviour](specs/002-clarify-autosave/) · Phase: Idea
 - [ ] [012 Song model: sequences, arrangement, locators, clip matrix](specs/012-song-model/) · Phase: Design · blocks 004
 - [ ] [003 CLI: `fetch` and `list` over SSH](specs/003-cli-fetch-list/) · Phase: Ready
-- [ ] [004 MCP server](specs/004-mcp-server/) · Phase: Requirements (review)
+- [ ] [004 MCP server](specs/004-mcp-server/) · Phase: Design
 
 ## Next (v2: Lua script on the MPC)
 
@@ -30,6 +29,9 @@ Phases: Idea → Requirements → Design → Ready → Build → Done ([CONTRIBU
 - [ ] [001 Secure SSH access](specs/001-secure-ssh/) · Phase: Idea · before the next trip
 
 ## Done
+
+- [x] [002 Clarify AutoSave behaviour](specs/002-clarify-autosave/) (2026-11-29): AutoSave every 5 min next to the
+      project; never for unsaved projects; newer of saved/AutoSave wins
 
 - [x] SSH access to the MPC Live III: firmware `3.10.1.12`, developer mode on, reachable over SSH on the home Wi-Fi
       (not the guest Wi-Fi: client isolation)
