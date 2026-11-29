@@ -57,12 +57,21 @@ One pull request per spec, covering one coherent end-to-end function (not artifi
 3. Pull request after asking the user. Description: what it delivers in one sentence, the link to the spec, and a
    short checklist for the manual test (from the acceptance criteria, ticked off on the pull request).
    The review findings are not posted on the pull request: fixes are named in the commit messages, deferred ones go
-   into "Follow-ups" in `ROADMAP.md`.
-   The AI review is a trial: each finding is marked real (fixed) or noise (dropped). After three pull requests
-   (012, 003, 004) the user decides to keep it, switch to a different model as reviewer, or drop it.
+   into "Follow-ups" in `ROADMAP.md`. Each finding is marked real (fixed) or noise (dropped) in the commit message, so
+   the value of the review stays visible.
 
-**Models (trial, same evaluation):** a reviewer that is a different and stronger model finds more than the same
-model reviewing itself (models favour their own output); a weaker reviewer adds little.
+**Models** (kept after a trial over three pull requests, 2026-11-29): a reviewer that is a different and stronger
+model finds more than the same model reviewing itself (models favour their own output); a weaker reviewer adds
+little.
+
+| Pull request | Spec check (real / findings) | Review (real / findings) |
+| ------------ | ---------------------------- | ------------------------ |
+| 012          | 22 / 23                      | 15 / 15                  |
+| 003          | 28 / 40                      | 15 / 15                  |
+| 004          | 21 / 25                      | 10 / 10                  |
+
+The review found real bugs the tests had missed in every pull request; the spec check is noisier but cheap to sort
+and catches contradictions between stacked specs before the build.
 
 - **Spec check** before the build: a small model (Haiku) reads `requirements.md` and `design.md` and lists what is
   unclear, no code. A weaker model fills fewer gaps with its own assumptions, so ambiguities surface.
