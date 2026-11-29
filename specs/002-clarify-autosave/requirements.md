@@ -10,6 +10,16 @@ saving by hand.
 - How often is the project saved by hand in practice? Is "save, then ask" good enough, or should it work without saving?
 - When the AutoSave is newer than the saved file: always use the AutoSave, or ask?
 
+## Findings (device, 2026-11-29)
+- AutoSave is a preference: `AutoSaveEnabled=1`, `AutoSaveTimeout=300` (seconds) in `/data/Settings/MPC/MPC.settings`;
+  set under Menu → Preferences.
+- A **new, never-saved project gets no AutoSave**. The MPC log (`journalctl -u acvs`) shows every 5 minutes
+  `*** Autosave for project with no file path`, and no file is written anywhere. `CurrentProject` stays `val=""`.
+  → confirms 003/D3: there is nothing to read for such a project.
+- `temporaryFileLocation` (`/nvme/MPC Documents/Temporary Files`) only holds temporary recordings and samples, no
+  project copies.
+- The project template is a preference too (`template=…/Projects/<name>.xpj`).
+
 ## Requirements
 *Open: outcome of the grill phase.*
 

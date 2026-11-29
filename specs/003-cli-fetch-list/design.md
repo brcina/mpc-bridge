@@ -81,8 +81,8 @@ type FetchError =
   Tests use a fake runner with recorded discovery listings and sample files; no test connects to a real MPC.
 - The clock is injected (`now: () => Date`) for ages and cache names.
 - Config and cache paths come from `XDG_CONFIG_HOME` / `XDG_CACHE_HOME`; tests point them at temporary folders.
-- `projects.ts` is pure and tested directly with listings containing `MPC Documents`, `NAME_[AutoSave]`, two drives
-  and duplicate names.
+- `projects.ts` is pure and tested directly with listings containing `MPC Documents`, `NAME_[AutoSave]`, two drives,
+  duplicate names and projects in subfolders (`Projects/#1 kandidaten/NAME.xpj`).
 
 ## Tasks
 
