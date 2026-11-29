@@ -40,10 +40,11 @@ The AI assistant reads the project itself during a conversation, instead of CLI 
 - **D14** Defaults: `sequence` = the sequence selected on the MPC; `tracks` = all tracks; without `section`/`bars` the
   whole sequence only if it has at most 16 bars, otherwise the list of its sections with a request to choose one.
   The limit may be tuned in the design. — *because* one call must never flood the context with a 93-bar arrangement.
-- **D15** Key as in 012/D11: Pad Perform is the key the assistant's suggestions keep to; a contradiction with the notes
-  is raised with the user, not resolved silently.
+- **D15** Key as in 012/D11: Pad Perform is the key the assistant's suggestions keep to. The server delivers facts
+  (declared key, notes outside the scale with share, bars and tracks, estimate); the assistant judges whether they
+  are intended and raises doubts with the user instead of resolving them silently.
 - **D16** The server gives the assistant short instructions: call `get_overview` first, then load details as needed;
-  keep to the Pad Perform key and raise contradictions; mind the source line and mention an old state (ask to save).
+  keep to the Pad Perform key and ask about notes outside it that look unintended; mind the source line and mention an old state (ask to save).
 - **D17** Not found (sequence, section, scene, track): the result names what exists, so the assistant can retry.
 - **D18** Song data (notes, track and project names) goes to the provider of the AI assistant; the README says so.
 
@@ -57,7 +58,8 @@ Every result starts with the source line (003/D12).
 
 **`get_overview`**
 - Project name, tempo, time signature.
-- Key per 012/D11: Pad Perform key and octave, or the estimate labelled as such; a contradiction between both.
+- Key per 012/D11: Pad Perform key and octave; notes outside the scale (share, bars, tracks); the estimate, labelled
+  as such.
 - Sequences: number, name, length in bars, tempo if it differs, which one is selected on the MPC; its sections
   (locator name + bar range, 012/D3).
 - Tracks with notes: number, name, instrument (drum kit / plugin name / program type), mute state.
@@ -78,7 +80,8 @@ Full `tracks` output per sequence: 4 KB (4 bars), 11 KB (8 bars), 25 KB (47 bars
 - [ ] Asked "what is in the song right now?", the assistant calls `get_overview` and answers from it.
 - [ ] Asked for ideas on one section, the assistant loads only that section via `get_sequence`.
 - [ ] `get_sequence` on a 93-bar sequence without `section`/`bars` returns the section list, not the notes.
-- [ ] A project whose notes contradict its Pad Perform key leads the assistant to raise the contradiction.
+- [ ] For a project with notes outside its Pad Perform scale, the assistant mentions them and asks whether they are
+  intended.
 - [ ] With the MPC off, every tool returns the offline message; nothing comes from the cache.
 - [ ] `mpc-bridge overview` prints the same text as `get_overview`.
 

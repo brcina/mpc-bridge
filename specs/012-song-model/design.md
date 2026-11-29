@@ -68,13 +68,17 @@ model does not grow an automation list nobody renders yet.
 
 ## Key (`src/theory.ts`)
 
-`resolveKey(project, notes)` returns `{ declared?: PadPerform; estimate?: KeyEstimate; inScale?: number; contradiction: boolean }`:
-- `estimate` = today's `estimateKey` over the audible melodic notes (drums excluded).
-- `inScale` = share of note duration whose pitch class is in the declared scale (0–1).
-- `contradiction` = `inScale < 0.8`. The threshold is a starting point; tune with real songs.
-- Scale table for the MPC names seen so far plus the usual ones: Major, Natural Minor, Harmonic Minor, Melodic Minor,
-  Dorian, Phrygian, Lydian, Mixolydian, Locrian, Pentatonic Major, Pentatonic Minor, Blues. An unknown scale name →
-  no check, `inScale` absent, the output says the scale is not known to the check.
+`describeKey(project, notes)` returns facts only (012/D11), no verdict:
+- `declared?: PadPerform`;
+- `outside: { pitchClass, share, bars: [from, to][], tracks: string[] }[]`: audible melodic notes (drums excluded)
+  whose pitch class is not in the declared scale; `share` = their note time / all note time; sorted by share;
+- `estimate?: KeyEstimate` (today's `estimateKey`), always labelled as an estimate;
+- `scaleKnown: boolean`: false if the MPC scale name is not in the table; then `outside` is empty and the output says
+  the scale is not known.
+
+Scale table: the MPC names seen so far plus the usual ones: Major, Natural Minor, Harmonic Minor, Melodic Minor,
+Dorian, Phrygian, Lydian, Mixolydian, Locrian, Pentatonic Major, Pentatonic Minor, Blues. The full MPC list is
+checked on the device during the build.
 
 ## Selecting a range
 
@@ -94,7 +98,7 @@ Output switches to English (004/D3). Three entry points, one per 004 tool, used 
 
 | Function | Content (004 "Content of the tool results") |
 |---|---|
-| `renderOverview(project)` | project, tempo, time signature, key (declared/estimate/contradiction), sequences with sections, tracks with notes in the selected sequence, material scenes |
+| `renderOverview(project)` | project, tempo, time signature, key (declared, notes outside the scale, estimate), sequences with sections, tracks with notes in the selected sequence, material scenes |
 | `renderSequence(project, seq, range, tracks?)` | header (sequence, section/bars), per track: summary + notes / drum grid for the window |
 | `renderMaterial(project, scene, tracks?)` | header (scene, length, identical tracks), per track: summary + notes / drum grid of the clip |
 
@@ -130,7 +134,7 @@ mpc-bridge material  [project|file.xpj] <scene> [--track a,b]
   - scenes: empty rows dropped, numbering 1–8, scene length;
   - fingerprint: equal for same notes with different names/colours, different for a changed velocity, `""` for empty,
     events past the clip end ignored;
-  - key: Pad Perform present / "Chromatic" / unknown scale; contradiction above and below the threshold;
+  - key: Pad Perform present / "Chromatic" / unknown scale; out-of-scale notes with share, bars and tracks;
   - range: section by name/number, bars, default ≤ 16 bars, > 16 bars → section list.
 - **Sample projects** (skipped when missing): `samples/Berlin-35.xpj` (scenes, `Sub = Bass`),
   plus the test copy with locators saved locally as `samples/Berlin-32-locators.xpj` (sections Intro 1–8 … as in the
@@ -142,7 +146,7 @@ mpc-bridge material  [project|file.xpj] <scene> [--track a,b]
 - [ ] `raw.ts` + `model.ts`: new fields and types
 - [ ] `content.ts`: fingerprint, `identicalTracks` (+ tests)
 - [ ] `parse.ts`: arrangement, scenes, sections, Pad Perform (+ tests)
-- [ ] `theory.ts`: scale table, `resolveKey` (+ tests)
+- [ ] `theory.ts`: scale table, `describeKey` (+ tests)
 - [ ] `selectRange` (+ tests)
 - [ ] `render.ts`: English, `renderOverview` / `renderSequence` / `renderMaterial` with bar windows (+ tests)
 - [ ] `cli.ts`: `overview`, `sequence`, `material`

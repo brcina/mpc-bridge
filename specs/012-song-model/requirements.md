@@ -72,19 +72,25 @@ and ignores the clip matrix and the locators.
   Scene clips can be shown on request, as material.
 
 - **D11** **Key**: the Pad Perform setting (`padPerformSettings.baseNote`, `scaleType`, `startOctave`) is the key and
-  scale the user plays in and wants to keep to. A key estimate from the audible notes is the cross-check; if they do
-  not fit together, that is reported as a contradiction to be clarified, not resolved silently. If `scaleType` is
-  "Chromatic", no key is set and only the estimate is given, labelled as an estimate. `padPerformSettings.type`
+  scale the user plays in and wants to keep to. `mpc-bridge` delivers **facts, the assistant judges**:
+  - the declared key and octave;
+  - the notes outside the declared scale: pitch class, share of note time, bars and tracks;
+  - a key estimate from the audible notes, labelled as an estimate.
+  Whether an out-of-scale note is a passing tone, a blue note, a borrowed chord or a mistake is a musical judgement;
+  the assistant raises it with the user when it looks unintended (004/D15). There is no fixed threshold. — *because*
+  in music theory the key is a centre, not a rule: notes outside the scale are common and often intended.
+  If `scaleType` is "Chromatic", no key is set and only the estimate is given. `padPerformSettings.type`
   (Chromatic/Scales/Harmonize) is only how the pads are laid out and is not evaluated. The top-level `key` (always
-  "C Major" so far) is ignored. — *because* the user sets the key there (verified on 4 projects: setting and estimate
-  agree).
+  "C Major" so far) is ignored. Verified on 4 projects: setting and estimate agree.
+
 **Non-goals**
 - Song mode (until used), live state, follow actions, `track.arrangementClipMap`, reconstructing structure from content.
 
 ### Overview content (example, wording and layout are up to the design)
 
 ```
-Project Berlin-32 · 140 BPM · 4/4 · key C# natural minor (Pad Perform, octave 2) · notes agree
+Project Berlin-32 · 140 BPM · 4/4 · key C# natural minor (Pad Perform, octave 2)
+  outside the scale: C 12% (bars 19–22, Bass-2) · estimate from notes: C# minor
 Sequences (building blocks of the song; order unknown, song mode not used):
   1 "Sequence 01" · 93 bars · sections: Intro 1–8 · Bridge 9–18 · Chorus 19–50 · Verse 51–71 · "5" 72–78 · "6" 79–93
      tracks with notes: Drill-Kit (drums), Bass-2 (Filthy 808), Drum Synth, Pad, Chill Cut, Congas, Lead 1
