@@ -47,5 +47,6 @@ test("003/D13: invalid config names the file and the problem", () => {
   assert.match(problem(withConfig(`{"extraProjectDirs":["rel"]}`))!.problem, /extraProjectDirs/);
   assert.match(problem(withConfig(`{"host":""}`))!.problem, /host/);
   assert.match(problem(withConfig(`{"hots":"x"}`))!.problem, /unknown key "hots"/);
+  assert.match(problem(withConfig(`{"constructor":1}`))!.problem, /unknown key "constructor"/);
   assert.match(problem(withConfig(`[]`))!.problem, /JSON object/);
 });

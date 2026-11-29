@@ -239,6 +239,11 @@ test("003/D16: SSH failure messages and exit codes", async () => {
     assert.equal(r.code, code);
     assert.equal(r.stderr, message);
   }
+  // an ssh setup error is shown as it is, not mistaken for offline with a cached song
+  const cached = await cli(["fetch"], online(b35.path).run);
+  const setup = await cli(["overview", "berlin-35"], fakeMpc(fail(255, "Bad configuration option: foo\n")).run, cached.env);
+  assert.equal(setup.code, 3);
+  assert.equal(setup.stderr, "Bad configuration option: foo\n");
   const device = await cli(["list"], fakeMpc(fail(1, "sh: boom\n")).run);
   assert.equal(device.code, 3);
   assert.equal(device.stderr, "sh: boom\n");
