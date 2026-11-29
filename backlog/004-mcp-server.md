@@ -1,6 +1,6 @@
 # 004 MCP server
 
-**Area:** code · **Version:** v1 · **Depends on:** 003 · **Spec:** –
+**Area:** code · **Version:** v1 · **Depends on:** 003 · **Spec:** `specs/mcp.md` (planned), uses [`specs/fetching.md`](../specs/fetching.md)
 
 ## Goal
 The AI assistant reads the project itself during a conversation, instead of CLI output being pasted in.
@@ -10,6 +10,7 @@ The AI assistant reads the project itself during a conversation, instead of CLI 
 - Fetch from the MPC on every question, or only on "refresh" / when the file has changed?
 - Which clients: only terminal assistants (e.g. Claude Code), or also desktop/mobile apps next to the MPC?
 - Output in German (like the CLI today) or English?
+- Specify the text output in `specs/output.md` (shared by CLI and MCP, today only in `src/render.ts`), together with the language question?
 - Should the server show changes between two states (diff: "the snare in bar 3 was moved")?
 
 ## Shared understanding

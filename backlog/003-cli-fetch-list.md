@@ -1,6 +1,6 @@
 # 003 CLI: `fetch` and `list` over SSH
 
-**Area:** code · **Version:** v1 · **Depends on:** – (002 improves the selection) · **Spec:** [`specs/cli.md`](../specs/cli.md)
+**Area:** code · **Version:** v1 · **Depends on:** – (002 improves the selection) · **Spec:** [`specs/fetching.md`](../specs/fetching.md), [`specs/cli.md`](../specs/cli.md)
 
 ## Goal
 The current project comes straight from the MPC with one command, without copying files by hand.
