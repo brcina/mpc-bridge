@@ -16,8 +16,9 @@ saving by hand.
 - A **new, never-saved project gets no AutoSave**. The MPC log (`journalctl -u acvs`) shows every 5 minutes
   `*** Autosave for project with no file path`, and no file is written anywhere. `CurrentProject` stays `val=""`.
   → confirms 003/D3: there is nothing to read for such a project.
-- `temporaryFileLocation` (`/nvme/MPC Documents/Temporary Files`) only holds temporary recordings and samples, no
-  project copies.
+- `temporaryFileLocation` only holds temporary recordings and samples, no project copies. Moving it from the internal
+  drive to the external SSD (as Akai recommends) changes nothing: the log still says `no file path`, the folder
+  stays empty.
 - The project template is a preference too (`template=…/Projects/<name>.xpj`).
 
 ## Requirements
