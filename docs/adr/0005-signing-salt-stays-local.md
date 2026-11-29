@@ -1,6 +1,6 @@
 # 0005 The script-signing salt stays on the user's own device
 
-**Status:** Accepted · **Date:** 2026-11-28 · **Ticket:** 005
+**Status:** Accepted · **Date:** 2026-11-28 · **Spec:** 005
 
 ## Context
 Controller scripts need `checksum = sha256(lua ‖ salt)`. The salt lives in the MPC binary and belongs to Akai.

@@ -1,6 +1,6 @@
 # 0001 Read the song from the saved `.xpj` over SSH
 
-**Status:** Accepted · **Date:** 2026-11-28 · **Ticket:** 003
+**Status:** Accepted · **Date:** 2026-11-28 · **Spec:** 003
 
 ## Context
 An AI assistant needs the song's notes to talk about composition. Options examined (details in `../research.md`):
@@ -11,11 +11,11 @@ An AI assistant needs the song's notes to talk about composition. Options examin
 
 ## Decision
 v1: the project is saved on the MPC, `mpc-bridge` fetches the `.xpj` over SSH and reads it. The Lua export
-(`ExportSequence`/`ExportClip`) stays on the roadmap as v2 (ticket 006) so that saving by hand can go away later.
+(`ExportSequence`/`ExportClip`) stays on the roadmap as v2 (spec 006) so that saving by hand can go away later.
 
 ## Consequences
 - Works right away, without signing or touching the MPC.
-- The assistant only sees the most recently saved state (AutoSave may help, ticket 002).
-- Developer mode with password-less root SSH must be secured (ticket 001).
+- The assistant only sees the most recently saved state (AutoSave may help, spec 002).
+- Developer mode with password-less root SSH must be secured (spec 001).
 - SSH access is for reading: `.xpj` files are never modified directly over SSH, because the MPC overwrites or corrupts
-  a project that is changed behind its back (ticket 003, D1).
+  a project that is changed behind its back (spec 003, D1).

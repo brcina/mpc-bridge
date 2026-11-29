@@ -1,6 +1,6 @@
 # Glossary
 
-One term = one meaning, in conversations, tickets, specs and code. Code names in `backticks`.
+One term = one meaning, in conversations, specs and code. Code names in `backticks`.
 The CLI output is currently German; the German output term is listed where it differs.
 
 ## Project and time
@@ -8,7 +8,7 @@ The CLI output is currently German; the German output term is listed where it di
 | Term | German output | Meaning |
 |---|---|---|
 | **Project** | Projekt | An `.xpj` file on the MPC (gzip + JSON, see `docs/xpj-format.md`), plus a `NAME_[ProjectData]/` folder with samples. Code: `Project`. |
-| **AutoSave** | AutoSave | Copy the MPC writes by itself: `NAME_[AutoSave]/NAME.xpj`. When exactly: ticket 002. |
+| **AutoSave** | AutoSave | Copy the MPC writes by itself: `NAME_[AutoSave]/NAME.xpj`. When exactly: spec 002. |
 | **Sequence** | Sequenz | An arrangement section with its own tempo, length in bars, loop and clip matrix. Code: `Sequence`. |
 | **Song** | Song | Order of sequences (MPC song mode). Not evaluated yet. |
 | **Tempo** | Tempo | Effective BPM: master tempo if enabled, otherwise that of the current sequence. Code: `Project.bpm`. |
@@ -50,16 +50,18 @@ The CLI output is currently German; the German output term is listed where it di
 | Term | Meaning |
 |---|---|
 | **MPC** | The Akai MPC being worked on; tested with a Live III, firmware 3.10.1.12. |
-| **Developer mode** | MPC setting that opens root SSH without a password (ticket 001). |
+| **Developer mode** | MPC setting that opens root SSH without a password (spec 001). |
 | **Controller script** | Lua script (`.ini` + `.lua`) in `MPC Documents/Devices`, runs inside MPC. Only with a valid checksum. |
 | **Checksum / salt** | `sha256(lua ‖ salt)`; the salt stays on the device (ADR 0005). |
-| **Helper** | Small program on the MPC that opens the message channel laptop → script (ticket 007). |
+| **Helper** | Small program on the MPC that opens the message channel laptop → script (spec 007). |
 
 ## Workflow
 
 | Term | Meaning |
 |---|---|
-| **Ticket** | Task in `backlog/NNN-*.md`: goal, questions, shared understanding, tasks. |
-| **Grill phase** | Systematically questioning a ticket until nothing essential is left open. |
-| **Spec** | Binding description of an area in `specs/`, written before the code. |
-| **ADR** | Recorded decision in `docs/adr/` that outlives a ticket. |
+| **Spec** | Folder `specs/NNN-title/` for one piece of work, referred to by its number ("spec 003", decision "003/D2"). |
+| **Requirements** | `requirements.md`: what and why, decisions, acceptance criteria. Starts as the idea. |
+| **Grill phase** | Systematically questioning the requirements until nothing essential is left open. |
+| **Design** | `design.md`: how the requirements are built, ending with the tasks. |
+| **Roadmap** | `ROADMAP.md`: order and status of all specs. |
+| **ADR** | Recorded decision in `docs/adr/` that outlives a single spec. |

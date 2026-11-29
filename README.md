@@ -12,7 +12,7 @@ Assistant:  (reads the song) The bass plays C#2 on every eighth and hits almost 
 ```
 
 **Status:** v1 in progress. Reading and rendering local project files works (CLI, tested on real projects).
-Next: fetch projects from the MPC over SSH, MCP server. Progress: [TODO.md](TODO.md).
+Next: fetch projects from the MPC over SSH, MCP server. Progress: [ROADMAP.md](ROADMAP.md).
 
 Tested with an MPC Live III on MPC OS 3.10.1. Unofficial, not affiliated with Akai/inMusic.
 
@@ -21,14 +21,14 @@ Tested with an MPC Live III on MPC OS 3.10.1. Unofficial, not affiliated with Ak
 ```
 MPC (developer mode, SSH)
  └─ save the project (.xpj)
-        │ SSH (fetch, ticket 003)
+        │ SSH (fetch, spec 003)
         ▼
 Computer
  ├─ xpj.ts     gzip → 5 header lines → JSON
  ├─ parse.ts   JSON → song model (model.ts): tracks, pads, sequences, clips, notes
  ├─ render.ts  text for the assistant: overview, notes per bar with chords, drum grid
  ├─ CLI        mpc-bridge overview | track | tracks
- └─ MCP        tools for the assistant (ticket 004)
+ └─ MCP        tools for the assistant (spec 004)
 ```
 
 The `.xpj` of MPC OS 3.x is compressed JSON containing every note. Reading it needs no code on the MPC and no script
@@ -65,7 +65,7 @@ node src/cli.ts tracks   <project.xpj> [--seq N]                                
 ```
 
 Tracks are selected by number (as on the MPC, starting at 1) or by name (also partial, case-insensitive).
-The text output is currently German (see the open question in [ticket 004](backlog/004-mcp-server.md)).
+The text output is currently German (see the open question in [spec 004](specs/004-mcp-server/requirements.md)).
 
 Fetching a project from the MPC until `fetch` exists:
 
@@ -77,7 +77,7 @@ ssh root@<MPC-IP> 'cat "/media/<drive>/Projects/NAME.xpj"' > samples/NAME.xpj
 
 Preferences → Info, then tap: the **Version** value 3×, the **Serial number** value 2×, the **Firmware version**
 value 1×. Then `ssh root@<MPC-IP>` (IP under Preferences → Wi-Fi). Note: root SSH **without a password**; use it only
-on your own network and switch it off before travelling ([ticket 001](backlog/001-secure-ssh.md)).
+on your own network and switch it off before travelling ([spec 001](specs/001-secure-ssh/requirements.md)).
 
 ## Development
 
@@ -86,7 +86,7 @@ npm test            # tests
 npm run typecheck   # type check
 ```
 
-Workflow (tickets, specs, ADRs), conventions and rules for contributions: [CONTRIBUTING.md](CONTRIBUTING.md).
+Workflow (specs, ADRs), conventions and rules for contributions: [CONTRIBUTING.md](CONTRIBUTING.md).
 Notes for AI assistants: [AGENTS.md](AGENTS.md).
 
 ### Project structure
@@ -102,8 +102,7 @@ mpc-bridge/
 │  ├─ render.ts    text output (for assistants and the terminal)
 │  └─ cli.ts       command line
 ├─ test/           node:test
-├─ backlog/        tickets (status in TODO.md)
-├─ specs/          binding specs by topic
+├─ specs/          one folder per piece of work: requirements, design
 ├─ docs/adr/       architecture decisions
 ├─ docs/           xpj-format.md, research.md
 └─ samples/        your own .xpj files for testing (not in git)

@@ -1,6 +1,6 @@
 # Architecture Decision Records (ADR)
 
-Decisions that outlive a single ticket, one file each. How ADRs are written:
+Decisions that outlive a single piece of work, one file each. How ADRs are written:
 [CONTRIBUTING.md](../../CONTRIBUTING.md#adrs).
 
 | ADR | Decision | Status |
@@ -10,4 +10,5 @@ Decisions that outlive a single ticket, one file each. How ADRs are written:
 | [0003](0003-audible-notes-only.md) | Count only audible notes, ignore notes past the clip end | Accepted |
 | [0004](0004-write-only-to-new-clips.md) | The assistant writes only to new or empty clips, via the official API | Proposed |
 | [0005](0005-signing-salt-stays-local.md) | The script-signing salt stays on the user's own device | Accepted |
-| [0006](0006-ticket-grill-spec-workflow.md) | Workflow ticket → grill → spec → code | Accepted |
+| [0006](0006-ticket-grill-spec-workflow.md) | Workflow ticket → grill → spec → code | Superseded by 0007 |
+| [0007](0007-spec-driven-workflow.md) | Spec-driven workflow: idea → requirements → design → code | Accepted |

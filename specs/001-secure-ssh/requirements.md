@@ -1,18 +1,19 @@
 # 001 Secure SSH access
 
-**Area:** device · **Version:** – · **Depends on:** – · **Spec:** –
+**Area:** device · **Version:** – · **Depends on:** –
 
 ## Goal
 Developer mode opens root SSH **without a password**. Fine on a home network, not on foreign networks (hotel,
 holiday rental, café).
 
-## Open questions (for the grill phase)
+## Open questions
 - …
 
-## Shared understanding
-*Open — outcome of the grill phase.*
+## Requirements
+*Open: outcome of the grill phase.*
 
-## Tasks
+## Solution ideas
+*Input for the design, not binding.*
 - [ ] Look for a password option in the developer section of the Preferences (community hint from the Live II)
 - [ ] If there is none: switch developer mode off before travelling (Preferences → Info, same tap sequence as enabling)
 

@@ -1,7 +1,7 @@
 # Contributing
 
 How work on `mpc-bridge` is organised: from an idea to merged code. Why it works this way:
-[ADR 0006](docs/adr/0006-ticket-grill-spec-workflow.md).
+[ADR 0007](docs/adr/0007-spec-driven-workflow.md).
 
 ## Setup
 
@@ -17,50 +17,47 @@ The tests for `Berlin-35.xpj` / `Berlin-34-autosave.xpj` only run when those fil
 
 ## Workflow
 
-Every task is a ticket and moves through five phases:
+Spec-driven development: every piece of work starts as an idea, becomes requirements, then a design, then code.
 
-| Phase | What happens | Output |
+```
+idea ──▶ requirements.md ──▶ design.md ──▶ code
+          (grill phase)       (tasks at the end)
+```
+
+| Phase | What happens | Result |
 |---|---|---|
-| **Idea** | Create the ticket: goal, first tasks, open questions | Ticket in `backlog/` |
-| **Grill** | Work through the open questions until nothing essential is left open | "Shared understanding" in the ticket |
-| **Spec** | Turn the shared understanding into a binding description | Spec in `specs/` |
-| **Build** | Code and tests against the spec | Code, tests |
-| **Done** | Record findings under "Outcome", align the spec with what was built | – |
+| **Idea** | Copy `specs/_template/requirements.md` to `specs/NNN-short-title/requirements.md` (next free number, never reused): goal and open questions. Add a line to `ROADMAP.md`. | `requirements.md` with goal and questions |
+| **Requirements** | Grill phase: work through the open questions until nothing essential is left open. The user approves. | `requirements.md`: what and why |
+| **Design** | Derive the technical plan from the requirements. The user approves. | `design.md`: how, ending with the tasks |
+| **Build** | Code and tests against requirements and design, tasks ticked off | Code, tests |
+| **Done** | Findings under "Outcome", deviations written back into the spec, checkbox in `ROADMAP.md` | – |
 
-Shortcuts are fine: small tickets need no spec, pure probes no long grill phase.
-
-Starting a task: [TODO.md](TODO.md) → ticket → spec → ADRs and glossary.
+Shortcuts are fine: small pieces of work may skip the design, pure probes need no long grill phase.
 
 ### Where things live
 
 | What | Where | Holds |
 |---|---|---|
-| Status | [TODO.md](TODO.md) | Checkbox, link and phase of every ticket. The only place for status. |
-| Ticket | [backlog/](backlog/) | *Why*, and *how the solution came about*: questions, decisions with reasons. Kept as a record. |
-| Spec | [specs/](specs/README.md) | *What holds*: behaviour, interfaces, examples, acceptance criteria. |
-| ADR | [docs/adr/](docs/adr/README.md) | A decision that outlives a ticket. |
+| Roadmap | [ROADMAP.md](ROADMAP.md) | Order, phase and link of every spec. The only place for status. |
+| Requirements | `specs/NNN-title/requirements.md` | *What and why*: goal, decisions with reasons, non-goals, user-visible behaviour, acceptance criteria. No implementation. |
+| Design | `specs/NNN-title/design.md` | *How*: modules, interfaces, data formats, errors, testing, tasks. |
+| ADR | [docs/adr/](docs/adr/README.md) | A decision that outlives a single spec. |
 | Glossary | [GLOSSARY.md](GLOSSARY.md) | Fixed terms. |
 | Research | [docs/research.md](docs/research.md) | Research, rejected paths, device findings. |
+| Format | [docs/xpj-format.md](docs/xpj-format.md) | The `.xpj` file format, verified on the device. |
 
-### Tickets
+**Requirements or design?** Whatever a user sees or decides (commands, output, messages, configuration) is a
+requirement. How it is built (modules, algorithms, commands on the device, cache file layout) is design.
 
-- New ticket: copy `backlog/_template.md` to `backlog/NNN-short-title.md` with the next free number, and add a line
-  with "Phase: Idea" to `TODO.md`. Numbers are never reused.
-- Decisions in a ticket are numbered `D1`, `D2` … so specs and code can refer to them (`003/D2`).
-- Decisions that outlive the ticket become an ADR; the ticket links it (`→ ADR 0004`). New terms go into the glossary.
+### Writing specs
 
-### Specs
-
-- Written **before** the code. Implementation follows the spec, not a chat history.
-- One file per topic, not per ticket; several tickets may extend the same spec. Each section names its source
-  (`source: 003/D2`).
-- Behaviour shared by the CLI and the MCP server gets its own spec (e.g. `fetching.md`). A front-end spec (`cli.md`,
-  `mcp.md`) describes only its own interface and links to the shared one.
-- A spec always describes the current state. If the code deviates, either the code is wrong or the spec is changed
-  first, deliberately.
-- Concrete rather than prose: syntax, input/output examples, error cases, acceptance criteria. Tests refer to the
-  section they check.
-- Template: `specs/_template.md`.
+- Decisions are numbered `D1`, `D2` … and referred to as `003/D2` from designs, code, tests and other specs.
+- Every decision says *why*. Decisions that outlive the spec become an ADR; the spec links it (`→ ADR 0004`).
+  New terms go into the glossary.
+- Concrete rather than prose: syntax, output examples, messages, acceptance criteria. Tests refer to the decision or
+  criterion they check.
+- A spec is a snapshot of one piece of work. A later spec that changes earlier behaviour says so ("changes 003/D9").
+  The current behaviour of the whole tool is described by the README, `--help` and the tests.
 
 ### ADRs
 
@@ -71,15 +68,15 @@ Starting a task: [TODO.md](TODO.md) → ticket → spec → ADRs and glossary.
 ## Conventions
 
 - **Language:** everything in the repo is English: code, comments, docs, file names, commit messages. The CLI's text
-  output is currently German (open question in ticket 004).
+  output is currently German (open question in spec 004).
 - **TypeScript** with erasable syntax only (`erasableSyntaxOnly`, [ADR 0002](docs/adr/0002-typescript-node-no-build.md)):
   no `enum`, no parameter properties, imports with a `.ts` extension.
-- **Dependencies:** none at runtime except the MCP SDK (arrives with ticket 004).
+- **Dependencies:** none at runtime except the MCP SDK (arrives with spec 004).
 - **Terms** as in the [glossary](GLOSSARY.md). Scenes and tracks are numbered from 1 for the user, from 0 in code;
   note names with C3 = 60.
 - **Song content** means audible notes only (`audibleNotes()`, [ADR 0003](docs/adr/0003-audible-notes-only.md)).
 - **Docs** are written for the reader of the repo, impersonal, not as a dialogue.
-- **Done** means `npm test` and `npm run typecheck` are green, and the phase in `TODO.md` is updated.
+- **Done** means `npm test` and `npm run typecheck` are green, and the phase in `ROADMAP.md` is updated.
 
 ## Public repo
 
