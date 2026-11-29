@@ -20,6 +20,8 @@ The current project comes straight from the MPC with one command, without copyin
   Detected from `/data/Settings/MPC/CurrentProject` (XML, `<VALUE name="lastProjectPath" val="…"/>`): MPC writes the
   path as soon as a project is opened. `val=""` after a restart / with a new, never-saved project → D3. The Lua API
   has no getter for the open project (`mpc.project` only offers Load/Save/New …).
+  Verified 2026-11-29: the first save of a new project and "Save As" under a new name both update the path
+  immediately.
 - **D3** The current project is never guessed. If the open project cannot be detected (`CurrentProject` empty, e.g.
   a new, never-saved project), there is no current project: commands without a name show no song but a message with
   the hint to name the project (`list`, `overview <name>`). — *because* falling back to the most recently modified
