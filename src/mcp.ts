@@ -1,0 +1,123 @@
+/**
+ * MCP server on stdio: three read-only tools over the song open on the MPC. stdout carries the protocol only.
+ */
+import { readFileSync } from "node:fs";
+import { McpServer } from "@modelcontextprotocol/server";
+import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
+import * as z from "zod";
+import { loadCurrentProject, type CurrentProject } from "./current.ts";
+import { FetchFailure } from "./errors.ts";
+import { describeError } from "./messages.ts";
+import type { Project } from "./model.ts";
+import type { Deps } from "./source.ts";
+import { materialText, overviewText, sequenceText, type ViewResult } from "./views.ts";
+
+export const INSTRUCTIONS =
+  "You can read the song open on the user's Akai MPC. Call get_overview first, then load only the part you need with " +
+  "get_sequence or get_material. Suggestions should keep to the key set in Pad Perform; notes outside it may be " +
+  "intended (passing tones, blue notes), so ask when they look unintended. The first line of every result says where " +
+  "the data comes from and how old it is: if it is old, say so and suggest saving on the MPC. Explain ideas in plain " +
+  "words; the user enters them by hand.";
+
+export interface ToolResult {
+  [key: string]: unknown;
+  content: { type: "text"; text: string }[];
+  isError?: boolean;
+}
+
+export type Loader = () => Promise<CurrentProject>;
+
+const result = (text: string, isError = false): ToolResult => ({
+  content: [{ type: "text", text }],
+  ...(isError && { isError }),
+});
+
+async function run(load: Loader, view: (project: Project) => ViewResult): Promise<ToolResult> {
+  try {
+    const { project, line } = await load();
+    const r = view(project);
+    if ("invalid" in r) return result(r.invalid, true);
+    return result(`${line}\n${"text" in r ? r.text : r.notFound}`);
+  } catch (err) {
+    if (err instanceof FetchFailure) return result(describeError(err.error, "mcp").message, true);
+    return result(`Unexpected error: ${(err as Error).message}`, true);
+  }
+}
+
+const trackRefs = z
+  .array(z.union([z.string(), z.number()]))
+  .optional()
+  .describe("Tracks by name (partial, case-insensitive) or 1-based number; omitted or empty means all tracks.");
+
+export const schemas = {
+  get_sequence: z.object({
+    sequence: z.union([z.number(), z.string()]).optional().describe("Sequence by 1-based number or name; default: the one selected on the MPC."),
+    locator: z.union([z.string(), z.number()]).optional().describe("Locator by name, or slot 1-6. Not together with bars."),
+    bars: z.string().optional().describe('Bar range, 1-based and inclusive: "17" or "17-32". Not together with locator.'),
+    tracks: trackRefs,
+  }),
+  get_material: z.object({
+    scene: z.union([z.number(), z.string()]).describe("Scene by number 1-8 (as on the MPC) or name."),
+    tracks: trackRefs,
+  }),
+};
+
+/** The tool handlers as plain functions, so tests can call them with a fake loader. */
+export function toolHandlers(load: Loader) {
+  return {
+    get_overview: () => run(load, overviewText),
+    get_sequence: (args: z.infer<typeof schemas.get_sequence>) => run(load, (p) => sequenceText(p, args)),
+    get_material: (args: z.infer<typeof schemas.get_material>) => run(load, (p) => materialText(p, args)),
+  };
+}
+
+export function createServer(load: Loader): McpServer {
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
+  const server = new McpServer({ name: "mpc-bridge", version: pkg.version }, { instructions: INSTRUCTIONS });
+  const handlers = toolHandlers(load);
+  const annotations = { readOnlyHint: true, openWorldHint: false };
+
+  server.registerTool(
+    "get_overview",
+    {
+      title: "Song overview",
+      description:
+        "The song open on the MPC: tempo, key (Pad Perform), sequences with locators, tracks, material scenes. No notes. Call this first.",
+      inputSchema: z.object({}),
+      annotations,
+    },
+    () => handlers.get_overview(),
+  );
+  server.registerTool(
+    "get_sequence",
+    {
+      title: "Sequence notes",
+      description:
+        "Notes of a sequence's arrangement (the song). Narrow it with a locator or bars and tracks. Without a range, sequences over 16 bars return their locators instead of notes.",
+      inputSchema: schemas.get_sequence,
+      annotations,
+    },
+    (args) => handlers.get_sequence(args),
+  );
+  server.registerTool(
+    "get_material",
+    {
+      title: "Scene notes",
+      description: "Notes of the clips in a clip-matrix scene: material, not part of the song until recorded.",
+      inputSchema: schemas.get_material,
+      annotations,
+    },
+    (args) => handlers.get_material(args),
+  );
+  return server;
+}
+
+/** Serves until the client closes stdin. */
+export async function startMcpServer(deps: Deps, load: Loader = () => loadCurrentProject(deps)): Promise<void> {
+  const server = createServer(load);
+  const closed = new Promise<void>((resolve) => {
+    server.server.onclose = resolve;
+  });
+  await server.connect(new StdioServerTransport());
+  await closed;
+}

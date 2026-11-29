@@ -1,0 +1,155 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { INSTRUCTIONS, toolHandlers } from "../src/mcp.ts";
+import { loadCurrentProject } from "../src/current.ts";
+import { runCli } from "../src/cli.ts";
+import { FetchFailure } from "../src/errors.ts";
+import { fail, fakeMpc, listingText, makeXpj, ok, songData, tempEnv } from "./helpers.ts";
+import type { Deps } from "../src/source.ts";
+
+const A = "/media/disk-a/Projects";
+const song = { path: `${A}/Song.xpj`, mtime: 1_700_000_000 };
+const now = new Date(1_700_000_600_000);
+
+function online(current = song.path, bytes = makeXpj(songData())) {
+  const mpc = fakeMpc(ok(listingText(current, [["/media/disk-a", ""]], [song])), { [song.path]: bytes });
+  const deps: Deps = { run: mpc.run, now: () => now, env: tempEnv() };
+  return { mpc, deps };
+}
+
+const handlers = (deps: Deps) => toolHandlers(() => loadCurrentProject(deps));
+const text = (r: { content: { text: string }[] }) => r.content[0]!.text;
+
+test("004/D11: every result starts with the source line", async () => {
+  const { deps } = online();
+  const h = handlers(deps);
+  for (const r of [await h.get_overview(), await h.get_sequence({}), await h.get_material({ scene: 1 })]) {
+    assert.equal(r.isError, undefined);
+    assert.match(text(r), /^Source: MPC · Song · saved .* \(10 min ago\) · drive 1\n/);
+  }
+});
+
+test("004/D14: get_sequence defaults: whole when short, locators when over 16 bars", async () => {
+  const h = handlers(online().deps);
+  assert.doesNotMatch(text(await h.get_sequence({})), /Choose a locator/);
+  const long = text(await h.get_sequence({ sequence: "Long" }));
+  assert.match(long, /Choose a locator or a bar range\./);
+  assert.match(long, /"Chorus"/);
+  assert.match(text(await h.get_sequence({ sequence: 2, locator: "Chorus", tracks: ["bass"] })), /locator "Chorus"/);
+});
+
+test("004/D17: not found is a normal result, invalid input an error result", async () => {
+  const h = handlers(online().deps);
+  const missing = await h.get_sequence({ sequence: 9 });
+  assert.equal(missing.isError, undefined);
+  assert.match(text(missing), /Sequence 9 not found\. Sequences: 1 "Short", 2 "Long"/);
+  assert.equal((await h.get_material({ scene: 7 })).isError, undefined);
+  const both = await h.get_sequence({ locator: "a", bars: "1" });
+  assert.equal(both.isError, true);
+  assert.equal(text(both), "locator and bars cannot be combined.");
+  assert.equal((await h.get_sequence({ bars: "x" })).isError, true);
+});
+
+test("004/D5: errors are only the message, flagged as errors", async () => {
+  const cases: [Deps, RegExp][] = [
+    [{ ...online().deps, run: fakeMpc(fail(255, "Operation timed out")).run }, /^Offline: mpc-live-iii\.local not reachable\. Is the MPC on/],
+    [online("").deps, /^No open project detected on the MPC/],
+    [{ ...online().deps, run: fakeMpc(fail(255, "Host key verification failed.")).run }, /^SSH does not know the host key/],
+    [online("/media/gone/Projects/Old.xpj").deps, /^Open project "Old" not found/],
+    [online(song.path, Buffer.from("junk")).deps, /^Project file is not valid: /],
+  ];
+  for (const [deps, pattern] of cases) {
+    const r = await handlers(deps).get_overview();
+    assert.equal(r.isError, true);
+    assert.match(text(r), pattern);
+    assert.ok(!text(r).includes("Source:"));
+  }
+});
+
+test("004/D5: offline never serves the cache", async () => {
+  const { deps } = online();
+  await handlers(deps).get_overview();
+  const offline = { ...deps, run: fakeMpc(fail(255, "Operation timed out")).run };
+  const r = await handlers(offline).get_overview();
+  assert.equal(r.isError, true);
+  assert.doesNotMatch(text(r), /cache|Song/i);
+});
+
+test("004/D4: every call asks the MPC; an unchanged file is transferred and parsed once", async () => {
+  const { mpc, deps } = online();
+  const h = handlers(deps);
+  await h.get_overview();
+  await h.get_sequence({});
+  await h.get_material({ scene: 1 });
+  assert.equal(mpc.calls.filter((c) => c.args.includes("sh")).length, 3);
+  assert.equal(mpc.calls.filter((c) => !c.args.includes("sh")).length, 1);
+  const a = await loadCurrentProject(deps);
+  const b = await loadCurrentProject(deps);
+  assert.equal(a.project, b.project);
+});
+
+test("004/D4: a changed file is parsed again", async () => {
+  const first = online();
+  const a = await loadCurrentProject(first.deps);
+  const other = fakeMpc(
+    ok(listingText(song.path, [["/media/disk-a", ""]], [{ ...song, mtime: song.mtime + 60 }])),
+    { [song.path]: makeXpj({ ...(songData() as object), masterTempo: 99 }) },
+  );
+  const b = await loadCurrentProject({ ...first.deps, run: other.run });
+  assert.notEqual(a.project, b.project);
+  assert.equal(b.project.masterTempo, 99);
+});
+
+test("004/D5: loadCurrentProject throws typed errors", async () => {
+  await assert.rejects(loadCurrentProject(online("").deps), (e: unknown) => e instanceof FetchFailure && e.error.kind === "noCurrentProject");
+});
+
+test("004/D11: tool text equals the CLI output for the same arguments", async () => {
+  const { deps } = online();
+  const h = handlers(deps);
+  const cli = async (args: string[]) => {
+    let out = "";
+    const code = await runCli(args, deps, { stdout: (s) => (out += s), stderr: () => {} });
+    assert.equal(code, 0);
+    return out;
+  };
+  assert.equal(text(await h.get_overview()) + "\n", await cli(["overview"]));
+  assert.equal(text(await h.get_sequence({ sequence: 2, locator: "Chorus", tracks: ["bass"] })) + "\n", await cli(["sequence", "--seq", "2", "--locator", "Chorus", "--track", "bass"]));
+  assert.equal(text(await h.get_sequence({ sequence: 2 })) + "\n", await cli(["sequence", "--seq", "2"]));
+  assert.equal(text(await h.get_material({ scene: 1 })) + "\n", await cli(["material", "1"]));
+});
+
+test("004/D16: the instructions say what to do", () => {
+  assert.match(INSTRUCTIONS, /Call get_overview first/);
+  assert.match(INSTRUCTIONS, /Pad Perform/);
+  assert.match(INSTRUCTIONS, /how old/);
+});
+
+test("004/D6: stdio smoke test: initialize and tools/list, only protocol on stdout", async () => {
+  const env = { ...process.env, ...tempEnv({ MPC_HOST: "nobody@invalid.invalid" }) };
+  const child = spawn(process.execPath, ["src/cli.ts", "mcp"], { cwd: new URL("..", import.meta.url).pathname, env });
+  let stdout = "";
+  let stderr = "";
+  child.stdout.on("data", (c: Buffer) => (stdout += c));
+  child.stderr.on("data", (c: Buffer) => (stderr += c));
+  const send = (m: object) => child.stdin.write(JSON.stringify(m) + "\n");
+  const exited = new Promise<number | null>((resolve) => child.on("close", resolve));
+
+  send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } } });
+  send({ jsonrpc: "2.0", method: "notifications/initialized" });
+  send({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
+  const deadline = Date.now() + 15_000;
+  while (!/"id":2/.test(stdout) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
+  child.stdin.end();
+  assert.equal(await exited, 0, stderr);
+
+  const messages = stdout.trim().split("\n").map((l) => JSON.parse(l) as { jsonrpc: string; id?: number; result?: any });
+  assert.ok(messages.every((m) => m.jsonrpc === "2.0"));
+  const init = messages.find((m) => m.id === 1)!.result;
+  assert.equal(init.serverInfo.name, "mpc-bridge");
+  assert.match(init.instructions, /Call get_overview first/);
+  const tools = messages.find((m) => m.id === 2)!.result.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
+  assert.deepEqual(tools.map((t) => t.name).sort(), ["get_material", "get_overview", "get_sequence"]);
+  assert.ok(tools.every((t) => t.annotations.readOnlyHint === true));
+});

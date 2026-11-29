@@ -18,15 +18,15 @@ Builds on 003 (fetching) and 012 (song model, rendering); both are built first.
 
 ## Modules
 
-| File                    | Responsibility                                                                                                                                                                                                                                                                    |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/mcp.ts` (new)      | Server: instructions, three tools, input schemas, error mapping, stdio transport; `startMcpServer(deps)`                                                                                                                                                                          |
-| `src/current.ts` (new)  | `loadCurrentProject(deps)`: `resolveSource(undefined, deps, "song")` + `loadProject` + memo → `{ project, line }`. Mode `"song"` without a name never serves the cache: offline throws `offline`                                                                                  |
-| `src/views.ts` (new)    | `overviewText`, `sequenceText`, `materialText`: argument resolution (`resolveSequence`, `selectRange`, `resolveTracks`, `resolveScene`) and rendering, moved out of `cli.ts`; return `{ text }` or `{ invalid: message }`. Used by CLI and MCP, so the text is the same (004/D11) |
-| `src/messages.ts` (new) | `describeError(error, target: "cli" \| "mcp")`: one place for the 003 messages; the MCP variant has no CLI commands and no cache listing (004/D5). The CLI adds the cache listing itself                                                                                          |
-| `src/cli.ts`            | + `mcp` command: calls `startMcpServer(deps)` directly, bypasses `io`, returns when the transport closes; usage lists it. Song commands use `views.ts`                                                                                                                            |
-| 003 modules             | `config`, `device`, `projects`, `cache`, `source`: unchanged, used through `current.ts`                                                                                                                                                                                           |
-| 012 modules             | `parse`, `content`, `theory`, `render`, `range` (`selectRange` → `range` \| `choose` \| `error`)                                                                                                                                                                                  |
+| File                    | Responsibility                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/mcp.ts` (new)      | Server: instructions, three tools, input schemas, error mapping, stdio transport; `startMcpServer(deps)`                                                                                                                                                                                                                                                                    |
+| `src/current.ts` (new)  | `loadCurrentProject(deps)`: `resolveSource(undefined, deps, "song")` + `loadProject` + memo → `{ project, line }`. Mode `"song"` without a name never serves the cache: offline throws `offline`                                                                                                                                                                            |
+| `src/views.ts` (new)    | `overviewText`, `sequenceText`, `materialText`: argument resolution (`resolveSequence`, `selectRange`, `resolveTracks`, `resolveScene`) and rendering, moved out of `cli.ts`; return `{ text }`, `{ notFound: message }` (a normal MCP result, exit 1 in the CLI) or `{ invalid: message, usage }` (an error result) Used by CLI and MCP, so the text is the same (004/D11) |
+| `src/messages.ts` (new) | `describeError(error, target: "cli" \| "mcp")`: one place for the 003 messages; the MCP variant has no CLI commands and no cache listing (004/D5). The CLI adds the cache listing itself                                                                                                                                                                                    |
+| `src/cli.ts`            | + `mcp` command: calls `startMcpServer(deps)` directly, bypasses `io`, returns when the transport closes; usage lists it. Song commands use `views.ts`                                                                                                                                                                                                                      |
+| 003 modules             | `config`, `device`, `projects`, `cache`, `source`: unchanged, used through `current.ts`                                                                                                                                                                                                                                                                                     |
+| 012 modules             | `parse`, `content`, `theory`, `render`, `range` (`selectRange` → `range` \| `choose` \| `error`)                                                                                                                                                                                                                                                                            |
 
 ## Per tool call
 
@@ -76,7 +76,9 @@ Each schema field has a `.describe()` text with this meaning. zod checks types o
 Not found (sequence, locator, scene, track, bars past the end) → normal result naming what exists (004/D17).
 `locator` and `bars` together, or unreadable `bars` → `isError` with the message from `views.ts`.
 The "choose a range" text in `render.ts` is neutral (004/D14): `Choose a locator or a bar range.` /
-`No locators; choose a bar range, e.g. 1-16.`
+`No locators; choose a bar range, e.g. 1-16.` The message for `locator` together with `bars` is neutral too:
+`locator and bars cannot be combined.` (`selectRange` marks unreadable or contradictory input `invalid`; an unmatched
+locator or a bar past the end is not).
 
 **Tool descriptions** (part of what the assistant reads; draft):
 
@@ -127,12 +129,13 @@ this works. Alternative without `npm link`: `claude mcp add mpc-bridge -- node /
 
 ## Tasks
 
-- [ ] Dependencies `@modelcontextprotocol/server` and `zod` (`package.json`, lock file); shebang and executable bit
-- [ ] Smoke test of the v2 SDK with Claude Code (`initialize`, `tools/list`); fall back to v1 if needed
-- [ ] `views.ts` and `messages.ts` extracted from `cli.ts`, CLI behaviour unchanged except the neutral "choose" text (+ tests)
-- [ ] `current.ts`: `loadCurrentProject` with memo (+ tests)
-- [ ] `mcp.ts`: instructions, three tools, schemas, error mapping (+ handler tests)
-- [ ] `cli.ts`: `mcp` command; CLI and MCP share render calls (+ equality test)
-- [ ] stdio smoke test in `npm test`
-- [ ] README: setup, tools, privacy note
-- [ ] Manual check against the acceptance criteria
+- [x] Dependencies `@modelcontextprotocol/server` and `zod` (`package.json`, lock file); shebang and executable bit
+- [x] Smoke test of the v2 SDK over stdio (`initialize`, `tools/list`); fall back to v1 if needed. Built with 2.4.0, no
+      fallback. Whether Claude Code and Claude Desktop negotiate with it is part of the manual check.
+- [x] `views.ts` and `messages.ts` extracted from `cli.ts`, CLI behaviour unchanged except the neutral "choose" text (+ tests)
+- [x] `current.ts`: `loadCurrentProject` with memo (+ tests)
+- [x] `mcp.ts`: instructions, three tools, schemas, error mapping (+ handler tests)
+- [x] `cli.ts`: `mcp` command; CLI and MCP share render calls (+ equality test)
+- [x] stdio smoke test in `npm test`
+- [x] README: setup, tools, privacy note
+- [ ] Manual check against the acceptance criteria, including `claude mcp add` with Claude Code and Claude Desktop (v2 SDK negotiation)
