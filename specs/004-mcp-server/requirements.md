@@ -95,6 +95,7 @@ Measured with the old `tracks` output (before 012); full output per sequence: 4 
 ## Acceptance criteria
 
 - [ ] `claude mcp add mpc-bridge -- mpc-bridge mcp` sets it up; the README describes this.
+- [ ] Claude Desktop connects with the setup from the README (absolute node path), D2.
 - [ ] Asked "what is in the song right now?", the assistant calls `get_overview` and answers from it.
 - [ ] Asked for ideas on one part, the assistant loads only that range via `get_sequence`.
 - [ ] `get_sequence` on a 93-bar sequence without `locator`/`bars` returns the locators, not the notes.
