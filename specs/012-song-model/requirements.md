@@ -1,6 +1,6 @@
 # 012 Song model: sequences, arrangement, locators, clip matrix
 
-**Area:** both · **Version:** v1 · **Depends on:** – · **Blocks:** 004 · **Changes:** the parser and the output of
+**Area:** both · **Version:** v1 · **Depends on:** – · **Blocks:** 004 · **Design:** [design.md](design.md) · **Changes:** the parser and the output of
 `overview`/`track`/`tracks` (v1, local files)
 
 ## Goal
