@@ -1,6 +1,6 @@
 # 004 MCP server
 
-**Area:** code · **Version:** v1 · **Depends on:** 003, 012
+**Area:** code · **Version:** v1 · **Depends on:** 003, 012 · **Design:** [design.md](design.md)
 
 ## Goal
 The AI assistant reads the project itself during a conversation, instead of CLI output being pasted in.
@@ -22,7 +22,8 @@ The AI assistant reads the project itself during a conversation, instead of CLI 
   — *because* the assistant must not talk about an outdated state without noticing.
 - **D5** Offline, no open project (new and unsaved) or unknown host key: the tool result is only the message, flagged
   as an error. No cache fallback in the MCP server (the CLI keeps its offline mode, 003/D10).
-- **D6** Started as `mpc-bridge mcp` in the same package; first runtime dependency `@modelcontextprotocol/sdk`.
+- **D6** Started as `mpc-bridge mcp` in the same package; first runtime dependency is the official MCP TypeScript SDK
+  (v2 package `@modelcontextprotocol/server`, see design).
 - **D7** Ideas come back as plain conversational text the user understands; no special notation, no MIDI export.
   Practice will show whether a shared notation helps (→ 014).
 - **D8** Overview first, details on demand (lazy loading), sized for finished songs, not the sketches measured so far.
