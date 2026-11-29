@@ -39,6 +39,14 @@ song parts are the old way (e.g. Thai-11) and come later.
   - So a missing entry means "follows Arrange" in a sparse map and "stopped" in a full map. Unclear rule; not needed
     for v1 (stopped tracks are a live-performance state).
 - Content fingerprints (hash over audible notes and automation) reliably find identical clips across rows and tracks.
+- **Scenes are the building blocks; the Arrange is the song** (user's workflow: build parts as scenes, record the
+  arrangement from them).
+- **Recording an arrangement copies notes** into the Arrange clips (`sequences[].trackClipMaps`): device test
+  2026-11-29 (empty Arrange → Intro, Bridge, Chorus, Verse recorded): sequence 8 → 70 bars, loop off, Arrange clips
+  filled with notes; `track.arrangementClipMap`, `sharedClipMap` and locators stay empty. **No structure is stored.**
+- The structure can be **reconstructed from content**: matching each Arrange bar against the bars of the scene clips
+  (same track, identical note pattern) gave Intro 1–9, Bridge 10–17, (18 unmatched), Chorus 19–50, Verse 51–70 —
+  matching what was recorded. Proof of concept: per-bar votes over tracks, exact pattern match.
 
 ## Open questions
 - What is `sequences[].trackClipMaps` relative to `sharedClipMatrixData` (arranger/linear content? legacy?)
