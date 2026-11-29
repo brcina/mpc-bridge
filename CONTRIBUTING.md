@@ -48,6 +48,8 @@ One pull request per spec, covering one coherent end-to-end function (not artifi
    standards. Findings are fixed on the branch or answered.
 3. Pull request after asking the user. Description: what it delivers in one sentence and the link to the spec.
    The review findings and what became of them go into one PR comment.
+   The AI review is a trial: each finding is marked real (fixed) or noise (dropped). After three pull requests
+   (012, 003, 004) the user decides to keep it, switch to a different model as reviewer, or drop it.
 4. The user reviews the code (on GitHub or in the IDE) and comments; changes go onto the branch.
 5. The user tests the function by hand, end to end (e.g. on the MPC). Without this manual test a spec is not Done.
 6. The user merges. An AI assistant never merges.
