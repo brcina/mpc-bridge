@@ -6,7 +6,7 @@ Builds on 003 (fetching) and 012 (song model, rendering); both are built first.
 ## SDK
 
 - **`@modelcontextprotocol/server` 2.x** (v2, current stable; 2.4.0 on 2026-11-29), not `@modelcontextprotocol/sdk`
-  (v1, maintenance line until about 2027-01). Changes 004/D6, which named the v1 package.
+  (v1, maintenance line until about 2027-01).
   - `McpServer` from `@modelcontextprotocol/server`, `StdioServerTransport` from `@modelcontextprotocol/server/stdio`.
   - `registerTool(name, { title, description, inputSchema, annotations }, handler)`; input schemas with `zod` 4
     (`z.object(...)`); server instructions via the `instructions` server option.
@@ -18,13 +18,15 @@ Builds on 003 (fetching) and 012 (song model, rendering); both are built first.
 
 ## Modules
 
-| File                   | Responsibility                                                                                                |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `src/mcp.ts` (new)     | Server: instructions, three tools, input validation, error mapping, stdio transport                           |
-| `src/current.ts` (new) | `loadCurrentProject(deps)`: open project from the MPC → parsed `Project` + source info, shared by MCP and CLI |
-| `src/cli.ts`           | + `mcp` command (starts the server); `overview`/`sequence`/`material` use the same render calls               |
-| 003 modules            | `config`, `device`, `projects`, `cache`, `source`: unchanged, used through `current.ts`                       |
-| 012 modules            | `parse`, `content`, `theory`, `render`: `renderOverview`, `renderSequence`, `renderMaterial`, `selectRange`   |
+| File                    | Responsibility                                                                                                                                                                                                                                                                    |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/mcp.ts` (new)      | Server: instructions, three tools, input schemas, error mapping, stdio transport; `startMcpServer(deps)`                                                                                                                                                                          |
+| `src/current.ts` (new)  | `loadCurrentProject(deps)`: `resolveSource(undefined, deps, "song")` + `loadProject` + memo → `{ project, line }`. Mode `"song"` without a name never serves the cache: offline throws `offline`                                                                                  |
+| `src/views.ts` (new)    | `overviewText`, `sequenceText`, `materialText`: argument resolution (`resolveSequence`, `selectRange`, `resolveTracks`, `resolveScene`) and rendering, moved out of `cli.ts`; return `{ text }` or `{ invalid: message }`. Used by CLI and MCP, so the text is the same (004/D11) |
+| `src/messages.ts` (new) | `describeError(error, target: "cli" \| "mcp")`: one place for the 003 messages; the MCP variant has no CLI commands and no cache listing (004/D5). The CLI adds the cache listing itself                                                                                          |
+| `src/cli.ts`            | + `mcp` command: calls `startMcpServer(deps)` directly, bypasses `io`, returns when the transport closes; usage lists it. Song commands use `views.ts`                                                                                                                            |
+| 003 modules             | `config`, `device`, `projects`, `cache`, `source`: unchanged, used through `current.ts`                                                                                                                                                                                           |
+| 012 modules             | `parse`, `content`, `theory`, `render`, `range` (`selectRange` → `range` \| `choose` \| `error`)                                                                                                                                                                                  |
 
 ## Per tool call
 
@@ -33,15 +35,30 @@ tool call
   └─ loadCurrentProject()                         one SSH discovery call (004/D4, 003)
        ├─ open project from CurrentProject; none → error "no open project" (004/D5)
        ├─ newer of saved / AutoSave (003/D11)
-       ├─ transfer only if mtime/size differ from the cache (003 §Cache)
-       └─ parse, memoised in memory by (device path, mtime, size)
-  └─ render (012) → source line + text
+       ├─ transfer (second SSH call) only if changed; the cache is only the transfer store (004/D5, 003 §Cache)
+       └─ parse, memoised in memory by (cache file path, mtime, size)
+  └─ views.ts (012 render) → source line + text
 ```
 
 - **Memo:** the parsed `Project` of the last file is kept in memory; a call with an unchanged file skips the
-  parse (a 12 MB JSON parse each call is noticeable).
-- **Offline / host key / invalid file:** the 003 error kinds map to an MCP error result (`isError: true`) with the
-  same English message as the CLI, but **without** the cache listing (004/D5): the server never reads the cache.
+  parse (the `.xpj` is ~200 KB gzip, ~12 MB JSON once decoded).
+- **Errors:** every 003 error kind (`FetchError`) and an `XpjFormatError` map to an MCP error result
+  (`isError: true`) via `describeError(e, "mcp")`:
+
+| Kind                            | MCP text                                                                                        |
+| ------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `noCurrentProject`              | `No open project detected on the MPC (new and not saved yet?). Ask the user to save it once.`   |
+| `openNotFound`                  | `Open project "X" not found on the drives (drive removed?).`                                    |
+| `offline`                       | `Offline: <host> not reachable. Is the MPC on, on the same Wi-Fi, with developer mode enabled?` |
+| `hostKey`                       | `SSH does not know the host key of <host> yet. The user must connect once by hand: ssh <host>`  |
+| `loginRefused`                  | `SSH login to <host> refused: no matching key. The user must set up an SSH key.`                |
+| `connectionRefused`             | `<host> refuses SSH connections. Is developer mode enabled?`                                    |
+| `device`                        | `Command on the MPC failed: <stderr>`                                                           |
+| `config`                        | `Invalid config file <file>: <problem>`                                                         |
+| `invalidFile`, `XpjFormatError` | `Project file is not valid: <problem>`                                                          |
+
+`notFound`, `ambiguous` and `fileNotFound` cannot occur (no project parameter, 004/D12).
+
 - **stdout is the protocol channel.** Nothing in the server path writes to stdout; diagnostics go to stderr.
 
 ## Tools
@@ -49,14 +66,17 @@ tool call
 All three: `annotations: { readOnlyHint: true, openWorldHint: false }`; result = one text content block, the same
 text the matching CLI command prints (004/D11).
 
-| Tool           | Input (zod)                                                                                                                                   | Result                                                                                     |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `get_overview` | none                                                                                                                                          | `renderOverview`                                                                           |
-| `get_sequence` | `sequence?: string \| number`, `locator?: string \| number`, `bars?: string` (`"17-32"`), `tracks?: string[]`; `locator` and `bars` exclusive | `selectRange` → `renderSequence`; over 16 bars without range → locators + length (004/D14) |
-| `get_material` | `scene: string \| number`, `tracks?: string[]`                                                                                                | `renderMaterial`                                                                           |
+| Tool           | Input (zod)                                                                                                                                                                                                                                             | Result                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `get_overview` | none                                                                                                                                                                                                                                                    | `overviewText`                                                           |
+| `get_sequence` | `sequence?: number \| string` (number 1-based or name), `locator?: string \| number` (name, or slot 1–6), `bars?: string` (`"17"` or `"17-32"`, 1-based, inclusive), `tracks?: (string \| number)[]` (names or 1-based numbers; missing or empty = all) | `sequenceText`; over 16 bars without range → locators + length (004/D14) |
+| `get_material` | `scene: number \| string` (1–8 or name), `tracks?` as above                                                                                                                                                                                             | `materialText`                                                           |
 
-Not found (sequence, locator, scene, track) → normal result (not `isError`) naming what exists (004/D17), so the
-assistant retries without treating it as a failure.
+Each schema field has a `.describe()` text with this meaning. zod checks types only; `views.ts` checks the rest.
+Not found (sequence, locator, scene, track, bars past the end) → normal result naming what exists (004/D17).
+`locator` and `bars` together, or unreadable `bars` → `isError` with the message from `views.ts`.
+The "choose a range" text in `render.ts` is neutral (004/D14): `Choose a locator or a bar range.` /
+`No locators; choose a bar range, e.g. 1-16.`
 
 **Tool descriptions** (part of what the assistant reads; draft):
 
@@ -80,6 +100,8 @@ assistant retries without treating it as a failure.
 mpc-bridge mcp        start the MCP server on stdio (for MCP clients, not for interactive use)
 ```
 
+`src/cli.ts` gets a `#!/usr/bin/env node` shebang and the executable bit, so the `bin` entry works.
+
 Setup (README): `claude mcp add mpc-bridge -- mpc-bridge mcp`, with `mpc-bridge` on the `PATH` via `npm link`
 in the clone. Node strips TypeScript only outside `node_modules`; `npm link` keeps the real path in the clone, so
 this works. Alternative without `npm link`: `claude mcp add mpc-bridge -- node /path/to/mpc-bridge/src/cli.ts mcp`.
@@ -91,18 +113,23 @@ this works. Alternative without `npm link`: `claude mcp add mpc-bridge -- node /
 
 ## Testing
 
-- **Handlers** as plain functions with injected `loadCurrentProject` (fake from a sample `.xpj`): each tool's text,
+- **Fixtures** synthetic (`makeXpj` in `test/helpers.ts`), not from `samples/`: a sequence over 16 bars with
+  locators, one of at most 16 bars, scenes, a drum and a melodic track.
+- **Handlers** as plain functions with injected `loadCurrentProject` (fake from a fixture): each tool's text,
   defaults (004/D14: ≤ 16 bars whole, > 16 bars locators), not-found results, `locator` + `bars` rejected.
 - **Errors**: fake loader throwing offline / no open project / host key → `isError` with the 003 message, no cache
   text.
-- **Equality** (004/D11): handler text equals the CLI output for the same file and arguments.
+- **Equality** (004/D11): handler text equals the CLI output for the same arguments, both run against the same fake
+  SSH runner (so both source lines are `Source: MPC …`).
 - **Smoke test**: spawn `node src/cli.ts mcp`, send `initialize` and `tools/list` over stdio, expect three tools;
   nothing but protocol messages on stdout.
 - **Manual, against the acceptance criteria**: a real conversation in Claude Code with the MPC on.
 
 ## Tasks
 
+- [ ] Dependencies `@modelcontextprotocol/server` and `zod` (`package.json`, lock file); shebang and executable bit
 - [ ] Smoke test of the v2 SDK with Claude Code (`initialize`, `tools/list`); fall back to v1 if needed
+- [ ] `views.ts` and `messages.ts` extracted from `cli.ts`, CLI behaviour unchanged except the neutral "choose" text (+ tests)
 - [ ] `current.ts`: `loadCurrentProject` with memo (+ tests)
 - [ ] `mcp.ts`: instructions, three tools, schemas, error mapping (+ handler tests)
 - [ ] `cli.ts`: `mcp` command; CLI and MCP share render calls (+ equality test)
