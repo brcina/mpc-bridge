@@ -68,6 +68,13 @@ and ignores the clip matrix and the locators.
   (`clipPlayerData`), stopped tracks, follow actions (`optionalWhen`/`optionalAction`).
 - **D9** The parser, the model and the output of `overview`/`track`/`tracks` switch to this model;
   `docs/xpj-format.md` §6 is rewritten (its "only one row seen" looked at the wrong structure).
+- **D11** **Key**: the Pad Perform setting (`padPerformSettings.baseNote`, `scaleType`, `startOctave`) is the key and
+  scale the user plays in and wants to keep to. A key estimate from the audible notes is the cross-check; if they do
+  not fit together, that is reported as a contradiction to be clarified, not resolved silently. If `scaleType` is
+  "Chromatic", no key is set and only the estimate is given, labelled as an estimate. `padPerformSettings.type`
+  (Chromatic/Scales/Harmonize) is only how the pads are laid out and is not evaluated. The top-level `key` (always
+  "C Major" so far) is ignored. — *because* the user sets the key there (verified on 4 projects: setting and estimate
+  agree).
 - **D10** Detail is addressed by sequence, then by section or bar range, then by track (needed by 004's lazy loading).
   Scene clips can be shown on request, as material.
 
@@ -77,7 +84,7 @@ and ignores the clip matrix and the locators.
 ### Overview content (example, wording and layout are up to the design)
 
 ```
-Project Berlin-32 · 140 BPM · 4/4 · key estimate C minor
+Project Berlin-32 · 140 BPM · 4/4 · key C# natural minor (Pad Perform, octave 2) · notes agree
 Sequences (building blocks of the song; order unknown, song mode not used):
   1 "Sequence 01" · 93 bars · sections: Intro 1–8 · Bridge 9–18 · Chorus 19–50 · Verse 51–71 · "5" 72–78 · "6" 79–93
      tracks with notes: Drill-Kit (drums), Bass-2 (Filthy 808), Drum Synth, Pad, Chill Cut, Congas, Lead 1

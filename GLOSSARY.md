@@ -1,7 +1,7 @@
 # Glossary
 
 One term = one meaning, in conversations, specs and code. Code names in `backticks`.
-The CLI output is currently German; the German output term is listed where it differs.
+The CLI output is still German (switching to English, 004/D3); the German output term is listed where it differs.
 
 ## Project and time
 

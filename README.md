@@ -65,7 +65,7 @@ node src/cli.ts tracks   <project.xpj> [--seq N]                                
 ```
 
 Tracks are selected by number (as on the MPC, starting at 1) or by name (also partial, case-insensitive).
-The text output is currently German (see the open question in [spec 004](specs/004-mcp-server/requirements.md)).
+The text output is still German; it switches to English with [spec 004](specs/004-mcp-server/requirements.md) (D3).
 
 Fetching a project from the MPC until `fetch` exists:
 
