@@ -2,9 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { chordName, estimateKey, lengthName, usedPitchClasses } from "../src/theory.ts";
-import { isDrumTrack, renderDrumGrid, renderMelodic, renderOverview, renderSequence, resolveTrack, shortPadNames } from "../src/render.ts";
-import { selectRange } from "../src/range.ts";
+import { renderDrumGrid, renderMelodic, renderOverview, renderSequence, resolveTrack, shortPadNames } from "../src/render.ts";
+import { selectRange, type ChosenRange } from "../src/range.ts";
 import { loadProject } from "../src/parse.ts";
+import { isDrumTrack } from "../src/model.ts";
 import type { Note, TimeSignature, Track } from "../src/model.ts";
 
 const n = (time: number, note: number, length = 240, velocity = 100, extra: Partial<Note> = {}): Note => ({
@@ -68,7 +69,7 @@ test("render: drum grid", () => {
   assert.ok(lines.includes("A01 Kick   X.......x......."), text);
   assert.ok(lines.includes("A02 Snare  ....X.......X..."), text);
   assert.ok(lines.some((l) => l.startsWith("A03 Hat 2  ..o...r")), text);
-  assert.match(text, /1 notes are off the grid.*1\.2\.540 A03 Hat 2/);
+  assert.match(text, /1 note is off the grid.*1\.2\.540 A03 Hat 2/);
 });
 
 test("render: drum grid switches to 32nds for rolls", () => {
@@ -99,12 +100,12 @@ test("real: Berlin-35 overview and sequence", { skip: !existsSync(B35) && "sampl
   assert.match(overview, /Project Berlin-35 · 180 BPM · 4\/4/);
   assert.match(overview, /key in sample metadata: F# Natural Minor \(5×\)/);
   assert.match(overview, /identical content: Bass = Sub/);
-  assert.match(overview, /scene 5 "1" +· 5 clips · 8 bars · identical: Bass = Sub/);
+  assert.match(overview, /scene 5 "1" +· 5 clips on [^·]+ · 8 bars · identical: Bass = Sub/);
   assert.equal(resolveTrack(p, "bass")?.name, "Bass");
   assert.equal(resolveTrack(p, "1")?.kind, "drum");
 
   const seq = p.sequences[0]!;
-  const sel = selectRange(seq);
+  const sel = selectRange(seq) as ChosenRange;
   const kit = renderSequence(p, seq, sel, [resolveTrack(p, 1)!]);
   assert.match(kit, /A01 Kick {3}\.{16} x\.{15} X\.{15} \.{16}/);
   const bass = renderSequence(p, seq, sel, [resolveTrack(p, "Bass")!]);

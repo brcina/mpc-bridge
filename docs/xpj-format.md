@@ -182,6 +182,15 @@ seen. The clip matrix is **not** stored per sequence (see 6.2).
 **Recording an arrangement copies the notes** into the Arrange clips (a sequence grew from 8 to 70 bars, loop off).
 No structure is stored with the notes. `track.arrangementClipMap` (called the arranger map) and `sharedClipMap` stay empty.
 
+### 6.1 Clip
+
+| Field | Meaning |
+|---|---|
+| `name` | Clip name (usually = track name) |
+| `startPulses`, `endPulses` | Clip range |
+| `loop`, `loopStartPulses`, `loopEndPulses` | Loop within the clip |
+| `eventList.events[]` | All events, see 7 |
+
 ### 6.2 Clip matrix (`sharedClipMatrixData`)
 
 Top level, **shared by all sequences**: always 8 rows (scenes).
@@ -214,15 +223,6 @@ the pad layout. The top-level `key` is always "C Major" so far and is ignored.
 unknown. `clipPlayerData.trackClipTransportMap` holds what each track plays (row number, 0 = Arrange); a missing track
 means "follows Arrange" in a sparse map and "stopped" in a full one. `currentClipRow` is the selected scene. All of this
 is live state and not part of the song model.
-
-### 6.1 Clip
-
-| Field | Meaning |
-|---|---|
-| `name` | Clip name (usually = track name) |
-| `startPulses`, `endPulses` | Clip range |
-| `loop`, `loopStartPulses`, `loopEndPulses` | Loop within the clip |
-| `eventList.events[]` | All events, see 7 |
 
 ---
 

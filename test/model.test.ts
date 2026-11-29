@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { parseProject, loadProject } from "../src/parse.ts";
 import { fingerprint, identicalTracks } from "../src/content.ts";
 import { describeKey, SCALES } from "../src/theory.ts";
-import { selectRange } from "../src/range.ts";
+import { selectRange, type ChosenRange } from "../src/range.ts";
 import { renderMaterial, renderOverview, renderSequence, resolveScene } from "../src/render.ts";
 import type { Clip, Note, Project } from "../src/model.ts";
 
@@ -167,6 +168,14 @@ test("key: notes outside the scale with share, bars and tracks", () => {
   assert.deepEqual(o.tracks, ["Bass"]);
 });
 
+test("key: an unrecognised root is reported as the root, not the scale", () => {
+  const p = build({ pad: { baseNote: "H", scaleType: "Major", startOctave: 2 }, arrange: { Bass: [noteEvent(0, 49)] } });
+  const facts = describeKey(p, seqOf(p));
+  assert.equal(facts.rootKnown, false);
+  assert.match(renderOverview(p), /root "H" is not recognised/);
+  assert.doesNotMatch(renderOverview(p), /scale ".*" is not known/);
+});
+
 test("key: unknown scale, and no Pad Perform", () => {
   const unknown = build({ pad: { baseNote: "C", scaleType: "Hirajoshi", startOctave: 2 }, arrange: { Bass: [noteEvent(0, 49)] } });
   const f = describeKey(unknown, seqOf(unknown));
@@ -212,6 +221,13 @@ test("selectRange: bars single, range, clamped, past the end, both options", () 
   assert.equal(selectRange(seq, { bars: "1", locator: "a" }).kind, "error");
 });
 
+test("selectRange: only the combined options are a usage error", () => {
+  const seq = seqOf(build({ lengthBars: 20 }));
+  assert.deepEqual(selectRange(seq, { bars: "1", locator: "a" }), { kind: "error", message: "--locator and --bars cannot be combined.", usage: true });
+  const missing = selectRange(seq, { locator: "nope" });
+  assert.ok(missing.kind === "error" && !missing.usage);
+});
+
 test("selectRange: default is the whole sequence up to 16 bars, otherwise choose", () => {
   assert.deepEqual(selectRange(seqOf(build({ lengthBars: 16 }))), { kind: "range", startBar: 1, endBar: 16, label: "whole sequence" });
   assert.deepEqual(selectRange(seqOf(build({ lengthBars: 17 }))), { kind: "choose" });
@@ -221,16 +237,28 @@ test("selectRange: default is the whole sequence up to 16 bars, otherwise choose
 
 test("renderSequence: more than 16 bars without a range shows length and locators, no notes", () => {
   const p = build({ lengthBars: 32, locators: [{ bar: 0, name: "Intro" }, { bar: 16, name: "Drop" }], arrange: { Bass: [noteEvent(0, 40)] } });
-  const text = renderSequence(p, seqOf(p), selectRange(seqOf(p)));
+  const text = renderSequence(p, seqOf(p), selectRange(seqOf(p)) as ChosenRange);
   assert.match(text, /32 bars/);
   assert.match(text, /1 "Intro" \(bars 1–16\)/);
   assert.match(text, /2 "Drop" \(bars 17–32\)/);
   assert.doesNotMatch(text, /Bar 1:/);
 });
 
+test("renderSequence: identical tracks come from the whole arrangement, not the --track filter", () => {
+  const p = build({ arrange: { Bass: [noteEvent(0, 40)], Sub: [noteEvent(0, 40)] } });
+  const sub = p.tracks.find((t) => t.name === "Sub")!;
+  const text = renderSequence(p, seqOf(p), selectRange(seqOf(p)) as ChosenRange, [sub]);
+  assert.match(text, /Identical content in the arrangement: Bass = Sub/);
+});
+
+test("renderSequence: one note is not '1 notes'", () => {
+  const p = build({ arrange: { Bass: [noteEvent(0, 40)] } });
+  assert.match(renderSequence(p, seqOf(p), selectRange(seqOf(p)) as ChosenRange), /### Bass .* 1 note\n/);
+});
+
 test("renderSequence: only notes inside the window, positions stay absolute", () => {
   const p = build({ lengthBars: 32, arrange: { Bass: [noteEvent(0, 40), noteEvent(3840 * 17, 41)] } });
-  const text = renderSequence(p, seqOf(p), selectRange(seqOf(p), { bars: "18" }));
+  const text = renderSequence(p, seqOf(p), selectRange(seqOf(p), { bars: "18" }) as ChosenRange);
   assert.match(text, /Bar 18: 1 F/);
   assert.doesNotMatch(text, /Bar 1:/);
 });
@@ -244,10 +272,10 @@ test("renderOverview and renderMaterial: notices and identical clips", () => {
   const overview = renderOverview(p);
   assert.match(overview, /locators: A @3 · "7" @5/);
   assert.match(overview, /notice: locators 1 "A" and 2 "B" are both at bar 3/);
-  assert.match(overview, /scene 1 "S" · 2 clips · 2 bars · identical: Bass = Sub/);
+  assert.match(overview, /scene 1 "S" · 2 clips on Bass, Sub · 2 bars · identical: Bass = Sub/);
   const material = renderMaterial(p, p.scenes[0]!);
   assert.match(material, /Identical content: Bass = Sub/);
-  assert.match(material, /### Bass .* 1 notes/);
+  assert.match(material, /### Bass .* 1 note\b/);
 });
 
 // --- real projects (samples/ is git-ignored) ---
@@ -264,7 +292,7 @@ test("real: Berlin-32-locators has six locators with their bars", { skip: has("B
   assert.deepEqual(p.scenes.map((s) => `${s.number}:${s.name}`), ["1:Chorus", "2:Verse", "3:Intro", "4:Bridge", "5:1"]);
   const range = selectRange(seqOf(p), { locator: "Chorus" });
   assert.deepEqual([range.kind, range.kind === "range" && range.startBar, range.kind === "range" && range.endBar], ["range", 19, 50]);
-  assert.match(renderSequence(p, seqOf(p), range), /### Bass-2/);
+  assert.match(renderSequence(p, seqOf(p), range as ChosenRange), /### Bass-2/);
 });
 
 test("real: Berlin-35 has Sub = Bass", { skip: has("Berlin-35") }, () => {
@@ -276,7 +304,11 @@ test("real: Berlin-32 has named scenes and Pad Perform", { skip: has("Berlin-32"
   const p = loadProject(sample("Berlin-32"));
   assert.deepEqual(p.scenes.map((s) => s.name), ["Chorus", "Verse", "Intro", "Bridge", "1"]);
   assert.equal(p.padPerform?.root, "C#");
-  assert.match(renderMaterial(p, resolveScene(p, "2")!), /## Scene 2 "Verse"/);
+  const material = renderMaterial(p, resolveScene(p, "2")!);
+  assert.match(material, /## Scene 2 "Verse"/);
+  assert.match(material, /Clip ".*" · bars 1–8/);
+  assert.match(material, /\d+ automation events/);
+  assert.match(material, /Grid: 16th notes/);
 });
 
 test("real: Berlin-28 has a long arrangement and D# natural minor", { skip: has("Berlin-28") }, () => {
@@ -284,4 +316,17 @@ test("real: Berlin-28 has a long arrangement and D# natural minor", { skip: has(
   assert.equal(seqOf(p).lengthBars, 47);
   assert.deepEqual(p.padPerform, { root: "D#", scale: "Natural Minor", octave: 2 });
   assert.equal(selectRange(seqOf(p)).kind, "choose");
+});
+
+// --- CLI exit codes ---
+
+test("cli: exit codes", { skip: has("Berlin-35") }, () => {
+  const run = (...args: string[]) => spawnSync("node", ["src/cli.ts", ...args], { cwd: new URL("..", import.meta.url).pathname, encoding: "utf8" });
+  const file = "samples/Berlin-35.xpj";
+  assert.equal(run("overview", file).status, 0);
+  assert.equal(run("sequence", file, "--locator", "nope").status, 1);
+  assert.equal(run("sequence", file, "--track", "nope").status, 1);
+  assert.equal(run("material", file, "nope").status, 1);
+  assert.equal(run("sequence", file, "--locator", "a", "--bars", "1").status, 2);
+  assert.equal(run("bogus", file).status, 2);
 });

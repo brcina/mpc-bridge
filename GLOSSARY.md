@@ -36,7 +36,7 @@ One term = one meaning, in conversations, specs and code. Code names in `backtic
 |---|---|
 | **Clip matrix** | Grid of tracks (columns) and scenes (rows), shared by all sequences. Code: `Project.scenes`. |
 | **Material** | Scenes and their clips: temporary material, not part of the song until recorded into an arrangement. |
-| **Scene** (row) | A row of the clip matrix, listed only with audible content. Numbered 1–8 as in the UI. Code: `Scene`. |
+| **Scene** (row) | A row of the clip matrix, listed only with audible notes or automation. Numbered 1–8 as in the UI. Code: `Scene`. |
 | **Clip** | One track's notes in a scene or in the Arrange, with start, end and loop. Code: `Clip`. |
 | **Fingerprint** | Hash over the audible notes and automation of a clip; finds identical clips regardless of names. Code: `fingerprint()`. |
 | **Clip end** | The clip's `endPulses`; when looping, the loop end if it is earlier. |

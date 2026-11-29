@@ -33,7 +33,7 @@ export interface Project {
   engineMode?: string;
   tracks: Track[];
   sequences: Sequence[];
-  /** Clip matrix rows with audible content, shared by all sequences. */
+  /** Clip matrix rows with audible notes or automation, shared by all sequences. */
   scenes: Scene[];
   /** Absent if no scale is set (Chromatic) or the setting is missing. */
   padPerform?: PadPerform;
@@ -52,7 +52,7 @@ export interface Scene {
   number: number;
   name: string;
   colour?: number;
-  /** Only clips with audible content. */
+  /** Only clips with audible notes or automation. */
   clips: Clip[];
   lengthBars: number;
 }
@@ -178,9 +178,21 @@ export function audibleNotes(clip: Clip): Note[] {
   return clip.notes.filter((n) => n.time >= start && n.time < end);
 }
 
+/** Whether the loop ends before the clip does. */
+export function isLooped(clip: Pick<Clip, "endPulses" | "loop">): boolean {
+  return clip.loop.enabled && clip.loop.endPulses < clip.endPulses;
+}
+
 /** The part of a clip that plays: [start, loop end or clip end). */
 export function playRange(clip: Pick<Clip, "startPulses" | "endPulses" | "loop">): { start: number; end: number } {
-  return { start: clip.startPulses, end: clip.loop.enabled ? Math.min(clip.loop.endPulses, clip.endPulses) : clip.endPulses };
+  return { start: clip.startPulses, end: isLooped(clip) ? clip.loop.endPulses : clip.endPulses };
+}
+
+export const DEFAULT_TIME_SIGNATURE: TimeSignature = { beatsPerBar: 4, beatLength: PPQ, barStart: 0 };
+
+/** Tempo in effect for a sequence: master tempo if enabled, otherwise the sequence's own if enabled. */
+export function effectiveBpm(p: Pick<Project, "masterTempo" | "masterTempoEnabled">, seq?: Pick<Sequence, "bpm" | "tempoEnabled">): number {
+  return !p.masterTempoEnabled && seq?.tempoEnabled ? seq.bpm : p.masterTempo;
 }
 
 /** Drum kits, and plugin instruments that are drum machines (e.g. AIR "DrumSynth:Multi"). */
@@ -193,7 +205,7 @@ export function pulsesPerBar(ts: TimeSignature): number {
 }
 
 /** 1-based "bar.beat.tick" position, like the MPC shows it (single time signature assumed). */
-export function formatPosition(pulses: number, ts: TimeSignature = { beatsPerBar: 4, beatLength: PPQ, barStart: 0 }): string {
+export function formatPosition(pulses: number, ts: TimeSignature = DEFAULT_TIME_SIGNATURE): string {
   const bar = Math.floor(pulses / pulsesPerBar(ts));
   const rest = pulses - bar * pulsesPerBar(ts);
   const beat = Math.floor(rest / ts.beatLength);

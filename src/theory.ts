@@ -1,7 +1,7 @@
 /**
  * Small music-theory helpers for describing notes to an AI assistant. Estimates, not truth.
  */
-import { audibleNotes, isDrumTrack, MUSICAL_KINDS, type Note, type PadPerform, type Project, type Sequence } from "./model.ts";
+import { DEFAULT_TIME_SIGNATURE, audibleNotes, isDrumTrack, MUSICAL_KINDS, pulsesPerBar, type Note, type PadPerform, type Project, type Sequence } from "./model.ts";
 
 export const PITCH_CLASSES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"] as const;
 
@@ -144,8 +144,10 @@ export interface OutsideNote {
 
 export interface KeyFacts {
   declared?: PadPerform;
-  /** False if the declared scale or root is not in the table; then `outside` is empty. */
+  /** False if there is no declared scale or it is not in the table; then `outside` is empty. */
   scaleKnown: boolean;
+  /** False if the declared root cannot be mapped to a pitch class; then `outside` is empty. */
+  rootKnown: boolean;
   outside: OutsideNote[];
   /** Undefined if there are too few notes. */
   estimate?: KeyEstimate;
@@ -164,10 +166,9 @@ export function describeKey(project: Project, seq: Sequence): KeyFacts {
 
   const root = declared ? PITCH_CLASSES.indexOf((FLATS[declared.root] ?? declared.root) as (typeof PITCH_CLASSES)[number]) : -1;
   const scale = declared ? SCALES[declared.scale] : undefined;
-  if (!declared || root < 0 || !scale) return { declared, scaleKnown: false, outside: [], estimate };
+  if (!declared || root < 0 || !scale) return { declared, scaleKnown: !!scale, rootKnown: root >= 0 || !declared, outside: [], estimate };
 
-  const sig = seq.timeSignatures[0];
-  const ppb = sig ? sig.beatsPerBar * sig.beatLength : 3840;
+  const ppb = pulsesPerBar(seq.timeSignatures[0] ?? DEFAULT_TIME_SIGNATURE);
   const total = entries.reduce((s, e) => s + e.note.length, 0);
   const groups = new Map<number, { length: number; bars: Set<number>; tracks: Map<number, string> }>();
   for (const e of entries) {
@@ -187,7 +188,7 @@ export function describeKey(project: Project, seq: Sequence): KeyFacts {
       tracks: [...g.tracks].sort((a, b) => a[0] - b[0]).map((t) => t[1]),
     }))
     .sort((a, b) => b.share - a.share);
-  return { declared, scaleKnown: true, outside, estimate };
+  return { declared, scaleKnown: true, rootKnown: true, outside, estimate };
 }
 
 function mergeBars(sorted: number[]): [number, number][] {

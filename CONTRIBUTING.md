@@ -13,7 +13,7 @@ npm run typecheck   # tsc, type check only (noEmit)
 ```
 
 **Test data:** `samples/` is git-ignored because it holds real songs. Put your own `.xpj` files there.
-The tests for `Berlin-35.xpj` / `Berlin-34-autosave.xpj` only run when those files exist.
+The tests for `Berlin-28.xpj`, `Berlin-32.xpj`, `Berlin-32-locators.xpj`, `Berlin-34-autosave.xpj` and `Berlin-35.xpj` only run when those files exist.
 
 ## Workflow
 
