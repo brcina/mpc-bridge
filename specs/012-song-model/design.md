@@ -9,7 +9,7 @@ How [requirements.md](requirements.md) is built. **Status:** draft, not yet revi
                         │            ├─ sequences[]: arrangement clips, sections (locators)
                         │            ├─ scenes[]: material clips
                         │            └─ padPerform: declared key
-                        └─ content.ts: fingerprints, identical-content reports
+                        └─ content.ts: fingerprints, identical tracks
 ```
 
 The model keeps everything the requirements name; rendering decides what to show. `theory.ts` gains scale
@@ -59,11 +59,8 @@ clips is dropped (012/D5). Scene `lengthBars` = longest clip play range, rounded
 - Sorted; name, colour, selection and events past the clip end are not part of it.
 - No audible event → `""` (never equal to anything).
 
-**Reports:**
-- `sceneOverlaps(project)`: for every pair of scenes, the tracks whose clips have equal fingerprints. Reported when at
-  least half of the smaller scene's clips are identical, e.g. `scene 5 "1": 4 of 7 clips identical to scene 1
-  "Chorus"`. Below that it is a shared clip, not a copy, and only shows in the scene detail.
-- `identicalTracks(clips)`: within one scene or one arrangement, tracks with equal fingerprints (`Sub = Bass`).
+**Report:** `identicalTracks(clips)`: within one arrangement window or one scene, tracks with equal fingerprints
+(`Sub = Bass`). Copies between scenes are not reported (012/D6).
 
 The raw automation events are needed for the fingerprint: `parseClip` keeps them in a non-exported field or computes
 the fingerprint itself. Decision: `parseClip` calls `fingerprint(rawEvents, playRange)` from `content.ts`, so the
@@ -97,9 +94,9 @@ Output switches to English (004/D3). Three entry points, one per 004 tool, used 
 
 | Function | Content (004 "Content of the tool results") |
 |---|---|
-| `renderOverview(project)` | project, tempo, time signature, key (declared/estimate/contradiction), sequences with sections, tracks with notes in the selected sequence, material scenes with overlaps |
+| `renderOverview(project)` | project, tempo, time signature, key (declared/estimate/contradiction), sequences with sections, tracks with notes in the selected sequence, material scenes |
 | `renderSequence(project, seq, range, tracks?)` | header (sequence, section/bars), per track: summary + notes / drum grid for the window |
-| `renderMaterial(project, scene, tracks?)` | header (scene, length, overlaps), per track: summary + notes / drum grid of the clip |
+| `renderMaterial(project, scene, tracks?)` | header (scene, length, identical tracks), per track: summary + notes / drum grid of the clip |
 
 The existing note list and drum grid renderers are reused with a bar window instead of a clip. The source line is
 added by the caller (CLI/MCP), not by `render.ts`.
@@ -133,10 +130,9 @@ mpc-bridge material  [project|file.xpj] <scene> [--track a,b]
   - scenes: empty rows dropped, numbering 1–8, scene length;
   - fingerprint: equal for same notes with different names/colours, different for a changed velocity, `""` for empty,
     events past the clip end ignored;
-  - overlaps: 4 of 7 → reported, 1 of 7 → not;
   - key: Pad Perform present / "Chromatic" / unknown scale; contradiction above and below the threshold;
   - range: section by name/number, bars, default ≤ 16 bars, > 16 bars → section list.
-- **Sample projects** (skipped when missing): `samples/Berlin-35.xpj` (scenes, copy "1" of scene 1, `Sub = Bass`),
+- **Sample projects** (skipped when missing): `samples/Berlin-35.xpj` (scenes, `Sub = Bass`),
   plus the test copy with locators saved locally as `samples/Berlin-32-locators.xpj` (sections Intro 1–8 … as in the
   requirements' example). `samples/` stays git-ignored.
 - Existing render tests move to the new entry points and English text.
@@ -144,7 +140,7 @@ mpc-bridge material  [project|file.xpj] <scene> [--track a,b]
 ## Tasks
 
 - [ ] `raw.ts` + `model.ts`: new fields and types
-- [ ] `content.ts`: fingerprint, `sceneOverlaps`, `identicalTracks` (+ tests)
+- [ ] `content.ts`: fingerprint, `identicalTracks` (+ tests)
 - [ ] `parse.ts`: arrangement, scenes, sections, Pad Perform (+ tests)
 - [ ] `theory.ts`: scale table, `resolveKey` (+ tests)
 - [ ] `selectRange` (+ tests)

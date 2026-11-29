@@ -59,9 +59,9 @@ and ignores the clip matrix and the locators.
 - **D5** **Scenes** are listed only if they contain at least one clip with notes or automation, with their name and
   number (1–8), the tracks they have clips on, and their length. Empty scenes are omitted.
 - **D6** **Clips are identified by content**, not by name: a fingerprint over audible notes and automation (not name,
-  colour, selection, events past the clip end). Identical content is reported: per scene, which other scene it
-  shares clips with (e.g. `scene "1": 4 of 7 clips identical to "Chorus"`), and within a scene, tracks with identical
-  clips (e.g. `Sub = Bass`).
+  colour, selection, events past the clip end). Reported: tracks with identical content within an arrangement or a
+  scene (e.g. `Sub = Bass`, layering). Copies between scenes are not reported (scenes are temporary material).
+  The fingerprint is also the basis for 013.
 - **D7** Song mode is not evaluated until a project uses it; then a device test fixes the format and this spec is
   extended.
 - **D8** Live state is not part of the model: which scene is selected (`currentClipRow`), what each track plays
@@ -93,13 +93,13 @@ Material (clip matrix, shared by all sequences, not part of the song until recor
   scene 2 "Verse"  · 5 clips · 8 bars
   scene 3 "Intro"  · 3 clips · 8 bars
   scene 4 "Bridge" · 4 clips · 8 bars
-  scene 5 "1"      · 7 clips · 8 bars · 4 of 7 clips identical to "Chorus"
+  scene 5 "1"      · 7 clips · 8 bars
 ```
 
 ## Acceptance criteria
 - [ ] For the test project with locators, `overview` shows the six sections with the bar ranges above.
 - [ ] Scenes match what the MPC shows in the clip matrix (names, which tracks have clips); empty scenes are omitted.
-- [ ] Scene "1" is reported as sharing 4 of 7 clips with "Chorus"; identical clips on two tracks are reported.
+- [ ] Identical clips on two tracks are reported (`Sub = Bass` in Berlin-35).
 - [ ] `track` shows the arrangement notes of a track for a section or bar range of a sequence.
 - [ ] A project without locators shows each sequence as one section.
 - [ ] `docs/xpj-format.md` describes clip matrix, Arrange, locators and song mode slots as found here.
