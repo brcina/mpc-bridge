@@ -44,9 +44,15 @@ Small fixes and untested cases found along the way, done together later. Each na
       gaps to fix along with it: an unlabelled drive is numbered among all folders under `/media` (labelled ones and
       non-mounts too), so the only unlabelled drive can show as "drive 2"; a mount path with a space (`\040` in
       `/proc/mounts`) never gets its label. (Device test and code review of #2, 2026-11-29/30)
-- [ ] A song argument that is not a readable path (`notes.txt/x.xpj`: ENOTDIR, or EACCES) or an unwritable
-      `~/.cache` ends in a Node stack trace instead of a one-line message with an exit code. (Code review of #2,
+- [ ] Errors outside the known cases end in a Node stack trace with exit 1 (which means "not found"): an unwritable
+      or full `~/.cache` (every read writes the local copy), a path like `notes.txt/x.xpj` (ENOTDIR), a bad character
+      reference in `CurrentProject`. A local file without read permission gets exit 4 ("invalid .xpj"). Wanted: one
+      line, a fitting exit code. (Code review of #2, 2026-11-30)
+- [ ] A changed host key (MPC reflashed) gets the hint for an unknown key ("connect once by hand"), which ssh then
+      refuses too; check for "IDENTIFICATION HAS CHANGED" and point to `ssh-keygen -R <host>`. (Code review of #2,
       2026-11-30)
+- [ ] `overview ""` (an empty variable in a script) lists every project as "similar"; an empty name should be a
+      usage error. (Code review of #2, 2026-11-30)
 - [ ] Show all scene and clip names in `overview`, nothing filtered: the user refers to parts by name, and the
       assistant sees name and notes side by side and can judge a misleading name better than a rule in the code.
       The note that names may be defaults or copy leftovers goes into the `get_overview` tool description (always

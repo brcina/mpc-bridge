@@ -9,7 +9,7 @@ import { loadProject } from "./parse.ts";
 import { MAX_SIMILAR } from "./projects.ts";
 import { selectRange } from "./range.ts";
 import { renderMaterial, renderOverview, renderSequence, resolveScene, resolveSequence, resolveTracks, trackList } from "./render.ts";
-import { formatAge, formatTime, listProjects, resolveSource, type Deps, type ProjectList } from "./source.ts";
+import { formatTime, listProjects, resolveSource, type Deps, type ProjectList } from "./source.ts";
 import type { Project, Track } from "./model.ts";
 
 const SOURCE_HELP = `
