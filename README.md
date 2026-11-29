@@ -99,12 +99,12 @@ ssh-copy-id root@<MPC-IP>
 The default host is `root@mpc-live-iii.local` (the MPC answers mDNS). Optional configuration in
 `~/.config/mpc-bridge/config.json`; every key has a default, `MPC_HOST` overrides `host`:
 
-| Key | Default | Meaning |
-|---|---|---|
-| `host` | `root@mpc-live-iii.local` | SSH destination, also a `~/.ssh/config` alias |
-| `extraProjectDirs` | `[]` | Additional absolute folders on the MPC to search |
-| `cacheVersions` | `20` | Cached states kept per project |
-| `connectTimeoutSeconds` | `5` | SSH connect timeout |
+| Key                     | Default                   | Meaning                                          |
+| ----------------------- | ------------------------- | ------------------------------------------------ |
+| `host`                  | `root@mpc-live-iii.local` | SSH destination, also a `~/.ssh/config` alias    |
+| `extraProjectDirs`      | `[]`                      | Additional absolute folders on the MPC to search |
+| `cacheVersions`         | `20`                      | Cached states kept per project                   |
+| `connectTimeoutSeconds` | `5`                       | SSH connect timeout                              |
 
 Projects are searched in `Projects/` on every mounted drive and in `/nvme/MPC Documents`. The tool only reads, and
 only when a command runs (no polling).
