@@ -10,6 +10,7 @@ nvm use             # Node 24 (.nvmrc)
 npm install
 npm test            # node:test; tests against real projects are skipped when samples/ is empty
 npm run typecheck   # tsc, type check only (noEmit)
+npm run format      # Prettier over all Markdown files
 ```
 
 **Test data:** `samples/` is git-ignored because it holds real songs. Put your own `.xpj` files there.
@@ -100,11 +101,12 @@ requirement. How it is built (modules, algorithms, commands on the device, cache
   output is English since spec 012 (004/D3).
 - **TypeScript** with erasable syntax only (`erasableSyntaxOnly`, [ADR 0002](docs/adr/0002-typescript-node-no-build.md)):
   no `enum`, no parameter properties, imports with a `.ts` extension.
-- **Dependencies:** none at runtime except the MCP SDK and the `zod` it requires (arrive with spec 004, ADR 0002).
+- **Dependencies:** none at runtime except `commander` for the CLI, the MCP SDK and the `zod` it requires (ADR 0002).
 - **Terms** as in the [glossary](GLOSSARY.md). Scenes and tracks are numbered from 1 for the user, from 0 in code;
   note names with C3 = 60.
 - **Song content** means audible notes only (`audibleNotes()`, [ADR 0003](docs/adr/0003-audible-notes-only.md)).
-- **Docs** are written for the reader of the repo, impersonal, not as a dialogue.
+- **Docs** are written for the reader of the repo, impersonal, not as a dialogue. Markdown is formatted with
+  Prettier: `npm run format` (CI-style check: `npm run format:check`).
 - **Comments and function docs in code**: short, one sentence, only where the why is not obvious. No references to
   the docs from code.
 - **Done** means `npm test` and `npm run typecheck` are green, the pull request is merged after the user's review and

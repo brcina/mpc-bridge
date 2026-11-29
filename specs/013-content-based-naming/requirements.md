@@ -14,6 +14,11 @@ scenes from their content (notes, automation), e.g. "driving 808 pattern on C#, 
 - Where do the names live: only in the conversation, stored locally (e.g. next to the cache, keyed by content
   fingerprint), or written back to the MPC (a write: 005/008, ADR 0004)?
 - Should names follow content changes (fingerprint changes → name invalid)?
+- Near-copies: 012 only finds clips with exactly the same notes. A clip that differs in one note, or is transposed
+  (a sub bass an octave down), is shown in full. Better for the assistant: a lossless diff against the similar clip
+  ("as Bass, one octave down; bar 3 beat 2: E instead of F#") rather than a similarity score, which it cannot turn
+  back into notes. Open: what counts as similar (share of equal notes, constant transposition, velocity
+  tolerance) and from which point the diff is longer than the notes themselves (PR #1 review).
 
 ## Requirements
 

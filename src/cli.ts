@@ -1,21 +1,13 @@
 /**
- * mpc-bridge CLI (local files for now; `fetch` over SSH comes next).
- *
- *   node src/cli.ts overview <file.xpj>
- *   node src/cli.ts sequence <file.xpj> [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--steps 16|32]
- *   node src/cli.ts material <file.xpj> <scene> [--track a,b] [--steps 16|32]
+ * mpc-bridge CLI (local files for now; `fetch` over SSH comes next). `mpc-bridge --help` lists the commands.
  */
-import { parseArgs } from "node:util";
+import { Command, InvalidArgumentError, Option } from "commander";
 import { loadProject } from "./parse.ts";
 import { selectRange } from "./range.ts";
 import { renderMaterial, renderOverview, renderSequence, resolveScene, resolveSequence, resolveTracks, trackList } from "./render.ts";
 import type { Project, Track } from "./model.ts";
 
-const USAGE = `Usage:
-  mpc-bridge overview <file.xpj>
-  mpc-bridge sequence <file.xpj> [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--steps 16|32]
-  mpc-bridge material <file.xpj> <scene> [--track a,b] [--steps 16|32]`;
-
+/** Exit codes: 1 = not found / failed, 2 = wrong usage (as commander uses for its own usage errors). */
 function fail(msg: string, code = 1): never {
   console.error(msg);
   process.exit(code);
@@ -28,47 +20,56 @@ function pickTracks(project: Project, list?: string): Track[] | undefined {
   return tracks;
 }
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    seq: { type: "string" },
-    locator: { type: "string" },
-    bars: { type: "string" },
-    track: { type: "string" },
-    steps: { type: "string" },
-    help: { type: "boolean", short: "h" },
-  },
-});
-
-const [command, file, sceneRef] = positionals;
-if (values.help || !command) {
-  console.log(USAGE);
-  process.exit(values.help ? 0 : 2);
+function parseSteps(value: string): 16 | 32 {
+  if (value === "16" || value === "32") return Number(value) as 16 | 32;
+  throw new InvalidArgumentError("Must be 16 or 32.");
 }
-if (!file) fail(USAGE, 2);
 
-const project = loadProject(file);
-const steps = values.steps === "32" ? 32 : values.steps === "16" ? 16 : undefined;
+const trackOption = () => new Option("--track <a,b>", "only these tracks (number or name, comma-separated)");
+const stepsOption = () => new Option("--steps <16|32>", "drum grid resolution, steps per bar").argParser(parseSteps);
 
-switch (command) {
-  case "overview":
-    console.log(renderOverview(project));
-    break;
-  case "sequence": {
-    const seq = resolveSequence(project, values.seq);
-    if (!seq) fail(`Sequence ${values.seq} not found. Sequences: ${project.sequences.map((s) => `${s.index + 1} "${s.name}"`).join(", ")}`);
-    const sel = selectRange(seq, { locator: values.locator, bars: values.bars });
+const program = new Command("mpc-bridge")
+  .description("Reads an Akai MPC project (.xpj) and describes its song content as text.")
+  .exitOverride((err) => process.exit(err.exitCode === 0 ? 0 : 2));
+
+program
+  .command("overview")
+  .description("project, key, sequences with locators, material scenes")
+  .argument("<file.xpj>")
+  .action((file: string) => {
+    console.log(renderOverview(loadProject(file)));
+  });
+
+program
+  .command("sequence")
+  .description("notes of a sequence's arrangement, for a locator or bar range")
+  .argument("<file.xpj>")
+  .option("--seq <N|name>", "sequence (default: the one selected on the MPC)")
+  .addOption(new Option("--locator <name|slot>", "range from this locator to the next one").conflicts("bars"))
+  .option("--bars <from-to>", "bar range, e.g. 17-32")
+  .addOption(trackOption())
+  .addOption(stepsOption())
+  .action((file: string, o: { seq?: string; locator?: string; bars?: string; track?: string; steps?: 16 | 32 }) => {
+    const project = loadProject(file);
+    const seq = resolveSequence(project, o.seq);
+    if (!seq) fail(`Sequence ${o.seq} not found. Sequences: ${project.sequences.map((s) => `${s.index + 1} "${s.name}"`).join(", ")}`);
+    const sel = selectRange(seq, { locator: o.locator, bars: o.bars });
     if (sel.kind === "error") fail(sel.message, sel.usage ? 2 : 1);
-    console.log(renderSequence(project, seq, sel, pickTracks(project, values.track), { steps }));
-    break;
-  }
-  case "material": {
-    if (!sceneRef) fail(USAGE, 2);
+    console.log(renderSequence(project, seq, sel, pickTracks(project, o.track), { steps: o.steps }));
+  });
+
+program
+  .command("material")
+  .description("clips of a clip matrix scene, with their notes")
+  .argument("<file.xpj>")
+  .argument("<scene>", "scene number or name")
+  .addOption(trackOption())
+  .addOption(stepsOption())
+  .action((file: string, sceneRef: string, o: { track?: string; steps?: 16 | 32 }) => {
+    const project = loadProject(file);
     const scene = resolveScene(project, sceneRef);
     if (!scene) fail(`Scene "${sceneRef}" not found. Scenes with content: ${project.scenes.map((s) => `${s.number} "${s.name}"`).join(", ") || "none"}`);
-    console.log(renderMaterial(project, scene, pickTracks(project, values.track), { steps }));
-    break;
-  }
-  default:
-    fail(`Unknown command "${command}".\n${USAGE}`, 2);
-}
+    console.log(renderMaterial(project, scene, pickTracks(project, o.track), { steps: o.steps }));
+  });
+
+program.parse();

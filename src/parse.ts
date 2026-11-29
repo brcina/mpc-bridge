@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { decodeXpj, type XpjFile } from "./xpj.ts";
 import type { RawClip, RawProgram, RawProject, RawScene, RawSequence, RawTrack } from "./raw.ts";
-import { fingerprint, type AutomationPoint } from "./content.ts";
+import { fingerprint } from "./content.ts";
 import {
   DEFAULT_TIME_SIGNATURE,
   effectiveBpm,
@@ -71,7 +71,7 @@ export function parseProject(file: XpjFile): Project {
 
 function parsePadPerform(raw: RawProject["padPerformSettings"]): PadPerform | undefined {
   if (!raw?.baseNote || !raw.scaleType || raw.scaleType === "Chromatic") return undefined;
-  return { root: raw.baseNote, scale: raw.scaleType, octave: raw.startOctave ?? 0 };
+  return { root: raw.baseNote, scale: raw.scaleType };
 }
 
 function parseScene(raw: RawScene, number: number, indexByName: Map<string, number>, first?: Sequence): Scene[] {
@@ -157,20 +157,22 @@ function parseLocators(raw: RawSequence["locators"], lengthBars: number): { loca
 function parseClip(trackName: string, raw: RawClip, indexByName: Map<string, number>): Clip {
   const events = raw.eventList?.events ?? [];
   const notes: Note[] = [];
-  const automation: AutomationPoint[] = [];
+  let automationEventCount = 0;
   for (const e of events) {
     if (e.type === 3 && e.note) {
+      const velocity = Math.max(0, Math.min(127, Math.round(e.note.velocity * 127)));
       notes.push({
         time: e.time,
         note: e.note.note,
-        velocity: Math.max(1, Math.min(127, Math.round(e.note.velocity * 127))),
+        velocity,
         length: e.note.length,
         probability: e.note.probability ?? 100,
         ratchet: e.note.ratchet ?? 1,
-        muted: e.muted ?? false,
+        // velocity 0 does not sound either
+        muted: (e.muted ?? false) || velocity === 0,
       });
-    } else if (e.type === 1) {
-      if (e.automation) automation.push({ time: e.time, parameter: e.automation.parameter, value: e.automation.value });
+    } else if (e.type === 1 && e.automation) {
+      automationEventCount++;
     }
   }
   notes.sort((a, b) => a.time - b.time || a.note - b.note);
@@ -185,9 +187,9 @@ function parseClip(trackName: string, raw: RawClip, indexByName: Map<string, num
     endPulses,
     loop: { enabled: raw.loop ?? false, startPulses: raw.loopStartPulses ?? startPulses, endPulses: raw.loopEndPulses ?? endPulses },
     notes,
-    automationEventCount: automation.length,
+    automationEventCount,
     fingerprint: "",
   };
-  clip.fingerprint = fingerprint(notes, automation, playRange(clip));
+  clip.fingerprint = fingerprint(notes, playRange(clip));
   return clip;
 }

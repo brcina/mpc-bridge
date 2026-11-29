@@ -22,5 +22,8 @@
   "bin": {
     "mpc-bridge": "src/cli.ts"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "commander": "^14.0.3"
+  }
 }
