@@ -50,18 +50,6 @@ export function resolveTrack(p: Project, ref: string | number): Track | undefine
   );
 }
 
-/** Resolve a comma-separated track list; `missing` holds the references that matched nothing. */
-export function resolveTracks(p: Project, list: string): { tracks: Track[]; missing: string[] } {
-  const tracks: Track[] = [];
-  const missing: string[] = [];
-  for (const ref of list.split(",").map((r) => r.trim()).filter(Boolean)) {
-    const t = resolveTrack(p, ref);
-    if (t) tracks.push(t);
-    else missing.push(ref);
-  }
-  return { tracks, missing };
-}
-
 export function resolveSequence(p: Project, ref?: string | number): Sequence | undefined {
   if (ref === undefined) return p.sequences.find((s) => s.index === p.currentSequenceIndex) ?? p.sequences[0];
   const num = typeof ref === "number" ? ref : /^\d+$/.test(ref.trim()) ? Number(ref) : NaN;
@@ -314,7 +302,7 @@ export function renderSequence(
   const out: string[] = [];
   if (sel.kind === "choose") {
     out.push(`${title} · ${seq.lengthBars} bars · ${effectiveBpm(p, seq)} BPM`);
-    out.push(`Too long to show whole (limit ${WHOLE_SEQUENCE_MAX_BARS} bars). Choose a range with --locator or --bars.`);
+    out.push(`Too long to show whole (limit ${WHOLE_SEQUENCE_MAX_BARS} bars). Choose a locator or a bar range.`);
     out.push(
       seq.locators.length
         ? "Locators: " +
@@ -324,7 +312,7 @@ export function renderSequence(
                 return `${l.slot} "${l.name}" (${barsText(l.bar, end)})`;
               })
               .join(" · ")
-        : "No locators; use --bars, e.g. --bars 1-16.",
+        : "No locators; choose a bar range, e.g. 1-16.",
     );
     for (const n of seq.locatorNotices) out.push(`notice: ${n}`);
     return out.join("\n");
