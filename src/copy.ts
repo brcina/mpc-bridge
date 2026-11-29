@@ -7,11 +7,7 @@ const segment = (s: string) => {
   return t === "." || t === ".." ? `_${t}` : t;
 };
 
-/**
- * Writes the project file read from the MPC to `<root>/<driveKey>/<name>.xpj` and returns that path. There is one copy
- * per project, overwritten on every read: it exists so that `fetch` can print a path and the song commands can read a
- * file, not as a history (003/D8). The drive key keeps equal names on two drives apart (D15).
- */
+/** Writes the project file to its one local copy `<root>/<driveKey>/<name>.xpj`, overwritten on every read (003/D8). */
 export function saveCopy(root: string, driveKey: string, name: string, bytes: Uint8Array): string {
   const dir = join(root, segment(driveKey));
   mkdirSync(dir, { recursive: true });

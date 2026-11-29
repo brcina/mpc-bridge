@@ -68,9 +68,14 @@ model reviewing itself (models favour their own output); a weaker reviewer adds 
 - **Build** with Sonnet.
 - **Review** with Opus, in a fresh context.
 
-4. The user reviews the code (on GitHub or in the IDE) and comments; changes go onto the branch.
-5. The user tests the function by hand, end to end (e.g. on the MPC). Without this manual test a spec is not Done.
-6. The user merges. An AI assistant never merges.
+4. The user tests the function by hand, end to end (e.g. on the MPC), along the checklist; read-only points the AI
+   assistant checks on the device itself. Without this manual test a spec is not Done. What it finds is fixed on the
+   branch.
+5. The AI review (step 2) runs again after the fixes and after every larger change; the assistant starts it on its
+   own. Small findings that do not block the pull request go into "Follow-ups" in `ROADMAP.md`.
+6. The user reviews the code (on GitHub or in the IDE) and comments; changes go onto the branch. This review is
+   always the last step before the merge.
+7. The user merges. An AI assistant never merges.
 
 **Merge rule** (GitHub ruleset on `main`): a pull request into `main` can only be merged when the checks `test`
 (type check, tests, Markdown format) and `checklist` (no unticked `- [ ]` in the description) are green. A checklist
