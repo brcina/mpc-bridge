@@ -6,7 +6,7 @@ Phases: Idea → Requirements → Design → Ready → Build → Review → Done
 ## Now (v1)
 
 - [ ] [012 Song model: sequences, arrangement, locators, clip matrix](specs/012-song-model/) · Phase: Build · blocks 004
-- [ ] [003 CLI: `fetch` and `list` over SSH](specs/003-cli-fetch-list/) · Phase: Build
+- [ ] [003 CLI: `fetch` and `list` over SSH](specs/003-cli-fetch-list/) · Phase: Review
 - [ ] [004 MCP server](specs/004-mcp-server/) · Phase: Ready
 
 ## Next (v2: Lua script on the MPC)
