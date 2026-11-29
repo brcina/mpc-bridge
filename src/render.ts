@@ -166,6 +166,10 @@ function identicalText(groups: string[][]): string {
   return groups.map((g) => g.join(" = ")).join(", ");
 }
 
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
 function percent(share: number): string {
   const v = Math.round(share * 100);
   return v === 0 ? "<1%" : `${v}%`;
@@ -225,7 +229,7 @@ export function renderOverview(p: Project): string {
   for (const sc of p.scenes) {
     const same = identicalTracks(sc.clips);
     out.push(
-      `  scene ${sc.number} ${`"${sc.name}"`.padEnd(nameW)} · ${sc.clips.length} clips · ${sc.lengthBars} bars` +
+      `  scene ${sc.number} ${`"${sc.name}"`.padEnd(nameW)} · ${plural(sc.clips.length, "clip")} · ${sc.lengthBars} bars` +
         (same.length ? ` · identical: ${identicalText(same)}` : ""),
     );
   }
@@ -327,7 +331,7 @@ export function renderSequence(
 export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track[], opts: RenderOptions = {}): string {
   const seq = resolveSequence(p);
   const sig = ts(seq);
-  const out: string[] = [`## Scene ${scene.number} "${scene.name}" · ${scene.clips.length} clips · ${scene.lengthBars} bars · material`];
+  const out: string[] = [`## Scene ${scene.number} "${scene.name}" · ${plural(scene.clips.length, "clip")} · ${scene.lengthBars} bars · material`];
   const same = identicalTracks(scene.clips);
   if (same.length) out.push(`Identical content: ${identicalText(same)}`);
   const entries = entriesFor(p, scene.clips, tracks);
