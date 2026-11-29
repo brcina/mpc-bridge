@@ -87,8 +87,8 @@ In the configuration of Claude Desktop (and other MCP clients) the same as JSON:
 }
 ```
 
-The assistant gets three read-only tools for the project **open on the MPC**; each call reads the project from the MPC (two
-short SSH calls) and starts with the source line:
+The assistant gets three read-only tools for the project **open on the MPC**; each call checks the MPC (one short SSH
+call, a transfer only if the file changed) and starts with the source line:
 
 - `get_overview`: tempo, key (Pad Perform), sequences with locators and tracks, material scenes; no notes.
 - `get_sequence`: the notes of a sequence, narrowed by `locator` or `bars` and `tracks`; a sequence over 16 bars
@@ -130,8 +130,9 @@ The newer of the saved file and its AutoSave is used.
 at 1) or by name (also partial, case-insensitive). Unknown names exit with status 1 and list what exists.
 
 `fetch` prints only the local path, so it chains: `node src/cli.ts fetch | xargs -d '\n' node src/cli.ts overview`.
-Every read from the MPC overwrites one local copy per project under `~/.cache/mpc-bridge/`. Every command needs the
-MPC: when it is unreachable there is no song, only a message (exit 3); a copy from before is never used instead.
+Each project has one local copy under `~/.cache/mpc-bridge/`; it is transferred again only when the file on the MPC
+changed (size or time). Every command needs the MPC: when it is unreachable there is no song, only a message (exit 3);
+a copy from before is never used instead.
 
 Exit codes: 0 ok, 1 not found, 2 usage or invalid configuration, 3 MPC not reachable or SSH problem, 4 invalid `.xpj`.
 

@@ -21,7 +21,8 @@ _Grill phase 2026-11-29, complete. Spec check before the build 2026-11-29: align
   to make suggestions.
 - **D2** Local stdio server only (Claude Code, Claude Desktop). Remote/mobile access is out of scope.
 - **D3** Output language English, for MCP and CLI (done in 003 and 012).
-- **D4** Every tool call reads the project from the MPC (discovery and transfer, as in 003); no `refresh` tool.
+- **D4** Every tool call checks the MPC (one short SSH call, transfer only if changed, as in 003/D8); no `refresh`
+  tool.
   — _because_ the assistant must not talk about an outdated state without noticing.
 - **D5** Offline, no open project (new and unsaved), unknown host key and every other failure to get the project:
   the tool result is only the message, flagged as an error, as in the CLI (003/D10: no offline mode). Messages name

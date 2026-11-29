@@ -13,7 +13,8 @@ const song = { path: `${A}/Song.xpj`, mtime: 1_700_000_000 };
 const now = new Date(1_700_000_600_000);
 
 function online(current = song.path, bytes = makeXpj(songData())) {
-  const mpc = fakeMpc(ok(listingText(current, [["/media/disk-a", ""]], [song])), { [song.path]: bytes });
+  const listed = { ...song, size: bytes.length };
+  const mpc = fakeMpc(ok(listingText(current, [["/media/disk-a", ""]], [listed])), { [song.path]: bytes });
   const deps: Deps = { run: mpc.run, now: () => now, env: tempEnv() };
   return { mpc, deps };
 }
@@ -76,14 +77,14 @@ test("004/D5: offline never serves the cache", async () => {
   assert.doesNotMatch(text(r), /cache|Song/i);
 });
 
-test("004/D4: every call reads the project from the MPC; unchanged content is parsed once", async () => {
+test("004/D4: every call asks the MPC; an unchanged file is transferred and parsed once", async () => {
   const { mpc, deps } = online();
   const h = handlers(deps);
   await h.get_overview();
   await h.get_sequence({});
   await h.get_material({ scene: 1 });
   assert.equal(mpc.calls.filter((c) => c.args.includes("sh")).length, 3);
-  assert.equal(mpc.calls.filter((c) => !c.args.includes("sh")).length, 3);
+  assert.equal(mpc.calls.filter((c) => !c.args.includes("sh")).length, 1);
   const a = await loadCurrentProject(deps);
   const b = await loadCurrentProject(deps);
   assert.equal(a.project, b.project);

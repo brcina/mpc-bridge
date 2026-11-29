@@ -35,7 +35,7 @@ tool call
   └─ loadCurrentProject()                         one SSH discovery call (004/D4, 003)
        ├─ open project from CurrentProject; none → error "no open project" (004/D5)
        ├─ newer of saved / AutoSave (003/D11)
-       ├─ transfer (second SSH call) into the one local copy (003/D8)
+       ├─ transfer (second SSH call) only if changed, into the one local copy (003/D8)
        └─ parse, memoised in memory by the SHA-256 of the content
   └─ views.ts (012 render) → source line + text
 ```
