@@ -118,6 +118,10 @@ test("004/D11: tool text equals the CLI output for the same arguments", async ()
   assert.equal(text(await h.get_sequence({ sequence: 2, locator: "Chorus", tracks: ["bass"] })) + "\n", await cli(["sequence", "--seq", "2", "--locator", "Chorus", "--track", "bass"]));
   assert.equal(text(await h.get_sequence({ sequence: 2 })) + "\n", await cli(["sequence", "--seq", "2"]));
   assert.equal(text(await h.get_material({ scene: 1 })) + "\n", await cli(["material", "1"]));
+  assert.equal(text(await h.get_sequence({})) + "\n", await cli(["sequence"]));
+  assert.equal(text(await h.get_sequence({ bars: "1-2", tracks: [2] })) + "\n", await cli(["sequence", "--bars", "1-2", "--track", "2"]));
+  assert.equal(text(await h.get_sequence({ bars: 2 })) + "\n", await cli(["sequence", "--bars", "2"]));
+  assert.equal(text(await h.get_sequence({ tracks: [""] })) + "\n", await cli(["sequence", "--track", ""]));
 });
 
 test("004/D16: the instructions say what to do", () => {
@@ -139,12 +143,13 @@ test("004/D6: stdio smoke test: initialize and tools/list, only protocol on stdo
   send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } } });
   send({ jsonrpc: "2.0", method: "notifications/initialized" });
   send({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
+  send({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "get_material", arguments: {} } });
   const deadline = Date.now() + 15_000;
-  while (!/"id":2/.test(stdout) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
+  while (!/"id":3/.test(stdout) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
   child.stdin.end();
   assert.equal(await exited, 0, stderr);
 
-  const messages = stdout.trim().split("\n").map((l) => JSON.parse(l) as { jsonrpc: string; id?: number; result?: any });
+  const messages = stdout.trim().split("\n").map((l) => JSON.parse(l) as { jsonrpc: string; id?: number; result?: any; error?: unknown });
   assert.ok(messages.every((m) => m.jsonrpc === "2.0"));
   const init = messages.find((m) => m.id === 1)!.result;
   assert.equal(init.serverInfo.name, "mpc-bridge");
@@ -152,4 +157,7 @@ test("004/D6: stdio smoke test: initialize and tools/list, only protocol on stdo
   const tools = messages.find((m) => m.id === 2)!.result.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
   assert.deepEqual(tools.map((t) => t.name).sort(), ["get_material", "get_overview", "get_sequence"]);
   assert.ok(tools.every((t) => t.annotations.readOnlyHint === true));
+  // a call that fails the schema (scene missing) is rejected before any handler, so no ssh runs
+  const bad = messages.find((m) => m.id === 3)!;
+  assert.ok(bad.error || bad.result?.isError === true, JSON.stringify(bad));
 });

@@ -67,7 +67,20 @@ claude mcp add mpc-bridge -- mpc-bridge mcp
 claude mcp add mpc-bridge -- node <path-to-clone>/src/cli.ts mcp
 ```
 
-Other MCP clients (for example Claude Desktop) take the same command in their server configuration.
+The `mpc-bridge` command starts with `#!/usr/bin/env node`, so `node` must be on the `PATH` of the program that
+starts the server. Claude Code started from a shell has it. A GUI client such as Claude Desktop often has no `node`
+(with nvm it is not on the system `PATH`); use the absolute path to `node` there, and for Claude Code as a robust
+alternative:
+
+```sh
+claude mcp add mpc-bridge -- "$(nvm which 24)" <path-to-clone>/src/cli.ts mcp
+```
+
+In the configuration of Claude Desktop (and other MCP clients) the same as JSON:
+
+```json
+{ "mcpServers": { "mpc-bridge": { "command": "<absolute path to node>", "args": ["<path-to-clone>/src/cli.ts", "mcp"] } } }
+```
 
 The assistant gets three read-only tools for the project **open on the MPC**; each call checks the MPC (one short SSH
 call, a transfer only if the file changed) and starts with the source line:

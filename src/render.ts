@@ -43,6 +43,7 @@ export function resolveTrack(p: Project, ref: string | number): Track | undefine
   const num = typeof ref === "number" ? ref : /^\d+$/.test(ref.trim()) ? Number(ref) : NaN;
   if (!Number.isNaN(num)) return p.tracks[num - 1];
   const q = String(ref).trim().toLowerCase();
+  if (!q) return undefined;
   return (
     tracks.find((t) => t.name.toLowerCase() === q) ??
     tracks.find((t) => t.name.toLowerCase().startsWith(q)) ??
@@ -55,6 +56,7 @@ export function resolveSequence(p: Project, ref?: string | number): Sequence | u
   const num = typeof ref === "number" ? ref : /^\d+$/.test(ref.trim()) ? Number(ref) : NaN;
   if (!Number.isNaN(num)) return p.sequences.find((s) => s.index === num - 1);
   const q = String(ref).trim().toLowerCase();
+  if (!q) return undefined;
   return p.sequences.find((s) => s.name.toLowerCase() === q) ?? p.sequences.find((s) => s.name.toLowerCase().includes(q));
 }
 
