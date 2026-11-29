@@ -29,8 +29,8 @@ The AI assistant reads the project itself during a conversation, instead of CLI 
 - **D8** Overview first, details on demand (lazy loading), sized for finished songs, not the small sketches measured
   so far: `get_overview()` (always small) and `get_tracks(tracks, …)` for one or more tracks, with an optional bar
   range (`bars: "17-32"`).
-- **D9** The song model is 012: sequences are song parts with an arrangement and locator sections; the clip matrix
-  holds shared building blocks. (Corrected 2026-11-29: an earlier draft took scenes as song parts.)
+- **D9** The song model is 012: sequences are the building blocks of the song, with an arrangement and locator sections; the clip matrix
+  holds shared material. (Corrected 2026-11-29: an earlier draft took scenes as song parts.)
 - **D10** Clips are identified by content, not by name (012/D6); naming by content is 013.
 
 **Still open (next round, after 012)**

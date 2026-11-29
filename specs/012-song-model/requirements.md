@@ -4,8 +4,8 @@
 `overview`/`track`/`tracks` (v1, local files)
 
 ## Goal
-`mpc-bridge` describes a project the way it is built on the MPC: the song as sequences with their arrangement and
-locators, and the clip matrix as the shared building blocks. Today's parser only reads each sequence's Arrange layer
+`mpc-bridge` describes a project the way it is built on the MPC: the song as sequences (its building blocks) with
+their arrangement and locators, and the clip matrix as shared material. Today's parser only reads each sequence's Arrange layer
 and ignores the clip matrix and the locators.
 
 ## Findings (2026-11-29; projects with firmware 3.9/3.10, device tests on copies of one project)
@@ -46,7 +46,9 @@ and ignores the clip matrix and the locators.
   - **Song** = the sequences. Ordered by song mode once its format is verified (D7); until then in sequence order.
   - **Sequence** = a song part with its own **arrangement** (the Arrange clips: what plays, bar by bar) and up to six
     **sections** from its locators.
-  - **Clip matrix** = shared building blocks: the scenes with their clips, the same for every sequence.
+  - **Clip matrix** = shared **material**: the scenes with their clips, the same for every sequence. Not part of the
+    song until recorded into an arrangement.
+  - Terms: "building block" always means a sequence; clips and scenes are "material" (glossary).
 - **D2** What a sequence contains musically is its **arrangement**: per track the audible notes of the Arrange clip
   (ADR 0003). Scene clips are material, not part of the song until recorded into an arrangement. — *because* clips are
   temporary and only play while launched live.
@@ -76,10 +78,10 @@ and ignores the clip matrix and the locators.
 
 ```
 Project Berlin-32 · 140 BPM · 4/4 · key estimate C minor
-Sequences (song order unknown, song mode not used):
+Sequences (building blocks of the song; order unknown, song mode not used):
   1 "Sequence 01" · 93 bars · sections: Intro 1–8 · Bridge 9–18 · Chorus 19–50 · Verse 51–71 · "5" 72–78 · "6" 79–93
      tracks with notes: Drill-Kit (drums), Bass-2 (Filthy 808), Drum Synth, Pad, Chill Cut, Congas, Lead 1
-Clip matrix (building blocks, shared by all sequences):
+Material (clip matrix, shared by all sequences, not part of the song until recorded):
   scene 1 "Chorus" · 5 clips · 8 bars
   scene 2 "Verse"  · 5 clips · 8 bars
   scene 3 "Intro"  · 3 clips · 8 bars
