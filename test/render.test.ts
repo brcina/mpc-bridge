@@ -90,6 +90,8 @@ test("render: drum detection", () => {
   assert.equal(isDrumTrack(drumTrack), true);
   assert.equal(isDrumTrack({ ...drumTrack, kind: "plugin", name: "DrmSynth", plugin: { name: "DrumSynth:Multi" } }), true);
   assert.equal(isDrumTrack({ ...drumTrack, kind: "plugin", name: "Bass", plugin: { name: "Hype" } }), false);
+  // the track name does not decide (PR #1 review)
+  assert.equal(isDrumTrack({ ...drumTrack, kind: "plugin", name: "Drums", plugin: { name: "Hype" } }), false);
 });
 
 const B35 = new URL("../samples/Berlin-35.xpj", import.meta.url).pathname;
@@ -99,8 +101,8 @@ test("real: Berlin-35 overview and sequence", { skip: !existsSync(B35) && "sampl
   const overview = renderOverview(p);
   assert.match(overview, /Project Berlin-35 · 180 BPM · 4\/4/);
   assert.match(overview, /key in sample metadata: F# Natural Minor \(5×\)/);
-  assert.match(overview, /identical content: Bass = Sub/);
-  assert.match(overview, /scene 5 "1" +· 5 clips on [^·]+ · 8 bars · identical: Bass = Sub/);
+  assert.match(overview, /Sub: same notes as Bass/);
+  assert.match(overview, /scene 5 "1" +· 5 clips on [^·]+ · 8 bars · Sub: same notes as Bass/);
   assert.equal(resolveTrack(p, "bass")?.name, "Bass");
   assert.equal(resolveTrack(p, "1")?.kind, "drum");
 

@@ -1,39 +1,31 @@
 /**
- * Clip identity: a fingerprint over the audible content, and the tracks that share it.
+ * Clip identity: a fingerprint over the audible notes, and the tracks that play the same notes.
  */
 import { createHash } from "node:crypto";
 import type { Clip, Note } from "./model.ts";
 
-export interface AutomationPoint {
-  time: number;
-  parameter: number;
-  value: number;
-}
-
-/** Hash of the audible notes and automation of a clip; independent of name, colour and events past the end. */
-export function fingerprint(
-  notes: readonly Note[],
-  automation: readonly AutomationPoint[],
-  range: { start: number; end: number },
-): string {
-  const inRange = (t: number) => t >= range.start && t < range.end;
-  const lines = [
-    ...notes
-      .filter((n) => inRange(n.time))
-      .map((n) => `n|${n.time - range.start}|${n.note}|${n.length}|${n.velocity}|${n.probability}|${n.ratchet}|${n.muted ? 1 : 0}`),
-    ...automation.filter((a) => inRange(a.time)).map((a) => `a|${a.time - range.start}|${a.parameter}|${a.value.toFixed(4)}`),
-  ];
+/** Hash of the audible notes of a clip; independent of automation, name, colour and events past the end. */
+export function fingerprint(notes: readonly Note[], range: { start: number; end: number }): string {
+  const lines = notes
+    .filter((n) => n.time >= range.start && n.time < range.end)
+    .map((n) => `n|${n.time - range.start}|${n.note}|${n.length}|${n.velocity}|${n.probability}|${n.ratchet}|${n.muted ? 1 : 0}`);
   if (lines.length === 0) return "";
   lines.sort();
   return createHash("sha256").update(lines.join("\n")).digest("hex").slice(0, 16);
 }
 
-/** Groups of track names whose clips have identical content, e.g. [["Bass", "Sub"]]. */
-export function identicalTracks(clips: readonly Clip[]): string[][] {
-  const byPrint = new Map<string, string[]>();
+/**
+ * Tracks that play the same notes as an earlier track (in track order): track name → name of that earlier track.
+ * Usually intended (layering, e.g. Bass and Sub with different instruments).
+ */
+export function sameNotes(clips: readonly Clip[]): Map<string, string> {
+  const firstByPrint = new Map<string, string>();
+  const same = new Map<string, string>();
   for (const c of [...clips].sort((a, b) => a.trackIndex - b.trackIndex)) {
     if (!c.fingerprint) continue;
-    byPrint.set(c.fingerprint, [...(byPrint.get(c.fingerprint) ?? []), c.trackName]);
+    const first = firstByPrint.get(c.fingerprint);
+    if (first === undefined) firstByPrint.set(c.fingerprint, c.trackName);
+    else same.set(c.trackName, first);
   }
-  return [...byPrint.values()].filter((names) => names.length > 1);
+  return same;
 }

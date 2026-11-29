@@ -20,7 +20,7 @@ Berlin-35.xpj                       ← gzip, ~200 KB
       ├─ tracks[]          tracks incl. program (drum kit, plugin, …)
       ├─ sequences[]       sequences with Arrange clips, locators and notes
       ├─ sharedClipMatrixData[]  the clip matrix (scenes), shared by all sequences
-      ├─ padPerformSettings      key and scale of Pad Perform
+      ├─ padPerformSettings      intended key and scale (Pad Perform)
       ├─ songs[]           32 song mode slots (never used so far)
       └─ mixer, qlink…, clipPlayerData, …   (not evaluated yet)
 
@@ -143,13 +143,13 @@ That is a good hint at the song's key.
 
 ## 5. Time, notes, velocity ✅
 
-| Quantity     | Unit                                                            |
-| ------------ | --------------------------------------------------------------- |
-| Time, length | **Pulses (ticks), 960 per quarter note**                        |
-| 1 bar of 4/4 | 3840 pulses                                                     |
-| Velocity     | float 0…1 → MIDI = `round(v × 127)`                             |
-| Note names   | MPC convention **C3 = 60**, so 36 = C1                          |
-| Position     | as on the MPC, `bar.beat.tick`, 1-based: pulse 1440 = `1.2.480` |
+| Quantity     | Unit                                                                      |
+| ------------ | ------------------------------------------------------------------------- |
+| Time, length | **Pulses (ticks), 960 per quarter note**                                  |
+| 1 bar of 4/4 | 3840 pulses                                                               |
+| Velocity     | float 0…1 → MIDI = `round(v × 127)`; 0 does not sound and counts as muted |
+| Note names   | MPC convention **C3 = 60**, so 36 = C1                                    |
+| Position     | as on the MPC, `bar.beat.tick`, 1-based: pulse 1440 = `1.2.480`           |
 
 The time signature is stored per sequence in `timeSignatureTrack.timeSignatures[]` (`beatsPerBar`, `beatLength` =
 pulses per beat, `barStart`). Only 4/4 seen so far.
@@ -177,7 +177,7 @@ trackClipMaps[0]              ← the Arrange row of this sequence
 Every track has a clip in the Arrange, buses and outputs included (empty then). Only `trackClipMaps[0]` has been
 seen. The clip matrix is **not** stored per sequence (see 6.2).
 
-**Row numbering** in the UI, in `currentClipRow` and in `clipPlayerData`: 0 = Arrange, 1–8 = `sharedClipMatrixData[0–7]`.
+**Row numbering** in the UI, in `currentClipRow` and in `clipPlayerData`: 0 = Arrange, 1… = `sharedClipMatrixData[0…]`.
 
 **Recording an arrangement copies the notes** into the Arrange clips (a sequence grew from 8 to 70 bars, loop off).
 No structure is stored with the notes. `track.arrangementClipMap` (called the arranger map) and `sharedClipMap` stay empty.
@@ -193,7 +193,7 @@ No structure is stored with the notes. `track.arrangementClipMap` (called the ar
 
 ### 6.2 Clip matrix (`sharedClipMatrixData`)
 
-Top level, **shared by all sequences**: always 8 rows (scenes).
+Top level, **shared by all sequences**: 8 rows (scenes) by default; the user can add more.
 
 | Field                                             | Meaning                                                         |
 | ------------------------------------------------- | --------------------------------------------------------------- |
@@ -202,8 +202,9 @@ Top level, **shared by all sequences**: always 8 rows (scenes).
 | `clips[]`                                         | `{ key: "<track name>", value: <clip> }`                        |
 | `optionalTempo`, `optionalWhen`, `optionalAction` | Tempo and follow action (live state, not evaluated)             |
 
-Content is the source of truth, not names: clips with identical audible notes and automation are found by a
-fingerprint (`src/content.ts`). The older `MPC-project-file-definitions` knows the matrix only as "always empty".
+Content is the source of truth, not names: clips with the same audible notes are found by a fingerprint
+(`src/content.ts`). Automation is not part of it. Same notes on two tracks are usually intended (layering with
+different instruments), so they are reported as a fact, not as a mistake. The older `MPC-project-file-definitions` knows the matrix only as "always empty".
 
 ### 6.3 Locators
 
@@ -213,22 +214,25 @@ default names ("5", "6"). The top-level `locators` stay empty.
 
 ### 6.4 Pad Perform
 
-`padPerformSettings.baseNote` (e.g. `"C#"`), `scaleType` (e.g. `"Natural Minor"`, `"Chromatic"` = no scale) and
-`startOctave` are the key and scale the user plays in. `padPerformSettings.type` (Chromatic/Scales/Harmonize) is only
-the pad layout. The top-level `key` is always "C Major" so far and is ignored.
+`padPerformSettings.baseNote` (e.g. `"C#"`) and `scaleType` (e.g. `"Natural Minor"`, `"Chromatic"` = none) are the
+key and scale the user intends to play in. A hint, not a constraint: notes outside it can still be recorded, e.g.
+from a MIDI keyboard. `padPerformSettings.type` (Chromatic/Scales/Harmonize) and `startOctave` only lay out the
+pads. The top-level `key` is always "C Major" so far and is ignored.
 
-### 6.5 Song mode and clip player (not used)
+### 6.5 Song mode and clip player (work in progress, not evaluated)
 
-`songs` has 32 slots (`name`, `ignoreTempo`, `items[]`); `items` is empty in every project seen, the format is
-unknown. `clipPlayerData.trackClipTransportMap` holds what each track plays (row number, 0 = Arrange); a missing track
-means "follows Arrange" in a sparse map and "stopped" in a full one. `currentClipRow` is the selected scene. All of this
-is live state and not part of the song model.
+Preliminary observations, to be checked when a spec needs them (song mode: 012/D7, live state: 009):
+
+- `songs` has 32 slots (`name`, `ignoreTempo`, `items[]`); `items` was empty in every project seen.
+- `clipPlayerData.trackClipTransportMap` seems to hold what each track plays (row number, 0 = Arrange).
+- `currentClipRow` seems to be the selected scene.
 
 ---
 
 ## 7. Events ✅
 
-Common fields: `time` (pulses from clip start), `type`, `muted`, `selected`, `channel`.
+Common fields: `time` (pulses from clip start), `type`, `muted`, `selected`, `channel`. A note with `muted: true` or
+velocity 0 does not sound; both count as muted.
 
 **Note (`type: 3`):**
 
@@ -275,7 +279,7 @@ Notes past the clip end are inaudible leftovers (ADR 0003).
 | `src/raw.ts`     | Types for the raw JSON (only the fields in use)                                                                                                               |
 | `src/model.ts`   | Song model (`Project`, `Track`, `Pad`, `Sequence`, `Scene`, `Locator`, `Clip`, `Note`) and helpers (`audibleNotes`, `formatPosition`, `noteName`, `padLabel`) |
 | `src/parse.ts`   | Raw JSON → song model (`loadProject`, `parseProject`)                                                                                                         |
-| `src/content.ts` | Clip fingerprints, identical tracks                                                                                                                           |
+| `src/content.ts` | Clip fingerprints, tracks with the same notes                                                                                                                 |
 | `src/range.ts`   | Range selection by locator or bars                                                                                                                            |
 | `src/theory.ts`  | Key estimate (Krumhansl), declared key facts, chord names, note lengths                                                                                       |
 | `src/render.ts`  | Text output for assistants and the terminal: overview, sequence, material, drum grid                                                                          |

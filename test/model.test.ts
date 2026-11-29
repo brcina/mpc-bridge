@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { parseProject, loadProject } from "../src/parse.ts";
-import { fingerprint, identicalTracks } from "../src/content.ts";
+import { fingerprint, sameNotes } from "../src/content.ts";
 import { describeKey, SCALES } from "../src/theory.ts";
 import { selectRange, type ChosenRange } from "../src/range.ts";
 import { renderMaterial, renderOverview, renderSequence, resolveScene } from "../src/render.ts";
@@ -48,7 +48,7 @@ function build(b: Build = {}): Project {
         trackClipMaps: [names.map((key) => ({ key, value: rawClip(b.arrange?.[key] ?? [], { endPulses: 3840 * (b.lengthBars ?? 4) }) }))],
       },
     }],
-    sharedClipMatrixData: Array.from({ length: 8 }, (_, i) => {
+    sharedClipMatrixData: Array.from({ length: Math.max(8, b.scenes?.length ?? 0) }, (_, i) => {
       const s = b.scenes?.[i];
       return { name: s?.name ?? String(i + 1), optionalColour: 0, clips: names.map((key) => ({ key, value: rawClip(s?.clips[key] ?? []) })) };
     }),
@@ -96,9 +96,16 @@ test("scenes: empty rows are dropped, numbering is 1-8, length is the longest pl
   assert.equal(resolveScene(p, "1"), undefined);
 });
 
-test("scenes: a clip with only automation counts", () => {
+test("scenes: a clip with only automation is not content", () => {
   const p = build({ scenes: [{ name: "A", clips: { Bass: [autoEvent(0, 0.5)] } }] });
-  assert.equal(p.scenes.length, 1);
+  assert.equal(p.scenes.length, 0);
+});
+
+test("scenes: more than 8 rows are read", () => {
+  const rows = Array.from({ length: 10 }, (_, i) => ({ name: `S${i + 1}`, clips: { Bass: [noteEvent(0, 40)] } }));
+  const p = build({ scenes: rows });
+  assert.deepEqual(p.scenes.map((s) => s.number), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.equal(resolveScene(p, "10")?.name, "S10");
 });
 
 // --- fingerprint (012/D6) ---
@@ -115,32 +122,43 @@ test("fingerprint: equal content, different names and colours", () => {
 });
 
 test("fingerprint: a changed velocity changes it, empty gives an empty string, events past the end are ignored", () => {
-  const a = fingerprint([noteOf(0, 40, 64)], [], range);
-  assert.notEqual(a, fingerprint([noteOf(0, 40, 65)], [], range));
-  assert.equal(fingerprint([], [], range), "");
-  assert.equal(fingerprint([noteOf(5000, 40)], [], range), "");
-  assert.equal(a, fingerprint([noteOf(0, 40, 64), noteOf(5000, 41)], [], range));
-  const auto = fingerprint([], [{ time: 0, parameter: 1, value: 0.12345 }], range);
-  assert.equal(auto, fingerprint([], [{ time: 0, parameter: 1, value: 0.123451 }], range));
-  assert.notEqual(auto, "");
+  const a = fingerprint([noteOf(0, 40, 64)], range);
+  assert.notEqual(a, fingerprint([noteOf(0, 40, 65)], range));
+  assert.equal(fingerprint([], range), "");
+  assert.equal(fingerprint([noteOf(5000, 40)], range), "");
+  assert.equal(a, fingerprint([noteOf(0, 40, 64), noteOf(5000, 41)], range));
+});
+
+test("fingerprint: automation is not part of it", () => {
+  const p = build({ arrange: { Bass: [noteEvent(0, 40)], Sub: [noteEvent(0, 40), autoEvent(0, 0.5)], Kit: [autoEvent(0, 0.5)] } });
+  const [bass, sub, pad] = ["Bass", "Sub", "Kit"].map((name) => seqOf(p).arrangement.find((c) => c.trackName === name)!) as [Clip, Clip, Clip];
+  assert.equal(bass.fingerprint, sub.fingerprint);
+  assert.equal(pad.fingerprint, "");
 });
 
 test("fingerprint: independent of the clip start", () => {
-  assert.equal(fingerprint([noteOf(960, 40)], [], { start: 960, end: 5000 }), fingerprint([noteOf(0, 40)], [], range));
+  assert.equal(fingerprint([noteOf(960, 40)], { start: 960, end: 5000 }), fingerprint([noteOf(0, 40)], range));
 });
 
-test("identicalTracks: equal clips on two tracks, not different ones or empty ones", () => {
+test("sameNotes: equal clips on two tracks, not different ones or empty ones", () => {
   const p = build({ arrange: { Bass: [noteEvent(0, 40)], Sub: [noteEvent(0, 40)], Kit: [noteEvent(0, 36)] } });
-  assert.deepEqual(identicalTracks(seqOf(p).arrangement), [["Bass", "Sub"]]);
+  assert.deepEqual([...sameNotes(seqOf(p).arrangement)], [["Sub", "Bass"]]);
   const q = build({ arrange: { Bass: [noteEvent(0, 40)], Sub: [noteEvent(0, 41)] } });
-  assert.deepEqual(identicalTracks(seqOf(q).arrangement), []);
-  assert.deepEqual(identicalTracks([] as Clip[]), []);
+  assert.equal(sameNotes(seqOf(q).arrangement).size, 0);
+  assert.equal(sameNotes([] as Clip[]).size, 0);
+});
+
+test("muted: the muted flag and velocity 0 both mark a note muted", () => {
+  const muted = { ...noteEvent(960, 41), muted: true };
+  const p = build({ arrange: { Bass: [noteEvent(0, 40), muted, noteEvent(1920, 42, 0)] } });
+  const notes = seqOf(p).arrangement.find((c) => c.trackName === "Bass")!.notes;
+  assert.deepEqual(notes.map((n) => [n.note, n.velocity, n.muted]), [[40, 64, false], [41, 64, true], [42, 0, true]]);
 });
 
 // --- Pad Perform and key (012/D11) ---
 
 test("padPerform: mapped as is, absent for Chromatic or missing", () => {
-  assert.deepEqual(build({ pad: { baseNote: "C#", scaleType: "Natural Minor", startOctave: 2 } }).padPerform, { root: "C#", scale: "Natural Minor", octave: 2 });
+  assert.deepEqual(build({ pad: { baseNote: "C#", scaleType: "Natural Minor", startOctave: 2 } }).padPerform, { root: "C#", scale: "Natural Minor" });
   assert.equal(build({ pad: { baseNote: "C#", scaleType: "Chromatic", startOctave: 2 } }).padPerform, undefined);
   assert.equal(build({ pad: {} }).padPerform, undefined);
 });
@@ -244,11 +262,14 @@ test("renderSequence: more than 16 bars without a range shows length and locator
   assert.doesNotMatch(text, /Bar 1:/);
 });
 
-test("renderSequence: identical tracks come from the whole arrangement, not the --track filter", () => {
+test("renderSequence: same notes are shown once; with --track Sub alone, Sub's notes are shown", () => {
   const p = build({ arrange: { Bass: [noteEvent(0, 40)], Sub: [noteEvent(0, 40)] } });
+  const all = renderSequence(p, seqOf(p), selectRange(seqOf(p)) as ChosenRange);
+  assert.match(all, /### Sub .* 1 note\nSame notes as Bass \(shown above\)\.\n/);
+  assert.equal(all.match(/Bar 1:/g)?.length, 1);
   const sub = p.tracks.find((t) => t.name === "Sub")!;
-  const text = renderSequence(p, seqOf(p), selectRange(seqOf(p)) as ChosenRange, [sub]);
-  assert.match(text, /Identical content in the arrangement: Bass = Sub/);
+  const only = renderSequence(p, seqOf(p), selectRange(seqOf(p)) as ChosenRange, [sub]);
+  assert.match(only, /Same notes as Bass \(not selected\)\.\n[\s\S]*Bar 1:/);
 });
 
 test("renderSequence: one note is not '1 notes'", () => {
@@ -272,9 +293,9 @@ test("renderOverview and renderMaterial: notices and identical clips", () => {
   const overview = renderOverview(p);
   assert.match(overview, /locators: A @3 · "7" @5/);
   assert.match(overview, /notice: locators 1 "A" and 2 "B" are both at bar 3/);
-  assert.match(overview, /scene 1 "S" · 2 clips on Bass, Sub · 2 bars · identical: Bass = Sub/);
+  assert.match(overview, /scene 1 "S" · 2 clips on Bass, Sub · 2 bars · Sub: same notes as Bass/);
   const material = renderMaterial(p, p.scenes[0]!);
-  assert.match(material, /Identical content: Bass = Sub/);
+  assert.match(material, /Same notes as Bass \(shown above\)/);
   assert.match(material, /### Bass .* 1 note\b/);
 });
 
@@ -288,16 +309,16 @@ test("real: Berlin-32-locators has six locators with their bars", { skip: has("B
   assert.equal(seqOf(p).lengthBars, 93);
   assert.deepEqual(seqOf(p).locators.map((l) => `${l.name}@${l.bar}`), ["Intro@1", "Bridge@9", "Chorus@19", "Verse@51", "5@72", "6@79"]);
   assert.match(renderOverview(p), /locators: Intro @1 · Bridge @9 · Chorus @19 · Verse @51 · "5" @72 · "6" @79/);
-  assert.deepEqual(p.padPerform, { root: "C#", scale: "Natural Minor", octave: 2 });
+  assert.deepEqual(p.padPerform, { root: "C#", scale: "Natural Minor" });
   assert.deepEqual(p.scenes.map((s) => `${s.number}:${s.name}`), ["1:Chorus", "2:Verse", "3:Intro", "4:Bridge", "5:1"]);
   const range = selectRange(seqOf(p), { locator: "Chorus" });
   assert.deepEqual([range.kind, range.kind === "range" && range.startBar, range.kind === "range" && range.endBar], ["range", 19, 50]);
   assert.match(renderSequence(p, seqOf(p), range as ChosenRange), /### Bass-2/);
 });
 
-test("real: Berlin-35 has Sub = Bass", { skip: has("Berlin-35") }, () => {
+test("real: Berlin-35: Sub plays the same notes as Bass", { skip: has("Berlin-35") }, () => {
   const p = loadProject(sample("Berlin-35"));
-  assert.deepEqual(identicalTracks(p.scenes.find((s) => s.number === 5)!.clips), [["Bass", "Sub"]]);
+  assert.deepEqual([...sameNotes(p.scenes.find((s) => s.number === 5)!.clips)], [["Sub", "Bass"]]);
 });
 
 test("real: Berlin-32 has named scenes and Pad Perform", { skip: has("Berlin-32") }, () => {
@@ -314,7 +335,7 @@ test("real: Berlin-32 has named scenes and Pad Perform", { skip: has("Berlin-32"
 test("real: Berlin-28 has a long arrangement and D# natural minor", { skip: has("Berlin-28") }, () => {
   const p = loadProject(sample("Berlin-28"));
   assert.equal(seqOf(p).lengthBars, 47);
-  assert.deepEqual(p.padPerform, { root: "D#", scale: "Natural Minor", octave: 2 });
+  assert.deepEqual(p.padPerform, { root: "D#", scale: "Natural Minor" });
   assert.equal(selectRange(seqOf(p)).kind, "choose");
 });
 

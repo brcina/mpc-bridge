@@ -17,7 +17,7 @@ export type TrackKind =
   | "output"
   | "unknown";
 
-/** Tracks that carry musical content (as opposed to mixer buses and outputs). */
+/** Track kinds that carry musical content (as opposed to mixer buses and outputs). */
 export const MUSICAL_KINDS: ReadonlySet<TrackKind> = new Set(["drum", "keygroup", "plugin", "midi", "cv", "audio"]);
 
 export interface Project {
@@ -33,9 +33,9 @@ export interface Project {
   engineMode?: string;
   tracks: Track[];
   sequences: Sequence[];
-  /** Clip matrix rows with audible notes or automation, shared by all sequences. */
+  /** Clip matrix rows with audible notes, shared by all sequences. */
   scenes: Scene[];
-  /** Absent if no scale is set (Chromatic) or the setting is missing. */
+  /** Declared key, a hint (notes outside it are allowed). Absent if none is set (Chromatic) or the setting is missing. */
   padPerform?: PadPerform;
 }
 
@@ -44,15 +44,14 @@ export interface PadPerform {
   root: string;
   /** MPC scale name, e.g. "Natural Minor" */
   scale: string;
-  octave: number;
 }
 
 export interface Scene {
-  /** 1..8, as in the UI */
+  /** 1-based, as in the UI (8 rows by default, can be more) */
   number: number;
   name: string;
   colour?: number;
-  /** Only clips with audible notes or automation. */
+  /** Only clips with audible notes. */
   clips: Clip[];
   lengthBars: number;
 }
@@ -147,9 +146,9 @@ export interface Clip {
   /** All note events, sorted by time then pitch. Includes events outside the clip range. */
   notes: Note[];
   automationEventCount: number;
-  /** Identity of the audible content; "" if there is none. */
+  /** Identity of the audible notes; "" if there are none. */
   fingerprint: string;
-  /** 1..8 for scene clips, absent for the arrangement. */
+  /** Scene number for scene clips, absent for the arrangement. */
   scene?: number;
 }
 
@@ -158,13 +157,14 @@ export interface Note {
   time: number;
   /** MIDI note number */
   note: number;
-  /** 1..127 */
+  /** 0..127; 0 counts as muted */
   velocity: number;
   /** pulses */
   length: number;
   /** 0..100 */
   probability: number;
   ratchet: number;
+  /** Muted on the MPC, or velocity 0. */
   muted: boolean;
 }
 
@@ -195,9 +195,12 @@ export function effectiveBpm(p: Pick<Project, "masterTempo" | "masterTempoEnable
   return !p.masterTempoEnabled && seq?.tempoEnabled ? seq.bpm : p.masterTempo;
 }
 
-/** Drum kits, and plugin instruments that are drum machines (e.g. AIR "DrumSynth:Multi"). */
+/** Plugin instruments that are drum machines, by plugin name as stored in the project. Extend when a new one shows up. */
+export const DRUM_PLUGINS: ReadonlySet<string> = new Set(["DrumSynth:Multi"]);
+
+/** Drum kits, and tracks whose plugin is in `DRUM_PLUGINS`. The track name is not looked at. */
 export function isDrumTrack(t: Track): boolean {
-  return t.kind === "drum" || (t.kind === "plugin" && /drum/i.test(`${t.plugin?.name ?? ""} ${t.name}`));
+  return t.kind === "drum" || (t.kind === "plugin" && DRUM_PLUGINS.has(t.plugin?.name ?? ""));
 }
 
 export function pulsesPerBar(ts: TimeSignature): number {

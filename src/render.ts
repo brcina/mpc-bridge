@@ -21,7 +21,7 @@ import {
   type TimeSignature,
   type Track,
 } from "./model.ts";
-import { identicalTracks } from "./content.ts";
+import { sameNotes } from "./content.ts";
 import { WHOLE_SEQUENCE_MAX_BARS, type ChosenRange } from "./range.ts";
 import { chordName, describeKey, estimateKey, lengthName, usedPitchClasses, type KeyFacts } from "./theory.ts";
 
@@ -70,7 +70,7 @@ export function resolveSequence(p: Project, ref?: string | number): Sequence | u
   return p.sequences.find((s) => s.name.toLowerCase() === q) ?? p.sequences.find((s) => s.name.toLowerCase().includes(q));
 }
 
-/** Find a scene by number (1-8) or by name, case-insensitive. */
+/** Find a scene by number (1-based) or by name, case-insensitive. */
 export function resolveScene(p: Project, ref: string | number): Scene | undefined {
   const text = String(ref).trim();
   if (/^\d+$/.test(text)) return p.scenes.find((s) => s.number === Number(text));
@@ -95,18 +95,20 @@ function noteRange(notes: readonly Note[]): string {
   return lo === hi ? noteName(lo) : `${noteName(lo)}–${noteName(hi)}`;
 }
 
-interface Window {
-  /** 1-based, inclusive */
+/** A range of bars to show, 1-based and inclusive (e.g. bars 17–32 of a sequence). */
+interface BarRange {
   fromBar: number;
   toBar: number;
 }
 
-function inWindow(notes: readonly Note[], w: Window, sig: TimeSignature): Note[] {
+/** The notes that start inside the bar range. */
+function inBars(notes: readonly Note[], w: BarRange, sig: TimeSignature): Note[] {
   const ppb = pulsesPerBar(sig);
   return notes.filter((n) => n.time >= (w.fromBar - 1) * ppb && n.time < w.toBar * ppb);
 }
 
-function clipWindow(c: Clip, sig: TimeSignature): Window {
+/** The bars a clip plays. */
+function clipBars(c: Clip, sig: TimeSignature): BarRange {
   const ppb = pulsesPerBar(sig);
   const r = playRange(c);
   return { fromBar: Math.floor(r.start / ppb) + 1, toBar: Math.max(Math.floor(r.start / ppb) + 1, Math.ceil(r.end / ppb)) };
@@ -155,7 +157,10 @@ function trackTag(t: Track): string {
   return what && what !== t.name ? ` (${what})` : "";
 }
 
-/** Tracks of an arrangement or scene that have audible notes, in track order. */
+/**
+ * Tracks of an arrangement or scene that have audible notes, in track order.
+ * Audio tracks have no notes; how their clips are stored is not known yet (no sample project has one).
+ */
 function tracksWithNotes(p: Project, clips: readonly Clip[]): Track[] {
   const seen = new Set<number>();
   for (const c of clips) if (c.trackIndex >= 0 && audibleNotes(c).length > 0) seen.add(c.trackIndex);
@@ -167,8 +172,9 @@ function locatorText(l: { name: string; bar: number }): string {
   return `${/^\d+$/.test(l.name) ? `"${l.name}"` : l.name} @${l.bar}`;
 }
 
-function identicalText(groups: string[][]): string {
-  return groups.map((g) => g.join(" = ")).join(", ");
+/** "Sub: same notes as Bass", for layered tracks. */
+function sameNotesText(same: ReadonlyMap<string, string>): string {
+  return [...same].map(([track, first]) => `${track}: same notes as ${first}`).join(", ");
 }
 
 function plural(n: number, word: string): string {
@@ -204,7 +210,7 @@ export function renderOverview(p: Project): string {
   const selected = resolveSequence(p);
   const out: string[] = [];
   const sig = ts(selected);
-  const key = p.padPerform ? `key ${p.padPerform.root} ${p.padPerform.scale} (Pad Perform, octave ${p.padPerform.octave})` : "no key set in Pad Perform";
+  const key = p.padPerform ? `key ${p.padPerform.root} ${p.padPerform.scale} (Pad Perform)` : "no key set in Pad Perform";
   out.push(`Project ${p.name ?? "(unnamed)"} · ${p.bpm} BPM · ${sig.beatsPerBar}/${(4 * PPQ) / sig.beatLength} · ${key}`);
 
   const sampleKeys = new Map<string, number>();
@@ -223,8 +229,8 @@ export function renderOverview(p: Project): string {
     out.push(`  ${seq.index + 1} "${seq.name}" · ${seq.lengthBars} bars${tempo} · locators: ${locators}${flag}`);
     const tracks = tracksWithNotes(p, seq.arrangement);
     out.push(`     tracks with notes: ${tracks.length ? tracks.map((t) => t.name + trackTag(t)).join(", ") : "none"}`);
-    const same = identicalTracks(seq.arrangement);
-    if (same.length) out.push(`     identical content: ${identicalText(same)}`);
+    const same = sameNotes(seq.arrangement);
+    if (same.size) out.push(`     ${sameNotesText(same)}`);
     out.push(`     ${keyLine(describeKey(p, seq))}`);
     for (const n of seq.locatorNotices) out.push(`     notice: ${n}`);
   }
@@ -233,11 +239,11 @@ export function renderOverview(p: Project): string {
   if (p.scenes.length === 0) out.push("  none");
   const nameW = Math.max(0, ...p.scenes.map((s) => s.name.length + 2));
   for (const sc of p.scenes) {
-    const same = identicalTracks(sc.clips);
+    const same = sameNotes(sc.clips);
     const onTracks = [...new Map(sc.clips.map((c) => [c.trackIndex, c.trackName])).entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]);
     out.push(
       `  scene ${sc.number} ${`"${sc.name}"`.padEnd(nameW)} · ${plural(sc.clips.length, "clip")} on ${onTracks.join(", ")} · ${sc.lengthBars} bars` +
-        (same.length ? ` · identical: ${identicalText(same)}` : ""),
+        (same.size ? ` · ${sameNotesText(same)}` : ""),
     );
   }
   return out.join("\n");
@@ -269,11 +275,24 @@ function entriesFor(p: Project, clips: readonly Clip[], only?: readonly Track[])
   return entries;
 }
 
-function renderEntry(e: Entry, notes: readonly Note[], w: Window, sig: TimeSignature, opts: RenderOptions, extra: string[] = []): string[] {
+/**
+ * One track's block. `sameAs` names a track shown above with the same notes (layering): then only the header is
+ * given, not the notes again.
+ */
+function renderEntry(
+  e: Entry,
+  notes: readonly Note[],
+  w: BarRange,
+  sig: TimeSignature,
+  opts: RenderOptions,
+  extra: string[] = [],
+  sameAs?: string,
+): string[] {
   const head = e.track ? `${trackDescription(e.track)}${e.track.mute ? " · MUTED" : ""}` : "unknown track";
   const out = [`### ${e.name} · ${head} · ${plural(notes.length, "note")}`];
   out.push(...extra);
-  if (notes.length === 0) return out;
+  if (sameAs) out.push(`Same notes as ${sameAs} (shown above).`);
+  if (notes.length === 0 || sameAs) return out;
   out.push(e.track && isDrumTrack(e.track) ? renderDrumGrid(e.track, notes, sig, w, opts) : renderMelodic(notes, sig));
   return out;
 }
@@ -311,19 +330,26 @@ export function renderSequence(
     return out.join("\n");
   }
 
-  const w: Window = { fromBar: sel.startBar, toBar: sel.endBar };
+  const w: BarRange = { fromBar: sel.startBar, toBar: sel.endBar };
   out.push(`${title} · ${sel.label} · ${barsText(w.fromBar, w.toBar)} · ${effectiveBpm(p, seq)} BPM`);
   if (sel.notice) out.push(`notice: ${sel.notice}`);
   const entries = entriesFor(p, seq.arrangement, tracks);
+  const same = sameNotes(seq.arrangement);
   const silent: string[] = [];
   const blocks: string[][] = [];
+  const shown = new Set<string>();
   for (const e of entries) {
-    const notes = inWindow(audibleNotes(e.clip), w, sig);
-    if (notes.length === 0) silent.push(e.name);
-    else blocks.push(renderEntry(e, notes, w, sig, opts, hiddenText(e.clip)));
+    const notes = inBars(audibleNotes(e.clip), w, sig);
+    if (notes.length === 0) {
+      silent.push(e.name);
+      continue;
+    }
+    const first = same.get(e.clip.trackName);
+    const sameAs = first !== undefined && shown.has(first) ? first : undefined;
+    const extra = [...hiddenText(e.clip), ...(first !== undefined && !sameAs ? [`Same notes as ${first} (not selected).`] : [])];
+    blocks.push(renderEntry(e, notes, w, sig, opts, extra, sameAs));
+    shown.add(e.clip.trackName);
   }
-  const same = identicalTracks(seq.arrangement);
-  if (same.length) out.push(`Identical content in the arrangement: ${identicalText(same)}`);
   for (const b of blocks) out.push("", ...b);
   if (blocks.length === 0) out.push("No notes in this range.");
   else if (silent.length) out.push("", `No notes in this range: ${silent.join(", ")}`);
@@ -336,15 +362,19 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
   const out: string[] = [
     `## Scene ${scene.number} "${scene.name}" · ${plural(scene.clips.length, "clip")} · ${scene.lengthBars} bars · ${effectiveBpm(p, seq)} BPM · material`,
   ];
-  const same = identicalTracks(scene.clips);
-  if (same.length) out.push(`Identical content: ${identicalText(same)}`);
+  const same = sameNotes(scene.clips);
   const entries = entriesFor(p, scene.clips, tracks);
   if (entries.length === 0) out.push("No clips for the selected tracks.");
+  const shown = new Set<string>();
   for (const e of entries) {
-    const w = clipWindow(e.clip, sig);
+    const w = clipBars(e.clip, sig);
+    const first = same.get(e.clip.trackName);
+    const sameAs = first !== undefined && shown.has(first) ? first : undefined;
     const extra = [`Clip "${e.clip.name}" · ${barsText(w.fromBar, w.toBar)}${isLooped(e.clip) ? " (looped)" : ""}`, ...hiddenText(e.clip)];
+    if (first !== undefined && !sameAs) extra.push(`Same notes as ${first} (not selected).`);
     if (e.clip.automationEventCount) extra.push(`${e.clip.automationEventCount} automation events`);
-    out.push("", ...renderEntry(e, audibleNotes(e.clip), w, sig, opts, extra));
+    out.push("", ...renderEntry(e, audibleNotes(e.clip), w, sig, opts, extra, sameAs));
+    shown.add(e.clip.trackName);
   }
   return out.join("\n");
 }
@@ -415,7 +445,7 @@ function cell(v: number): string {
   return v >= 100 ? "X" : v >= 60 ? "x" : "o";
 }
 
-export function renderDrumGrid(track: Track, notes: readonly Note[], sig: TimeSignature, w: Window, opts: RenderOptions = {}): string {
+export function renderDrumGrid(track: Track, notes: readonly Note[], sig: TimeSignature, w: BarRange, opts: RenderOptions = {}): string {
   const ppb = pulsesPerBar(sig);
   const steps = opts.steps ?? chooseSteps(notes, ppb);
   const stepLen = ppb / steps;

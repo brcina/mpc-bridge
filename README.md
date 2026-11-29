@@ -66,7 +66,7 @@ node src/cli.ts material <project.xpj> <scene> [--track a,b] [--steps 16|32]   #
 
 `sequence` shows the arrangement of a sequence (default: the one selected on the MPC). A sequence over 16 bars needs
 `--locator` (name or slot 1–6) or `--bars` (`17` or `17-32`, 1-based); without them it lists its length and locators.
-`material` shows the clips of a scene (number 1–8 or name). Tracks are selected by number (as on the MPC, starting
+`material` shows the clips of a scene (number or name). `--help` lists commands and options. Tracks are selected by number (as on the MPC, starting
 at 1) or by name (also partial, case-insensitive). Unknown names exit with status 1 and list what exists.
 
 Fetching a project from the MPC until `fetch` exists:

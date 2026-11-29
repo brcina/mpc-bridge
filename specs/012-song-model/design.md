@@ -9,7 +9,7 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-11-29
                         │            ├─ sequences[]: arrangement clips, locators
                         │            ├─ scenes[]: material clips
                         │            └─ padPerform: declared key
-                        └─ content.ts: fingerprints, identical tracks
+                        └─ content.ts: fingerprints, tracks with the same notes
 ```
 
 The model keeps everything the requirements name; rendering decides what to show. `theory.ts` gains scale
@@ -19,14 +19,14 @@ definitions for the key check.
 
 Changes to existing types, new types in **bold**:
 
-| Type             | Change                                                                                                                          |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `Project`        | + `scenes: Scene[]`, + `padPerform?: PadPerform`                                                                                |
-| `Sequence`       | `clips` → `arrangement: Clip[]` (one per track, from `trackClipMaps[0]`); + `locators: Locator[]`; + `locatorNotices: string[]` |
-| `Clip`           | − `row`; + `fingerprint: string` (`""` if no audible content); + `scene?: number` (1–8 for material, absent for arrangement)    |
-| **`Scene`**      | `number` (1–8, as in the UI), `name`, `colour?`, `clips: Clip[]` (only clips with events), `lengthBars` (longest play range)    |
-| **`Locator`**    | `name`, `bar` (1-based), `slot` (1–6)                                                                                           |
-| **`PadPerform`** | `root` (e.g. `"C#"`), `scale` (MPC name, e.g. `"Natural Minor"`), `octave` (`startOctave`)                                      |
+| Type             | Change                                                                                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Project`        | + `scenes: Scene[]`, + `padPerform?: PadPerform`                                                                                                                   |
+| `Sequence`       | `clips` → `arrangement: Clip[]` (one per track, from `trackClipMaps[0]`); + `locators: Locator[]`; + `locatorNotices: string[]`                                    |
+| `Clip`           | − `row`; + `fingerprint: string` (`""` if no audible notes); + `scene?: number` (1-based for material, absent for arrangement)                                     |
+| **`Scene`**      | `number` (1-based, as in the UI; 8 by default, can be more), `name`, `colour?`, `clips: Clip[]` (only clips with audible notes), `lengthBars` (longest play range) |
+| **`Locator`**    | `name`, `bar` (1-based), `slot` (1–6)                                                                                                                              |
+| **`PadPerform`** | `root` (e.g. `"C#"`), `scale` (MPC name, e.g. `"Natural Minor"`)                                                                                                   |
 
 - `padPerform` is absent if `scaleType` is `"Chromatic"` or missing (012/D11).
 - `Track` is unchanged.
@@ -38,7 +38,7 @@ Changes to existing types, new types in **bold**:
 **Arrangement:** `trackClipMaps[0]` of each sequence → `arrangement`, as today's `clips` with row 0. Other rows, if a
 file ever has them, are ignored (never seen).
 
-**Scenes:** `sharedClipMatrixData[i]` → scene `number = i + 1`. Clips without events are dropped; a scene without
+**Scenes:** `sharedClipMatrixData[i]` → scene `number = i + 1`. Clips without audible notes are dropped; a scene without
 clips is dropped (012/D5). Scene `lengthBars` = longest clip play range, rounded up to bars.
 
 **Locators** (012/D3, D4) from `sequence.locators`:
@@ -48,25 +48,21 @@ clips is dropped (012/D5). Scene `lengthBars` = longest clip play range, rounded
    (e.g. `locators 3 "Chorus" and 4 "Verse" are both at bar 19`); the overview shows the notice.
 3. A locator range runs from its bar to the bar before the next locator, or to the end of the sequence.
 
-**Pad Perform:** `padPerformSettings.{baseNote, scaleType, startOctave}` → `PadPerform`, unless `scaleType` is
+**Pad Perform:** `padPerformSettings.{baseNote, scaleType}` → `PadPerform`, unless `scaleType` is
 `"Chromatic"`. The top-level `key` is not read.
 
 ## Content identity (`src/content.ts`, new)
 
-**Fingerprint** (012/D6): SHA-256 over a canonical string of the clip's audible events, first 16 hex chars.
+**Fingerprint** (012/D6): SHA-256 over a canonical string of the clip's audible notes, first 16 hex chars.
 
-- Notes in the play range (`audibleNotes`): `time − startPulses`, note, length, velocity (1–127), probability,
+- Notes in the play range (`audibleNotes`): `time − startPulses`, note, length, velocity (0–127), probability,
   ratchet, muted.
-- Automation events in the play range: `time − startPulses`, parameter, value rounded to 4 decimals.
-- Sorted; name, colour, selection and events past the clip end are not part of it.
-- No audible event → `""` (never equal to anything).
+- Sorted; automation, name, colour, selection and events past the clip end are not part of it.
+- No audible note → `""` (never equal to anything).
 
-**Report:** `identicalTracks(clips)`: within one arrangement window or one scene, tracks with equal fingerprints
-(`Sub = Bass`). Copies between scenes are not reported (012/D6).
-
-The raw automation events are needed for the fingerprint: `parseClip` keeps them in a non-exported field or computes
-the fingerprint itself. Decision: `parseClip` calls `fingerprint(rawEvents, playRange)` from `content.ts`, so the
-model does not grow an automation list nobody renders yet.
+**Same notes:** `sameNotes(clips)`: within one arrangement or one scene, a map from each later track to the first
+track (in track order) with the same fingerprint. The renderer shows the notes of the first track and, for the
+others, `same notes as <track>` (012/D6). Copies between scenes are not reported.
 
 ## Key (`src/theory.ts`)
 
@@ -103,14 +99,15 @@ Output switches to English (004/D3). Three entry points, one per 004 tool, used 
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `renderOverview(project)`                      | project, tempo, time signature, key (declared, notes outside the scale, estimate), sequences with locators, tracks with notes in the selected sequence, material scenes |
 | `renderSequence(project, seq, range, tracks?)` | header (sequence, locator/bars), per track: summary + notes / drum grid for the window                                                                                  |
-| `renderMaterial(project, scene, tracks?)`      | header (scene, length, identical tracks), per track: summary + notes / drum grid of the clip                                                                            |
+| `renderMaterial(project, scene, tracks?)`      | header (scene, length), per track: summary + notes / drum grid of the clip                                                                                              |
 
 The existing note list and drum grid renderers are reused with a bar window instead of a clip. The source line is
 added by the caller (CLI/MCP), not by `render.ts`.
 
 ## CLI (`src/cli.ts`)
 
-Commands and their semantics: requirements D13. `--steps` keeps its current meaning. Mapping to the MCP tools:
+Commands and their semantics: requirements D13. Parsed with `commander` (subcommands, help, option checks such as
+`--locator` vs `--bars`; PR #1 review). `--steps` keeps its current meaning. Mapping to the MCP tools:
 `overview` = `get_overview`, `sequence` = `get_sequence`, `material` = `get_material`.
 
 ## Docs
@@ -128,12 +125,10 @@ Commands and their semantics: requirements D13. `--steps` keeps its current mean
 - **Play range:** one exported `playRange(clip)` in `model.ts` (`[startPulses, loop ? min(loopEnd, end) : end)`),
   used by `audibleNotes`, rendering and the fingerprint. `parseClip` builds the `Clip`, then computes the
   fingerprint from the raw events and that range.
-- **Fingerprint vs ADR 0003:** ADR 0003 decides which notes are song content; the fingerprint is identity and also
-  covers automation in the play range. No conflict.
-- **Fingerprint string:** one line per event, sorted lexicographically, joined with `\n`; notes
-  `n|<time>|<note>|<length>|<velocity>|<probability>|<ratchet>|<muted 0/1>`, automation
-  `a|<time>|<parameter>|<value.toFixed(4)>`; times relative to `startPulses`. Automation's `note` field is not used.
-- **`identicalTracks`** compares whole-clip fingerprints (arrangement clips or scene clips), not bar windows.
+- **Fingerprint string:** one line per note, sorted lexicographically, joined with `\n`:
+  `n|<time>|<note>|<length>|<velocity>|<probability>|<ratchet>|<muted 0/1>`; times relative to `startPulses`.
+- **`sameNotes`** compares whole-clip fingerprints (arrangement clips or scene clips), not bar windows.
+- **Muted:** a note is muted if its event has `muted: true` or its velocity is 0.
 - **Rows:** only `trackClipMaps[0]` is read (the only row ever seen; the old parser read all rows, which made no
   difference).
 - **Raw shapes:** `sequence.locators = { positions: {bar, beat, pulse}[], names: string[], colours: number[] }`
@@ -141,8 +136,8 @@ Commands and their semantics: requirements D13. `--steps` keeps its current mean
 RawClip}[] }[]`; top-level `padPerformSettings = { baseNote: "C#", scaleType: "Natural Minor", startOctave: 2, … }`.
 - **Locators:** `lengthBars` is the sequence's. Same bar = same `bar` (beat and pulse were always 0); the lower slot
   wins, the other is dropped from ranges and named in the notice. Output form: `<name> @<bar>`.
-- **Pad Perform:** `root` = `baseNote` as is; `scale` = `scaleType` as is; `octave` = `startOctave` as is. Whether
-  the MPC display shows the same octave number is checked on the device during the build.
+- **Pad Perform:** `root` = `baseNote` as is; `scale` = `scaleType` as is. `startOctave` only lays out the pads
+  and is not read (PR #1 review).
 - **Scale table** (semitones from the root): Major 0 2 4 5 7 9 11; Natural Minor 0 2 3 5 7 8 10; Harmonic Minor
   0 2 3 5 7 8 11; Melodic Minor 0 2 3 5 7 9 11 (ascending); Dorian 0 2 3 5 7 9 10; Phrygian 0 1 3 5 7 8 10; Lydian
   0 2 4 6 7 9 11; Mixolydian 0 2 4 5 7 9 10; Locrian 0 1 3 5 6 8 10; Pentatonic Major 0 2 4 7 9; Pentatonic Minor
@@ -160,13 +155,13 @@ RawClip}[] }[]`; top-level `padPerformSettings = { baseNote: "C#", scaleType: "N
 
 - **Synthetic** (`test/model.test.ts`): raw JSON built in the test for
   - locators: none, unsorted, 0-based → 1-based, past the end ignored, two on the same bar → notice;
-  - scenes: empty rows dropped, numbering 1–8, scene length;
+  - scenes: empty rows dropped, numbering from 1, scene length;
   - fingerprint: equal for same notes with different names/colours, different for a changed velocity, `""` for empty,
-    events past the clip end ignored;
+    events past the clip end ignored, automation ignored;
   - key: Pad Perform present / "Chromatic" / unknown scale; out-of-scale notes with share, bars and tracks;
   - range: locator by name/slot, bars, default ≤ 16 bars, > 16 bars → locator list, both given → error;
-  - `identicalTracks`: equal clips on two tracks reported, different ones not;
-  - Pad Perform: mapping of `baseNote`/`scaleType`/`startOctave`, "Chromatic" → absent.
+  - `sameNotes`: equal clips on two tracks reported, different ones not;
+  - Pad Perform: mapping of `baseNote`/`scaleType`, "Chromatic" → absent.
 - **Real projects** in `samples/` (git-ignored, local only; tests skip when a file is missing):
   - `Berlin-35.xpj`: scenes, `Sub = Bass`;
   - `Berlin-32.xpj`: named scenes, Pad Perform C# natural minor, several tracks;
@@ -178,7 +173,7 @@ RawClip}[] }[]`; top-level `padPerformSettings = { baseNote: "C#", scaleType: "N
 ## Tasks
 
 - [ ] `raw.ts` + `model.ts`: new fields and types
-- [ ] `content.ts`: fingerprint, `identicalTracks` (+ tests)
+- [ ] `content.ts`: fingerprint, `sameNotes` (+ tests)
 - [ ] `parse.ts`: arrangement, scenes, locators, Pad Perform (+ tests)
 - [ ] `theory.ts`: scale table, `describeKey` (+ tests)
 - [ ] `selectRange` (+ tests)
