@@ -7,12 +7,12 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-11-29
 | File              | Responsibility                                                                                               |
 | ----------------- | ------------------------------------------------------------------------------------------------------------ |
 | `src/errors.ts`   | `FetchError`, the `FetchFailure` exception that carries it                                                   |
-| `src/config.ts`   | Read and validate the config file, apply `MPC_HOST`, XDG paths                                               |
+| `src/config.ts`   | Read and validate the config file, apply `MPC_HOST`, XDG paths, `hostName()`                                 |
 | `src/device.ts`   | Everything over SSH: run `ssh`, discovery, transfer, classify SSH failures                                   |
 | `src/projects.ts` | Pure logic: parse the discovery listing into projects, pair AutoSave, drive labels, choose a project by name |
 | `src/cache.ts`    | Store, deduplicate and prune cached states; find the newest state                                            |
-| `src/source.ts`   | Resolve a source argument to a local file plus source info; source line text and ages                        |
-| `src/cli.ts`      | Argument parsing, commands, output streams, mapping errors to exit codes                                     |
+| `src/source.ts`   | Resolve a source argument to a local file plus source info; source line text and ages; project list as data  |
+| `src/cli.ts`      | Argument parsing, commands, output streams, rendering `list`, mapping errors to exit codes                   |
 
 `decodeXpj`, `parseProject` and `render.ts` stay unchanged; `loadProject` receives a local path as before.
 `cli.ts` becomes async: the source is resolved (possibly over SSH) before `loadProject`, and positionals are read per
@@ -30,7 +30,9 @@ command (requirements, Commands). The building blocks are exported so that 004's
 2. a line `MOUNT\t<path>\t<label>` per drive under `/media/*` (label from `/dev/disk/by-label` if present, else empty);
 3. a line `XPJ\t<mtime>\t<size>\t<path>` per `*.xpj` (`stat -c '%Y\t%s\t%n'`).
 
-Tab-separated because paths contain spaces and brackets; a path containing a tab or newline is skipped.
+Tab-separated because paths contain spaces and brackets; a path containing a tab or newline is skipped (a line
+whose path does not end in `.xpj` is dropped, which also removes the fragments of a path with a newline). The script
+always exits 0 so that an unreadable folder or a vanished file does not look like a device error.
 Search folders: `/media/*/Projects`, `/nvme/MPC Documents`, `extraProjectDirs`. `find` prunes `Expansions` and
 `*_[ProjectData]` (sample folders, large; 003/D18), but descends into `*_[AutoSave]`.
 
@@ -63,15 +65,19 @@ Search folders: `/media/*/Projects`, `/nvme/MPC Documents`, `extraProjectDirs`. 
 ## Cache
 
 - Location `$XDG_CACHE_HOME/mpc-bridge/projects/<drive>/<NAME>/` (default `~/.cache/mpc-bridge/`), so the same name
-  on two drives keeps separate histories (D15). `<drive>` is the drive label (D17), made filesystem-safe.
+  on two drives keeps separate histories (D15). `<drive>` is the volume label, made filesystem-safe; for a drive
+  without a label it is `drive-<8 hex>` from the SHA-256 of the mount folder name. It must not depend on the
+  position (`drive N` changes when a drive is unplugged) and must not show the mount path (D17: `fetch` prints this
+  path). The output still says `drive N`.
 - File name `YYYYMMDDTHHMMSSZ_<saved|autosave>.xpj`, timestamp = mtime on the MPC in UTC (no collisions at a DST
-  change). Order is taken from `mtime` in `index.json`, never from file names.
-- A sidecar `index.json` per project records for each file: device path, drive label, mtime, size, SHA-256; plus the
-  last observed mtime and size of the device file.
-- **Skip transfer** when mtime and size equal the last observed ones.
-- **Dedupe**: after transfer, compare SHA-256 with the newest entry; equal → do not store, but update the last
+  change). Names are never parsed; `index.json` is the record.
+- A sidecar `index.json` per project records for each file: device path, mtime, size, SHA-256; plus the last
+  observed device file (path, mtime, size) and the name of the cached file that holds its content. Entries are in
+  insertion order.
+- **Skip transfer** when path, mtime and size equal the last observed ones; that observed entry is returned.
+- **Dedupe**: after transfer, compare SHA-256 with the entry stored last; equal → do not store, but update the last
   observed mtime and size (otherwise every call transfers again).
-- **Prune** to `cacheVersions` entries, oldest first.
+- **Prune** to `cacheVersions` entries, oldest inserted first; the state just stored is never pruned, whatever its mtime.
 - Offline (D10): with a name, the same name matching as online (D14) over the cached projects, then the newest entry;
   without a name, all projects' newest entries, only to list them in the message. Nothing is ever chosen as
   "current" from the cache. The cache is read by `cli.ts`, not by `device.ts`.
@@ -106,7 +112,7 @@ type FetchError =
 - The clock is injected (`now: () => Date`) for ages and cache names.
 - Config and cache paths come from `XDG_CONFIG_HOME` / `XDG_CACHE_HOME`; tests point them at temporary folders.
 - `projects.ts` is pure and tested directly with listings containing `MPC Documents`, `NAME_[AutoSave]`, two drives,
-  duplicate names and projects in subfolders (`Projects/#1 kandidaten/NAME.xpj`).
+  duplicate names and projects in subfolders (`Projects/#1 candidates/NAME.xpj`).
 
 ## Tasks
 
