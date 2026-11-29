@@ -12,7 +12,7 @@ Assistant:  (reads the song) The bass plays C#2 on every eighth and hits almost 
 ```
 
 **Status:** v1 in progress. Reading and rendering project files works, locally and fetched from the MPC over SSH
-(CLI). Next: MCP server. Progress: [ROADMAP.md](ROADMAP.md).
+(CLI), and an MCP server lets an assistant read the open song. Progress: [ROADMAP.md](ROADMAP.md).
 
 Tested with an MPC Live III on MPC OS 3.10.1. Unofficial, not affiliated with Akai/inMusic.
 
@@ -28,7 +28,7 @@ Computer
  ├─ parse.ts   JSON → song model (model.ts): tracks, pads, sequences, arrangement, locators, scenes, notes
  ├─ render.ts  text for the assistant: overview, notes per bar with chords, drum grid
  ├─ CLI        mpc-bridge list | fetch | overview | sequence | material
- └─ MCP        tools for the assistant (spec 004)
+ └─ MCP        mpc-bridge mcp: get_overview, get_sequence, get_material for the assistant
 ```
 
 The `.xpj` of MPC OS 3.x is compressed JSON containing every note. Reading it needs no code on the MPC and no script
@@ -54,21 +54,49 @@ git clone https://github.com/brcina/mpc-bridge.git && cd mpc-bridge
 npm install
 ```
 
-With nvm: `nvm use` (the version is in `.nvmrc`); `nvm alias default 24` once makes it the default in every new
-shell.
+With nvm: `nvm use` (the version is in `.nvmrc`).
+
+## Use with an AI assistant
+
+`mpc-bridge mcp` starts a local MCP server on stdio. Set it up once, with `mpc-bridge` on the `PATH` (`npm link` in
+the clone):
+
+```sh
+claude mcp add mpc-bridge -- mpc-bridge mcp
+# without npm link:
+claude mcp add mpc-bridge -- node <path-to-clone>/src/cli.ts mcp
+```
+
+Other MCP clients (for example Claude Desktop) take the same command in their server configuration.
+
+The assistant gets three read-only tools for the project **open on the MPC**; each call checks the MPC (one short SSH
+call, a transfer only if the file changed) and starts with the source line:
+
+- `get_overview`: tempo, key (Pad Perform), sequences with locators and tracks, material scenes; no notes.
+- `get_sequence`: the notes of a sequence, narrowed by `locator` or `bars` and `tracks`; a sequence over 16 bars
+  returns its locators until a range is chosen.
+- `get_material`: the notes of the clips in a clip-matrix scene.
+
+The tool results are the text the CLI prints for the same arguments. If the MPC is not reachable, no project is open
+or the SSH setup is missing, the tool returns that message as an error; a cached state is never served.
+
+Example question: "What is in the song right now, and what could the bass do in the chorus?"
+
+**Privacy:** the notes, track names and project name of the open song are sent to the provider of the AI assistant
+in use, as part of the conversation.
 
 ## Usage
 
 ```sh
 node src/cli.ts list                                                     # projects on the MPC, the open one marked
-node src/cli.ts fetch    [project]                                       # copy the project to a local file, print its path
+node src/cli.ts fetch    [project]                                       # copy the project to the local cache, print its path
 node src/cli.ts overview [project|file.xpj]                              # sequences, locators, key, material
 node src/cli.ts sequence [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--steps 16|32]
 node src/cli.ts material [project|file.xpj] <scene> [--track a,b] [--steps 16|32]   # clips of a scene
+node src/cli.ts mcp                                                      # MCP server on stdio (see above)
 ```
 
-`npm link` puts the command `mpc-bridge` on the PATH, as `npm install -g` would; after that `mpc-bridge list` works
-from any folder.
+`npm link` installs the command as `mpc-bridge`.
 
 **Project names.** Without an argument the project currently open on the MPC is used; it is never guessed. A name is
 matched exactly, case-insensitively; an unknown name lists similar ones (`berlin` → Berlin-34, Berlin-35) but never
@@ -83,9 +111,9 @@ The newer of the saved file and its AutoSave is used.
 at 1) or by name (also partial, case-insensitive). Unknown names exit with status 1 and list what exists.
 
 `fetch` prints only the local path, so it chains: `node src/cli.ts fetch | xargs -d '\n' node src/cli.ts overview`.
-Each project has one local copy under `~/.cache/mpc-bridge/`; it is transferred again only when the file on the MPC
-changed (size or time). Every command needs the MPC: when it is unreachable there is no song, only a message (exit 3);
-a copy from before is never used instead.
+Every fetched state is cached under `~/.cache/mpc-bridge/` (the last 20 per project, unchanged states once). With the
+MPC unreachable, commands with a project name use the newest cached state (source line `cache (offline)`); without a
+name they list the cached projects and exit 3. `fetch` always needs the MPC.
 
 Exit codes: 0 ok, 1 not found, 2 usage or invalid configuration, 3 MPC not reachable or SSH problem, 4 invalid `.xpj`.
 
@@ -105,6 +133,7 @@ The default host is `root@mpc-live-iii.local` (the MPC answers mDNS). Optional c
 | ----------------------- | ------------------------- | ------------------------------------------------ |
 | `host`                  | `root@mpc-live-iii.local` | SSH destination, also a `~/.ssh/config` alias    |
 | `extraProjectDirs`      | `[]`                      | Additional absolute folders on the MPC to search |
+| `cacheVersions`         | `20`                      | Cached states kept per project                   |
 | `connectTimeoutSeconds` | `5`                       | SSH connect timeout                              |
 
 Projects are searched in `Projects/` on every mounted drive and in `/nvme/MPC Documents`. The tool only reads, and
@@ -135,9 +164,13 @@ mpc-bridge/
 │  ├─ config.ts    config file, XDG paths
 │  ├─ device.ts    ssh: discovery, transfer, failure classification
 │  ├─ projects.ts  project list from discovery, AutoSave pairing, name matching
-│  ├─ copy.ts      the local copy of a project read from the MPC
-│  ├─ source.ts    source argument, source line, `list`
+│  ├─ cache.ts     cached states of fetched projects
+│  ├─ source.ts    source argument, source line, project list
 │  ├─ errors.ts    typed errors
+│  ├─ current.ts   the open project, parsed once per file state
+│  ├─ views.ts     overview/sequence/material text shared by CLI and MCP
+│  ├─ messages.ts  error messages for CLI and MCP
+│  ├─ mcp.ts       MCP server
 │  ├─ raw.ts       loose types for the raw JSON
 │  ├─ model.ts     song model + helpers (audible notes, positions, note names)
 │  ├─ parse.ts     raw JSON → song model
