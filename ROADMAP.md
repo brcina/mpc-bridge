@@ -24,6 +24,28 @@ Phases: Idea → Requirements → Design → Ready → Build → Review → Done
 - [ ] [013 Content-based naming of clips and scenes](specs/013-content-based-naming/) · Phase: Idea
 - [ ] [014 Shared notation for ideas](specs/014-shared-notation/) · Phase: Idea
 
+## Follow-ups
+
+Small fixes and untested cases found along the way, done together later. Each names where it came from.
+
+- [ ] Pad Perform settings missing from the file are reported as "no key set in Pad Perform", which is a wrong
+      statement, not an error. The block is in all 8 known files; if it goes missing, a format change in a newer
+      firmware is the likely cause (block `version` 6). Report "key unknown: Pad Perform settings missing in the
+      file" instead; Chromatic stays "no key set". Not fatal: the rest of the song is still readable. Changes
+      012/D11; test in `test/model.test.ts`. (Device test of #2, 2026-11-29)
+- [ ] Scale names: the MPC (firmware 3.10.1.12) offers 19 scales; `SCALES` in `src/theory.ts` lacks Aeolian,
+      Flamenco, Gypsy, Hungarian Gypsy, Persian, Major Bebop and Whole Tone (notes then go unchecked: "scale … is not
+      known"). For each, save once on the device to see the stored `scaleType` and read the intervals from the pad
+      layout, since names like "Gypsy" have several definitions. "Melodic Minor" is in the table but not offered.
+      (Device test of #2, 2026-11-29)
+- [ ] `list` with a second external drive: drive names and numbering untested, no second drive at hand. (Device
+      test of #2, 2026-11-29)
+- [ ] Show all scene and clip names in `overview`, nothing filtered: the user refers to parts by name, and the
+      assistant sees name and notes side by side and can judge a misleading name better than a rule in the code.
+      The note that names may be defaults or copy leftovers goes into the `get_overview` tool description (always
+      sent, unlike the server `instructions`); wording still open, it must be general, not drawn from one project.
+      Changes the names decision in 012; touches 004. (Device test of #2, 2026-11-29)
+
 ## On the device
 
 - [ ] [001 Secure SSH access](specs/001-secure-ssh/) · Phase: Idea · before the next trip
