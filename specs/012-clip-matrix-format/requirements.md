@@ -21,18 +21,28 @@ song parts are the old way (e.g. Thai-11) and come later.
   `clips[]`, `optionalWhen`, `optionalAction` (follow actions?). Every clip `key` matches a track name.
 - Default row names are "1"…"8"; renamed rows exist ("Chorus", "Verse", "Intro", "Bridge").
 - A row can be a **copy** of another under a stale name: in two projects row 5 is named "1" and shares colour and
-  several identical clips with row 1 (content fingerprints equal). Names alone would mislead.
+  several identical clips with row 1 (content fingerprints equal); confirmed by the user as a deliberate copy left
+  over. Names alone would mislead.
 - `sequences[].trackClipMaps` holds **different content** from the matrix (fingerprints mostly differ, a few clips are
   identical). It is a separate layer (the sequence's own track content?); today's parser and CLI only show this layer.
-- `currentClipRow` can point to an empty row → it is the selection cursor, not "what plays".
-- `clipPlayerData.trackClipTransportMap` has per track `{key: <row?>, value: <state?>}` → possibly the last launched
-  row per track. Unverified.
+- **Arrange** is a row of its own in the matrix view: the sequence layer (`sequences[].trackClipMaps`). On Play, each
+  track plays its clip in the selected scene; a track without a clip there plays its Arrange clip (user, 2026-11-29).
+- Row numbering in the UI and in the file: **0 = Arrange, 1–8 = `sharedClipMatrixData[0–7]`**.
+  `currentClipRow` = selected row in this numbering (2 = second scene).
+- `clipPlayerData.trackClipTransportMap`: per track `[{key: <row, 0 = Arrange>, value: 0}]` = what the track plays.
+  Device test (copies of one project, 2026-11-29):
+  - A: scene 2 selected and played → only the 5 tracks with a clip in scene 2 listed (`2`); the other tracks are
+    missing **and played their Arrange clips**.
+  - B: Arrange stopped on one track → the map lists **all** tracks incl. outputs and buses; the tracks playing
+    Arrange as `0`; the stopped track is missing.
+  - C: Arrange restarted on that track → sparse map again, that track as `0`.
+  - So a missing entry means "follows Arrange" in a sparse map and "stopped" in a full map. Unclear rule; not needed
+    for v1 (stopped tracks are a live-performance state).
 - Content fingerprints (hash over audible notes and automation) reliably find identical clips across rows and tracks.
 
 ## Open questions
 - What is `sequences[].trackClipMaps` relative to `sharedClipMatrixData` (arranger/linear content? legacy?)
-- Why 8 rows, with row 4 named "1" again (second page? leftovers?)
-- `currentClipRow`: which scene is selected, 0- or 1-based?
+- Why 8 rows: fixed page size or the project's scene count?
 - How clips map to tracks (`key` = track name? duplicates?)
 - Which fields decide what is audible in a matrix clip (start/end/loop as in ADR 0003)?
 - Clip identity by content: which fields form the fingerprint (notes, automation; not name, colour, selection state)?
