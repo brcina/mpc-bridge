@@ -7,8 +7,7 @@ The MPC writes `NAME_[AutoSave]/NAME.xpj`. If that happens regularly, v1 already
 saving by hand.
 
 ## Open questions
-- How often is the project saved by hand in practice? Is "save, then ask" good enough, or should it work without saving?
-- When the AutoSave is newer than the saved file: always use the AutoSave, or ask?
+- None (see Requirements and Outcome).
 
 ## Findings (device, 2026-11-29)
 - AutoSave is a preference: `AutoSaveEnabled=1`, `AutoSaveTimeout=300` (seconds) in `/data/Settings/MPC/MPC.settings`;
@@ -22,13 +21,21 @@ saving by hand.
 - The project template is a preference too (`template=…/Projects/<name>.xpj`).
 
 ## Requirements
-*Open: outcome of the grill phase.*
+*Clarified 2026-11-29 through device tests and decisions in 003/004.*
 
-## Solution ideas
-*Input for the design, not binding.*
-- [ ] Preferences: is there an AutoSave setting / interval? (on the device)
-- [ ] Watch over SSH: timestamp of the AutoSave file while working (`stat -c %Y`); when does it change?
-- [ ] Check whether a normal save deletes/replaces the AutoSave
+**Decisions**
+- **D1** The newer of saved file and AutoSave is used, and the output says which one (003/D11, D12).
+- **D2** A new, never-saved project has no file at all; `mpc-bridge` says so instead of showing another project
+  (003/D3, 004/D5). Saving a new project once under a name is enough: from then on AutoSave keeps a near-current
+  state, and `CurrentProject` follows "Save As" immediately (003/D2).
+- **D3** No extra mechanism to get unsaved changes (e.g. triggering a save) in v1: the AutoSave interval (5 min) is
+  close enough. Triggering saves from a script is v2 (005/006).
+
 
 ## Acceptance criteria
-- It is clear when AutoSave is written, and `fetch` (003) picks the right file accordingly.
+- [x] It is clear when AutoSave is written, and `fetch` (003) picks the right file accordingly.
+
+## Outcome
+Findings above. Not checked, not needed for 003 (which compares timestamps): whether a normal save deletes or replaces
+the AutoSave, and whether AutoSave writes only after changes. The unsaved-project gap is a candidate for a feature
+request to Akai (log line `*** Autosave for project with no file path`).

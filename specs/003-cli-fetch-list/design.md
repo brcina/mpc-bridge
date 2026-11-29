@@ -44,7 +44,7 @@ Search folders: `/media/*/Projects`, `/nvme/MPC Documents`, `extraProjectDirs`; 
 
 - Saved file: `<dir>/NAME.xpj`. AutoSave: `<dir>/NAME_[AutoSave]/NAME.xpj`. Paired by `<dir>` + `NAME`.
 - A project is identified by `NAME` + drive. Its effective state is the newer of saved and AutoSave.
-- Drive label: `/nvme…` → `intern`; `/media/<x>` → label from discovery, else `Laufwerk N` by sorted mount path.
+- Drive label: `/nvme…` → `internal`; `/media/<x>` → label from discovery, else `drive N` by sorted mount path.
 - Choosing by name: case-insensitive; exact matches first, then substring matches; among candidates with the same
   name, the newest wins.
 

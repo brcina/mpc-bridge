@@ -14,3 +14,7 @@ TypeScript, run directly by Node ≥ 24 (type stripping). `tsc` only for type ch
 - No build step; `node src/cli.ts` runs directly.
 - Erasable TS syntax only: no `enum`, no parameter properties, imports with a `.ts` extension.
 - The Node version is pinned in `.nvmrc`.
+- Amended 2026-11-29 (004 design): the MCP SDK is the v2 package `@modelcontextprotocol/server`; it requires `zod`,
+  which counts as part of "the MCP SDK" and is also used for the tool input schemas.
+- Node strips TypeScript only outside `node_modules`: the CLI is installed with `npm link` from a clone, not from
+  the npm registry.

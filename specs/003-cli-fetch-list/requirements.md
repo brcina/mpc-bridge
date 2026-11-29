@@ -9,7 +9,7 @@ The current project comes straight from the MPC with one command, without copyin
 - None. Both device facts were checked on 2026-11-29 (see D2, D5).
 
 ## Requirements
-*Grill phase 2026-11-29, complete.*
+*Grill phase 2026-11-29, complete. Messages translated to English 2026-11-29 (004/D3).*
 
 **Decisions**
 - **D1** Everything in 003 (`list`, `fetch`, `overview`/`track` against the MPC) only reads. Writing comes with
@@ -54,7 +54,7 @@ The current project comes straight from the MPC with one command, without copyin
   modified one is used.
 - **D16** If the host key is unknown, there is no cache fallback: exit with setup instructions. — *because* an unknown
   key can also mean a different device answering under that name.
-- **D17** Drives are shown as `intern`, their volume label, or `Laufwerk 1`, `Laufwerk 2` …; the raw mount path never
+- **D17** Drives are shown as `internal`, their volume label, or `drive 1`, `drive 2` …; the raw mount path never
   appears in output. — *because* it contains a device identifier.
 - **D18** The MPC is only touched on request: one command, one short read. No polling, no background watching, no
   searches beyond the project folders. — *because* the MPC is a real-time audio device; a repeated `find` over its
@@ -83,22 +83,22 @@ mpc-bridge tracks   [project|file.xpj]          [--seq N] [--steps 16|32]
 ### `list` output (D15, D17)
 
 ```
-Projekte auf mpc-live-iii.local (geöffnet: Berlin-35)
-  ▶ Berlin-35            gespeichert 28.11. 11:21                     Laufwerk 1
-    Berlin-34            gespeichert 28.11. 17:39 · AutoSave 28.11. 13:11  Laufwerk 1
-    trap-template        gespeichert 28.11. 15:17                     Laufwerk 1
-    Berlin-35            gespeichert 02.10. 19:40                     Laufwerk 2
+Projects on mpc-live-iii.local (open: Berlin-35)
+  ▶ Berlin-35            saved 2026-11-28 11:21                          drive 1
+    Berlin-34            saved 2026-11-28 17:39 · AutoSave 2026-11-28 13:11  drive 1
+    trap-template        saved 2026-11-28 15:17                          drive 1
+    Berlin-35            saved 2026-10-02 19:40                          drive 2
 ```
 
 - Most recently modified first; `▶` marks the open project.
-- Times are local, `TT.MM. HH:MM`; older than the current year with the year.
+- Times are local, `YYYY-MM-DD HH:MM`.
 
 Offline (D10):
 
 ```
-Offline: mpc-live-iii.local nicht erreichbar. Stände im Cache:
-    Berlin-35            Stand vom 28.11. 11:21 (vor 2 Tagen)        Laufwerk 1
-    Berlin-34            Stand vom 28.11. 13:11 (vor 2 Tagen)        Laufwerk 1
+Offline: mpc-live-iii.local not reachable. Cached states:
+    Berlin-35            state of 2026-11-28 11:21 (2 days ago)        drive 1
+    Berlin-34            state of 2026-11-28 13:11 (2 days ago)        drive 1
 ```
 
 ### Source line (D11, D12)
@@ -106,13 +106,13 @@ Offline: mpc-live-iii.local nicht erreichbar. Stände im Cache:
 The first line of every song output (`overview`, `track`, `tracks`; for `fetch` on stderr):
 
 ```
-Quelle: MPC · Berlin-35 · AutoSave von 14:02 (vor 6 Min.) · Laufwerk 1
-Quelle: MPC · Berlin-35 · gespeichert 28.11. 11:21 (vor 2 Tagen) · Laufwerk 1 · neuer als AutoSave
-Quelle: Cache (offline) · Berlin-35 · Stand vom 28.11. 11:21 (vor 2 Tagen)
-Quelle: Datei · samples/Berlin-35.xpj
+Source: MPC · Berlin-35 · AutoSave of 14:02 (6 min ago) · drive 1
+Source: MPC · Berlin-35 · saved 2026-11-28 11:21 (2 days ago) · drive 1 · newer than AutoSave
+Source: cache (offline) · Berlin-35 · state of 2026-11-28 11:21 (2 days ago)
+Source: file · samples/Berlin-35.xpj
 ```
 
-Age: `gerade eben` (< 1 min), `vor N Min.`, `vor N Std.`, `vor N Tagen`.
+Age: `just now` (< 1 min), `N min ago`, `N h ago`, `N days ago`.
 
 ### Configuration (D5, D13)
 
@@ -129,15 +129,15 @@ Age: `gerade eben` (< 1 min), `vor N Min.`, `vor N Std.`, `vor N Tagen`.
 
 | Case | Message (stderr) | Exit |
 |---|---|---|
-| No name, open project not detectable (D3) | `Kein geöffnetes Projekt erkennbar (neu und noch nicht gespeichert?).`<br>`Projekt angeben: mpc-bridge overview <name> · alle Projekte: mpc-bridge list` | 1 |
-| Name given, offline, cached state exists (D10) | none; the source line says `Cache (offline)` | 0 |
-| Name ambiguous (D14) | `„berlin“ ist nicht eindeutig: Berlin-34, Berlin-35` | 1 |
-| Name not found | `Projekt „x“ nicht gefunden. mpc-bridge list zeigt alle Projekte.` | 1 |
+| No name, open project not detectable (D3) | `No open project detected (new and not saved yet?).`<br>`Name a project: mpc-bridge overview <name> · all projects: mpc-bridge list` | 1 |
+| Name given, offline, cached state exists (D10) | none; the source line says `cache (offline)` | 0 |
+| Name ambiguous (D14) | `"berlin" is ambiguous: Berlin-34, Berlin-35` | 1 |
+| Name not found | `Project "x" not found. mpc-bridge list shows all projects.` | 1 |
 | Track or sequence not found | as today | 1 |
 | Usage error, invalid config file | usage text / file name and problem | 2 |
-| Offline, no name (D10) | `Offline: mpc-live-iii.local nicht erreichbar, kein aktuelles Projekt.`<br>`Ist die MPC an, im selben WLAN (nicht im Gast-WLAN) und der Developer-Mode aktiv?`<br>`Stände im Cache: Berlin-35 (vor 2 Tagen), Berlin-34 (vor 2 Tagen) · mpc-bridge overview <name>` | 3 |
-| Offline, name given but not cached; `fetch` offline | `Offline: mpc-live-iii.local nicht erreichbar.` plus the Wi-Fi hint | 3 |
-| Host key unknown (D16) | `SSH kennt den Host-Schlüssel von mpc-live-iii.local noch nicht.`<br>`Einmal von Hand verbinden und bestätigen: ssh root@mpc-live-iii.local` | 3 |
+| Offline, no name (D10) | `Offline: mpc-live-iii.local not reachable, no current project.`<br>`Is the MPC on, on the same Wi-Fi (not the guest Wi-Fi), with developer mode enabled?`<br>`Cached: Berlin-35 (2 days ago), Berlin-34 (2 days ago) · mpc-bridge overview <name>` | 3 |
+| Offline, name given but not cached; `fetch` offline | `Offline: mpc-live-iii.local not reachable.` plus the Wi-Fi hint | 3 |
+| Host key unknown (D16) | `SSH does not know the host key of mpc-live-iii.local yet.`<br>`Connect once by hand and confirm: ssh root@mpc-live-iii.local` | 3 |
 | Fetched file is not a valid `.xpj` | file name and problem | 4 |
 
 ## Acceptance criteria
@@ -148,5 +148,5 @@ Age: `gerade eben` (< 1 min), `vor N Min.`, `vor N Std.`, `vor N Tagen`.
 - [ ] `mpc-bridge list` shows all projects on both drives, the open one marked.
 - [ ] Fetching an unchanged project twice stores one cached state; 21 different states leave 20.
 - [ ] With the MPC off, `overview` shows no song but the offline message with the cached projects, exit 3.
-- [ ] With the MPC off, `overview berlin-35` shows the cached state with `Quelle: Cache (offline)`, exit 0.
-- [ ] With a new, unsaved project open, `overview` shows the "kein geöffnetes Projekt" message, not another project.
+- [ ] With the MPC off, `overview berlin-35` shows the cached state with `Source: cache (offline)`, exit 0.
+- [ ] With a new, unsaved project open, `overview` shows the "No open project" message, not another project.
