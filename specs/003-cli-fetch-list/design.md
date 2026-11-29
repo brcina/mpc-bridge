@@ -13,22 +13,25 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-11-29
 | `src/source.ts`   | Resolve a source argument to a local file plus source info; source line text and ages                        |
 | `src/cli.ts`      | Argument parsing, commands, output streams, mapping errors to exit codes                                     |
 
-`decodeXpj`, `parseProject` and `render.ts` stay unchanged; they receive a local path as before.
+`decodeXpj`, `parseProject` and `render.ts` stay unchanged; `loadProject` receives a local path as before.
+`cli.ts` becomes async: the source is resolved (possibly over SSH) before `loadProject`, and positionals are read per
+command (requirements, Commands). The building blocks are exported so that 004's `current.ts` can reuse them.
 
 ## Talking to the MPC
 
 - `ssh -o BatchMode=yes -o ConnectTimeout=<n> <host> <command>`. `BatchMode` makes it fail instead of prompting.
 - BusyBox only: `find`, `stat -c`, `cat`, plain `sh`.
 
-**Discovery: one SSH call.** A remote `sh` script prints:
+**Discovery: one SSH call.** A remote `sh` script, passed on stdin (`ssh <host> sh -s`), prints:
 
-1. a line `CURRENT\t<lastProjectPath>` from `/data/Settings/MPC/CurrentProject` (empty value allowed);
+1. a line `CURRENT\t<lastProjectPath>` from `/data/Settings/MPC/CurrentProject` (empty value allowed, also when the
+   file is missing; XML entities are decoded on the laptop);
 2. a line `MOUNT\t<path>\t<label>` per drive under `/media/*` (label from `/dev/disk/by-label` if present, else empty);
 3. a line `XPJ\t<mtime>\t<size>\t<path>` per `*.xpj` (`stat -c '%Y\t%s\t%n'`).
 
 Tab-separated because paths contain spaces and brackets; a path containing a tab or newline is skipped.
-Search folders: `/media/*/Projects`, `/nvme/MPC Documents`, `extraProjectDirs`; `find` does not descend into
-`Expansions/`.
+Search folders: `/media/*/Projects`, `/nvme/MPC Documents`, `extraProjectDirs`. `find` prunes `Expansions` and
+`*_[ProjectData]` (sample folders, large; 003/D18), but descends into `*_[AutoSave]`.
 
 **Transfer:** `ssh <host> cat '<path>'` with the path single-quoted (embedded `'` escaped). The bytes go through
 `decodeXpj` before anything is written to the cache.
@@ -38,27 +41,37 @@ Search folders: `/media/*/Projects`, `/nvme/MPC Documents`, `extraProjectDirs`; 
 | Condition                                                   | Result                              |
 | ----------------------------------------------------------- | ----------------------------------- |
 | exit 255 and stderr contains `Host key verification failed` | host key unknown                    |
+| exit 255 and stderr contains `Permission denied`            | login refused                       |
+| exit 255 and stderr contains `Connection refused`           | connection refused                  |
 | exit 255 otherwise (timeout, no route, name resolution)     | offline (D10)                       |
 | other non-zero exit                                         | device error (stderr shown, exit 3) |
 
 ## Projects
 
-- Saved file: `<dir>/NAME.xpj`. AutoSave: `<dir>/NAME_[AutoSave]/NAME.xpj`. Paired by `<dir>` + `NAME`.
+- Saved file: `<dir>/NAME.xpj`. AutoSave: `<dir>/NAME_[AutoSave]/NAME.xpj`. Paired by `<dir>` + `NAME`; either
+  alone is a project too.
 - A project is identified by `NAME` + drive. Its effective state is the newer of saved and AutoSave.
+- Open project: the project whose saved or AutoSave path equals `CURRENT`. Non-empty `CURRENT` without a match →
+  `openNotFound`.
 - Drive label: `/nvme…` → `internal`; `/media/<x>` → label from discovery, else `drive N` by sorted mount path.
 - Choosing by name: case-insensitive; exact matches first, then substring matches; among candidates with the same
   name, the newest wins.
 
 ## Cache
 
-- Location `$XDG_CACHE_HOME/mpc-bridge/projects/<NAME>/` (default `~/.cache/mpc-bridge/`).
-- File name `YYYY-MM-DDTHH-MM-SS_<saved|autosave>.xpj`, timestamp = mtime on the MPC, local time.
-- A sidecar `index.json` per project records for each file: device path, drive label, mtime, size, SHA-256.
-- **Skip transfer** when mtime and size equal the newest entry.
-- **Dedupe**: after transfer, compare SHA-256 with the newest entry; equal → do not store.
+- Location `$XDG_CACHE_HOME/mpc-bridge/projects/<drive>/<NAME>/` (default `~/.cache/mpc-bridge/`), so the same name
+  on two drives keeps separate histories (D15). `<drive>` is the drive label (D17), made filesystem-safe.
+- File name `YYYYMMDDTHHMMSSZ_<saved|autosave>.xpj`, timestamp = mtime on the MPC in UTC (no collisions at a DST
+  change). Order is taken from `mtime` in `index.json`, never from file names.
+- A sidecar `index.json` per project records for each file: device path, drive label, mtime, size, SHA-256; plus the
+  last observed mtime and size of the device file.
+- **Skip transfer** when mtime and size equal the last observed ones.
+- **Dedupe**: after transfer, compare SHA-256 with the newest entry; equal → do not store, but update the last
+  observed mtime and size (otherwise every call transfers again).
 - **Prune** to `cacheVersions` entries, oldest first.
-- Offline (D10): with a name, the newest entry of that project's `index.json`; without a name, all projects'
-  newest entries, only to list them in the message. Nothing is ever chosen as "current" from the cache.
+- Offline (D10): with a name, the same name matching as online (D14) over the cached projects, then the newest entry;
+  without a name, all projects' newest entries, only to list them in the message. Nothing is ever chosen as
+  "current" from the cache. The cache is read by `cli.ts`, not by `device.ts`.
 
 ## Errors
 
@@ -71,10 +84,17 @@ type FetchError =
   | { kind: "notFound"; name: string }
   | { kind: "ambiguous"; name: string; matches: string[] }
   | { kind: "noCurrentProject" } // D3
-  | { kind: "offline"; host: string; cached: CachedProject[] } // D10
-  | { kind: "hostKey"; host: string }
+  | { kind: "openNotFound"; name: string } // D2
+  | { kind: "offline"; host: string } // D10
+  | { kind: "hostKey"; host: string } // D16
+  | { kind: "loginRefused"; host: string }
+  | { kind: "connectionRefused"; host: string }
+  | { kind: "device"; stderr: string }
+  | { kind: "fileNotFound"; path: string }
   | { kind: "invalidFile"; path: string; problem: string };
 ```
+
+`offline` carries no cache listing: `cli.ts` adds it from `cache.ts`; the MCP server (004/D5) does not.
 
 ## Testing
 
@@ -92,5 +112,5 @@ type FetchError =
 - [ ] `device.ts`: runner, discovery script, transfer, failure classification (+ tests with fake runner)
 - [ ] `cache.ts`: store, skip, dedupe, prune, offline lookup (+ tests)
 - [ ] `source.ts`: source argument resolution, source line, ages (+ tests)
-- [ ] `cli.ts`: `list`, `fetch`, new source handling for `overview`/`track`/`tracks`, exit codes
+- [ ] `cli.ts`: async, `list`, `fetch`, source handling for `overview`/`sequence`/`material`, exit codes
 - [ ] Manual check on the device against the acceptance criteria
