@@ -2,6 +2,8 @@
 
 Notes for AI assistants working on `mpc-bridge`. What the project is: [README.md](README.md).
 Workflow, conventions and repo rules: [CONTRIBUTING.md](CONTRIBUTING.md). They apply in full.
+An `AGENTS.md` in a parent folder outside this repo (personal working rules, e.g. conversation language)
+applies as well, if present; for anything about this repo, this file and `CONTRIBUTING.md` take precedence.
 
 ## Starting a task
 
