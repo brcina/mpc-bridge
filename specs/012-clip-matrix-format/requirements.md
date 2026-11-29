@@ -16,6 +16,19 @@ song parts are the old way (e.g. Thai-11) and come later.
   often skipped. **Content (notes, automation) is the source of truth** for what a clip is and whether two clips are
   the same.
 
+## Findings from the files (2026-11-29, 4 projects, firmware 3.9/3.10)
+- `sharedClipMatrixData` always has **8 rows** (one page?). Row keys: `name`, `optionalColour`, `optionalTempo`,
+  `clips[]`, `optionalWhen`, `optionalAction` (follow actions?). Every clip `key` matches a track name.
+- Default row names are "1"…"8"; renamed rows exist ("Chorus", "Verse", "Intro", "Bridge").
+- A row can be a **copy** of another under a stale name: in two projects row 5 is named "1" and shares colour and
+  several identical clips with row 1 (content fingerprints equal). Names alone would mislead.
+- `sequences[].trackClipMaps` holds **different content** from the matrix (fingerprints mostly differ, a few clips are
+  identical). It is a separate layer (the sequence's own track content?); today's parser and CLI only show this layer.
+- `currentClipRow` can point to an empty row → it is the selection cursor, not "what plays".
+- `clipPlayerData.trackClipTransportMap` has per track `{key: <row?>, value: <state?>}` → possibly the last launched
+  row per track. Unverified.
+- Content fingerprints (hash over audible notes and automation) reliably find identical clips across rows and tracks.
+
 ## Open questions
 - What is `sequences[].trackClipMaps` relative to `sharedClipMatrixData` (arranger/linear content? legacy?)
 - Why 8 rows, with row 4 named "1" again (second page? leftovers?)
