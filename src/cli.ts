@@ -14,6 +14,7 @@ import { cacheDir, hostName } from "./config.ts";
 import { spawnSsh } from "./device.ts";
 import { FetchFailure, type FetchError } from "./errors.ts";
 import { listCached, type CachedState } from "./cache.ts";
+import { startMcpServer } from "./mcp.ts";
 import { loadProject } from "./parse.ts";
 import { describeError, WIFI_HINT } from "./messages.ts";
 import { materialText, overviewText, sequenceText, type ViewResult } from "./views.ts";
@@ -26,6 +27,7 @@ const USAGE = `Usage:
   mpc-bridge overview [project|file.xpj]
   mpc-bridge sequence [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--steps 16|32]
   mpc-bridge material [project|file.xpj] <scene> [--track a,b] [--steps 16|32]
+  mpc-bridge mcp       start the MCP server on stdio (for MCP clients)
 
 Without a project the project open on the MPC is used. A project name must match exactly (case-insensitive); similar names are only suggested.`;
 
@@ -128,6 +130,11 @@ async function run(argv: string[], deps: Deps, io: Io): Promise<number> {
       io.stdout(renderOfflineList(err.error.host, listCached(cacheDir(deps.env)), deps.now()) + "\n");
       return 3;
     }
+  }
+  if (command === "mcp") {
+    if (args.length) throw usage();
+    await startMcpServer(deps);
+    return 0;
   }
   if (command === "fetch") {
     if (args.length > 1) throw usage();
