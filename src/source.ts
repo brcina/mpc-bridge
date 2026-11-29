@@ -4,7 +4,7 @@ import { decodeXpj } from "./xpj.ts";
 import { cacheDir, loadConfig } from "./config.ts";
 import { discover, transfer, type SshRunner } from "./device.ts";
 import { FetchFailure } from "./errors.ts";
-import { listCached, lookupFresh, storeState, type CachedState } from "./cache.ts";
+import { cachedProjectName, listCached, lookupFresh, storeState, type CachedState } from "./cache.ts";
 import { buildProjects, chooseByName, projectNameOf, type DeviceProject, type Projects } from "./projects.ts";
 
 export interface Deps {
@@ -76,7 +76,8 @@ function localFile(arg: string, now: Date): ResolvedSource | undefined {
     if (/\.xpj$/i.test(arg)) throw new FetchFailure({ kind: "fileNotFound", path: arg });
     return undefined;
   }
-  return { path: arg, name: projectNameOf(arg), label: arg, line: `Source: file · ${arg} · modified ${stamped(st.mtimeMs / 1000, now)}` };
+  // a cached state is named by its timestamp; its project name is in the cache index
+  return { path: arg, name: cachedProjectName(arg) ?? projectNameOf(arg), label: arg, line: `Source: file · ${arg} · modified ${stamped(st.mtimeMs / 1000, now)}` };
 }
 
 /**

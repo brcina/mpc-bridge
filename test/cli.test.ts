@@ -41,6 +41,7 @@ test("003/D9: fetch prints only the path on stdout and the source line on stderr
   const again = await cli(["overview", r.stdout.trim()], offline().run, r.env);
   assert.equal(again.code, 0);
   assert.match(again.stdout, /^Source: file · /);
+  assert.match(again.stdout, /\nProject Berlin-35 · /);
 });
 
 test("003/D9: material takes the scene alone (current project) or source then scene", async () => {
