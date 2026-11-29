@@ -1,12 +1,7 @@
 # Architecture Decision Records (ADR)
 
-One file per decision that outlives a single ticket. Format after Michael Nygard:
-**Status · Context · Decision · Consequences**.
-
-- File name: `NNNN-short-title.md`; numbers are never reused.
-- Status: `Proposed` → `Accepted` → possibly `Superseded by NNNN` (old ADRs are superseded, not deleted).
-- Usually come out of a ticket's grill phase (see [`../../backlog/README.md`](../../backlog/README.md)).
-- Template: [`_template.md`](_template.md).
+Decisions that outlive a single ticket, one file each. How ADRs are written:
+[CONTRIBUTING.md](../../CONTRIBUTING.md#adrs).
 
 | ADR | Decision | Status |
 |---|---|---|

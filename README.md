@@ -82,34 +82,12 @@ on your own network and switch it off before travelling ([ticket 001](backlog/00
 ## Development
 
 ```sh
-npm test            # node:test; tests against real projects are skipped when samples/ is empty
-npm run typecheck   # tsc, type check only (noEmit)
+npm test            # tests
+npm run typecheck   # type check
 ```
 
-**Conventions** ([ADR 0002](docs/adr/0002-typescript-node-no-build.md))
-- TypeScript with erasable syntax only (`erasableSyntaxOnly`): no `enum`, no parameter properties,
-  imports with a `.ts` extension.
-- No runtime dependencies except the MCP SDK (arrives with ticket 004).
-- Code, comments, docs and commit messages in English; CLI output currently German.
-- Terms as in the [glossary](GLOSSARY.md) (e.g. scene/`row`, audible note, C3 = 60).
-
-**Test data:** `samples/` is git-ignored because it holds real songs. Put your own `.xpj` files there.
-The tests for `Berlin-35.xpj` / `Berlin-34-autosave.xpj` only run when those files exist.
-
-### Workflow
-
-Tasks move through the phases **Idea → Grill → Spec → Build → Done** ([ADR 0006](docs/adr/0006-ticket-grill-spec-workflow.md)):
-
-| Where | What |
-|---|---|
-| [TODO.md](TODO.md) | Status and phase of all tickets (the only place for it) |
-| [backlog/](backlog/README.md) | Tickets: goal, open questions, shared understanding from the grill phase |
-| [specs/](specs/README.md) | Binding description by topic, written before the code |
-| [docs/adr/](docs/adr/README.md) | Decisions that outlive a ticket |
-| [GLOSSARY.md](GLOSSARY.md) | Fixed terms |
-| [docs/research.md](docs/research.md) | Research, rejected paths, device findings |
-
-Starting a task: TODO → ticket → spec → ADRs/glossary. Notes for AI assistants: [AGENTS.md](AGENTS.md).
+Workflow (tickets, specs, ADRs), conventions and rules for contributions: [CONTRIBUTING.md](CONTRIBUTING.md).
+Notes for AI assistants: [AGENTS.md](AGENTS.md).
 
 ### Project structure
 
@@ -124,7 +102,9 @@ mpc-bridge/
 │  ├─ render.ts    text output (for assistants and the terminal)
 │  └─ cli.ts       command line
 ├─ test/           node:test
-├─ backlog/  specs/  docs/adr/   see Workflow
+├─ backlog/        tickets (status in TODO.md)
+├─ specs/          binding specs by topic
+├─ docs/adr/       architecture decisions
 ├─ docs/           xpj-format.md, research.md
 └─ samples/        your own .xpj files for testing (not in git)
 ```
@@ -134,7 +114,6 @@ mpc-bridge/
 - Developer mode opens root SSH without a password: only on your own network.
 - Later Lua scripts need a signing salt read from your own MPC. It is never committed or published, and neither are
   Akai binaries ([ADR 0005](docs/adr/0005-signing-salt-stays-local.md)).
-- No IPs, network names or device identifiers in the repo; docs use placeholders (`<MPC-IP>`, `/media/<drive>`).
 - Songs (`samples/`, `.cache/`) stay local.
 
 ## References
