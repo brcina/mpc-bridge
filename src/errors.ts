@@ -3,7 +3,7 @@ export type FetchError =
   | { kind: "notFound"; name: string; similar: string[] }
   | { kind: "noCurrentProject" }
   | { kind: "openNotFound"; name: string }
-  | { kind: "offline"; host: string; notCached?: { name: string; similar: string[] } }
+  | { kind: "offline"; host: string }
   | { kind: "hostKey"; host: string }
   | { kind: "loginRefused"; host: string }
   | { kind: "connectionRefused"; host: string }

@@ -26,8 +26,8 @@ export const spawnSsh: SshRunner = (args, { input }) =>
   });
 
 /**
- * ssh's own texts when the MPC cannot be reached over the network. Only these mean offline (D10, cache fallback);
- * any other ssh failure (config error, key type, …) is shown as it is, so an old cached song never hides it.
+ * ssh's own texts when the MPC cannot be reached over the network. Only these get the offline message with the Wi-Fi
+ * hint (D10); any other ssh failure (config error, key type, …) is shown as ssh printed it.
  */
 const UNREACHABLE =
   /Could not resolve hostname|timed out|No route to host|Network is unreachable|Host is down|not responding|Connection closed by|Connection reset/i;
@@ -73,9 +73,14 @@ export interface DeviceRoots {
 }
 const DEVICE_ROOTS: DeviceRoots = { media: "/media", nvme: "/nvme", currentProject: "/data/Settings/MPC/CurrentProject" };
 
-// BusyBox sh/find/stat/awk only. `[`/`]` in find patterns are escaped; the tab comes from printf because
-// `stat -c` does not expand `\t`.
-/** `roots` exists so that tests can run the script against a local folder tree. */
+/**
+ * The shell script that `discover` runs on the MPC: in one SSH call it prints the open project's path, the drives
+ * with their labels, and every `.xpj` with mtime and size. `list` and the name lookup are built from that. One call,
+ * because every SSH command costs the MPC a little and a repeated `find` made its touchscreen lag (D18).
+ *
+ * BusyBox sh/find/stat/awk only. `[`/`]` in find patterns are escaped; the tab comes from printf because `stat -c`
+ * does not expand `\t`. `roots` exists so that tests can run the script against a local folder tree.
+ */
 export function discoveryScript(extraDirs: string[], roots: DeviceRoots = DEVICE_ROOTS): string {
   const dirs = [`${roots.media}/*/Projects`, shellQuote(`${roots.nvme}/MPC Documents`), ...extraDirs.map(shellQuote)].join(" ");
   const q = shellQuote;

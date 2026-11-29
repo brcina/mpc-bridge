@@ -23,6 +23,8 @@ Phases: Idea → Requirements → Design → Ready → Build → Review → Done
 - [ ] [011 Performance on the device](specs/011-performance/) · Phase: Idea
 - [ ] [013 Content-based naming of clips and scenes](specs/013-content-based-naming/) · Phase: Idea
 - [ ] [014 Shared notation for ideas](specs/014-shared-notation/) · Phase: Idea
+- [ ] History of project states ("what changed since yesterday?"), maybe offline work on a project with the
+      assistant. No spec yet; removed from 003 as out of scope for v1 (003/D8, D10, 2026-11-30).
 
 ## Follow-ups
 
@@ -38,8 +40,13 @@ Small fixes and untested cases found along the way, done together later. Each na
       known"). For each, save once on the device to see the stored `scaleType` and read the intervals from the pad
       layout, since names like "Gypsy" have several definitions. "Melodic Minor" is in the table but not offered.
       (Device test of #2, 2026-11-29)
-- [ ] `list` with a second external drive: drive names and numbering untested, no second drive at hand. (Device
-      test of #2, 2026-11-29)
+- [ ] `list` with a second external drive: drive names and numbering untested, no second drive at hand. Two known
+      gaps to fix along with it: an unlabelled drive is numbered among all folders under `/media` (labelled ones and
+      non-mounts too), so the only unlabelled drive can show as "drive 2"; a mount path with a space (`\040` in
+      `/proc/mounts`) never gets its label. (Device test and code review of #2, 2026-11-29/30)
+- [ ] A song argument that is not a readable path (`notes.txt/x.xpj`: ENOTDIR, or EACCES) or an unwritable
+      `~/.cache` ends in a Node stack trace instead of a one-line message with an exit code. (Code review of #2,
+      2026-11-30)
 - [ ] Show all scene and clip names in `overview`, nothing filtered: the user refers to parts by name, and the
       assistant sees name and notes side by side and can judge a misleading name better than a rule in the code.
       The note that names may be defaults or copy leftovers goes into the `get_overview` tool description (always

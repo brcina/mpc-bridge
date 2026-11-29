@@ -4,7 +4,7 @@ import { decodeXpj } from "./xpj.ts";
 import { cacheDir, loadConfig } from "./config.ts";
 import { discover, transfer, type SshRunner } from "./device.ts";
 import { FetchFailure } from "./errors.ts";
-import { cachedProjectName, listCached, lookupFresh, storeState, type CachedState } from "./cache.ts";
+import { saveCopy } from "./copy.ts";
 import { buildProjects, chooseByName, projectNameOf, type DeviceProject, type Projects } from "./projects.ts";
 
 export interface Deps {
@@ -57,33 +57,18 @@ function deviceLine(p: DeviceProject, now: Date): string {
   return parts.join(" · ");
 }
 
-const cacheLine = (c: CachedState, now: Date) =>
-  `Source: cache (offline) · ${c.name} · state of ${stamped(c.mtime, now)}`;
-
-function fromCache(arg: string | undefined, deps: Deps, host: string): ResolvedSource {
-  const offline = new FetchFailure({ kind: "offline", host });
-  if (arg === undefined) throw offline;
-  const match = chooseByName(listCached(cacheDir(deps.env)), arg);
-  if (match.kind === "notFound") {
-    throw new FetchFailure({ kind: "offline", host, notCached: { name: arg, similar: match.similar } });
-  }
-  const c = match.item;
-  return { path: c.path, name: c.name, label: `${c.name}.xpj`, line: cacheLine(c, deps.now()) };
-}
-
 function localFile(arg: string, now: Date): ResolvedSource | undefined {
   const st = statSync(arg, { throwIfNoEntry: false });
   if (!st?.isFile()) {
     if (/\.xpj$/i.test(arg)) throw new FetchFailure({ kind: "fileNotFound", path: arg });
     return undefined;
   }
-  // a cached state is named by its timestamp; its project name is in the cache index
-  return { path: arg, name: cachedProjectName(arg) ?? projectNameOf(arg), label: arg, line: `Source: file · ${arg} · modified ${stamped(st.mtimeMs / 1000, now)}` };
+  return { path: arg, name: projectNameOf(arg), label: arg, line: `Source: file · ${arg} · modified ${stamped(st.mtimeMs / 1000, now)}` };
 }
 
 /**
- * Resolves a source argument to a local file. `song` commands accept local files and fall back to the cache
- * when the MPC is unreachable; `fetch` always talks to the MPC.
+ * Resolves a source argument to a local file. `song` commands also accept a local file; otherwise the project is read
+ * from the MPC and saved as a local copy. Without the MPC there is no song (003/D10).
  */
 export async function resolveSource(arg: string | undefined, deps: Deps, mode: "song" | "fetch"): Promise<ResolvedSource> {
   if (mode === "song" && arg !== undefined) {
@@ -92,15 +77,7 @@ export async function resolveSource(arg: string | undefined, deps: Deps, mode: "
   }
 
   const config = loadConfig(deps.env);
-  let listing;
-  try {
-    listing = await discover(deps.run, config);
-  } catch (err) {
-    if (mode === "song" && err instanceof FetchFailure && err.error.kind === "offline") {
-      return fromCache(arg, deps, config.host);
-    }
-    throw err;
-  }
+  const listing = await discover(deps.run, config);
 
   const { projects, open, openNotFound } = buildProjects(listing);
   let project: DeviceProject;
@@ -114,20 +91,16 @@ export async function resolveSource(arg: string | undefined, deps: Deps, mode: "
     project = match.item;
   }
 
-  const cache = cacheDir(deps.env);
   const dev = project.state.file;
   const line = deviceLine(project, deps.now());
-  const fresh = lookupFresh(cache, project.driveKey, project.name, dev);
-  if (fresh) return { path: fresh.path, name: project.name, label: basename(dev.path), line };
-
   const bytes = await transfer(deps.run, config, dev.path);
   try {
     decodeXpj(bytes);
   } catch (err) {
     throw new FetchFailure({ kind: "invalidFile", path: basename(dev.path), problem: (err as Error).message });
   }
-  const stored = storeState(cache, project.driveKey, project.drive, project.name, project.state.kind, dev, bytes, config.cacheVersions);
-  return { path: stored.path, name: project.name, label: basename(dev.path), line };
+  const path = saveCopy(cacheDir(deps.env), project.driveKey, project.name, bytes);
+  return { path, name: project.name, label: basename(dev.path), line };
 }
 
 export interface ProjectList extends Projects {

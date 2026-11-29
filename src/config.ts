@@ -6,14 +6,12 @@ import { FetchFailure } from "./errors.ts";
 export interface Config {
   host: string;
   extraProjectDirs: string[];
-  cacheVersions: number;
   connectTimeoutSeconds: number;
 }
 
 export const DEFAULT_CONFIG: Config = {
   host: "root@mpc-live-iii.local",
   extraProjectDirs: [],
-  cacheVersions: 20,
   connectTimeoutSeconds: 5,
 };
 
@@ -69,11 +67,12 @@ export function loadConfig(env: Env): Config {
       }
       config.extraProjectDirs = dirs as string[];
     }
-    for (const key of ["cacheVersions", "connectTimeoutSeconds"] as const) {
-      const v = obj[key];
-      if (v === undefined) continue;
-      if (typeof v !== "number" || !Number.isInteger(v) || v < 1) bad(`"${key}" must be a positive integer`);
-      config[key] = v as number;
+    const timeout = obj.connectTimeoutSeconds;
+    if (timeout !== undefined) {
+      if (typeof timeout !== "number" || !Number.isInteger(timeout) || timeout < 1) {
+        bad(`"connectTimeoutSeconds" must be a positive integer`);
+      }
+      config.connectTimeoutSeconds = timeout as number;
     }
   }
 

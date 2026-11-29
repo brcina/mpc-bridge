@@ -29,8 +29,8 @@ test("003/D13: no config file means defaults", () => {
 });
 
 test("003/D13: keys are read, the rest keeps defaults", () => {
-  const c = loadConfig(withConfig(JSON.stringify({ host: "mpc", extraProjectDirs: ["/x/y"], cacheVersions: 3 })));
-  assert.deepEqual(c, { host: "mpc", extraProjectDirs: ["/x/y"], cacheVersions: 3, connectTimeoutSeconds: 5 });
+  const c = loadConfig(withConfig(JSON.stringify({ host: "mpc", extraProjectDirs: ["/x/y"] })));
+  assert.deepEqual(c, { host: "mpc", extraProjectDirs: ["/x/y"], connectTimeoutSeconds: 5 });
 });
 
 test("003/D5: MPC_HOST overrides the config file", () => {
@@ -42,7 +42,8 @@ test("003/D13: invalid config names the file and the problem", () => {
   const env = withConfig("{nope");
   assert.equal(problem(env)?.file, configFile(env));
   assert.match(problem(env)!.problem, /invalid JSON/);
-  assert.match(problem(withConfig(`{"cacheVersions":0}`))!.problem, /cacheVersions/);
+  assert.match(problem(withConfig(`{"connectTimeoutSeconds":0}`))!.problem, /connectTimeoutSeconds/);
+  assert.match(problem(withConfig(`{"cacheVersions":20}`))!.problem, /unknown key "cacheVersions"/);
   assert.match(problem(withConfig(`{"connectTimeoutSeconds":"5"}`))!.problem, /connectTimeoutSeconds/);
   assert.match(problem(withConfig(`{"extraProjectDirs":["rel"]}`))!.problem, /extraProjectDirs/);
   assert.match(problem(withConfig(`{"host":""}`))!.problem, /host/);

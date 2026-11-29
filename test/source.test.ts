@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { formatAge, formatTime, listProjects, resolveSource, type Deps } from "../src/source.ts";
+import { cacheDir } from "../src/config.ts";
 import { FetchFailure, type FetchError } from "../src/errors.ts";
 import { fail, fakeMpc, listingText, local, makeXpj, ok, tempEnv } from "./helpers.ts";
 
@@ -84,13 +85,14 @@ test("003/D14: an unknown name is not found, with similar names suggested", asyn
   });
 });
 
-test("003/D8: fetching an unchanged project twice transfers once and stores one state", async () => {
+test("003/D8: every read transfers and overwrites the same local copy", async () => {
   const { mpc, deps } = setup(saved.path, [saved]);
   const a = await resolveSource(undefined, deps, "fetch");
   const b = await resolveSource(undefined, deps, "fetch");
   assert.equal(a.path, b.path);
+  assert.match(a.path, /\/drive-[0-9a-f]{8}\/Berlin-35\.xpj$/);
   const transfers = mpc.calls.filter((c) => !c.args.includes("sh"));
-  assert.equal(transfers.length, 1);
+  assert.equal(transfers.length, 2);
 });
 
 test("003/D1: only discovery and cat run on the MPC", async () => {
@@ -118,37 +120,28 @@ test("003/D9: a missing .xpj file is fileNotFound, a name is a project", async (
   assert.equal(mpc.calls.length, 0);
 });
 
-test("003/D10: offline with a name serves the cached state, marked as old", async () => {
-  const { deps } = setup(saved.path, [saved]);
-  await resolveSource(undefined, deps, "fetch");
-  const offline = { ...deps, run: fakeMpc(fail(255, "Operation timed out")).run };
-  const s = await resolveSource("berlin-35", offline, "song");
-  assert.equal(s.line, "Source: cache (offline) · Berlin-35 · state of 2026-11-28 11:21 (2 days ago)");
-});
-
-test("003/D10: offline without a name, or with an uncached name, or for fetch, is offline", async () => {
+test("003/D10: MPC off is offline, also with a name or a local copy from before", async () => {
   const { deps } = setup(saved.path, [saved]);
   await resolveSource(undefined, deps, "fetch");
   const offline = { ...deps, run: fakeMpc(fail(255, "Operation timed out")).run };
   assert.equal((await errorOf(resolveSource(undefined, offline, "song"))).kind, "offline");
-  assert.equal((await errorOf(resolveSource("zzz", offline, "song"))).kind, "offline");
+  assert.equal((await errorOf(resolveSource("berlin-35", offline, "song"))).kind, "offline");
   assert.equal((await errorOf(resolveSource("berlin-35", offline, "fetch"))).kind, "offline");
 });
 
-test("003/D16: an unknown host key never falls back to the cache", async () => {
+test("003/D16: an unknown host key is reported as such", async () => {
   const { deps } = setup(saved.path, [saved]);
   await resolveSource(undefined, deps, "fetch");
   const strange = { ...deps, run: fakeMpc(fail(255, "Host key verification failed.")).run };
   assert.equal((await errorOf(resolveSource("berlin-35", strange, "song"))).kind, "hostKey");
 });
 
-test("003/D7: an invalid transferred file is reported and not cached", async () => {
+test("003/D7: an invalid transferred file is reported and not saved", async () => {
   const mpc = fakeMpc(ok(listingText(saved.path, mounts, [saved])), { [saved.path]: Buffer.from("junk") });
   const deps: Deps = { run: mpc.run, now: () => now, env: tempEnv() };
   const e = await errorOf(resolveSource(undefined, deps, "fetch"));
   assert.equal(e.kind, "invalidFile");
-  const offline = { ...deps, run: fakeMpc(fail(255, "Operation timed out")).run };
-  assert.equal((await errorOf(resolveSource("berlin-35", offline, "song"))).kind, "offline");
+  assert.equal(existsSync(cacheDir(deps.env)), false);
 });
 
 test("003/D15: listProjects returns structured data, the open project and no mount paths", async () => {
