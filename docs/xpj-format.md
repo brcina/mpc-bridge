@@ -18,9 +18,11 @@ Berlin-35.xpj                       ← gzip, ~200 KB
       ├─ masterTempo, masterTempoEnabled
       ├─ currentSequence, currentTrackIndex, engineMode     ← UI state at save time
       ├─ tracks[]          tracks incl. program (drum kit, plugin, …)
-      ├─ sequences[]       sequences with clip matrix and notes
-      ├─ songs[]           song mode (not evaluated yet)
-      └─ mixer, qlink…, locators, …   (not evaluated yet)
+      ├─ sequences[]       sequences with Arrange clips, locators and notes
+      ├─ sharedClipMatrixData[]  the clip matrix (scenes), shared by all sequences
+      ├─ padPerformSettings      key and scale of Pad Perform
+      ├─ songs[]           32 song mode slots (never used so far)
+      └─ mixer, qlink…, clipPlayerData, …   (not evaluated yet)
 
 Berlin-35_[ProjectData]/           ← samples as WAV
 Berlin-35_[AutoSave]/Berlin-35.xpj ← automatic backup by the MPC (same format)
@@ -64,6 +66,8 @@ Code: `src/xpj.ts` (`decodeXpj`).
 | `engineMode` | `"Main Mode"`, `"Browser"` | View at save time |
 | `tracks` | list | All tracks, see 4 |
 | `sequences` | list of `{key, value}` | All sequences, see 6 |
+| `sharedClipMatrixData` | list of 8 | Clip matrix, see 6.2 |
+| `padPerformSettings` | object | Key and scale, see 6.4 |
 
 **Effective tempo:** `masterTempoEnabled ? masterTempo : sequence.bpm` (if `sequence.tempoEnable`).
 Example Berlin-35: master 118, but master off → the sequence's **180 BPM** applies.
@@ -152,7 +156,7 @@ pulses per beat, `barStart`). Only 4/4 seen so far.
 
 ---
 
-## 6. Sequences and clip matrix ✅
+## 6. Sequences, arrangement and clip matrix ✅
 
 `sequences` is a list of `{ "key": <index>, "value": { … } }`.
 
@@ -162,15 +166,54 @@ pulses per beat, `barStart`). Only 4/4 seen so far.
 | `bpm`, `tempoEnable` | Sequence tempo |
 | `lengthBars`, `lengthPulses` | Length |
 | `loop`, `loopStartPulses`, `loopEndPulses` | Sequence loop range |
-| `trackClipMaps` | **Clip matrix**, see below |
+| `trackClipMaps[0]` | The sequence's **Arrange** (its arrangement), see below |
+| `locators` | Six locator slots, see 6.3 |
 
 ```
-trackClipMaps[row]            ← row = scene in the clip matrix
+trackClipMaps[0]              ← the Arrange row of this sequence
   └─ [ { key: "<track name>", value: <clip> }, … ]   ← one clip per track, matched by NAME
 ```
 
-Every track has a clip in every row, buses and outputs included (empty then).
-Only projects with **one** row seen so far.
+Every track has a clip in the Arrange, buses and outputs included (empty then). Only `trackClipMaps[0]` has been
+seen. The clip matrix is **not** stored per sequence (see 6.2).
+
+**Row numbering** in the UI, in `currentClipRow` and in `clipPlayerData`: 0 = Arrange, 1–8 = `sharedClipMatrixData[0–7]`.
+
+**Recording an arrangement copies the notes** into the Arrange clips (a sequence grew from 8 to 70 bars, loop off).
+No structure is stored with the notes. `track.arrangementClipMap` (called the arranger map) and `sharedClipMap` stay empty.
+
+### 6.2 Clip matrix (`sharedClipMatrixData`)
+
+Top level, **shared by all sequences**: always 8 rows (scenes).
+
+| Field | Meaning |
+|---|---|
+| `name` | Scene name; unreliable (default "1"…"8", copies keep old names) |
+| `optionalColour` | Colour |
+| `clips[]` | `{ key: "<track name>", value: <clip> }` |
+| `optionalTempo`, `optionalWhen`, `optionalAction` | Tempo and follow action (live state, not evaluated) |
+
+Content is the source of truth, not names: clips with identical audible notes and automation are found by a
+fingerprint (`src/content.ts`). The older `MPC-project-file-definitions` knows the matrix only as "always empty".
+
+### 6.3 Locators
+
+Per sequence `locators = { positions[], names[], colours[] }`, parallel arrays of exactly **6 slots**.
+`positions[i] = { bar, beat, pulse }`; **`bar` is 0-based**, unused slots have `bar = -1`; unnamed locators get
+default names ("5", "6"). The top-level `locators` stay empty.
+
+### 6.4 Pad Perform
+
+`padPerformSettings.baseNote` (e.g. `"C#"`), `scaleType` (e.g. `"Natural Minor"`, `"Chromatic"` = no scale) and
+`startOctave` are the key and scale the user plays in. `padPerformSettings.type` (Chromatic/Scales/Harmonize) is only
+the pad layout. The top-level `key` is always "C Major" so far and is ignored.
+
+### 6.5 Song mode and clip player (not used)
+
+`songs` has 32 slots (`name`, `ignoreTempo`, `items[]`); `items` is empty in every project seen, the format is
+unknown. `clipPlayerData.trackClipTransportMap` holds what each track plays (row number, 0 = Arrange); a missing track
+means "follows Arrange" in a sparse map and "stopped" in a full one. `currentClipRow` is the selected scene. All of this
+is live state and not part of the song model.
 
 ### 6.1 Clip
 
@@ -216,9 +259,9 @@ Notes past the clip end are inaudible leftovers (ADR 0003).
 
 ## 8. Not evaluated yet
 
-- `songs` (song mode), arranger (`track.arrangementClipMap`)
+- Song mode item format (`songs[].items`), arranger (`track.arrangementClipMap`)
 - `mixer`, sends, insert effects, routing (`program.mixable.audioRoute`)
-- Q-Link assignments, pad perform settings (scale/root!), locators
+- Q-Link assignments
 - Keygroup zones, audio tracks (audio events), MIDI and CV tracks
 - Meaning of the automation parameters
 
@@ -230,9 +273,11 @@ Notes past the clip end are inaudible leftovers (ADR 0003).
 |---|---|
 | `src/xpj.ts` | gzip + header + JSON (`decodeXpj`) |
 | `src/raw.ts` | Types for the raw JSON (only the fields in use) |
-| `src/model.ts` | Song model (`Project`, `Track`, `Pad`, `Sequence`, `Clip`, `Note`) and helpers (`audibleNotes`, `formatPosition`, `noteName`, `padLabel`) |
+| `src/model.ts` | Song model (`Project`, `Track`, `Pad`, `Sequence`, `Scene`, `Locator`, `Clip`, `Note`) and helpers (`audibleNotes`, `formatPosition`, `noteName`, `padLabel`) |
 | `src/parse.ts` | Raw JSON → song model (`loadProject`, `parseProject`) |
-| `src/theory.ts` | Key estimate (Krumhansl), chord names, note lengths |
-| `src/render.ts` | Text output for assistants and the terminal: overview, track, drum grid |
-| `src/cli.ts` | CLI: `overview`, `track`, `tracks` |
+| `src/content.ts` | Clip fingerprints, identical tracks |
+| `src/range.ts` | Range selection by locator or bars |
+| `src/theory.ts` | Key estimate (Krumhansl), declared key facts, chord names, note lengths |
+| `src/render.ts` | Text output for assistants and the terminal: overview, sequence, material, drum grid |
+| `src/cli.ts` | CLI: `overview`, `sequence`, `material` |
 | `test/*.test.ts` | Tests: synthetic + against the sample projects |

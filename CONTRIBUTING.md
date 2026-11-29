@@ -95,7 +95,7 @@ requirement. How it is built (modules, algorithms, commands on the device, cache
 ## Conventions
 
 - **Language:** everything in the repo is English: code, comments, docs, file names, commit messages. The CLI's text
-  output is still German and switches to English with specs 003/004 (004/D3).
+  output is English since spec 012 (004/D3).
 - **TypeScript** with erasable syntax only (`erasableSyntaxOnly`, [ADR 0002](docs/adr/0002-typescript-node-no-build.md)):
   no `enum`, no parameter properties, imports with a `.ts` extension.
 - **Dependencies:** none at runtime except the MCP SDK and the `zod` it requires (arrive with spec 004, ADR 0002).

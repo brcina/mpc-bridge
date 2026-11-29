@@ -25,9 +25,9 @@ MPC (developer mode, SSH)
         ▼
 Computer
  ├─ xpj.ts     gzip → 5 header lines → JSON
- ├─ parse.ts   JSON → song model (model.ts): tracks, pads, sequences, clips, notes
+ ├─ parse.ts   JSON → song model (model.ts): tracks, pads, sequences, arrangement, locators, scenes, notes
  ├─ render.ts  text for the assistant: overview, notes per bar with chords, drum grid
- ├─ CLI        mpc-bridge overview | track | tracks
+ ├─ CLI        mpc-bridge overview | sequence | material
  └─ MCP        tools for the assistant (spec 004)
 ```
 
@@ -59,13 +59,15 @@ With nvm: `nvm use` (the version is in `.nvmrc`).
 ## Usage
 
 ```sh
-node src/cli.ts overview <project.xpj> [--seq N]                                # song overview
-node src/cli.ts track    <project.xpj> <track no.|name> [--seq N] [--steps 16|32]  # one track
-node src/cli.ts tracks   <project.xpj> [--seq N]                                # all tracks in detail
+node src/cli.ts overview <project.xpj>                                   # sequences, locators, key, material
+node src/cli.ts sequence <project.xpj> [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--steps 16|32]
+node src/cli.ts material <project.xpj> <scene> [--track a,b] [--steps 16|32]   # clips of a scene
 ```
 
-Tracks are selected by number (as on the MPC, starting at 1) or by name (also partial, case-insensitive).
-The text output is still German; it switches to English with [spec 004](specs/004-mcp-server/requirements.md) (D3).
+`sequence` shows the arrangement of a sequence (default: the one selected on the MPC). A sequence over 16 bars needs
+`--locator` (name or slot 1–6) or `--bars` (`17` or `17-32`, 1-based); without them it lists its length and locators.
+`material` shows the clips of a scene (number 1–8 or name). Tracks are selected by number (as on the MPC, starting
+at 1) or by name (also partial, case-insensitive). Unknown names exit with status 1 and list what exists.
 
 Fetching a project from the MPC until `fetch` exists:
 
