@@ -14,7 +14,33 @@ The AI assistant reads the project itself during a conversation, instead of CLI 
 - Should the server show changes between two states (diff: "the snare in bar 3 was moved")?
 
 ## Requirements
-*Open: outcome of the grill phase.*
+*Grill phase started 2026-11-29, paused until 012 (clip matrix format) is understood.*
+
+**Decided so far**
+- **D1** Main use: talk about the song and get ideas based on it. Overview and details are context for the assistant,
+  not a display for the user. Project listing and diffs between states are not part of 004 (diff maybe later).
+- **D2** Local stdio server only (Claude Code, Claude Desktop). Remote/mobile is out of scope.
+- **D3** Output language English, for MCP and CLI; this changes the German messages of 003 before it is built.
+- **D4** Freshness: every tool call checks the MPC (one short SSH call, transfer only if changed); no `refresh` tool.
+- **D5** Same rules as 003 for offline, no open project, unknown host key; the message is the tool result, flagged as
+  error.
+- **D6** Started as `mpc-bridge mcp` in the same package; first runtime dependency `@modelcontextprotocol/sdk`.
+- **D7** Ideas come back as plain conversational text that the user understands; no special notation, no MIDI export.
+- **D8** Overview first, details on demand (lazy loading), sized for finished songs, not the small sketches measured
+  so far: `get_overview()` (always small) and `get_tracks(tracks, …)` for one or more tracks, with an optional bar
+  range (`bars: "17-32"`).
+- **D9** Song parts are **scenes of the clip matrix** (how songs are built now). Sequences as parts (old projects),
+  locators, song mode and arranger come later, when other users need them.
+- **D10** Clips are identified by content, not by name (see 012); naming by content is 013.
+
+**Still open (next round, after 012)**
+- Q6: the requirements fix *which information* is delivered, not its layout?
+- Q9: only the open project, no project parameter?
+- How a scene is addressed in `get_tracks` (name, number, content), and what the overview says per scene.
+
+**Measurements (2026-11-29, sketches only; re-measure with finished songs)**
+Full `tracks` output per sequence: 4 KB (4 bars), 11 KB (8 bars), 25 KB (47 bars); a project with 8 sequences 77 KB
+(~25k tokens).
 
 ## Solution ideas
 *Input for the design, not binding.*

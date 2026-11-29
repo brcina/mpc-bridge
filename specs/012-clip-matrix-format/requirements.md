@@ -1,0 +1,38 @@
+# 012 Clip matrix and scenes in the `.xpj`
+
+**Area:** both · **Version:** v1 · **Depends on:** – · **Blocks:** 004, possibly the parser behind 003
+
+## Goal
+Understand where the clip matrix (scenes and their clips) lives in the `.xpj` and how it relates to sequences, so
+that `mpc-bridge` shows what is actually in the matrix. Scenes and clips are the way songs are built now; sequences as
+song parts are the old way (e.g. Thai-11) and come later.
+
+## Background (2026-11-29)
+- The parser only reads `sequences[].trackClipMaps` (always one row). The clip matrix with named scenes lives in the
+  top-level `sharedClipMatrixData` (rows with `name`, `optionalColour`, `optionalTempo`, `clips[]` keyed by track
+  name), plus `currentClipRow`. Example: a project with scenes "Chorus", "Verse", "Intro", "Bridge".
+- `docs/xpj-format.md` §6 ("only projects with one row seen") looked at the wrong structure.
+- Names are unreliable: scenes are often "1", "2" …; clips on different tracks share names ("Chorus"); renaming is
+  often skipped. **Content (notes, automation) is the source of truth** for what a clip is and whether two clips are
+  the same.
+
+## Open questions
+- What is `sequences[].trackClipMaps` relative to `sharedClipMatrixData` (arranger/linear content? legacy?)
+- Why 8 rows, with row 4 named "1" again (second page? leftovers?)
+- `currentClipRow`: which scene is selected, 0- or 1-based?
+- How clips map to tracks (`key` = track name? duplicates?)
+- Which fields decide what is audible in a matrix clip (start/end/loop as in ADR 0003)?
+- Clip identity by content: which fields form the fingerprint (notes, automation; not name, colour, selection state)?
+
+## Requirements
+*Open: outcome of the research and the grill phase.*
+
+## Solution ideas
+*Input for the design, not binding.*
+- Analyse `sharedClipMatrixData` in all available projects; compare with `../refs/MPC-project-file-definitions`.
+- Cross-check on the device: open a project, compare the visible matrix with the file.
+- Content fingerprint per clip (hash over the audible events) to detect identical clips across scenes and tracks.
+- Update `docs/xpj-format.md`, then the parser and model.
+
+## Acceptance criteria
+- For a real project, the scenes and clips `mpc-bridge` reports match what the MPC shows.
