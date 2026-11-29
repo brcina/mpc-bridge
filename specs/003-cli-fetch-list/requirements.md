@@ -89,6 +89,7 @@ mpc-bridge material [project|file.xpj] <scene> [--track a,b] [--steps 16|32]
 - `overview`, `sequence`, `fetch`: at most one positional, the source.
 - `material`: one positional is the scene, in the current project; two are source, then scene.
 - Options, defaults and "not found" behave as in 012/D13.
+- `fetch`'s argument is always a project name, never a file. `-h`/`--help` prints the usage and exits 0.
 - `fetch` prints only the local path of the fetched file on stdout, one line, so it works in scripts
   (`mpc-bridge fetch | xargs -d '\n' mpc-bridge overview`; cache paths can contain spaces).
 
@@ -103,7 +104,9 @@ Projects on mpc-live-iii.local (open: Berlin-35)
 ```
 
 - Most recently modified first; `▶` marks the open project.
-- Times are local, `YYYY-MM-DD HH:MM`.
+- Times are local, with the same rule as the source line: `HH:MM` if today, else `YYYY-MM-DD HH:MM`.
+- If the open project is not found by discovery, the header says `(open: X, not found on the drives)`; with no open
+  project it has no `open` part.
 
 Offline (D10):
 
@@ -112,6 +115,8 @@ Offline: mpc-live-iii.local not reachable. Cached states:
     Berlin-35            state of 2026-11-28 11:21 (2 days ago)        drive 1
     Berlin-34            state of 2026-11-28 13:11 (2 days ago)        drive 1
 ```
+
+Without any cached state: `Offline: mpc-live-iii.local not reachable. No cached states.`
 
 ### Source line (D11, D12)
 
@@ -125,6 +130,7 @@ Source: file · samples/Berlin-35.xpj · modified 2026-11-28 11:21 (2 days ago)
 ```
 
 - Times: `HH:MM` if today, else `YYYY-MM-DD HH:MM`, local time (same in `list`). The MPC's mtime is shown as is.
+- `newer than AutoSave` appears only when both exist and the saved file is strictly newer (on a tie saved wins, no note).
 - Age, rounded down: `just now` (< 1 min, also for times in the future, e.g. a wrong MPC clock), `N min ago`
   (< 60 min), `N h ago` (< 24 h), `1 day ago`, `N days ago`.
 - `list` has no source line; its header names the host.
@@ -140,28 +146,30 @@ Source: file · samples/Berlin-35.xpj · modified 2026-11-28 11:21 (2 days ago)
 | `cacheVersions`         | `20`                      | Cached states kept per project                                                                   |
 | `connectTimeoutSeconds` | `5`                       | SSH connect timeout                                                                              |
 
+An unknown key, or a value of the wrong type, is an invalid configuration (exit 2, see the table below).
+
 ### Messages and exit codes
 
 `<host>` in the messages is the configured host (D5); the examples use the default.
 
-| Case                                                | Message (stderr)                                                                                                                                                                                                                                    | Exit |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| No name, open project not detectable (D3)           | `No open project detected (new and not saved yet?).`<br>`Name a project: mpc-bridge overview <name> · all projects: mpc-bridge list`                                                                                                                | 1    |
-| Open project not found by discovery (D2)            | `Open project "X" not found on the drives (drive removed?).`                                                                                                                                                                                        | 1    |
-| Name given, offline, cached state exists (D10)      | none; the source line says `cache (offline)`                                                                                                                                                                                                        | 0    |
-| Name ambiguous (D14)                                | `"berlin" is ambiguous: Berlin-34, Berlin-35`                                                                                                                                                                                                       | 1    |
-| Name not found                                      | `Project "x" not found. mpc-bridge list shows all projects.`                                                                                                                                                                                        | 1    |
-| Sequence, locator, scene, track or bars not found   | as in 012/D13, naming what exists                                                                                                                                                                                                                   | 1    |
-| Local file does not exist                           | `File not found: <path>`                                                                                                                                                                                                                            | 1    |
-| Usage error, invalid config file                    | usage text / file name and problem                                                                                                                                                                                                                  | 2    |
-| Offline, no name (D10)                              | `Offline: mpc-live-iii.local not reachable, no current project.`<br>`Is the MPC on, on the same Wi-Fi (not the guest Wi-Fi), with developer mode enabled?`<br>`Cached: Berlin-35 (2 days ago), Berlin-34 (2 days ago) · mpc-bridge overview <name>` | 3    |
-| Offline, name given but not cached; `fetch` offline | `Offline: mpc-live-iii.local not reachable.` plus the Wi-Fi hint                                                                                                                                                                                    | 3    |
-| `list` offline (D10)                                | the offline list on stdout                                                                                                                                                                                                                          | 3    |
-| Host key unknown (D16)                              | `SSH does not know the host key of mpc-live-iii.local yet.`<br>`Connect once by hand and confirm: ssh root@mpc-live-iii.local`                                                                                                                      | 3    |
-| SSH login refused (no key)                          | `SSH login to root@mpc-live-iii.local refused: no matching key.`<br>`Copy your key once: ssh-copy-id root@mpc-live-iii.local`                                                                                                                       | 3    |
-| SSH connection refused                              | `mpc-live-iii.local refuses SSH connections. Is developer mode enabled?`                                                                                                                                                                            | 3    |
-| Other failure of the command on the MPC             | its stderr                                                                                                                                                                                                                                          | 3    |
-| Fetched or local file is not a valid `.xpj`         | file name and problem                                                                                                                                                                                                                               | 4    |
+| Case                                                   | Message (stderr)                                                                                                                                                                                                                                    | Exit |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| No name, open project not detectable (D3)              | `No open project detected (new and not saved yet?).`<br>`Name a project: mpc-bridge overview <name> · all projects: mpc-bridge list`                                                                                                                | 1    |
+| Open project not found by discovery (D2)               | `Open project "X" not found on the drives (drive removed?).`                                                                                                                                                                                        | 1    |
+| Name given, offline, cached state exists (D10)         | none; the source line says `cache (offline)`                                                                                                                                                                                                        | 0    |
+| Name ambiguous (D14)                                   | `"berlin" is ambiguous: Berlin-34, Berlin-35`                                                                                                                                                                                                       | 1    |
+| Name not found                                         | `Project "x" not found. mpc-bridge list shows all projects.`                                                                                                                                                                                        | 1    |
+| Sequence, locator, scene, track or bars not found      | as in 012/D13, naming what exists                                                                                                                                                                                                                   | 1    |
+| Local file does not exist                              | `File not found: <path>`                                                                                                                                                                                                                            | 1    |
+| Usage error, invalid config file (also an unknown key) | usage text / file name and problem                                                                                                                                                                                                                  | 2    |
+| Offline, no name (D10)                                 | `Offline: mpc-live-iii.local not reachable, no current project.`<br>`Is the MPC on, on the same Wi-Fi (not the guest Wi-Fi), with developer mode enabled?`<br>`Cached: Berlin-35 (2 days ago), Berlin-34 (2 days ago) · mpc-bridge overview <name>` | 3    |
+| Offline, name given but not cached; `fetch` offline    | `Offline: mpc-live-iii.local not reachable.` plus the Wi-Fi hint                                                                                                                                                                                    | 3    |
+| `list` offline (D10)                                   | the offline list on stdout (`No cached states.` if empty)                                                                                                                                                                                           | 3    |
+| Host key unknown (D16)                                 | `SSH does not know the host key of mpc-live-iii.local yet.`<br>`Connect once by hand and confirm: ssh root@mpc-live-iii.local`                                                                                                                      | 3    |
+| SSH login refused (no key)                             | `SSH login to root@mpc-live-iii.local refused: no matching key.`<br>`Copy your key once: ssh-copy-id root@mpc-live-iii.local`                                                                                                                       | 3    |
+| SSH connection refused                                 | `mpc-live-iii.local refuses SSH connections. Is developer mode enabled?`                                                                                                                                                                            | 3    |
+| Other failure of the command on the MPC                | its stderr                                                                                                                                                                                                                                          | 3    |
+| Fetched or local file is not a valid `.xpj`            | file name and problem                                                                                                                                                                                                                               | 4    |
 
 ## Acceptance criteria
 
