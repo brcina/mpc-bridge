@@ -1,10 +1,9 @@
 export type FetchError =
   | { kind: "config"; file: string; problem: string }
-  | { kind: "notFound"; name: string }
-  | { kind: "ambiguous"; name: string; matches: string[] }
+  | { kind: "notFound"; name: string; similar: string[] }
   | { kind: "noCurrentProject" }
   | { kind: "openNotFound"; name: string }
-  | { kind: "offline"; host: string }
+  | { kind: "offline"; host: string; notCached?: { name: string; similar: string[] } }
   | { kind: "hostKey"; host: string }
   | { kind: "loginRefused"; host: string }
   | { kind: "connectionRefused"; host: string }

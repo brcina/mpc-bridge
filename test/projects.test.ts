@@ -79,20 +79,22 @@ test("003/D2: listing parser skips malformed lines, paths with tabs and the frag
   assert.deepEqual(parseListing(text).files.map((f) => f.path), ["/media/a/Projects/ok.xpj"]);
 });
 
-test("003/D14: exact match wins over partial, ambiguity is reported, case-insensitive", () => {
+test("003/D14: only the exact name is chosen, case-insensitive; partial names are only suggested", () => {
   const items = [
     { name: "Berlin-35", mtime: 3 },
     { name: "Berlin-34", mtime: 2 },
     { name: "Berlin", mtime: 1 },
-    { name: "Berlin-35", mtime: 9 },
+    { name: "Berlin-35-Test", mtime: 9 },
   ];
   assert.deepEqual(chooseByName(items, "berlin"), { kind: "found", item: items[2] });
-  assert.deepEqual(chooseByName(items.slice(0, 2), "BERLIN"), { kind: "ambiguous", matches: ["Berlin-34", "Berlin-35"] });
-  assert.deepEqual(chooseByName(items, "-34"), { kind: "found", item: items[1] });
-  assert.deepEqual(chooseByName(items, "nope"), { kind: "notFound" });
+  assert.deepEqual(chooseByName(items, "BERLIN-35"), { kind: "found", item: items[0] });
+  // the case found on the device: one partial match is a suggestion, not a choice
+  assert.deepEqual(chooseByName(items.slice(1), "berlin-35"), { kind: "notFound", similar: ["Berlin-35-Test"] });
+  assert.deepEqual(chooseByName(items, "-3"), { kind: "notFound", similar: ["Berlin-34", "Berlin-35", "Berlin-35-Test"] });
+  assert.deepEqual(chooseByName(items, "nope"), { kind: "notFound", similar: [] });
 });
 
 test("003/D15: same name on two drives: the newest wins", () => {
   const items = [{ name: "Berlin-35", mtime: 3 }, { name: "Berlin-35", mtime: 9 }];
-  assert.deepEqual(chooseByName(items, "35"), { kind: "found", item: items[1] });
+  assert.deepEqual(chooseByName(items, "berlin-35"), { kind: "found", item: items[1] });
 });

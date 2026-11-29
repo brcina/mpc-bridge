@@ -51,14 +51,18 @@ _Grill phase 2026-11-29, complete. Messages translated to English 2026-11-29 (00
 - **D10** MPC unreachable means **offline mode**: there is no current project, only cached states of named projects.
   Without a name: no song, but a message listing the cached projects with their age (exit 3). With a name: the newest
   cached state of that project, marked as old in the source line (exit 0). Names are matched against the cached
-  projects with the same rules as online (D14, case-insensitive). `list` prints the cached projects on stdout without
+  projects with the same rule as online (D14); a name that is not cached is never replaced by a similar cached one. `list` prints the cached projects on stdout without
   marking an open one, exit 3. `fetch` never delivers from the cache: it fails offline. — _because_ a cached state presented as current makes the assistant talk about
   an old song as if it were the present one (same reasoning as D3, D16).
 - **D11** Saved file vs. AutoSave: the newer one wins; the output always says which one (decision taken for 002).
 - **D12** Every output states source and age, because unsaved changes are never visible.
 - **D13** Config in `~/.config/mpc-bridge/config.json`, cache in `~/.cache/mpc-bridge/` (XDG). — _because_ the tool
   works from any directory and personal data can never end up in the repo.
-- **D14** Name matching: an exact match wins over a partial match; if ambiguous, list the matches and exit instead of guessing.
+- **D14** Name matching: only the exact name (case-insensitive) chooses a project. Names that contain the given text
+  are suggested in the not-found message (at most 5), never chosen. — _because_ a unique partial match picks another
+  song without a word whenever the meant one does not exist: renamed, deleted, or offline simply not cached (device
+  test 2026-11-29: offline, `berlin-35` gave Berlin-35-Test). Names are short and `list` shows them; the MCP server
+  (004) takes no project name. Changed 2026-11-29 from "exact first, then a unique partial match".
 - **D15** Same project name on several drives: `list` shows all with their drive; the most recently modified one is
   used. v1 has no syntax to choose a drive. A project with only an AutoSave (no saved file) is still a project, named
   after the file.
@@ -157,13 +161,13 @@ An unknown key, or a value of the wrong type, is an invalid configuration (exit 
 | No name, open project not detectable (D3)              | `No open project detected (new and not saved yet?).`<br>`Name a project: mpc-bridge overview <name> · all projects: mpc-bridge list`                                                                                                                | 1    |
 | Open project not found by discovery (D2)               | `Open project "X" not found on the drives (drive removed?).`                                                                                                                                                                                        | 1    |
 | Name given, offline, cached state exists (D10)         | none; the source line says `cache (offline)`                                                                                                                                                                                                        | 0    |
-| Name ambiguous (D14)                                   | `"berlin" is ambiguous: Berlin-34, Berlin-35`                                                                                                                                                                                                       | 1    |
+| Name not found, similar names exist (D14)              | `Project "berlin" not found. Similar: Berlin-34, Berlin-35` (more than 5: the first 5 and `…`)                                                                                                                                                      | 1    |
 | Name not found                                         | `Project "x" not found. mpc-bridge list shows all projects.`                                                                                                                                                                                        | 1    |
 | Sequence, locator, scene, track or bars not found      | as in 012/D13, naming what exists                                                                                                                                                                                                                   | 1    |
 | Local file does not exist                              | `File not found: <path>`                                                                                                                                                                                                                            | 1    |
 | Usage error, invalid config file (also an unknown key) | usage text / file name and problem                                                                                                                                                                                                                  | 2    |
 | Offline, no name (D10)                                 | `Offline: mpc-live-iii.local not reachable, no current project.`<br>`Is the MPC on, on the same Wi-Fi (not the guest Wi-Fi), with developer mode enabled?`<br>`Cached: Berlin-35 (2 days ago), Berlin-34 (2 days ago) · mpc-bridge overview <name>` | 3    |
-| Offline, name given but not cached; `fetch` offline    | `Offline: mpc-live-iii.local not reachable.` plus the Wi-Fi hint                                                                                                                                                                                    | 3    |
+| Offline, name given but not cached; `fetch` offline    | `Offline: mpc-live-iii.local not reachable.` plus the Wi-Fi hint; for a name also `"x" is not cached.`, with `Similar: …` from the cache as above                                                                                                   | 3    |
 | `list` offline (D10)                                   | the offline list on stdout (`No cached states.` if empty)                                                                                                                                                                                           | 3    |
 | Host key unknown (D16)                                 | `SSH does not know the host key of mpc-live-iii.local yet.`<br>`Connect once by hand and confirm: ssh root@mpc-live-iii.local`                                                                                                                      | 3    |
 | SSH login refused (no key)                             | `SSH login to root@mpc-live-iii.local refused: no matching key.`<br>`Copy your key once: ssh-copy-id root@mpc-live-iii.local`                                                                                                                       | 3    |
@@ -181,7 +185,8 @@ An unknown key, or a value of the wrong type, is an invalid configuration (exit 
 - [ ] `mpc-bridge list` shows all projects on both drives, the open one marked.
 - [ ] Fetching an unchanged project twice stores one cached state; 21 different states leave 20.
 - [ ] With the MPC off, `overview` shows no song but the offline message with the cached projects, exit 3.
-- [ ] With the MPC off, `overview berlin-35` shows the cached state with `Source: cache (offline)`, exit 0.
+- [ ] With the MPC off, `overview berlin-35` shows the cached state with `Source: cache (offline)`, exit 0; with only
+      Berlin-35-Test cached it shows `"berlin-35" is not cached. Similar: Berlin-35-Test`, exit 3.
 - [ ] With a new, unsaved project open, `overview` shows the "No open project" message, not another project.
 - [ ] Manual: after a restart of the MPC, check what `CurrentProject` holds and whether `overview` behaves per D2/D3.
 - [ ] `list` shows drive labels (or `drive N`) that match the drives on the MPC; no mount path in any output.

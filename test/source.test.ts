@@ -57,13 +57,13 @@ test("003/D11: source line says AutoSave of HH:MM (age) when AutoSave is newer",
 
 test("003/D11: source line says newer than AutoSave when the saved file wins", async () => {
   const { deps } = setup(saved.path, [saved, { ...auto, mtime: local(2026, 11, 28, 10, 0) }]);
-  const s = await resolveSource("berlin", deps, "song");
+  const s = await resolveSource("berlin-35", deps, "song");
   assert.equal(s.line, "Source: MPC · Berlin-35 · saved 2026-11-28 11:21 (2 days ago) · drive 1 · newer than AutoSave");
 });
 
 test("003/D11: a saved file without AutoSave has no suffix", async () => {
   const { deps } = setup("", [saved]);
-  assert.equal((await resolveSource("berlin", deps, "song")).line, "Source: MPC · Berlin-35 · saved 2026-11-28 11:21 (2 days ago) · drive 1");
+  assert.equal((await resolveSource("berlin-35", deps, "song")).line, "Source: MPC · Berlin-35 · saved 2026-11-28 11:21 (2 days ago) · drive 1");
 });
 
 test("003/D3: no current project is an error, not a guess", async () => {
@@ -76,11 +76,11 @@ test("003/D2: open project not on the drives", async () => {
   assert.deepEqual(await errorOf(resolveSource(undefined, deps, "song")), { kind: "openNotFound", name: "Old" });
 });
 
-test("003/D14: not found and ambiguous names", async () => {
+test("003/D14: an unknown name is not found, with similar names suggested", async () => {
   const { deps } = setup("", [saved, { path: `${A}/Berlin-34.xpj`, mtime: 5 }]);
-  assert.deepEqual(await errorOf(resolveSource("x", deps, "song")), { kind: "notFound", name: "x" });
+  assert.deepEqual(await errorOf(resolveSource("x", deps, "song")), { kind: "notFound", name: "x", similar: [] });
   assert.deepEqual(await errorOf(resolveSource("berlin", deps, "song")), {
-    kind: "ambiguous", name: "berlin", matches: ["Berlin-34", "Berlin-35"],
+    kind: "notFound", name: "berlin", similar: ["Berlin-34", "Berlin-35"],
   });
 });
 
@@ -132,14 +132,14 @@ test("003/D10: offline without a name, or with an uncached name, or for fetch, i
   const offline = { ...deps, run: fakeMpc(fail(255, "Operation timed out")).run };
   assert.equal((await errorOf(resolveSource(undefined, offline, "song"))).kind, "offline");
   assert.equal((await errorOf(resolveSource("zzz", offline, "song"))).kind, "offline");
-  assert.equal((await errorOf(resolveSource("berlin", offline, "fetch"))).kind, "offline");
+  assert.equal((await errorOf(resolveSource("berlin-35", offline, "fetch"))).kind, "offline");
 });
 
 test("003/D16: an unknown host key never falls back to the cache", async () => {
   const { deps } = setup(saved.path, [saved]);
   await resolveSource(undefined, deps, "fetch");
   const strange = { ...deps, run: fakeMpc(fail(255, "Host key verification failed.")).run };
-  assert.equal((await errorOf(resolveSource("berlin", strange, "song"))).kind, "hostKey");
+  assert.equal((await errorOf(resolveSource("berlin-35", strange, "song"))).kind, "hostKey");
 });
 
 test("003/D7: an invalid transferred file is reported and not cached", async () => {
@@ -148,7 +148,7 @@ test("003/D7: an invalid transferred file is reported and not cached", async () 
   const e = await errorOf(resolveSource(undefined, deps, "fetch"));
   assert.equal(e.kind, "invalidFile");
   const offline = { ...deps, run: fakeMpc(fail(255, "x")).run };
-  assert.equal((await errorOf(resolveSource("berlin", offline, "song"))).kind, "offline");
+  assert.equal((await errorOf(resolveSource("berlin-35", offline, "song"))).kind, "offline");
 });
 
 test("003/D15: listProjects returns structured data, the open project and no mount paths", async () => {
@@ -181,5 +181,5 @@ test("003/D17: the cache key of an unlabelled drive does not depend on the posit
 
 test("003/D11: on a tie the saved file wins without the newer-than note", async () => {
   const { deps } = setup("", [saved, { ...auto, mtime: saved.mtime }]);
-  assert.equal((await resolveSource("berlin", deps, "song")).line, "Source: MPC · Berlin-35 · saved 2026-11-28 11:21 (2 days ago) · drive 1");
+  assert.equal((await resolveSource("berlin-35", deps, "song")).line, "Source: MPC · Berlin-35 · saved 2026-11-28 11:21 (2 days ago) · drive 1");
 });

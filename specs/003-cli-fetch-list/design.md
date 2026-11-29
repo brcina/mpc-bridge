@@ -78,9 +78,9 @@ Search folders: `/media/*/Projects`, `/nvme/MPC Documents`, `extraProjectDirs`. 
 - **Dedupe**: after transfer, compare SHA-256 with the entry stored last; equal → do not store, but update the last
   observed mtime and size (otherwise every call transfers again).
 - **Prune** to `cacheVersions` entries, oldest inserted first; the state just stored is never pruned, whatever its mtime.
-- Offline (D10): with a name, the same name matching as online (D14) over the cached projects, then the newest entry;
-  without a name, all projects' newest entries, only to list them in the message. Nothing is ever chosen as
-  "current" from the cache. The cache is read by `cli.ts`, not by `device.ts`.
+- Offline (D10): with a name, the same name matching as online (D14, exact only) over the cached projects, then the
+  newest entry; without a name, all projects' newest entries, only to list them in the message. Nothing is ever
+  chosen as "current" from the cache. The cache is read by `cli.ts`, not by `device.ts`.
 
 ## Errors
 
@@ -90,11 +90,10 @@ the MCP server (004) can map them differently.
 ```ts
 type FetchError =
   | { kind: "config"; file: string; problem: string }
-  | { kind: "notFound"; name: string }
-  | { kind: "ambiguous"; name: string; matches: string[] }
+  | { kind: "notFound"; name: string; similar: string[] } // D14
   | { kind: "noCurrentProject" } // D3
   | { kind: "openNotFound"; name: string } // D2
-  | { kind: "offline"; host: string } // D10
+  | { kind: "offline"; host: string; notCached?: { name: string; similar: string[] } } // D10
   | { kind: "hostKey"; host: string } // D16
   | { kind: "loginRefused"; host: string }
   | { kind: "connectionRefused"; host: string }

@@ -64,8 +64,9 @@ function fromCache(arg: string | undefined, deps: Deps, host: string): ResolvedS
   const offline = new FetchFailure({ kind: "offline", host });
   if (arg === undefined) throw offline;
   const match = chooseByName(listCached(cacheDir(deps.env)), arg);
-  if (match.kind === "ambiguous") throw new FetchFailure({ kind: "ambiguous", name: arg, matches: match.matches });
-  if (match.kind === "notFound") throw offline;
+  if (match.kind === "notFound") {
+    throw new FetchFailure({ kind: "offline", host, notCached: { name: arg, similar: match.similar } });
+  }
   const c = match.item;
   return { path: c.path, name: c.name, label: `${c.name}.xpj`, line: cacheLine(c, deps.now()) };
 }
@@ -109,8 +110,7 @@ export async function resolveSource(arg: string | undefined, deps: Deps, mode: "
     else throw new FetchFailure({ kind: "noCurrentProject" });
   } else {
     const match = chooseByName(projects, arg);
-    if (match.kind === "notFound") throw new FetchFailure({ kind: "notFound", name: arg });
-    if (match.kind === "ambiguous") throw new FetchFailure({ kind: "ambiguous", name: arg, matches: match.matches });
+    if (match.kind === "notFound") throw new FetchFailure({ kind: "notFound", name: arg, similar: match.similar });
     project = match.item;
   }
 
