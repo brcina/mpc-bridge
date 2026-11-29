@@ -13,7 +13,7 @@ const files = [
   { path: `${A}/Berlin-34.xpj`, mtime: local(2026, 11, 28, 17, 39) },
   { path: `${A}/Berlin-34_[AutoSave]/Berlin-34.xpj`, mtime: local(2026, 11, 28, 18, 11) },
   { path: `${A}/trap-template.xpj`, mtime: local(2026, 11, 28, 15, 17) },
-  { path: `${A}/#1 kandidaten/Cand idate.xpj`, mtime: local(2026, 11, 1) },
+  { path: `${A}/#1 candidates/Cand idate.xpj`, mtime: local(2026, 11, 1) },
   { path: `${B}/Berlin-35.xpj`, mtime: local(2026, 10, 2, 19, 40) },
   { path: `${B}/Only-Auto_[AutoSave]/Only-Auto.xpj`, mtime: local(2026, 9, 1) },
   { path: "/nvme/MPC Documents/Projects/Internal.xpj", mtime: local(2026, 8, 1) },
@@ -74,8 +74,8 @@ test("003/D2: same name twice on one drive: the open one is kept, else the newes
   assert.equal(open.open?.mtime, 100);
 });
 
-test("003/design: listing parser skips malformed lines and paths with tabs", () => {
-  const text = "CURRENT\t\nXPJ\t1\t2\t/media/a/Projects/ok.xpj\nXPJ\t1\t2\t/media/a/Projects/ta\tb.xpj\nXPJ\tx\t2\t/m/y.xpj\nrubbish\n";
+test("003/D2: listing parser skips malformed lines, paths with tabs and the fragments of paths with newlines", () => {
+  const text = "CURRENT\t\nXPJ\t1\t2\t/media/a/Projects/ok.xpj\nXPJ\t1\t2\t/media/a/Projects/ta\tb.xpj\nXPJ\tx\t2\t/m/y.xpj\nXPJ\t1\t2\t/media/a/Projects/foo\nbar.xpj\nrubbish\n";
   assert.deepEqual(parseListing(text).files.map((f) => f.path), ["/media/a/Projects/ok.xpj"]);
 });
 

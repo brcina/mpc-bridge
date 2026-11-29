@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { basename, dirname } from "node:path";
 
 export interface XpjFileInfo {
@@ -22,7 +23,10 @@ export type StateKind = "saved" | "autosave";
 
 export interface DeviceProject {
   name: string;
+  /** Shown to the user. */
   drive: string;
+  /** Stable folder name for the cache; never contains the mount path. */
+  driveKey: string;
   saved?: XpjFileInfo;
   autosave?: XpjFileInfo;
   /** The newer of saved and AutoSave (saved on a tie). */
@@ -53,7 +57,7 @@ export function parseListing(text: string): Listing {
       const mtime = Number(f[1]);
       const size = Number(f[2]);
       const path = f[3]!;
-      if (Number.isFinite(mtime) && Number.isFinite(size) && path.startsWith("/")) {
+      if (Number.isFinite(mtime) && Number.isFinite(size) && path.startsWith("/") && /\.xpj$/i.test(path)) {
         listing.files.push({ path, mtime, size });
       }
     }
@@ -61,11 +65,15 @@ export function parseListing(text: string): Listing {
   return listing;
 }
 
-export function driveLabel(path: string, mounts: Mount[]): string {
+export function driveInfo(path: string, mounts: Mount[]): { label: string; key: string } {
   const sorted = [...mounts].sort((a, b) => (a.path < b.path ? -1 : 1));
   const i = sorted.findIndex((m) => path === m.path || path.startsWith(m.path + "/"));
-  if (i < 0) return "internal";
-  return sorted[i]!.label || `drive ${i + 1}`;
+  if (i < 0) return { label: "internal", key: "internal" };
+  const m = sorted[i]!;
+  if (m.label) return { label: m.label, key: m.label };
+  // The position changes when a drive is unplugged, so the cache key comes from the mount name instead.
+  const hash = createHash("sha256").update(basename(m.path)).digest("hex").slice(0, 8);
+  return { label: `drive ${i + 1}`, key: `drive-${hash}` };
 }
 
 export interface Projects {
@@ -81,19 +89,21 @@ export function projectNameOf(path: string): string {
 }
 
 export function buildProjects(listing: Listing): Projects {
-  interface Partial {
+  interface ProjectFiles {
     name: string;
     drive: string;
+    driveKey: string;
     saved?: XpjFileInfo;
     autosave?: XpjFileInfo;
   }
-  const byDir = new Map<string, Partial>();
+  const byDir = new Map<string, ProjectFiles>();
   for (const file of listing.files) {
     const name = projectNameOf(file.path);
     const dir = dirname(file.path);
     const isAutoSave = basename(dir) === `${name}_[AutoSave]`;
     const key = `${isAutoSave ? dirname(dir) : dir}\0${name}`;
-    const p = byDir.get(key) ?? { name, drive: driveLabel(file.path, listing.mounts) };
+    const info = driveInfo(file.path, listing.mounts);
+    const p = byDir.get(key) ?? { name, drive: info.label, driveKey: info.key };
     if (isAutoSave) p.autosave = file;
     else p.saved = file;
     byDir.set(key, p);
@@ -108,6 +118,7 @@ export function buildProjects(listing: Listing): Projects {
     all.push({
       name: p.name,
       drive: p.drive,
+      driveKey: p.driveKey,
       ...(saved && { saved }),
       ...(autosave && { autosave }),
       state: { kind: useAuto ? "autosave" : "saved", file },
@@ -121,11 +132,11 @@ export function buildProjects(listing: Listing): Projects {
   // The cache is keyed by drive and name, so one name per drive: the open one, else the newest.
   const best = new Map<string, DeviceProject>();
   for (const p of all) {
-    const key = `${p.drive}\0${p.name}`;
+    const key = `${p.driveKey}\0${p.name}`;
     const cur = best.get(key);
-    if (!cur || Number(isOpen(p)) - Number(isOpen(cur)) > 0 || (isOpen(p) === isOpen(cur) && p.mtime > cur.mtime)) {
-      best.set(key, p);
-    }
+    const pOpen = isOpen(p);
+    const curOpen = cur !== undefined && isOpen(cur);
+    if (!cur || (pOpen && !curOpen) || (pOpen === curOpen && p.mtime > cur.mtime)) best.set(key, p);
   }
   const projects = [...best.values()].sort((a, b) => b.mtime - a.mtime || (a.name < b.name ? -1 : 1));
   const open = projects.find(isOpen);

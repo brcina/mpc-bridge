@@ -19,8 +19,3 @@ export class FetchFailure extends Error {
     this.error = error;
   }
 }
-
-/** `root@mpc.local` → `mpc.local` */
-export function hostName(host: string): string {
-  return host.slice(host.lastIndexOf("@") + 1);
-}

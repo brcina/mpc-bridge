@@ -44,10 +44,9 @@ test("003/D12: ages are rounded down, future times are just now", () => {
   assert.equal(t(48 * 3_600_000), "2 days ago");
 });
 
-test("003/D12: times are HH:MM today, else date and time, list always full", () => {
+test("003/D12: times are HH:MM today, else date and time", () => {
   assert.equal(formatTime(new Date(2026, 10, 30, 9, 5), now), "09:05");
   assert.equal(formatTime(new Date(2026, 10, 29, 9, 5), now), "2026-11-29 09:05");
-  assert.equal(formatTime(new Date(2026, 10, 30, 9, 5), now, true), "2026-11-30 09:05");
 });
 
 test("003/D11: source line says AutoSave of HH:MM (age) when AutoSave is newer", async () => {
@@ -152,35 +151,35 @@ test("003/D7: an invalid transferred file is reported and not cached", async () 
   assert.equal((await errorOf(resolveSource("berlin", offline, "song"))).kind, "offline");
 });
 
-test("003/D15: list shows all projects, the open one marked, drives not paths", async () => {
-  const { deps } = setup(saved.path, [
-    saved,
-    auto,
-    { path: `${A}/trap-template.xpj`, mtime: local(2026, 11, 28, 15, 17) },
-    { path: `${B}/Berlin-35.xpj`, mtime: local(2026, 10, 2, 19, 40) },
-  ], { MPC_HOST: "root@mpc.example" });
+test("003/D15: listProjects returns structured data, the open project and no mount paths", async () => {
+  const { deps } = setup(saved.path, [saved, auto, { path: `${B}/Berlin-35.xpj`, mtime: local(2026, 10, 2, 19, 40) }], {
+    MPC_HOST: "root@mpc.example",
+  });
   const list = await listProjects(deps);
-  assert.equal(list.offline, false);
-  assert.equal(
-    list.text,
-    [
-      "Projects on mpc.example (open: Berlin-35)",
-      "  ▶ Berlin-35            saved 2026-11-28 11:21 · AutoSave 2026-11-30 14:02  drive 1",
-      "    trap-template        saved 2026-11-28 15:17                              drive 1",
-      "    Berlin-35            saved 2026-10-02 19:40                              drive 2",
-    ].join("\n"),
-  );
-  assert.ok(!list.text.includes("/media"));
+  assert.equal(list.host, "root@mpc.example");
+  assert.equal(list.open?.name, "Berlin-35");
+  assert.equal(list.open?.drive, "drive 1");
+  assert.deepEqual(list.projects.map((p) => p.drive), ["drive 1", "drive 2"]);
+  assert.ok(list.projects.every((p) => /^drive-[0-9a-f]{8}$/.test(p.driveKey)));
 });
 
-test("003/D10: list offline prints the cached projects with their age", async () => {
+test("003/D10: listProjects throws offline", async () => {
   const { deps } = setup(saved.path, [saved]);
-  await resolveSource(undefined, deps, "fetch");
   const offline = { ...deps, run: fakeMpc(fail(255, "x")).run };
-  const list = await listProjects(offline);
-  assert.equal(list.offline, true);
-  assert.equal(
-    list.text,
-    "Offline: mpc-live-iii.local not reachable. Cached states:\n    Berlin-35            state of 2026-11-28 11:21 (2 days ago)  drive 1",
-  );
+  assert.equal((await errorOf(listProjects(offline))).kind, "offline");
+});
+
+test("003/D17: the cache key of an unlabelled drive does not depend on the position or show the mount path", async () => {
+  const both = setup(saved.path, [saved, { path: `${B}/Berlin-35.xpj`, mtime: 5 }]);
+  const keyB = (await listProjects(both.deps)).projects.find((p) => p.drive === "drive 2")!.driveKey;
+  const only = fakeMpc(ok(listingText("", [["/media/disk-b", ""]], [{ path: `${B}/Berlin-35.xpj`, mtime: 5 }])));
+  const alone = (await listProjects({ ...both.deps, run: only.run })).projects[0]!;
+  assert.equal(alone.drive, "drive 1");
+  assert.equal(alone.driveKey, keyB);
+  assert.ok(!keyB.includes("disk-b"));
+});
+
+test("003/D11: on a tie the saved file wins without the newer-than note", async () => {
+  const { deps } = setup("", [saved, { ...auto, mtime: saved.mtime }]);
+  assert.equal((await resolveSource("berlin", deps, "song")).line, "Source: MPC · Berlin-35 · saved 2026-11-28 11:21 (2 days ago) · drive 1");
 });

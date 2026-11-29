@@ -36,7 +36,7 @@ test("003/D9: fetch prints only the path on stdout and the source line on stderr
   const r = await cli(["fetch"], online(b35.path).run);
   assert.equal(r.code, 0);
   assert.equal(r.stdout.trim().split("\n").length, 1);
-  assert.match(r.stdout, /projects\/drive 1\/Berlin-35\/\d{8}T\d{6}Z_saved\.xpj\n$/);
+  assert.match(r.stdout, /projects\/drive-[0-9a-f]{8}\/Berlin-35\/\d{8}T\d{6}Z_saved\.xpj\n$/);
   assert.match(r.stderr, /^Source: MPC · Berlin-35 · /);
   const again = await cli(["overview", r.stdout.trim()], offline().run, r.env);
   assert.equal(again.code, 0);
@@ -143,20 +143,75 @@ test("003/D10: offline with an uncached name, and fetch offline, exit 3 with the
   }
 });
 
-test("003/D10: list offline prints the cache on stdout, exit 3", async () => {
-  const first = await cli(["fetch"], online(b35.path).run);
-  const r = await cli(["list"], offline().run, first.env);
-  assert.equal(r.code, 3);
-  assert.match(r.stdout, /^Offline: mpc-live-iii\.local not reachable\. Cached states:\n/);
-  assert.equal(r.stderr, "");
-});
-
 test("003/D15: list marks the open project", async () => {
   const r = await cli(["list"], online(b35.path).run);
   assert.equal(r.code, 0);
   assert.match(r.stdout, /^Projects on mpc-live-iii\.local \(open: Berlin-35\)\n/);
   assert.match(r.stdout, /▶ Berlin-35/);
   assert.doesNotMatch(r.stdout, /▶ Berlin-34/);
+});
+
+test("003/D15: list columns, same time rule as the source line, drives not paths", async () => {
+  const auto = { path: `${A}/Berlin-35_[AutoSave]/Berlin-35.xpj`, mtime: local(2026, 11, 30, 14, 2) };
+  const other = { path: "/media/disk-b/Projects/Berlin-35.xpj", mtime: local(2026, 10, 2, 19, 40) };
+  const files = [b35, auto, other];
+  const mpc = fakeMpc(ok(listingText(b35.path, [["/media/disk-a", ""], ["/media/disk-b", ""]], files)));
+  const r = await cli(["list"], mpc.run, tempEnv({ MPC_HOST: "root@mpc.example" }));
+  assert.equal(r.code, 0);
+  assert.equal(
+    r.stdout,
+    [
+      "Projects on mpc.example (open: Berlin-35)",
+      "  ▶ Berlin-35            saved 2026-11-28 11:21 · AutoSave 14:02  drive 1",
+      "    Berlin-35            saved 2026-10-02 19:40                   drive 2",
+      "",
+    ].join("\n"),
+  );
+  assert.ok(!r.stdout.includes("/media"));
+});
+
+test("003/D2: the list header says when the open project was not found", async () => {
+  const r = await cli(["list"], online("/media/gone/Projects/Old.xpj").run);
+  assert.equal(r.code, 0);
+  assert.match(r.stdout, /^Projects on mpc-live-iii\.local \(open: Old, not found on the drives\)\n/);
+  assert.doesNotMatch(r.stdout, /▶/);
+});
+
+test("003/D10: list offline without cache says so, exit 3", async () => {
+  const r = await cli(["list"], offline().run);
+  assert.equal(r.code, 3);
+  assert.equal(r.stdout, "Offline: mpc-live-iii.local not reachable. No cached states.\n");
+});
+
+test("003/D10: list offline shows the cached states with age", async () => {
+  const first = await cli(["fetch"], online(b35.path).run);
+  const r = await cli(["list"], offline().run, first.env);
+  assert.equal(
+    r.stdout,
+    "Offline: mpc-live-iii.local not reachable. Cached states:\n    Berlin-35            state of 2026-11-28 11:21 (2 days ago)  drive 1\n",
+  );
+});
+
+test("003/D10, D14: offline, an ambiguous name is reported, not guessed", async () => {
+  const first = await cli(["fetch"], online(b35.path).run);
+  await cli(["fetch", "34"], online(b35.path).run, first.env);
+  const r = await cli(["overview", "berlin"], offline().run, first.env);
+  assert.equal(r.code, 1);
+  assert.equal(r.stderr, '"berlin" is ambiguous: Berlin-34, Berlin-35\n');
+});
+
+test("003/D9: -h and --help print the usage, exit 0", async () => {
+  for (const flag of ["-h", "--help"]) {
+    const r = await cli([flag], online("").run);
+    assert.equal(r.code, 0);
+    assert.match(r.stdout, /^Usage:/);
+  }
+});
+
+test("003/D9: the fetch argument is a project name, even if it ends in .xpj", async () => {
+  const r = await cli(["fetch", "Berlin-35.xpj"], online("").run);
+  assert.equal(r.code, 1);
+  assert.equal(r.stderr, 'Project "Berlin-35.xpj" not found. mpc-bridge list shows all projects.\n');
 });
 
 test("003/D16: SSH failure messages and exit codes", async () => {
