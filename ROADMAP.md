@@ -6,7 +6,7 @@ Phases: Idea → Requirements → Design → Ready → Build → Done ([CONTRIBU
 ## Now (v1)
 
 - [ ] [002 Clarify AutoSave behaviour](specs/002-clarify-autosave/) · Phase: Idea
-- [ ] [012 Clip matrix and scenes in the `.xpj`](specs/012-clip-matrix-format/) · Phase: Requirements (research) · blocks 004
+- [ ] [012 Song model: sequences, arrangement, locators, clip matrix](specs/012-song-model/) · Phase: Requirements (review) · blocks 004
 - [ ] [003 CLI: `fetch` and `list` over SSH](specs/003-cli-fetch-list/) · Phase: Ready
 - [ ] [004 MCP server](specs/004-mcp-server/) · Phase: Requirements (paused for 012)
 

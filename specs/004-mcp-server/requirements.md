@@ -14,7 +14,7 @@ The AI assistant reads the project itself during a conversation, instead of CLI 
 - Should the server show changes between two states (diff: "the snare in bar 3 was moved")?
 
 ## Requirements
-*Grill phase started 2026-11-29, paused until 012 (clip matrix format) is understood.*
+*Grill phase started 2026-11-29, paused until 012 (song model) is approved.*
 
 **Decided so far**
 - **D1** Main use: talk about the song and get ideas based on it. Overview and details are context for the assistant,
@@ -29,14 +29,14 @@ The AI assistant reads the project itself during a conversation, instead of CLI 
 - **D8** Overview first, details on demand (lazy loading), sized for finished songs, not the small sketches measured
   so far: `get_overview()` (always small) and `get_tracks(tracks, …)` for one or more tracks, with an optional bar
   range (`bars: "17-32"`).
-- **D9** Song parts are **scenes of the clip matrix** (how songs are built now). Sequences as parts (old projects),
-  locators, song mode and arranger come later, when other users need them.
-- **D10** Clips are identified by content, not by name (see 012); naming by content is 013.
+- **D9** The song model is 012: sequences are song parts with an arrangement and locator sections; the clip matrix
+  holds shared building blocks. (Corrected 2026-11-29: an earlier draft took scenes as song parts.)
+- **D10** Clips are identified by content, not by name (012/D6); naming by content is 013.
 
 **Still open (next round, after 012)**
 - Q6: the requirements fix *which information* is delivered, not its layout?
 - Q9: only the open project, no project parameter?
-- How a scene is addressed in `get_tracks` (name, number, content), and what the overview says per scene.
+- How `get_tracks` addresses detail (012/D10: sequence → section or bars → tracks) and whether scene clips get their own tool.
 
 **Measurements (2026-11-29, sketches only; re-measure with finished songs)**
 Full `tracks` output per sequence: 4 KB (4 bars), 11 KB (8 bars), 25 KB (47 bars); a project with 8 sequences 77 KB

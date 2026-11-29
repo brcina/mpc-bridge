@@ -1,0 +1,99 @@
+# 012 Song model: sequences, arrangement, locators, clip matrix
+
+**Area:** both · **Version:** v1 · **Depends on:** – · **Blocks:** 004 · **Changes:** the parser and the output of
+`overview`/`track`/`tracks` (v1, local files)
+
+## Goal
+`mpc-bridge` describes a project the way it is built on the MPC: the song as sequences with their arrangement and
+locators, and the clip matrix as the shared building blocks. Today's parser only reads each sequence's Arrange layer
+and ignores the clip matrix and the locators.
+
+## Findings (2026-11-29; projects with firmware 3.9/3.10, device tests on copies of one project)
+
+**Structure**
+- `sharedClipMatrixData` (top level) is the clip matrix, **shared by all sequences**: always 8 rows (scenes) with
+  `name`, `optionalColour`, `optionalTempo`, `clips[]` (keyed by track name), `optionalWhen`, `optionalAction`.
+  `../refs/MPC-project-file-definitions` (older firmware) only knows it as "always empty".
+- Each sequence has its own **Arrange**: `sequences[].trackClipMaps[0]`, one clip per track. In the matrix view it is
+  the extra row "Arrange".
+- Row numbering, in the UI and in `currentClipRow` / `clipPlayerData`: **0 = Arrange, 1–8 = `sharedClipMatrixData[0–7]`**.
+- **Recording an arrangement copies notes** into the Arrange clips (sequence grew from 8 to 70 bars, loop off);
+  `track.arrangementClipMap`, `sharedClipMap` stay empty. No structure is stored with the notes.
+- **Locators**: per sequence exactly **6 slots** (`positions[{bar,beat,pulse}]`, `names`, `colours`), the MPC allows no
+  more. `bar` is **0-based**; unused slots have `bar=-1`; unnamed locators get default names ("5", "6").
+  The top-level `locators` stay empty.
+- **Song mode**: `songs` has 32 slots (`name`, `ignoreTempo`, `items[]`); `items` is empty in every project so far
+  (song mode never used), format unknown.
+
+**Playback (live state, for reference)**
+- On Play, each track plays its clip in the selected scene, otherwise its Arrange clip.
+- `clipPlayerData.trackClipTransportMap` holds what each track plays (row number, 0 = Arrange). A missing track means
+  "follows Arrange" in a sparse map and "stopped" in a full map (written after a track was stopped).
+
+**Names**
+- Scene and clip names are unreliable: default names ("1"…"8"), clips on different tracks named alike ("Chorus"), a
+  scene named "1" that is a copy of "Chorus". **Content (notes, automation) is the source of truth.**
+- Content fingerprints (hash over audible notes and automation) find identical clips across scenes and tracks.
+- The structure of an Arrange can be reconstructed from content (each bar matched against scene clips: Intro 1–9,
+  Bridge 10–17, Chorus 19–50, Verse 51–70 as recorded). Not used here: clips are temporary material and may be gone
+  once a song is arranged; locators carry the structure (→ 013).
+
+## Requirements
+*Grill phase 2026-11-29, complete.*
+
+**Decisions**
+- **D1** Song model, three levels — *because* that is how songs are built on the MPC (user's workflow):
+  - **Song** = the sequences. Ordered by song mode once its format is verified (D7); until then in sequence order.
+  - **Sequence** = a song part with its own **arrangement** (the Arrange clips: what plays, bar by bar) and up to six
+    **sections** from its locators.
+  - **Clip matrix** = shared building blocks: the scenes with their clips, the same for every sequence.
+- **D2** What a sequence contains musically is its **arrangement**: per track the audible notes of the Arrange clip
+  (ADR 0003). Scene clips are material, not part of the song until recorded into an arrangement. — *because* clips are
+  temporary and only play while launched live.
+- **D3** **Sections** come from locators: a section runs from its locator to the next locator or the end of the
+  sequence. Bars are shown 1-based (file `bar` + 1). Unused slots are ignored. Names are shown as they are, always
+  together with the bar range (e.g. `"5" bars 72–78`), so a wrong or default name is visible as such.
+- **D4** Without locators a sequence is one section ("whole sequence"). Structure is not reconstructed from content (→ 013).
+- **D5** **Scenes** are listed only if they contain at least one clip with notes or automation, with their name and
+  number (1–8), the tracks they have clips on, and their length. Empty scenes are omitted.
+- **D6** **Clips are identified by content**, not by name: a fingerprint over audible notes and automation (not name,
+  colour, selection, events past the clip end). Identical content is reported: per scene, which other scene it
+  shares clips with (e.g. `scene "1": 4 of 7 clips identical to "Chorus"`), and within a scene, tracks with identical
+  clips (e.g. `Sub = Bass`).
+- **D7** Song mode is not evaluated until a project uses it; then a device test fixes the format and this spec is
+  extended.
+- **D8** Live state is not part of the model: which scene is selected (`currentClipRow`), what each track plays
+  (`clipPlayerData`), stopped tracks, follow actions (`optionalWhen`/`optionalAction`).
+- **D9** The parser, the model and the output of `overview`/`track`/`tracks` switch to this model;
+  `docs/xpj-format.md` §6 is rewritten (its "only one row seen" looked at the wrong structure).
+- **D10** Detail is addressed by sequence, then by section or bar range, then by track (needed by 004's lazy loading).
+  Scene clips can be shown on request, as material.
+
+**Non-goals**
+- Song mode (until used), live state, follow actions, `track.arrangementClipMap`, reconstructing structure from content.
+
+### Overview content (example, wording and layout are up to the design)
+
+```
+Project Berlin-32 · 140 BPM · 4/4 · key estimate C minor
+Sequences (song order unknown, song mode not used):
+  1 "Sequence 01" · 93 bars · sections: Intro 1–8 · Bridge 9–18 · Chorus 19–50 · Verse 51–71 · "5" 72–78 · "6" 79–93
+     tracks with notes: Drill-Kit (drums), Bass-2 (Filthy 808), Drum Synth, Pad, Chill Cut, Congas, Lead 1
+Clip matrix (building blocks, shared by all sequences):
+  scene 1 "Chorus" · 5 clips · 8 bars
+  scene 2 "Verse"  · 5 clips · 8 bars
+  scene 3 "Intro"  · 3 clips · 8 bars
+  scene 4 "Bridge" · 4 clips · 8 bars
+  scene 5 "1"      · 7 clips · 8 bars · 4 of 7 clips identical to "Chorus"
+```
+
+## Acceptance criteria
+- [ ] For the test project with locators, `overview` shows the six sections with the bar ranges above.
+- [ ] Scenes match what the MPC shows in the clip matrix (names, which tracks have clips); empty scenes are omitted.
+- [ ] Scene "1" is reported as sharing 4 of 7 clips with "Chorus"; identical clips on two tracks are reported.
+- [ ] `track` shows the arrangement notes of a track for a section or bar range of a sequence.
+- [ ] A project without locators shows each sequence as one section.
+- [ ] `docs/xpj-format.md` describes clip matrix, Arrange, locators and song mode slots as found here.
+
+## Outcome
+*After the build: findings, deviations.*
