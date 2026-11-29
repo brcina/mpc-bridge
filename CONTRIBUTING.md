@@ -38,6 +38,13 @@ idea ──▶ requirements.md ──▶ design.md ──▶ code ──▶ revi
 
 Shortcuts are fine: small pieces of work may skip the design, pure probes need no long grill phase.
 
+### From build to pull request
+
+Once the build is started, the AI assistant works on its own until the pull request: spec check, clarifications
+written into the spec, build, AI review, fixing findings, checking the tests. It asks only if the scope would change
+or something would be written on a device. Each step is its own commit (spec clarifications, build, review fixes),
+so the history shows what changed. The user comes back in at the pull request.
+
 ### Review
 
 One pull request per spec, covering one coherent end-to-end function (not artificially small).
