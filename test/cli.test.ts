@@ -91,12 +91,18 @@ test("003/D2: open project not found on the drives", async () => {
   assert.equal(r.stderr, 'Open project "Old" not found on the drives (drive removed?).\n');
 });
 
-test("003/D14: not found and ambiguous messages", async () => {
+test("003/D14: not found, with similar names suggested", async () => {
   const mpc = online("");
   assert.equal((await cli(["overview", "x"], mpc.run)).stderr, 'Project "x" not found. mpc-bridge list shows all projects.\n');
-  const amb = await cli(["overview", "berlin"], mpc.run);
-  assert.equal(amb.code, 1);
-  assert.equal(amb.stderr, '"berlin" is ambiguous: Berlin-34, Berlin-35\n');
+  const partial = await cli(["overview", "berlin"], mpc.run);
+  assert.equal(partial.code, 1);
+  assert.equal(partial.stderr, 'Project "berlin" not found. Similar: Berlin-34, Berlin-35\n');
+});
+
+test("003/D14: at most five similar names, the rest cut off", async () => {
+  const files = [1, 2, 3, 4, 5, 6].map((n) => ({ ...b35, path: b35.path.replace("Berlin-35", `Berlin-${n}`) }));
+  const r = await cli(["overview", "berlin"], online("", files).run);
+  assert.equal(r.stderr, 'Project "berlin" not found. Similar: Berlin-1, Berlin-2, Berlin-3, Berlin-4, Berlin-5 …\n');
 });
 
 test("003/D9: a missing file", async () => {
@@ -107,7 +113,7 @@ test("003/D9: a missing file", async () => {
 
 test("003/D10: offline without a name shows no song, lists the cache, exit 3", async () => {
   const first = await cli(["fetch"], online(b35.path).run);
-  await cli(["fetch", "34"], online(b35.path).run, first.env);
+  await cli(["fetch", "berlin-34"], online(b35.path).run, first.env);
   const r = await cli(["overview"], offline().run, first.env);
   assert.equal(r.code, 3);
   assert.equal(r.stdout, "");
@@ -136,11 +142,16 @@ test("003/D10: offline with an uncached name, and fetch offline, exit 3 with the
     "Is the MPC on, on the same Wi-Fi (not the guest Wi-Fi), with developer mode enabled?",
     "",
   ].join("\n");
-  for (const args of [["overview", "zzz"], ["fetch", "berlin-35"], ["fetch"]]) {
+  const cases: [string[], string][] = [
+    [["overview", "zzz"], `${expected}"zzz" is not cached.\n`],
+    [["fetch", "berlin-35"], expected],
+    [["fetch"], expected],
+  ];
+  for (const [args, stderr] of cases) {
     const r = await cli(args, offline().run, first.env);
     assert.equal(r.code, 3, args.join(" "));
     assert.equal(r.stdout, "");
-    assert.equal(r.stderr, expected);
+    assert.equal(r.stderr, stderr);
   }
 });
 
@@ -193,12 +204,14 @@ test("003/D10: list offline shows the cached states with age", async () => {
   );
 });
 
-test("003/D10, D14: offline, an ambiguous name is reported, not guessed", async () => {
+test("003/D10, D14: offline, a name that is not cached is not guessed from similar cached ones", async () => {
   const first = await cli(["fetch"], online(b35.path).run);
-  await cli(["fetch", "34"], online(b35.path).run, first.env);
+  await cli(["fetch", "berlin-34"], online(b35.path).run, first.env);
   const r = await cli(["overview", "berlin"], offline().run, first.env);
-  assert.equal(r.code, 1);
-  assert.equal(r.stderr, '"berlin" is ambiguous: Berlin-34, Berlin-35\n');
+  assert.equal(r.code, 3);
+  assert.match(r.stderr, /^Offline: .* not reachable\.\n.*Wi-Fi.*\n"berlin" is not cached\. Similar: Berlin-34, Berlin-35\n$/);
+  const none = await cli(["overview", "zzz"], offline().run, first.env);
+  assert.match(none.stderr, /\n"zzz" is not cached\.\n$/);
 });
 
 test("003/D9: -h and --help print the usage, exit 0", async () => {

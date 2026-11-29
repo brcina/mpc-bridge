@@ -69,9 +69,9 @@ node src/cli.ts material [project|file.xpj] <scene> [--track a,b] [--steps 16|32
 `npm link` installs the command as `mpc-bridge`.
 
 **Project names.** Without an argument the project currently open on the MPC is used; it is never guessed. A name is
-matched case-insensitively, an exact match first, then partial names (`berlin-3`); ambiguous names list the matches.
-An argument ending in `.xpj`, or naming an existing file, is read locally and makes no SSH connection. Every song
-output starts with a source line that says where the song came from and how old that state is, for example
+matched exactly, case-insensitively; an unknown name lists similar ones (`berlin` → Berlin-34, Berlin-35) but never
+picks one. An argument ending in `.xpj`, or naming an existing file, is read locally and makes no SSH connection.
+Every song output starts with a source line that says where the song came from and how old that state is, for example
 `Source: MPC · Berlin-35 · AutoSave of 14:02 (6 min ago) · drive 1`: unsaved changes on the MPC are never visible.
 The newer of the saved file and its AutoSave is used.
 

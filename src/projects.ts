@@ -146,19 +146,19 @@ export function buildProjects(listing: Listing): Projects {
   return result;
 }
 
-export type NameMatch<T> =
-  | { kind: "found"; item: T }
-  | { kind: "ambiguous"; matches: string[] }
-  | { kind: "notFound" };
+export type NameMatch<T> = { kind: "found"; item: T } | { kind: "notFound"; similar: string[] };
 
-/** Exact (case-insensitive) match first, then substring; one name only, newest of those wins. */
+/** Names that contain the query (case-insensitive) are suggested, at most this many. */
+export const MAX_SIMILAR = 5;
+
+/**
+ * Only the exact name (case-insensitive) is chosen, the newest of equal names (D15). Names that contain the query are
+ * only suggested, never chosen (D14).
+ */
 export function chooseByName<T extends { name: string; mtime: number }>(items: T[], query: string): NameMatch<T> {
   const q = query.toLowerCase();
-  let candidates = items.filter((i) => i.name.toLowerCase() === q);
-  if (candidates.length === 0) candidates = items.filter((i) => i.name.toLowerCase().includes(q));
-  if (candidates.length === 0) return { kind: "notFound" };
-  const names = [...new Set(candidates.map((c) => c.name))].sort((a, b) => a.localeCompare(b));
-  if (names.length > 1) return { kind: "ambiguous", matches: names };
-  const item = candidates.reduce((a, b) => (b.mtime > a.mtime ? b : a));
-  return { kind: "found", item };
+  const exact = items.filter((i) => i.name.toLowerCase() === q);
+  if (exact.length > 0) return { kind: "found", item: exact.reduce((a, b) => (b.mtime > a.mtime ? b : a)) };
+  const similar = [...new Set(items.filter((i) => i.name.toLowerCase().includes(q)).map((i) => i.name))];
+  return { kind: "notFound", similar: similar.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })) };
 }

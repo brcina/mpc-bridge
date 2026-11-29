@@ -7,13 +7,14 @@ import { spawnSsh } from "./device.ts";
 import { FetchFailure, type FetchError } from "./errors.ts";
 import { listCached, type CachedState } from "./cache.ts";
 import { loadProject } from "./parse.ts";
+import { MAX_SIMILAR } from "./projects.ts";
 import { selectRange } from "./range.ts";
 import { renderMaterial, renderOverview, renderSequence, resolveScene, resolveSequence, resolveTracks, trackList } from "./render.ts";
 import { formatAge, formatTime, listProjects, resolveSource, type Deps, type ProjectList } from "./source.ts";
 import type { Project, Track } from "./model.ts";
 
 const SOURCE_HELP = `
-Without a project the project open on the MPC is used. A project name is matched case-insensitively (partial names work).`;
+Without a project the project open on the MPC is used. A project name must match exactly (case-insensitive); similar names are only suggested.`;
 
 export interface Io {
   stdout: (text: string) => void;
@@ -28,6 +29,9 @@ class Exit extends Error {
   }
 }
 
+const similarList = (names: string[]) =>
+  names.length > MAX_SIMILAR ? `${names.slice(0, MAX_SIMILAR).join(", ")} …` : names.join(", ");
+
 const WIFI_HINT = "Is the MPC on, on the same Wi-Fi (not the guest Wi-Fi), with developer mode enabled?";
 
 function describe(e: FetchError, deps: Deps, noName: boolean): Exit {
@@ -35,9 +39,12 @@ function describe(e: FetchError, deps: Deps, noName: boolean): Exit {
     case "config":
       return new Exit(2, `${e.file}: ${e.problem}`);
     case "notFound":
-      return new Exit(1, `Project "${e.name}" not found. mpc-bridge list shows all projects.`);
-    case "ambiguous":
-      return new Exit(1, `"${e.name}" is ambiguous: ${e.matches.join(", ")}`);
+      return new Exit(
+        1,
+        e.similar.length > 0
+          ? `Project "${e.name}" not found. Similar: ${similarList(e.similar)}`
+          : `Project "${e.name}" not found. mpc-bridge list shows all projects.`,
+      );
     case "noCurrentProject":
       return new Exit(
         1,
@@ -47,7 +54,14 @@ function describe(e: FetchError, deps: Deps, noName: boolean): Exit {
       return new Exit(1, `Open project "${e.name}" not found on the drives (drive removed?).`);
     case "offline": {
       const host = hostName(e.host);
-      if (!noName) return new Exit(3, `Offline: ${host} not reachable.\n${WIFI_HINT}`);
+      if (!noName) {
+        const lines = [`Offline: ${host} not reachable.`, WIFI_HINT];
+        if (e.notCached) {
+          const { name, similar } = e.notCached;
+          lines.push(`"${name}" is not cached.${similar.length > 0 ? ` Similar: ${similarList(similar)}` : ""}`);
+        }
+        return new Exit(3, lines.join("\n"));
+      }
       const now = deps.now();
       const cached = listCached(cacheDir(deps.env))
         .map((c) => `${c.name} (${formatAge(new Date(c.mtime * 1000), now)})`)
