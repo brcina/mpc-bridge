@@ -8,7 +8,7 @@ Phases: Idea → Requirements → Design → Ready → Build → Done ([CONTRIBU
 - [ ] [002 Clarify AutoSave behaviour](specs/002-clarify-autosave/) · Phase: Idea
 - [ ] [012 Song model: sequences, arrangement, locators, clip matrix](specs/012-song-model/) · Phase: Design · blocks 004
 - [ ] [003 CLI: `fetch` and `list` over SSH](specs/003-cli-fetch-list/) · Phase: Ready
-- [ ] [004 MCP server](specs/004-mcp-server/) · Phase: Requirements (paused for 012)
+- [ ] [004 MCP server](specs/004-mcp-server/) · Phase: Requirements (review)
 
 ## Next (v2: Lua script on the MPC)
 
@@ -23,6 +23,7 @@ Phases: Idea → Requirements → Design → Ready → Build → Done ([CONTRIBU
 - [ ] [010 Mixdown analysis (v4)](specs/010-mixdown-analysis/) · Phase: Idea
 - [ ] [011 Performance on the device](specs/011-performance/) · Phase: Idea
 - [ ] [013 Content-based naming of clips and scenes](specs/013-content-based-naming/) · Phase: Idea
+- [ ] [014 Shared notation for ideas](specs/014-shared-notation/) · Phase: Idea
 
 ## On the device
 

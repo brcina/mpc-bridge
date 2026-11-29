@@ -68,6 +68,9 @@ and ignores the clip matrix and the locators.
   (`clipPlayerData`), stopped tracks, follow actions (`optionalWhen`/`optionalAction`).
 - **D9** The parser, the model and the output of `overview`/`track`/`tracks` switch to this model;
   `docs/xpj-format.md` §6 is rewritten (its "only one row seen" looked at the wrong structure).
+- **D10** Detail is addressed by sequence, then by section or bar range, then by track (needed by 004's lazy loading).
+  Scene clips can be shown on request, as material.
+
 - **D11** **Key**: the Pad Perform setting (`padPerformSettings.baseNote`, `scaleType`, `startOctave`) is the key and
   scale the user plays in and wants to keep to. A key estimate from the audible notes is the cross-check; if they do
   not fit together, that is reported as a contradiction to be clarified, not resolved silently. If `scaleType` is
@@ -75,9 +78,6 @@ and ignores the clip matrix and the locators.
   (Chromatic/Scales/Harmonize) is only how the pads are laid out and is not evaluated. The top-level `key` (always
   "C Major" so far) is ignored. — *because* the user sets the key there (verified on 4 projects: setting and estimate
   agree).
-- **D10** Detail is addressed by sequence, then by section or bar range, then by track (needed by 004's lazy loading).
-  Scene clips can be shown on request, as material.
-
 **Non-goals**
 - Song mode (until used), live state, follow actions, `track.arrangementClipMap`, reconstructing structure from content.
 
