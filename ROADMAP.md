@@ -1,7 +1,7 @@
 # Roadmap
 
 Order and status of all work. Each entry links its spec folder in [`specs/`](specs/README.md).
-Phases: Idea → Requirements → Design → Ready → Build → Done ([CONTRIBUTING.md](CONTRIBUTING.md#workflow)).
+Phases: Idea → Requirements → Design → Ready → Build → Review → Done ([CONTRIBUTING.md](CONTRIBUTING.md#workflow)).
 
 ## Now (v1)
 

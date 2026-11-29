@@ -21,8 +21,8 @@ Spec-driven development: every piece of work starts as an idea, becomes requirem
 Approving a design does not start the build: specs can be prepared ahead, the build starts on explicit request.
 
 ```
-idea ──▶ requirements.md ──▶ design.md ──▶ code
-          (grill phase)       (tasks at the end)
+idea ──▶ requirements.md ──▶ design.md ──▶ code ──▶ review ──▶ merged
+          (grill phase)       (tasks at the end)    (AI review, PR, user review + manual test)
 ```
 
 | Phase | What happens | Result |
@@ -31,10 +31,26 @@ idea ──▶ requirements.md ──▶ design.md ──▶ code
 | **Requirements** | Grill phase: work through the open questions until nothing essential is left open. The user approves. | `requirements.md`: what and why |
 | **Design** | Derive the technical plan from the requirements. The user approves. | `design.md`: how, ending with the tasks |
 | **Ready** | Requirements and design approved. Nothing happens until the build is explicitly started. | – |
-| **Build** | Code and tests against requirements and design, tasks ticked off | Code, tests |
+| **Build** | On a branch `spec/NNN-short-title`: code and tests against requirements and design, tasks ticked off | Code, tests |
+| **Review** | See [Review](#review) | Pull request, merged by the user |
 | **Done** | Findings under "Outcome", deviations written back into the spec, checkbox in `ROADMAP.md` | – |
 
 Shortcuts are fine: small pieces of work may skip the design, pure probes need no long grill phase.
+
+### Review
+
+One pull request per spec, covering one coherent end-to-end function (not artificially small).
+
+1. `npm test` and `npm run typecheck` green.
+2. AI review by a separate agent in a fresh context: it knows nothing of the conversation that wrote the code and
+   gets only the branch diff, the spec (requirements, design) and the standards (this file, ADRs, glossary). It
+   checks two things: does the code do what the spec asks, nothing missing, nothing extra; does it follow the
+   standards. Findings are fixed on the branch or answered.
+3. Pull request after asking the user. Description: what it delivers in one sentence and the link to the spec.
+   The review findings and what became of them go into one PR comment.
+4. The user reviews the code (on GitHub or in the IDE) and comments; changes go onto the branch.
+5. The user tests the function by hand, end to end (e.g. on the MPC). Without this manual test a spec is not Done.
+6. The user merges. An AI assistant never merges.
 
 ### Where things live
 
@@ -78,7 +94,10 @@ requirement. How it is built (modules, algorithms, commands on the device, cache
   note names with C3 = 60.
 - **Song content** means audible notes only (`audibleNotes()`, [ADR 0003](docs/adr/0003-audible-notes-only.md)).
 - **Docs** are written for the reader of the repo, impersonal, not as a dialogue.
-- **Done** means `npm test` and `npm run typecheck` are green, and the phase in `ROADMAP.md` is updated.
+- **Comments and function docs in code**: short, one sentence, only where the why is not obvious. No references to
+  the docs from code.
+- **Done** means `npm test` and `npm run typecheck` are green, the pull request is merged after the user's review and
+  manual test, and the phase in `ROADMAP.md` is updated.
 
 ## Public repo
 

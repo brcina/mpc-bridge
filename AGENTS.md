@@ -16,7 +16,9 @@ What to do depends on the phase:
 - **Idea:** run the grill phase with the user; record the outcome in `requirements.md`.
 - **Requirements** approved: write `design.md`, then let the user review it.
 - **Ready** (design approved): wait. The build starts only when the user explicitly asks for it.
-- **Build:** build against the design, tick off the tasks.
+- **Build:** on a branch `spec/NNN-…`, build against the design, tick off the tasks.
+- **Review:** run the AI review from `CONTRIBUTING.md` (a separate agent with only diff, spec and standards, e.g. a
+  code-review skill), fix the findings, then ask before opening the pull request; post the findings as one PR comment. Answer the user's PR comments on the branch. Never merge.
 - Behaviour changes during the build: update the spec first, then the code.
 
 ## Working with the user
