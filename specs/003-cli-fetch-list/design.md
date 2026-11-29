@@ -37,7 +37,7 @@ Search folders: `/media/*/Projects`, `/nvme/MPC Documents`, `extraProjectDirs`; 
 | Condition | Result |
 |---|---|
 | exit 255 and stderr contains `Host key verification failed` | host key unknown |
-| exit 255 otherwise (timeout, no route, name resolution) | unreachable |
+| exit 255 otherwise (timeout, no route, name resolution) | offline (D10) |
 | other non-zero exit | device error (stderr shown, exit 3) |
 
 ## Projects
@@ -56,7 +56,8 @@ Search folders: `/media/*/Projects`, `/nvme/MPC Documents`, `extraProjectDirs`; 
 - **Skip transfer** when mtime and size equal the newest entry.
 - **Dedupe**: after transfer, compare SHA-256 with the newest entry; equal → do not store.
 - **Prune** to `cacheVersions` entries, oldest first.
-- Unreachable fallback reads `index.json` of all projects (no name) or of the named project.
+- Offline (D10): with a name, the newest entry of that project's `index.json`; without a name, all projects'
+  newest entries, only to list them in the message. Nothing is ever chosen as "current" from the cache.
 
 ## Errors
 
@@ -68,7 +69,8 @@ type FetchError =
   | { kind: "config"; file: string; problem: string }
   | { kind: "notFound"; name: string }
   | { kind: "ambiguous"; name: string; matches: string[] }
-  | { kind: "unreachable"; host: string }
+  | { kind: "noCurrentProject" }                                  // D3
+  | { kind: "offline"; host: string; cached: CachedProject[] }     // D10
   | { kind: "hostKey"; host: string }
   | { kind: "invalidFile"; path: string; problem: string };
 ```
@@ -87,7 +89,7 @@ type FetchError =
 - [ ] `projects.ts`: listing parser, AutoSave pairing, drive labels, name matching (+ tests)
 - [ ] `config.ts`: defaults, validation, `MPC_HOST` (+ tests)
 - [ ] `device.ts`: runner, discovery script, transfer, failure classification (+ tests with fake runner)
-- [ ] `cache.ts`: store, skip, dedupe, prune, fallback lookup (+ tests)
+- [ ] `cache.ts`: store, skip, dedupe, prune, offline lookup (+ tests)
 - [ ] `source.ts`: source argument resolution, source line, ages (+ tests)
 - [ ] `cli.ts`: `list`, `fetch`, new source handling for `overview`/`track`/`tracks`, exit codes
 - [ ] Manual check on the device against the acceptance criteria
