@@ -6,6 +6,7 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-11-29
 
 | File              | Responsibility                                                                                               |
 | ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| `src/errors.ts`   | `FetchError`, the `FetchFailure` exception that carries it                                                   |
 | `src/config.ts`   | Read and validate the config file, apply `MPC_HOST`, XDG paths                                               |
 | `src/device.ts`   | Everything over SSH: run `ssh`, discovery, transfer, classify SSH failures                                   |
 | `src/projects.ts` | Pure logic: parse the discovery listing into projects, pair AutoSave, drive labels, choose a project by name |
@@ -50,7 +51,9 @@ Search folders: `/media/*/Projects`, `/nvme/MPC Documents`, `extraProjectDirs`. 
 
 - Saved file: `<dir>/NAME.xpj`. AutoSave: `<dir>/NAME_[AutoSave]/NAME.xpj`. Paired by `<dir>` + `NAME`; either
   alone is a project too.
-- A project is identified by `NAME` + drive. Its effective state is the newer of saved and AutoSave.
+- A project is identified by `NAME` + drive. Its effective state is the newer of saved and AutoSave (saved on a tie).
+  If one drive holds the same name in two folders, only the open one, else the newest, is listed (the cache is keyed
+  by drive and name).
 - Open project: the project whose saved or AutoSave path equals `CURRENT`. Non-empty `CURRENT` without a match →
   `openNotFound`.
 - Drive label: `/nvme…` → `internal`; `/media/<x>` → label from discovery, else `drive N` by sorted mount path.
@@ -107,10 +110,10 @@ type FetchError =
 
 ## Tasks
 
-- [ ] `projects.ts`: listing parser, AutoSave pairing, drive labels, name matching (+ tests)
-- [ ] `config.ts`: defaults, validation, `MPC_HOST` (+ tests)
-- [ ] `device.ts`: runner, discovery script, transfer, failure classification (+ tests with fake runner)
-- [ ] `cache.ts`: store, skip, dedupe, prune, offline lookup (+ tests)
-- [ ] `source.ts`: source argument resolution, source line, ages (+ tests)
-- [ ] `cli.ts`: async, `list`, `fetch`, source handling for `overview`/`sequence`/`material`, exit codes
+- [x] `projects.ts`: listing parser, AutoSave pairing, drive labels, name matching (+ tests)
+- [x] `config.ts`: defaults, validation, `MPC_HOST` (+ tests)
+- [x] `device.ts`: runner, discovery script, transfer, failure classification (+ tests with fake runner)
+- [x] `cache.ts`: store, skip, dedupe, prune, offline lookup (+ tests)
+- [x] `source.ts`: source argument resolution, source line, ages (+ tests)
+- [x] `cli.ts`: async, `list`, `fetch`, source handling for `overview`/`sequence`/`material`, exit codes
 - [ ] Manual check on the device against the acceptance criteria
