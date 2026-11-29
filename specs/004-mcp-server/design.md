@@ -1,6 +1,6 @@
 # 004 Design
 
-How [requirements.md](requirements.md) is built. **Status:** draft, not yet reviewed.
+How [requirements.md](requirements.md) is built. **Status:** approved 2026-11-29.
 Builds on 003 (fetching) and 012 (song model, rendering); both are built first.
 
 ## SDK
