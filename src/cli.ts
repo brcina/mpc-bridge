@@ -1,18 +1,32 @@
+#!/usr/bin/env node
 /**
- * mpc-bridge CLI. `mpc-bridge --help` lists the commands, `mpc-bridge <command> --help` their options.
+ * mpc-bridge CLI.
+ *
+ *   node src/cli.ts list
+ *   node src/cli.ts fetch    [project]
+ *   node src/cli.ts overview [project|file.xpj]
+ *   node src/cli.ts sequence [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--steps 16|32]
+ *   node src/cli.ts material [project|file.xpj] <scene> [--track a,b] [--steps 16|32]
+ *   node src/cli.ts mcp
  */
-import { Command, CommanderError, InvalidArgumentError, Option } from "commander";
-import { hostName } from "./config.ts";
+import { parseArgs } from "node:util";
+import { cacheDir, hostName } from "./config.ts";
 import { spawnSsh } from "./device.ts";
 import { FetchFailure, type FetchError } from "./errors.ts";
+import { listCached, type CachedState } from "./cache.ts";
 import { loadProject } from "./parse.ts";
-import { MAX_SIMILAR } from "./projects.ts";
-import { selectRange } from "./range.ts";
-import { renderMaterial, renderOverview, renderSequence, resolveScene, resolveSequence, resolveTracks, trackList } from "./render.ts";
-import { formatTime, listProjects, resolveSource, type Deps, type ProjectList } from "./source.ts";
-import type { Project, Track } from "./model.ts";
+import { describeError, WIFI_HINT } from "./messages.ts";
+import { materialText, overviewText, sequenceText, type ViewResult } from "./views.ts";
+import { formatAge, formatTime, listProjects, resolveSource, type Deps, type ProjectList } from "./source.ts";
+import type { Project } from "./model.ts";
 
-const SOURCE_HELP = `
+const USAGE = `Usage:
+  mpc-bridge list
+  mpc-bridge fetch    [project]
+  mpc-bridge overview [project|file.xpj]
+  mpc-bridge sequence [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--steps 16|32]
+  mpc-bridge material [project|file.xpj] <scene> [--track a,b] [--steps 16|32]
+
 Without a project the project open on the MPC is used. A project name must match exactly (case-insensitive); similar names are only suggested.`;
 
 export interface Io {
@@ -20,54 +34,26 @@ export interface Io {
   stderr: (text: string) => void;
 }
 
+/** CLI error: the shared message, plus the cached projects when offline without a name. */
+function describe(e: FetchError, deps: Deps, noName: boolean): Exit {
+  const d = describeError(e, "cli");
+  if (e.kind === "offline" && noName) {
+    const now = deps.now();
+    const cached = listCached(cacheDir(deps.env))
+      .map((c) => `${c.name} (${formatAge(new Date(c.mtime * 1000), now)})`)
+      .join(", ");
+    const lines = [`Offline: ${hostName(e.host)} not reachable, no current project.`, WIFI_HINT];
+    if (cached) lines.push(`Cached: ${cached} · mpc-bridge overview <name>`);
+    return new Exit(3, lines.join("\n"));
+  }
+  return new Exit(d.code, d.message);
+}
+
 class Exit extends Error {
   readonly code: number;
   constructor(code: number, message: string) {
     super(message);
     this.code = code;
-  }
-}
-
-const similarList = (names: string[]) =>
-  names.length > MAX_SIMILAR ? `${names.slice(0, MAX_SIMILAR).join(", ")} …` : names.join(", ");
-
-const WIFI_HINT = "Is the MPC on, on the same Wi-Fi (not the guest Wi-Fi), with developer mode enabled?";
-
-function describe(e: FetchError): Exit {
-  switch (e.kind) {
-    case "config":
-      return new Exit(2, `${e.file}: ${e.problem}`);
-    case "notFound":
-      return new Exit(
-        1,
-        e.similar.length > 0
-          ? `Project "${e.name}" not found. Similar: ${similarList(e.similar)}`
-          : `Project "${e.name}" not found. mpc-bridge list shows all projects.`,
-      );
-    case "noCurrentProject":
-      return new Exit(
-        1,
-        "No open project detected (new and not saved yet?).\nName a project: mpc-bridge overview <name> · all projects: mpc-bridge list",
-      );
-    case "openNotFound":
-      return new Exit(1, `Open project "${e.name}" not found on the drives (drive removed?).`);
-    case "offline":
-      return new Exit(3, `Offline: ${hostName(e.host)} not reachable.\n${WIFI_HINT}`);
-    case "hostKey":
-      return new Exit(
-        3,
-        `SSH does not know the host key of ${hostName(e.host)} yet.\nConnect once by hand and confirm: ssh ${e.host}`,
-      );
-    case "loginRefused":
-      return new Exit(3, `SSH login to ${e.host} refused: no matching key.\nCopy your key once: ssh-copy-id ${e.host}`);
-    case "connectionRefused":
-      return new Exit(3, `${hostName(e.host)} refuses SSH connections. Is developer mode enabled?`);
-    case "device":
-      return new Exit(3, e.stderr || "Command on the MPC failed.");
-    case "fileNotFound":
-      return new Exit(1, `File not found: ${e.path}`);
-    case "invalidFile":
-      return new Exit(4, `${e.path}: ${e.problem}`);
   }
 }
 
@@ -95,130 +81,111 @@ function renderProjectList(list: ProjectList, now: Date): string {
   return [`Projects on ${hostName(list.host)}${openNote}`, ...columns(rows)].join("\n");
 }
 
-function pickTracks(project: Project, list?: string): Track[] | undefined {
-  if (list === undefined) return undefined;
-  const { tracks, missing } = resolveTracks(project, list);
-  if (missing.length) throw new Exit(1, `Track "${missing.join('", "')}" not found. Tracks: ${trackList(project)}`);
-  return tracks;
+function renderOfflineList(host: string, cached: CachedState[], now: Date): string {
+  const head = `Offline: ${hostName(host)} not reachable.`;
+  if (!cached.length) return `${head} No cached states.`;
+  const rows = cached.map((c) => {
+    const d = new Date(c.mtime * 1000);
+    return { mark: "  ", name: c.name, when: `state of ${formatTime(d, now)} (${formatAge(d, now)})`, drive: c.drive };
+  });
+  return [`${head} Cached states:`, ...columns(rows)].join("\n");
 }
 
-function parseSteps(value: string): 16 | 32 {
-  if (value === "16" || value === "32") return Number(value) as 16 | 32;
-  throw new InvalidArgumentError("Must be 16 or 32.");
-}
+async function run(argv: string[], deps: Deps, io: Io): Promise<number> {
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: argv,
+      allowPositionals: true,
+      options: {
+        seq: { type: "string" },
+        locator: { type: "string" },
+        bars: { type: "string" },
+        track: { type: "string" },
+        steps: { type: "string" },
+        help: { type: "boolean", short: "h" },
+      },
+    });
+  } catch (err) {
+    throw new Exit(2, `${(err as Error).message}\n${USAGE}`);
+  }
+  const { values, positionals } = parsed;
+  const [command, ...args] = positionals;
+  if (values.help) {
+    io.stdout(USAGE + "\n");
+    return 0;
+  }
+  if (!command) throw new Exit(2, USAGE);
 
-interface SongOptions {
-  track?: string;
-  steps?: 16 | 32;
-}
+  const usage = () => new Exit(2, USAGE);
+  if (command === "list") {
+    if (args.length) throw usage();
+    try {
+      io.stdout(renderProjectList(await listProjects(deps), deps.now()) + "\n");
+      return 0;
+    } catch (err) {
+      if (!(err instanceof FetchFailure && err.error.kind === "offline")) throw err;
+      io.stdout(renderOfflineList(err.error.host, listCached(cacheDir(deps.env)), deps.now()) + "\n");
+      return 3;
+    }
+  }
+  if (command === "fetch") {
+    if (args.length > 1) throw usage();
+    const source = await resolveSource(args[0], deps, "fetch");
+    io.stderr(source.line + "\n");
+    io.stdout(source.path + "\n");
+    return 0;
+  }
+  if (command !== "overview" && command !== "sequence" && command !== "material") {
+    throw new Exit(2, `Unknown command "${command}".\n${USAGE}`);
+  }
 
-/** Resolves the project (current one on the MPC, a name or a file) and loads it. */
-async function loadSong(sourceArg: string | undefined, deps: Deps) {
+  let sourceArg: string | undefined;
+  let sceneRef: string | undefined;
+  if (command === "material") {
+    if (args.length < 1 || args.length > 2) throw usage();
+    if (args.length === 2) [sourceArg, sceneRef] = args;
+    else sceneRef = args[0];
+  } else {
+    if (args.length > 1) throw usage();
+    sourceArg = args[0];
+  }
+
   let source;
   try {
     source = await resolveSource(sourceArg, deps, "song");
   } catch (err) {
-    if (err instanceof FetchFailure) throw describe(err.error);
+    if (err instanceof FetchFailure) throw describe(err.error, deps, sourceArg === undefined);
     throw err;
   }
+  let project: Project;
   try {
-    const project = loadProject(source.path);
+    project = loadProject(source.path);
     project.name = source.name;
-    return { source, project };
   } catch (err) {
     throw new Exit(4, `${source.label}: ${(err as Error).message}`);
   }
-}
+  const steps = values.steps === "32" ? 32 : values.steps === "16" ? 16 : undefined;
 
-/** The command tree; a new one per run, since commander keeps parse state. */
-function buildProgram(deps: Deps, io: Io): Command {
-  const program = new Command("mpc-bridge")
-    .description("Reads Akai MPC projects (.xpj) over SSH or from a file and describes their song content as text.")
-    .addHelpText("after", SOURCE_HELP)
-    .configureOutput({ writeOut: io.stdout, writeErr: io.stderr })
-    // list commands with their usage line, so `material` shows "[project|file.xpj] <scene>"
-    .configureHelp({ subcommandTerm: (cmd) => `${cmd.name()} ${cmd.usage()}` })
-    .exitOverride();
-  const trackOption = () => new Option("--track <a,b>", "only these tracks (number or name, comma-separated)");
-  const stepsOption = () => new Option("--steps <16|32>", "drum grid resolution, steps per bar").argParser(parseSteps);
-  const song = (source: { line: string }, text: string) => io.stdout(`${source.line}\n${text}\n`);
-
-  program
-    .command("list")
-    .description("projects on the MPC, the open one marked")
-    .action(async () => {
-      io.stdout(renderProjectList(await listProjects(deps), deps.now()) + "\n");
+  const tracks = values.track?.split(",").map((r) => r.trim()).filter(Boolean);
+  let result: ViewResult;
+  if (command === "overview") {
+    result = overviewText(project);
+  } else if (command === "sequence") {
+    result = sequenceText(project, {
+      sequence: values.seq,
+      locator: values.locator,
+      bars: values.bars,
+      tracks,
+      steps,
     });
-
-  program
-    .command("fetch")
-    .description("copy a project from the MPC to a local file; prints its path")
-    .argument("[project]")
-    .action(async (name?: string) => {
-      const source = await resolveSource(name, deps, "fetch");
-      io.stderr(source.line + "\n");
-      io.stdout(source.path + "\n");
-    });
-
-  program
-    .command("overview")
-    .description("project, key, sequences with locators, material scenes")
-    .argument("[project|file.xpj]")
-    .action(async (sourceArg?: string) => {
-      const { source, project } = await loadSong(sourceArg, deps);
-      song(source, renderOverview(project));
-    });
-
-  program
-    .command("sequence")
-    .description("notes of a sequence's arrangement, for a locator or bar range")
-    .argument("[project|file.xpj]")
-    .option("--seq <N|name>", "sequence (default: the one selected on the MPC)")
-    .addOption(new Option("--locator <name|slot>", "range from this locator to the next one").conflicts("bars"))
-    .option("--bars <from-to>", "bar range, e.g. 17-32")
-    .addOption(trackOption())
-    .addOption(stepsOption())
-    .action(async (sourceArg: string | undefined, o: SongOptions & { seq?: string; locator?: string; bars?: string }) => {
-      const { source, project } = await loadSong(sourceArg, deps);
-      const seq = resolveSequence(project, o.seq);
-      if (!seq) {
-        throw new Exit(1, `Sequence ${o.seq} not found. Sequences: ${project.sequences.map((s) => `${s.index + 1} "${s.name}"`).join(", ")}`);
-      }
-      const sel = selectRange(seq, { locator: o.locator, bars: o.bars });
-      if (sel.kind === "error") throw new Exit(sel.usage ? 2 : 1, sel.message);
-      song(source, renderSequence(project, seq, sel, pickTracks(project, o.track), { steps: o.steps }));
-    });
-
-  program
-    .command("material")
-    .description("clips of a clip matrix scene, with their notes")
-    .usage("[options] [project|file.xpj] <scene>")
-    // commander allows no optional argument before a required one: the first is the scene if it stands alone
-    .argument("<scene>")
-    .argument("[scene-after-project]")
-    .addOption(trackOption())
-    .addOption(stepsOption())
-    .action(async (first: string, second: string | undefined, o: SongOptions) => {
-      const [sourceArg, sceneRef] = second === undefined ? [undefined, first] : [first, second];
-      const { source, project } = await loadSong(sourceArg, deps);
-      const scene = resolveScene(project, sceneRef);
-      if (!scene) {
-        throw new Exit(1, `Scene "${sceneRef}" not found. Scenes with content: ${project.scenes.map((s) => `${s.number} "${s.name}"`).join(", ") || "none"}`);
-      }
-      song(source, renderMaterial(project, scene, pickTracks(project, o.track), { steps: o.steps }));
-    });
-
-  return program;
-}
-
-async function run(argv: string[], deps: Deps, io: Io): Promise<number> {
-  try {
-    await buildProgram(deps, io).parseAsync(argv, { from: "user" });
-  } catch (err) {
-    // commander has already printed its message; --help exits 0, every other usage error 2
-    if (err instanceof CommanderError) return err.exitCode === 0 ? 0 : 2;
-    throw err;
+  } else {
+    result = materialText(project, { scene: sceneRef!, tracks, steps });
   }
+  if ("invalid" in result) throw new Exit(result.usage ? 2 : 1, result.invalid);
+  if ("notFound" in result) throw new Exit(1, result.notFound);
+  const text = result.text;
+  io.stdout(`${source.line}\n${text}\n`);
   return 0;
 }
 
@@ -231,7 +198,7 @@ export async function runCli(argv: string[], deps: Deps, io: Io): Promise<number
       return err.code;
     }
     if (err instanceof FetchFailure) {
-      const e = describe(err.error);
+      const e = describe(err.error, deps, false);
       io.stderr(e.message + "\n");
       return e.code;
     }

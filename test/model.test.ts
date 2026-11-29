@@ -241,7 +241,7 @@ test("selectRange: bars single, range, clamped, past the end, both options", () 
 
 test("selectRange: only the combined options are a usage error", () => {
   const seq = seqOf(build({ lengthBars: 20 }));
-  assert.deepEqual(selectRange(seq, { bars: "1", locator: "a" }), { kind: "error", message: "--locator and --bars cannot be combined.", usage: true });
+  assert.deepEqual(selectRange(seq, { bars: "1", locator: "a" }), { kind: "error", message: "locator and bars cannot be combined.", invalid: true, usage: true });
   const missing = selectRange(seq, { locator: "nope" });
   assert.ok(missing.kind === "error" && !missing.usage);
 });

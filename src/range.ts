@@ -15,7 +15,14 @@ export type RangeSelection =
   | { kind: "range"; startBar: number; endBar: number; label: string; notice?: string }
   /** The sequence is too long to show whole; the caller lists length and locators. */
   | { kind: "choose" }
-  | { kind: "error"; message: string; /** True if the request itself is contradictory, not just unmatched. */ usage?: boolean };
+  | {
+      kind: "error";
+      message: string;
+      /** The request itself is malformed (not just unmatched); the caller reports it as invalid input. */
+      invalid?: boolean;
+      /** The request is contradictory: a usage error. */
+      usage?: boolean;
+    };
 
 export type ChosenRange = Exclude<RangeSelection, { kind: "error" }>;
 
@@ -25,7 +32,7 @@ function locatorList(seq: Sequence): string {
 
 export function selectRange(seq: Sequence, req: RangeRequest = {}): RangeSelection {
   if (req.locator !== undefined && req.bars !== undefined) {
-    return { kind: "error", message: "--locator and --bars cannot be combined.", usage: true };
+    return { kind: "error", message: "locator and bars cannot be combined.", invalid: true, usage: true };
   }
   if (req.locator !== undefined) return selectLocator(seq, req.locator);
   if (req.bars !== undefined) return selectBars(seq, req.bars);
@@ -54,10 +61,10 @@ function selectLocator(seq: Sequence, ref: string): RangeSelection {
 
 function selectBars(seq: Sequence, text: string): RangeSelection {
   const m = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(text);
-  if (!m) return { kind: "error", message: `Bars "${text}" not understood. Use 17 or 17-32.` };
+  if (!m) return { kind: "error", message: `Bars "${text}" not understood. Use 17 or 17-32.`, invalid: true };
   const start = Number(m[1]);
   const end = m[2] === undefined ? start : Number(m[2]);
-  if (start < 1 || end < start) return { kind: "error", message: `Bars "${text}" is not a valid range (1-based, from <= to).` };
+  if (start < 1 || end < start) return { kind: "error", message: `Bars "${text}" is not a valid range (1-based, from <= to).`, invalid: true };
   if (start > seq.lengthBars) {
     return { kind: "error", message: `Bar ${start} is past the end: sequence "${seq.name}" has ${seq.lengthBars} bars.` };
   }
