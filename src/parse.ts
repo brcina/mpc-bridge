@@ -7,6 +7,8 @@ import { decodeXpj, type XpjFile } from "./xpj.ts";
 import type { RawClip, RawProgram, RawProject, RawScene, RawSequence, RawTrack } from "./raw.ts";
 import { fingerprint, type AutomationPoint } from "./content.ts";
 import {
+  DEFAULT_TIME_SIGNATURE,
+  effectiveBpm,
   padLabel,
   playRange,
   pulsesPerBar,
@@ -54,7 +56,7 @@ export function parseProject(file: XpjFile): Project {
 
   return {
     firmware: file.header.firmware,
-    bpm: !masterTempoEnabled && current?.tempoEnabled ? current.bpm : masterTempo,
+    bpm: effectiveBpm({ masterTempo, masterTempoEnabled }, current),
     masterTempo,
     masterTempoEnabled,
     currentSequenceIndex,
@@ -62,7 +64,7 @@ export function parseProject(file: XpjFile): Project {
     engineMode: raw.engineMode,
     tracks,
     sequences,
-    scenes: (raw.sharedClipMatrixData ?? []).flatMap((r, i) => parseScene(r, i + 1, indexByName, sequences[0])),
+    scenes: (raw.sharedClipMatrixData ?? []).flatMap((r, i) => parseScene(r, i + 1, indexByName, current)),
     padPerform: parsePadPerform(raw.padPerformSettings),
   };
 }
@@ -77,7 +79,7 @@ function parseScene(raw: RawScene, number: number, indexByName: Map<string, numb
     .map((e) => ({ ...parseClip(e.key, e.value, indexByName), scene: number }))
     .filter((c) => c.fingerprint !== "");
   if (clips.length === 0) return [];
-  const ppb = pulsesPerBar(first?.timeSignatures[0] ?? { beatsPerBar: 4, beatLength: 960, barStart: 0 });
+  const ppb = pulsesPerBar(first?.timeSignatures[0] ?? DEFAULT_TIME_SIGNATURE);
   const end = Math.max(...clips.map((c) => playRange(c).end));
   return [{ number, name: raw.name ?? String(number), colour: raw.optionalColour, clips, lengthBars: Math.ceil(end / ppb) }];
 }
@@ -133,7 +135,7 @@ function parseSequence(index: number, raw: RawSequence, indexByName: Map<string,
     lengthBars,
     lengthPulses: raw.lengthPulses ?? 0,
     loop: { enabled: raw.loop ?? true, startPulses: raw.loopStartPulses ?? 0, endPulses: raw.loopEndPulses ?? raw.lengthPulses ?? 0 },
-    timeSignatures: raw.timeSignatureTrack?.timeSignatures ?? [{ beatsPerBar: 4, beatLength: 960, barStart: 0 }],
+    timeSignatures: raw.timeSignatureTrack?.timeSignatures ?? [DEFAULT_TIME_SIGNATURE],
     arrangement,
     ...parseLocators(raw.locators, lengthBars),
   };

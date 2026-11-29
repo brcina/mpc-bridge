@@ -8,7 +8,7 @@
 import { parseArgs } from "node:util";
 import { loadProject } from "./parse.ts";
 import { selectRange } from "./range.ts";
-import { musicalTracks, renderMaterial, renderOverview, renderSequence, resolveScene, resolveSequence, resolveTracks } from "./render.ts";
+import { renderMaterial, renderOverview, renderSequence, resolveScene, resolveSequence, resolveTracks, trackList } from "./render.ts";
 import type { Project, Track } from "./model.ts";
 
 const USAGE = `Usage:
@@ -24,7 +24,7 @@ function fail(msg: string, code = 1): never {
 function pickTracks(project: Project, list?: string): Track[] | undefined {
   if (list === undefined) return undefined;
   const { tracks, missing } = resolveTracks(project, list);
-  if (missing.length) fail(`Track "${missing.join('", "')}" not found. Tracks: ${musicalTracks(project).map((t) => `${t.index + 1} ${t.name}`).join(", ")}`);
+  if (missing.length) fail(`Track "${missing.join('", "')}" not found. Tracks: ${trackList(project)}`);
   return tracks;
 }
 
@@ -58,7 +58,7 @@ switch (command) {
     const seq = resolveSequence(project, values.seq);
     if (!seq) fail(`Sequence ${values.seq} not found. Sequences: ${project.sequences.map((s) => `${s.index + 1} "${s.name}"`).join(", ")}`);
     const sel = selectRange(seq, { locator: values.locator, bars: values.bars });
-    if (sel.kind === "error") fail(sel.message, values.locator !== undefined && values.bars !== undefined ? 2 : 1);
+    if (sel.kind === "error") fail(sel.message, sel.usage ? 2 : 1);
     console.log(renderSequence(project, seq, sel, pickTracks(project, values.track), { steps }));
     break;
   }

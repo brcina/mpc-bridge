@@ -15,7 +15,9 @@ export type RangeSelection =
   | { kind: "range"; startBar: number; endBar: number; label: string; notice?: string }
   /** The sequence is too long to show whole; the caller lists length and locators. */
   | { kind: "choose" }
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string; /** True if the request itself is contradictory, not just unmatched. */ usage?: boolean };
+
+export type ChosenRange = Exclude<RangeSelection, { kind: "error" }>;
 
 function locatorList(seq: Sequence): string {
   return seq.locators.length ? seq.locators.map((l) => `${l.slot} "${l.name}" @${l.bar}`).join(", ") : "none";
@@ -23,7 +25,7 @@ function locatorList(seq: Sequence): string {
 
 export function selectRange(seq: Sequence, req: RangeRequest = {}): RangeSelection {
   if (req.locator !== undefined && req.bars !== undefined) {
-    return { kind: "error", message: "--locator and --bars cannot be combined." };
+    return { kind: "error", message: "--locator and --bars cannot be combined.", usage: true };
   }
   if (req.locator !== undefined) return selectLocator(seq, req.locator);
   if (req.bars !== undefined) return selectBars(seq, req.bars);
