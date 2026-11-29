@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { formatAge, formatTime, listProjects, resolveSource, type Deps } from "../src/source.ts";
@@ -15,7 +15,9 @@ const now = new Date(2026, 10, 30, 14, 8);
 const xpj = makeXpj();
 
 function setup(current: string, files: { path: string; mtime: number }[], extra: Record<string, string> = {}) {
-  const mpc = fakeMpc(ok(listingText(current, mounts, files)), Object.fromEntries(files.map((f) => [f.path, xpj])));
+  // the listed size is the real one, as on the MPC, so the transfer check (D8) sees an unchanged file
+  const listed = files.map((f) => ({ size: xpj.length, ...f }));
+  const mpc = fakeMpc(ok(listingText(current, mounts, listed)), Object.fromEntries(files.map((f) => [f.path, xpj])));
   const deps: Deps = { run: mpc.run, now: () => now, env: tempEnv(extra) };
   return { mpc, deps };
 }
@@ -85,14 +87,18 @@ test("003/D14: an unknown name is not found, with similar names suggested", asyn
   });
 });
 
-test("003/D8: every read transfers and overwrites the same local copy", async () => {
+test("003/D8: one local copy; unchanged size and mtime skip the transfer, a change transfers again", async () => {
   const { mpc, deps } = setup(saved.path, [saved]);
   const a = await resolveSource(undefined, deps, "fetch");
   const b = await resolveSource(undefined, deps, "fetch");
   assert.equal(a.path, b.path);
   assert.match(a.path, /\/drive-[0-9a-f]{8}\/Berlin-35\.xpj$/);
-  const transfers = mpc.calls.filter((c) => !c.args.includes("sh"));
-  assert.equal(transfers.length, 2);
+  assert.equal(Math.floor(statSync(a.path).mtimeMs / 1000), saved.mtime);
+  const transfers = () => mpc.calls.filter((c) => !c.args.includes("sh")).length;
+  assert.equal(transfers(), 1);
+  const changed = setup(saved.path, [{ ...saved, mtime: saved.mtime + 60 }]);
+  await resolveSource(undefined, { ...changed.deps, env: deps.env }, "fetch");
+  assert.equal(changed.mpc.calls.filter((c) => !c.args.includes("sh")).length, 1);
 });
 
 test("003/D1: only discovery and cat run on the MPC", async () => {

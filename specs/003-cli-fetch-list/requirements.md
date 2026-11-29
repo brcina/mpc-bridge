@@ -44,10 +44,11 @@ and cache history removed (D8, D10)._
 - **D6** SSH via the system `ssh` binary, not a Node library. — _because_ `~/.ssh/config`, keys and known hosts apply
   automatically and there is no extra dependency (ADR 0002).
 - **D7** Only the `.xpj` is transferred (~200 KB), no samples or `[ProjectData]`. — _because_ samples are only needed for v4.
-- **D8** One local copy per project, overwritten on every read; no history. — _because_ `fetch` needs a file to print
-  and the song commands read a file, nothing more. A history ("what changed since yesterday?") is a later idea
-  (ROADMAP), and skipping unchanged transfers saves little at ~350 KB per project. Changed 2026-11-30 from "the last
-  20 states per project, deduplicated".
+- **D8** One local copy per project, no history. It keeps the size and mtime of the file on the MPC; if discovery
+  reports the same, the transfer is skipped (the check rsync uses). — _because_ `fetch` needs a file to print and
+  the song commands read a file, and an unchanged project should not be transferred again on every call. A history
+  ("what changed since yesterday?") is a later idea (ROADMAP). Changed 2026-11-30 from "the last 20 states per
+  project, deduplicated".
 - **D9** `overview`/`sequence`/`material` (012/D13) take a file path (local) or a project name (from the MPC);
   without an argument the current project from the MPC is used. New commands: `list`, and `fetch [name]` (downloads
   only, prints the local path). No `--live` flag.
@@ -174,7 +175,7 @@ An unknown key, or a value of the wrong type, is an invalid configuration (exit 
 - [ ] `mpc-bridge overview samples/Berlin-35.xpj` makes no SSH connection.
 - [ ] `mpc-bridge fetch | xargs -d '\n' mpc-bridge overview` works.
 - [ ] `mpc-bridge list` shows all projects on both drives, the open one marked.
-- [ ] Fetching a project twice leaves one local file, overwritten.
+- [ ] Fetching an unchanged project twice transfers it once; after a save on the MPC it is transferred again.
 - [ ] With the MPC off, `overview`, `overview berlin-35`, `fetch` and `list` show the offline message, exit 3, and no
       song, also after an earlier `fetch`.
 - [ ] With a new, unsaved project open, `overview` shows the "No open project" message, not another project.
