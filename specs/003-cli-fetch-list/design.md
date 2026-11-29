@@ -1,6 +1,6 @@
 # 003 Design
 
-How [requirements.md](requirements.md) is built. **Status:** draft, not yet reviewed.
+How [requirements.md](requirements.md) is built. **Status:** approved 2026-11-29.
 
 ## Modules
 

@@ -1,12 +1,12 @@
 # Roadmap
 
 Order and status of all work. Each entry links its spec folder in [`specs/`](specs/README.md).
-Phases: Idea → Requirements → Design → Build → Done ([CONTRIBUTING.md](CONTRIBUTING.md#workflow)).
+Phases: Idea → Requirements → Design → Ready → Build → Done ([CONTRIBUTING.md](CONTRIBUTING.md#workflow)).
 
 ## Now (v1)
 
 - [ ] [002 Clarify AutoSave behaviour](specs/002-clarify-autosave/) · Phase: Idea
-- [ ] [003 CLI: `fetch` and `list` over SSH](specs/003-cli-fetch-list/) · Phase: Design (review)
+- [ ] [003 CLI: `fetch` and `list` over SSH](specs/003-cli-fetch-list/) · Phase: Ready
 - [ ] [004 MCP server](specs/004-mcp-server/) · Phase: Idea
 
 ## Next (v2: Lua script on the MPC)

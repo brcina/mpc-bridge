@@ -18,6 +18,7 @@ The tests for `Berlin-35.xpj` / `Berlin-34-autosave.xpj` only run when those fil
 ## Workflow
 
 Spec-driven development: every piece of work starts as an idea, becomes requirements, then a design, then code.
+Approving a design does not start the build: specs can be prepared ahead, the build starts on explicit request.
 
 ```
 idea ──▶ requirements.md ──▶ design.md ──▶ code
@@ -29,6 +30,7 @@ idea ──▶ requirements.md ──▶ design.md ──▶ code
 | **Idea** | Copy `specs/_template/requirements.md` to `specs/NNN-short-title/requirements.md` (next free number, never reused): goal and open questions. Add a line to `ROADMAP.md`. | `requirements.md` with goal and questions |
 | **Requirements** | Grill phase: work through the open questions until nothing essential is left open. The user approves. | `requirements.md`: what and why |
 | **Design** | Derive the technical plan from the requirements. The user approves. | `design.md`: how, ending with the tasks |
+| **Ready** | Requirements and design approved. Nothing happens until the build is explicitly started. | – |
 | **Build** | Code and tests against requirements and design, tasks ticked off | Code, tests |
 | **Done** | Findings under "Outcome", deviations written back into the spec, checkbox in `ROADMAP.md` | – |
 

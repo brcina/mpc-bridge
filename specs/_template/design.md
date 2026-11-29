@@ -1,6 +1,6 @@
 # NNN Design
 
-How [requirements.md](requirements.md) is built. **Status:** draft | approved
+How [requirements.md](requirements.md) is built. **Status:** draft | approved YYYY-MM-DD
 
 ## Modules
 Which files, which responsibility.

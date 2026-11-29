@@ -15,7 +15,8 @@ applies as well, if present; for anything about this repo, this file and `CONTRI
 What to do depends on the phase:
 - **Idea:** run the grill phase with the user; record the outcome in `requirements.md`.
 - **Requirements** approved: write `design.md`, then let the user review it.
-- **Design** approved: build against it, tick off the tasks.
+- **Ready** (design approved): wait. The build starts only when the user explicitly asks for it.
+- **Build:** build against the design, tick off the tasks.
 - Behaviour changes during the build: update the spec first, then the code.
 
 ## Working with the user
