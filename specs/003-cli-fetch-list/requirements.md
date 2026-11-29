@@ -54,6 +54,9 @@ The current project comes straight from the MPC with one command, without copyin
   key can also mean a different device answering under that name.
 - **D17** Drives are shown as `intern`, their volume label, or `Laufwerk 1`, `Laufwerk 2` …; the raw mount path never
   appears in output. — *because* it contains a device identifier.
+- **D18** The MPC is only touched on request: one command, one short read. No polling, no background watching, no
+  searches beyond the project folders. — *because* the MPC is a real-time audio device; a repeated `find` over its
+  drives made the touchscreen lag (2026-11-29). Further optimisation: 011.
 
 **Non-goals**
 - Writing on the MPC, network discovery beyond mDNS, transferring samples.
