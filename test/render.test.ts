@@ -89,6 +89,8 @@ test("render: melodic listing with chords", () => {
 test("render: drum detection", () => {
   assert.equal(isDrumTrack(drumTrack), true);
   assert.equal(isDrumTrack({ ...drumTrack, kind: "plugin", name: "DrmSynth", plugin: { name: "DrumSynth:Multi" } }), true);
+  assert.equal(isDrumTrack({ ...drumTrack, kind: "plugin", name: "Hats", plugin: { name: "DrumSynth:HiHat" } }), true);
+  assert.equal(isDrumTrack({ ...drumTrack, kind: "plugin", name: "X", plugin: { name: "NotDrumSynth:Multi" } }), false);
   assert.equal(isDrumTrack({ ...drumTrack, kind: "plugin", name: "Bass", plugin: { name: "Hype" } }), false);
   // the track name does not decide (PR #1 review)
   assert.equal(isDrumTrack({ ...drumTrack, kind: "plugin", name: "Drums", plugin: { name: "Hype" } }), false);

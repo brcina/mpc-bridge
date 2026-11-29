@@ -101,7 +101,9 @@ requirement. How it is built (modules, algorithms, commands on the device, cache
   output is English since spec 012 (004/D3).
 - **TypeScript** with erasable syntax only (`erasableSyntaxOnly`, [ADR 0002](docs/adr/0002-typescript-node-no-build.md)):
   no `enum`, no parameter properties, imports with a `.ts` extension.
-- **Dependencies:** none at runtime except `commander` for the CLI, the MCP SDK and the `zod` it requires (ADR 0002).
+- **Dependencies** (ADR 0002), each with its purpose:
+  - `commander`: CLI commands, options and help;
+  - `@modelcontextprotocol/server` and the `zod` it requires: MCP server and tool input schemas (spec 004).
 - **Terms** as in the [glossary](GLOSSARY.md). Scenes and tracks are numbered from 1 for the user, from 0 in code;
   note names with C3 = 60.
 - **Song content** means audible notes only (`audibleNotes()`, [ADR 0003](docs/adr/0003-audible-notes-only.md)).

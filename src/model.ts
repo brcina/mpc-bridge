@@ -195,12 +195,20 @@ export function effectiveBpm(p: Pick<Project, "masterTempo" | "masterTempoEnable
   return !p.masterTempoEnabled && seq?.tempoEnabled ? seq.bpm : p.masterTempo;
 }
 
-/** Plugin instruments that are drum machines, by plugin name as stored in the project. Extend when a new one shows up. */
-export const DRUM_PLUGINS: ReadonlySet<string> = new Set(["DrumSynth:Multi"]);
+/**
+ * Plugin instruments that are drum machines, as name patterns; `*` matches any text (e.g. "DrumSynth:Multi",
+ * "DrumSynth:HiHat"). Extend when a new one shows up.
+ */
+export const DRUM_PLUGINS: readonly string[] = ["DrumSynth:*"];
 
-/** Drum kits, and tracks whose plugin is in `DRUM_PLUGINS`. The track name is not looked at. */
+const DRUM_PLUGIN_PATTERNS = DRUM_PLUGINS.map(
+  (p) => new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`, "i"),
+);
+
+/** Drum kits, and tracks whose plugin matches `DRUM_PLUGINS`. The track name is not looked at. */
 export function isDrumTrack(t: Track): boolean {
-  return t.kind === "drum" || (t.kind === "plugin" && DRUM_PLUGINS.has(t.plugin?.name ?? ""));
+  const plugin = t.plugin?.name ?? "";
+  return t.kind === "drum" || (t.kind === "plugin" && DRUM_PLUGIN_PATTERNS.some((re) => re.test(plugin)));
 }
 
 export function pulsesPerBar(ts: TimeSignature): number {
