@@ -54,7 +54,8 @@ One pull request per spec, covering one coherent end-to-end function (not artifi
    gets only the branch diff, the spec (requirements, design) and the standards (this file, ADRs, glossary). It
    checks two things: does the code do what the spec asks, nothing missing, nothing extra; does it follow the
    standards. Findings are fixed on the branch or answered.
-3. Pull request after asking the user. Description: what it delivers in one sentence and the link to the spec.
+3. Pull request after asking the user. Description: what it delivers in one sentence, the link to the spec, and a
+   short checklist for the manual test (from the acceptance criteria, ticked off on the pull request).
    The review findings and what became of them go into one PR comment.
    The AI review is a trial: each finding is marked real (fixed) or noise (dropped). After three pull requests
    (012, 003, 004) the user decides to keep it, switch to a different model as reviewer, or drop it.
