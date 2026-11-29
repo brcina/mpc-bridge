@@ -1,7 +1,7 @@
 /**
  * Small music-theory helpers for describing notes to an AI assistant. Estimates, not truth.
  */
-import type { Note } from "./model.ts";
+import { audibleNotes, isDrumTrack, MUSICAL_KINDS, type Note, type PadPerform, type Project, type Sequence } from "./model.ts";
 
 export const PITCH_CLASSES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"] as const;
 
@@ -109,4 +109,93 @@ export function lengthName(pulses: number): string {
   let num = n32, den = 32;
   while (num % 2 === 0 && den > 1) { num /= 2; den /= 2; }
   return approx + (den === 1 ? `${num}/1` : `${num}/${den}`);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Declared key (Pad Perform) against the notes
+// ---------------------------------------------------------------------------------------------
+
+/** Semitones from the root, by MPC scale name. */
+export const SCALES: Readonly<Record<string, readonly number[]>> = {
+  "Major": [0, 2, 4, 5, 7, 9, 11],
+  "Natural Minor": [0, 2, 3, 5, 7, 8, 10],
+  "Harmonic Minor": [0, 2, 3, 5, 7, 8, 11],
+  "Melodic Minor": [0, 2, 3, 5, 7, 9, 11],
+  "Dorian": [0, 2, 3, 5, 7, 9, 10],
+  "Phrygian": [0, 1, 3, 5, 7, 8, 10],
+  "Lydian": [0, 2, 4, 6, 7, 9, 11],
+  "Mixolydian": [0, 2, 4, 5, 7, 9, 10],
+  "Locrian": [0, 1, 3, 5, 6, 8, 10],
+  "Pentatonic Major": [0, 2, 4, 7, 9],
+  "Pentatonic Minor": [0, 3, 5, 7, 10],
+  "Blues": [0, 3, 5, 6, 7, 10],
+};
+
+const FLATS: Record<string, string> = { Db: "C#", Eb: "D#", Gb: "F#", Ab: "G#", Bb: "A#" };
+
+export interface OutsideNote {
+  pitchClass: string;
+  /** Note time outside the scale for this pitch class / all note time, 0..1 */
+  share: number;
+  /** 1-based, inclusive, merged ranges of bars where the note starts */
+  bars: [number, number][];
+  tracks: string[];
+}
+
+export interface KeyFacts {
+  declared?: PadPerform;
+  /** False if the declared scale or root is not in the table; then `outside` is empty. */
+  scaleKnown: boolean;
+  outside: OutsideNote[];
+  /** Undefined if there are too few notes. */
+  estimate?: KeyEstimate;
+}
+
+/** Facts about the key of a sequence's arrangement; no verdict. */
+export function describeKey(project: Project, seq: Sequence): KeyFacts {
+  const declared = project.padPerform;
+  const entries: { note: Note; track: string; trackIndex: number }[] = [];
+  for (const clip of seq.arrangement) {
+    const track = project.tracks[clip.trackIndex];
+    if (!track || !MUSICAL_KINDS.has(track.kind) || isDrumTrack(track) || track.mute) continue;
+    for (const note of audibleNotes(clip)) if (!note.muted) entries.push({ note, track: track.name, trackIndex: track.index });
+  }
+  const estimate = estimateKey(entries.map((e) => e.note));
+
+  const root = declared ? PITCH_CLASSES.indexOf((FLATS[declared.root] ?? declared.root) as (typeof PITCH_CLASSES)[number]) : -1;
+  const scale = declared ? SCALES[declared.scale] : undefined;
+  if (!declared || root < 0 || !scale) return { declared, scaleKnown: false, outside: [], estimate };
+
+  const sig = seq.timeSignatures[0];
+  const ppb = sig ? sig.beatsPerBar * sig.beatLength : 3840;
+  const total = entries.reduce((s, e) => s + e.note.length, 0);
+  const groups = new Map<number, { length: number; bars: Set<number>; tracks: Map<number, string> }>();
+  for (const e of entries) {
+    const pc = ((e.note.note % 12) + 12) % 12;
+    if (scale.includes((pc - root + 12) % 12)) continue;
+    const g = groups.get(pc) ?? { length: 0, bars: new Set<number>(), tracks: new Map<number, string>() };
+    g.length += e.note.length;
+    g.bars.add(Math.floor(e.note.time / ppb) + 1);
+    g.tracks.set(e.trackIndex, e.track);
+    groups.set(pc, g);
+  }
+  const outside = [...groups]
+    .map(([pc, g]): OutsideNote => ({
+      pitchClass: PITCH_CLASSES[pc]!,
+      share: g.length / total,
+      bars: mergeBars([...g.bars].sort((a, b) => a - b)),
+      tracks: [...g.tracks].sort((a, b) => a[0] - b[0]).map((t) => t[1]),
+    }))
+    .sort((a, b) => b.share - a.share);
+  return { declared, scaleKnown: true, outside, estimate };
+}
+
+function mergeBars(sorted: number[]): [number, number][] {
+  const out: [number, number][] = [];
+  for (const b of sorted) {
+    const last = out[out.length - 1];
+    if (last && b === last[1] + 1) last[1] = b;
+    else out.push([b, b]);
+  }
+  return out;
 }

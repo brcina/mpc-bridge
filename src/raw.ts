@@ -12,6 +12,15 @@ export interface RawProject {
   engineMode?: string;
   tracks?: RawTrack[];
   sequences?: { key: number; value: RawSequence }[];
+  sharedClipMatrixData?: RawScene[];
+  padPerformSettings?: { baseNote?: string; scaleType?: string; startOctave?: number };
+}
+
+export interface RawScene {
+  name?: string;
+  optionalColour?: number;
+  /** keyed by track name */
+  clips?: { key: string; value: RawClip }[];
 }
 
 export interface RawTrack {
@@ -54,8 +63,10 @@ export interface RawSequence {
   loopStartPulses?: number;
   loopEndPulses?: number;
   timeSignatureTrack?: { timeSignatures?: { beatsPerBar: number; beatLength: number; barStart: number }[] };
-  /** trackClipMaps[row] = list of { key: trackName, value: clip } */
+  /** trackClipMaps[0] is the Arrange row: list of { key: trackName, value: clip } */
   trackClipMaps?: { key: string; value: RawClip }[][];
+  /** Parallel arrays of 6 slots; unused slots have bar -1. */
+  locators?: { positions?: { bar: number; beat?: number; pulse?: number }[]; names?: string[]; colours?: number[] };
 }
 
 export interface RawClip {
