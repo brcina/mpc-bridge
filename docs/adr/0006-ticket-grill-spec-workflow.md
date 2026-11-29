@@ -1,6 +1,6 @@
 # 0006 Workflow ticket → grill → spec → code
 
-**Status:** Accepted · **Date:** 2026-11-28 · **Ticket:** –
+**Status:** Superseded by [0007](0007-spec-driven-workflow.md) · **Date:** 2026-11-28 · **Ticket:** –
 
 ## Context
 Development happens with changing AI assistants over many sessions; a chat history is not reliable context. Common

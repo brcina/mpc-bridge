@@ -1,0 +1,95 @@
+# Contributing
+
+How work on `mpc-bridge` is organised: from an idea to merged code. Why it works this way:
+[ADR 0007](docs/adr/0007-spec-driven-workflow.md).
+
+## Setup
+
+```sh
+nvm use             # Node 24 (.nvmrc)
+npm install
+npm test            # node:test; tests against real projects are skipped when samples/ is empty
+npm run typecheck   # tsc, type check only (noEmit)
+```
+
+**Test data:** `samples/` is git-ignored because it holds real songs. Put your own `.xpj` files there.
+The tests for `Berlin-35.xpj` / `Berlin-34-autosave.xpj` only run when those files exist.
+
+## Workflow
+
+Spec-driven development: every piece of work starts as an idea, becomes requirements, then a design, then code.
+Approving a design does not start the build: specs can be prepared ahead, the build starts on explicit request.
+
+```
+idea ──▶ requirements.md ──▶ design.md ──▶ code
+          (grill phase)       (tasks at the end)
+```
+
+| Phase | What happens | Result |
+|---|---|---|
+| **Idea** | Copy `specs/_template/requirements.md` to `specs/NNN-short-title/requirements.md` (next free number, never reused): goal and open questions. Add a line to `ROADMAP.md`. | `requirements.md` with goal and questions |
+| **Requirements** | Grill phase: work through the open questions until nothing essential is left open. The user approves. | `requirements.md`: what and why |
+| **Design** | Derive the technical plan from the requirements. The user approves. | `design.md`: how, ending with the tasks |
+| **Ready** | Requirements and design approved. Nothing happens until the build is explicitly started. | – |
+| **Build** | Code and tests against requirements and design, tasks ticked off | Code, tests |
+| **Done** | Findings under "Outcome", deviations written back into the spec, checkbox in `ROADMAP.md` | – |
+
+Shortcuts are fine: small pieces of work may skip the design, pure probes need no long grill phase.
+
+### Where things live
+
+| What | Where | Holds |
+|---|---|---|
+| Roadmap | [ROADMAP.md](ROADMAP.md) | Order, phase and link of every spec. The only place for status. |
+| Requirements | `specs/NNN-title/requirements.md` | *What and why*: goal, decisions with reasons, non-goals, user-visible behaviour, acceptance criteria. No implementation. |
+| Design | `specs/NNN-title/design.md` | *How*: modules, interfaces, data formats, errors, testing, tasks. |
+| ADR | [docs/adr/](docs/adr/README.md) | A decision that outlives a single spec. |
+| Glossary | [GLOSSARY.md](GLOSSARY.md) | Fixed terms. |
+| Research | [docs/research.md](docs/research.md) | Research, rejected paths, device findings. |
+| Format | [docs/xpj-format.md](docs/xpj-format.md) | The `.xpj` file format, verified on the device. |
+
+**Requirements or design?** Whatever a user sees or decides (commands, output, messages, configuration) is a
+requirement. How it is built (modules, algorithms, commands on the device, cache file layout) is design.
+
+### Writing specs
+
+- Decisions are numbered `D1`, `D2` … and referred to as `003/D2` from designs, code, tests and other specs.
+- Every decision says *why*. Decisions that outlive the spec become an ADR; the spec links it (`→ ADR 0004`).
+  New terms go into the glossary.
+- Concrete rather than prose: syntax, output examples, messages, acceptance criteria. Tests refer to the decision or
+  criterion they check.
+- A spec is a snapshot of one piece of work. A later spec that changes earlier behaviour says so ("changes 003/D9").
+  The current behaviour of the whole tool is described by the README, `--help` and the tests.
+
+### ADRs
+
+- Format after Michael Nygard: Status · Context · Decision · Consequences. Template: `docs/adr/_template.md`.
+- File name `NNNN-short-title.md`; numbers are never reused.
+- Status `Proposed` → `Accepted` → possibly `Superseded by NNNN`. Old ADRs are superseded, not deleted.
+
+## Conventions
+
+- **Language:** everything in the repo is English: code, comments, docs, file names, commit messages. The CLI's text
+  output is currently German (open question in spec 004).
+- **TypeScript** with erasable syntax only (`erasableSyntaxOnly`, [ADR 0002](docs/adr/0002-typescript-node-no-build.md)):
+  no `enum`, no parameter properties, imports with a `.ts` extension.
+- **Dependencies:** none at runtime except the MCP SDK (arrives with spec 004).
+- **Terms** as in the [glossary](GLOSSARY.md). Scenes and tracks are numbered from 1 for the user, from 0 in code;
+  note names with C3 = 60.
+- **Song content** means audible notes only (`audibleNotes()`, [ADR 0003](docs/adr/0003-audible-notes-only.md)).
+- **Docs** are written for the reader of the repo, impersonal, not as a dialogue.
+- **Done** means `npm test` and `npm run typecheck` are green, and the phase in `ROADMAP.md` is updated.
+
+## Public repo
+
+Everything committed is public.
+- Docs and code use placeholders (`<MPC-IP>`, `/media/<drive>`). Real IPs, network names, device identifiers and
+  paths belong in local, ignored files (`.env*`, `*.local.json`).
+- Songs stay in `samples/` (ignored).
+- The Lua script-signing salt and Akai binaries are never committed ([ADR 0005](docs/adr/0005-signing-salt-stays-local.md)).
+
+## Working on the device
+
+The MPC is accessed over SSH as `root` (developer mode). It runs a BusyBox userland: `head -n 40`, `stat -c %Y`
+instead of GNU options. The root filesystem is read-only. `.xpj` files are never modified over SSH
+([ADR 0001](docs/adr/0001-read-xpj-over-ssh.md)); MPC must be restarted after installing a new controller script.

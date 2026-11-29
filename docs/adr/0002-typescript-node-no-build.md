@@ -1,6 +1,6 @@
 # 0002 TypeScript on Node 24, no build step
 
-**Status:** Accepted · **Date:** 2026-11-28 · **Ticket:** –
+**Status:** Accepted · **Date:** 2026-11-28 · **Spec:** –
 
 ## Context
 Python was the first idea; JavaScript/TypeScript is preferred. The MCP server needs an official SDK anyway

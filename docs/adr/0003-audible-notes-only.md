@@ -1,6 +1,6 @@
 # 0003 Count only audible notes
 
-**Status:** Accepted · **Date:** 2026-11-28 · **Ticket:** –
+**Status:** Accepted · **Date:** 2026-11-28 · **Spec:** –
 
 ## Context
 Clips in an `.xpj` often contain notes past the clip or loop end (e.g. after shortening a clip).

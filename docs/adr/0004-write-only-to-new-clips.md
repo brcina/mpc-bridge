@@ -1,6 +1,6 @@
 # 0004 The assistant writes only to new or empty clips
 
-**Status:** Proposed (to be confirmed in the grill phase of ticket 008) · **Date:** 2026-11-28 · **Ticket:** 008
+**Status:** Proposed (to be confirmed in the grill phase of spec 008) · **Date:** 2026-11-28 · **Spec:** 008
 
 ## Context
 The Lua API can write notes (`selectedClip.events.CreateNoteEvent`) but not read them. Deleting only works for notes

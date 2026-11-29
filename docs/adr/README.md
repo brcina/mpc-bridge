@@ -1,12 +1,7 @@
 # Architecture Decision Records (ADR)
 
-One file per decision that outlives a single ticket. Format after Michael Nygard:
-**Status · Context · Decision · Consequences**.
-
-- File name: `NNNN-short-title.md`; numbers are never reused.
-- Status: `Proposed` → `Accepted` → possibly `Superseded by NNNN` (old ADRs are superseded, not deleted).
-- Usually come out of a ticket's grill phase (see [`../../backlog/README.md`](../../backlog/README.md)).
-- Template: [`_template.md`](_template.md).
+Decisions that outlive a single piece of work, one file each. How ADRs are written:
+[CONTRIBUTING.md](../../CONTRIBUTING.md#adrs).
 
 | ADR | Decision | Status |
 |---|---|---|
@@ -15,4 +10,5 @@ One file per decision that outlives a single ticket. Format after Michael Nygard
 | [0003](0003-audible-notes-only.md) | Count only audible notes, ignore notes past the clip end | Accepted |
 | [0004](0004-write-only-to-new-clips.md) | The assistant writes only to new or empty clips, via the official API | Proposed |
 | [0005](0005-signing-salt-stays-local.md) | The script-signing salt stays on the user's own device | Accepted |
-| [0006](0006-ticket-grill-spec-workflow.md) | Workflow ticket → grill → spec → code | Accepted |
+| [0006](0006-ticket-grill-spec-workflow.md) | Workflow ticket → grill → spec → code | Superseded by 0007 |
+| [0007](0007-spec-driven-workflow.md) | Spec-driven workflow: idea → requirements → design → code | Accepted |

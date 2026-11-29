@@ -12,7 +12,7 @@ Assistant:  (reads the song) The bass plays C#2 on every eighth and hits almost 
 ```
 
 **Status:** v1 in progress. Reading and rendering local project files works (CLI, tested on real projects).
-Next: fetch projects from the MPC over SSH, MCP server. Progress: [TODO.md](TODO.md).
+Next: fetch projects from the MPC over SSH, MCP server. Progress: [ROADMAP.md](ROADMAP.md).
 
 Tested with an MPC Live III on MPC OS 3.10.1. Unofficial, not affiliated with Akai/inMusic.
 
@@ -21,14 +21,14 @@ Tested with an MPC Live III on MPC OS 3.10.1. Unofficial, not affiliated with Ak
 ```
 MPC (developer mode, SSH)
  └─ save the project (.xpj)
-        │ SSH (fetch, ticket 003)
+        │ SSH (fetch, spec 003)
         ▼
 Computer
  ├─ xpj.ts     gzip → 5 header lines → JSON
  ├─ parse.ts   JSON → song model (model.ts): tracks, pads, sequences, clips, notes
  ├─ render.ts  text for the assistant: overview, notes per bar with chords, drum grid
  ├─ CLI        mpc-bridge overview | track | tracks
- └─ MCP        tools for the assistant (ticket 004)
+ └─ MCP        tools for the assistant (spec 004)
 ```
 
 The `.xpj` of MPC OS 3.x is compressed JSON containing every note. Reading it needs no code on the MPC and no script
@@ -65,7 +65,7 @@ node src/cli.ts tracks   <project.xpj> [--seq N]                                
 ```
 
 Tracks are selected by number (as on the MPC, starting at 1) or by name (also partial, case-insensitive).
-The text output is currently German (see the open question in [ticket 004](backlog/004-mcp-server.md)).
+The text output is currently German (see the open question in [spec 004](specs/004-mcp-server/requirements.md)).
 
 Fetching a project from the MPC until `fetch` exists:
 
@@ -77,39 +77,17 @@ ssh root@<MPC-IP> 'cat "/media/<drive>/Projects/NAME.xpj"' > samples/NAME.xpj
 
 Preferences → Info, then tap: the **Version** value 3×, the **Serial number** value 2×, the **Firmware version**
 value 1×. Then `ssh root@<MPC-IP>` (IP under Preferences → Wi-Fi). Note: root SSH **without a password**; use it only
-on your own network and switch it off before travelling ([ticket 001](backlog/001-secure-ssh.md)).
+on your own network and switch it off before travelling ([spec 001](specs/001-secure-ssh/requirements.md)).
 
 ## Development
 
 ```sh
-npm test            # node:test; tests against real projects are skipped when samples/ is empty
-npm run typecheck   # tsc, type check only (noEmit)
+npm test            # tests
+npm run typecheck   # type check
 ```
 
-**Conventions** ([ADR 0002](docs/adr/0002-typescript-node-no-build.md))
-- TypeScript with erasable syntax only (`erasableSyntaxOnly`): no `enum`, no parameter properties,
-  imports with a `.ts` extension.
-- No runtime dependencies except the MCP SDK (arrives with ticket 004).
-- Code, comments, docs and commit messages in English; CLI output currently German.
-- Terms as in the [glossary](GLOSSARY.md) (e.g. scene/`row`, audible note, C3 = 60).
-
-**Test data:** `samples/` is git-ignored because it holds real songs. Put your own `.xpj` files there.
-The tests for `Berlin-35.xpj` / `Berlin-34-autosave.xpj` only run when those files exist.
-
-### Workflow
-
-Tasks move through the phases **Idea → Grill → Spec → Build → Done** ([ADR 0006](docs/adr/0006-ticket-grill-spec-workflow.md)):
-
-| Where | What |
-|---|---|
-| [TODO.md](TODO.md) | Status and phase of all tickets (the only place for it) |
-| [backlog/](backlog/README.md) | Tickets: goal, open questions, shared understanding from the grill phase |
-| [specs/](specs/README.md) | Binding description by topic, written before the code |
-| [docs/adr/](docs/adr/README.md) | Decisions that outlive a ticket |
-| [GLOSSARY.md](GLOSSARY.md) | Fixed terms |
-| [docs/research.md](docs/research.md) | Research, rejected paths, device findings |
-
-Starting a task: TODO → ticket → spec → ADRs/glossary. Notes for AI assistants: [AGENTS.md](AGENTS.md).
+Workflow (specs, ADRs), conventions and rules for contributions: [CONTRIBUTING.md](CONTRIBUTING.md).
+Notes for AI assistants: [AGENTS.md](AGENTS.md).
 
 ### Project structure
 
@@ -124,7 +102,8 @@ mpc-bridge/
 │  ├─ render.ts    text output (for assistants and the terminal)
 │  └─ cli.ts       command line
 ├─ test/           node:test
-├─ backlog/  specs/  docs/adr/   see Workflow
+├─ specs/          one folder per piece of work: requirements, design
+├─ docs/adr/       architecture decisions
 ├─ docs/           xpj-format.md, research.md
 └─ samples/        your own .xpj files for testing (not in git)
 ```
@@ -134,7 +113,6 @@ mpc-bridge/
 - Developer mode opens root SSH without a password: only on your own network.
 - Later Lua scripts need a signing salt read from your own MPC. It is never committed or published, and neither are
   Akai binaries ([ADR 0005](docs/adr/0005-signing-salt-stays-local.md)).
-- No IPs, network names or device identifiers in the repo; docs use placeholders (`<MPC-IP>`, `/media/<drive>`).
 - Songs (`samples/`, `.cache/`) stay local.
 
 ## References
