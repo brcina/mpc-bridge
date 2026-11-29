@@ -4,8 +4,23 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { decodeXpj, type XpjFile } from "./xpj.ts";
-import type { RawClip, RawProgram, RawProject, RawSequence, RawTrack } from "./raw.ts";
-import { padLabel, type Clip, type Note, type Pad, type Project, type Sequence, type Track, type TrackKind } from "./model.ts";
+import type { RawClip, RawProgram, RawProject, RawScene, RawSequence, RawTrack } from "./raw.ts";
+import { fingerprint, type AutomationPoint } from "./content.ts";
+import {
+  padLabel,
+  playRange,
+  pulsesPerBar,
+  type Clip,
+  type Locator,
+  type Note,
+  type Pad,
+  type PadPerform,
+  type Project,
+  type Scene,
+  type Sequence,
+  type Track,
+  type TrackKind,
+} from "./model.ts";
 
 const KIND_BY_PROGRAM_TYPE: Record<number, TrackKind> = {
   0: "drum",
@@ -47,7 +62,24 @@ export function parseProject(file: XpjFile): Project {
     engineMode: raw.engineMode,
     tracks,
     sequences,
+    scenes: (raw.sharedClipMatrixData ?? []).flatMap((r, i) => parseScene(r, i + 1, indexByName, sequences[0])),
+    padPerform: parsePadPerform(raw.padPerformSettings),
   };
+}
+
+function parsePadPerform(raw: RawProject["padPerformSettings"]): PadPerform | undefined {
+  if (!raw?.baseNote || !raw.scaleType || raw.scaleType === "Chromatic") return undefined;
+  return { root: raw.baseNote, scale: raw.scaleType, octave: raw.startOctave ?? 0 };
+}
+
+function parseScene(raw: RawScene, number: number, indexByName: Map<string, number>, first?: Sequence): Scene[] {
+  const clips = (raw.clips ?? [])
+    .map((e) => ({ ...parseClip(e.key, e.value, indexByName), scene: number }))
+    .filter((c) => c.fingerprint !== "");
+  if (clips.length === 0) return [];
+  const ppb = pulsesPerBar(first?.timeSignatures[0] ?? { beatsPerBar: 4, beatLength: 960, barStart: 0 });
+  const end = Math.max(...clips.map((c) => playRange(c).end));
+  return [{ number, name: raw.name ?? String(number), colour: raw.optionalColour, clips, lengthBars: Math.ceil(end / ppb) }];
 }
 
 function parseTrack(raw: RawTrack, index: number): Track {
@@ -89,29 +121,41 @@ function parsePads(program: RawProgram): Pad[] {
 }
 
 function parseSequence(index: number, raw: RawSequence, indexByName: Map<string, number>): Sequence {
-  const clips: Clip[] = [];
-  (raw.trackClipMaps ?? []).forEach((row, rowIndex) => {
-    for (const entry of row) clips.push(parseClip(rowIndex, entry.key, entry.value, indexByName));
-  });
-  clips.sort((a, b) => a.row - b.row || a.trackIndex - b.trackIndex);
+  const arrangement = (raw.trackClipMaps?.[0] ?? []).map((e) => parseClip(e.key, e.value, indexByName));
+  arrangement.sort((a, b) => a.trackIndex - b.trackIndex);
+  const lengthBars = raw.lengthBars ?? 0;
 
   return {
     index,
     name: raw.name ?? `Sequence ${index + 1}`,
     bpm: raw.bpm ?? 120,
     tempoEnabled: raw.tempoEnable ?? true,
-    lengthBars: raw.lengthBars ?? 0,
+    lengthBars,
     lengthPulses: raw.lengthPulses ?? 0,
     loop: { enabled: raw.loop ?? true, startPulses: raw.loopStartPulses ?? 0, endPulses: raw.loopEndPulses ?? raw.lengthPulses ?? 0 },
     timeSignatures: raw.timeSignatureTrack?.timeSignatures ?? [{ beatsPerBar: 4, beatLength: 960, barStart: 0 }],
-    clips,
+    arrangement,
+    ...parseLocators(raw.locators, lengthBars),
   };
 }
 
-function parseClip(row: number, trackName: string, raw: RawClip, indexByName: Map<string, number>): Clip {
+function parseLocators(raw: RawSequence["locators"], lengthBars: number): { locators: Locator[]; locatorNotices: string[] } {
+  const byBar = new Map<number, Locator>();
+  const locatorNotices: string[] = [];
+  (raw?.positions ?? []).forEach((pos, i) => {
+    if (pos.bar < 0 || pos.bar >= lengthBars) return;
+    const loc: Locator = { name: raw?.names?.[i] ?? String(i + 1), bar: pos.bar + 1, slot: i + 1 };
+    const kept = byBar.get(loc.bar);
+    if (kept) locatorNotices.push(`locators ${kept.slot} "${kept.name}" and ${loc.slot} "${loc.name}" are both at bar ${loc.bar}`);
+    else byBar.set(loc.bar, loc);
+  });
+  return { locators: [...byBar.values()].sort((a, b) => a.bar - b.bar), locatorNotices };
+}
+
+function parseClip(trackName: string, raw: RawClip, indexByName: Map<string, number>): Clip {
   const events = raw.eventList?.events ?? [];
   const notes: Note[] = [];
-  let automationEventCount = 0;
+  const automation: AutomationPoint[] = [];
   for (const e of events) {
     if (e.type === 3 && e.note) {
       notes.push({
@@ -124,15 +168,14 @@ function parseClip(row: number, trackName: string, raw: RawClip, indexByName: Ma
         muted: e.muted ?? false,
       });
     } else if (e.type === 1) {
-      automationEventCount++;
+      if (e.automation) automation.push({ time: e.time, parameter: e.automation.parameter, value: e.automation.value });
     }
   }
   notes.sort((a, b) => a.time - b.time || a.note - b.note);
 
   const startPulses = raw.startPulses ?? 0;
   const endPulses = raw.endPulses ?? 0;
-  return {
-    row,
+  const clip: Clip = {
     trackName,
     trackIndex: indexByName.get(trackName) ?? -1,
     name: raw.name ?? trackName,
@@ -140,6 +183,9 @@ function parseClip(row: number, trackName: string, raw: RawClip, indexByName: Ma
     endPulses,
     loop: { enabled: raw.loop ?? false, startPulses: raw.loopStartPulses ?? startPulses, endPulses: raw.loopEndPulses ?? endPulses },
     notes,
-    automationEventCount,
+    automationEventCount: automation.length,
+    fingerprint: "",
   };
+  clip.fingerprint = fingerprint(notes, automation, playRange(clip));
+  return clip;
 }

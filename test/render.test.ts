@@ -2,24 +2,17 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { chordName, estimateKey, lengthName, usedPitchClasses } from "../src/theory.ts";
-import { isDrumTrack, renderDrumGrid, renderMelodic, renderOverview, renderTrack, resolveSequence, resolveTrack, shortPadNames } from "../src/render.ts";
+import { isDrumTrack, renderDrumGrid, renderMelodic, renderOverview, renderSequence, resolveTrack, shortPadNames } from "../src/render.ts";
+import { selectRange } from "../src/range.ts";
 import { loadProject } from "../src/parse.ts";
-import type { Clip, Note, Sequence, Track } from "../src/model.ts";
+import type { Note, TimeSignature, Track } from "../src/model.ts";
 
 const n = (time: number, note: number, length = 240, velocity = 100, extra: Partial<Note> = {}): Note => ({
   time, note, length, velocity, probability: 100, ratchet: 1, muted: false, ...extra,
 });
 
-const seq = (clips: Clip[] = []): Sequence => ({
-  index: 0, name: "Sequence 01", bpm: 90, tempoEnabled: true, lengthBars: 1, lengthPulses: 3840,
-  loop: { enabled: true, startPulses: 0, endPulses: 3840 },
-  timeSignatures: [{ beatsPerBar: 4, beatLength: 960, barStart: 0 }], clips,
-});
-
-const clip = (notes: Note[], endPulses = 3840): Clip => ({
-  row: 0, trackName: "T", trackIndex: 0, name: "T", startPulses: 0, endPulses,
-  loop: { enabled: true, startPulses: 0, endPulses }, notes, automationEventCount: 0,
-});
+const sig: TimeSignature = { beatsPerBar: 4, beatLength: 960, barStart: 0 };
+const bar1 = { fromBar: 1, toBar: 1 };
 
 const drumTrack: Track = {
   index: 0, name: "Kit", kind: "drum", programType: 0, programName: "Kit", mute: false, volume: 1, pan: 0.5, transposition: 0,
@@ -69,27 +62,27 @@ test("render: short pad names drop shared words", () => {
 });
 
 test("render: drum grid", () => {
-  const c = clip([n(0, 36, 240, 120), n(1920, 36, 240, 70), n(960, 37, 240, 110), n(2880, 37), n(480, 38, 240, 30), n(1500, 38, 240, 80, { ratchet: 3 })]);
-  const text = renderDrumGrid(drumTrack, c, seq());
+  const c = ([n(0, 36, 240, 120), n(1920, 36, 240, 70), n(960, 37, 240, 110), n(2880, 37), n(480, 38, 240, 30), n(1500, 38, 240, 80, { ratchet: 3 })]);
+  const text = renderDrumGrid(drumTrack, c, sig, bar1);
   const lines = text.split("\n");
   assert.ok(lines.includes("A01 Kick   X.......x......."), text);
   assert.ok(lines.includes("A02 Snare  ....X.......X..."), text);
   assert.ok(lines.some((l) => l.startsWith("A03 Hat 2  ..o...r")), text);
-  assert.match(text, /1 Noten liegen neben dem Raster.*1\.2\.540 A03 Hat 2/);
+  assert.match(text, /1 notes are off the grid.*1\.2\.540 A03 Hat 2/);
 });
 
 test("render: drum grid switches to 32nds for rolls", () => {
   const roll = Array.from({ length: 8 }, (_, i) => n(i * 120, 38));
-  const text = renderDrumGrid(drumTrack, clip(roll), seq());
-  assert.match(text, /Raster: 32tel/);
+  const text = renderDrumGrid(drumTrack, roll, sig, bar1);
+  assert.match(text, /Grid: 32th/);
   assert.ok(text.includes("A03 Hat 2  XXXXXXXX........................"), text);
 });
 
 test("render: melodic listing with chords", () => {
-  const c = clip([n(0, 61, 960, 100), n(0, 64, 960, 100), n(0, 68, 960, 100), n(1440, 66, 480, 80)]);
-  const text = renderMelodic(c, seq());
-  assert.match(text, /Takt 1: 1 \[C#3 E3 G#3\] C#m 1\/4 v100 · 2\.480 F#3 1\/8 v80/);
-  assert.match(text, /Tonumfang C#3–G#3/);
+  const c = ([n(0, 61, 960, 100), n(0, 64, 960, 100), n(0, 68, 960, 100), n(1440, 66, 480, 80)]);
+  const text = renderMelodic(c, sig);
+  assert.match(text, /Bar 1: 1 \[C#3 E3 G#3\] C#m 1\/4 v100 · 2\.480 F#3 1\/8 v80/);
+  assert.match(text, /Range C#3–G#3/);
 });
 
 test("render: drum detection", () => {
@@ -100,23 +93,20 @@ test("render: drum detection", () => {
 
 const B35 = new URL("../samples/Berlin-35.xpj", import.meta.url).pathname;
 
-test("real: Berlin-35 overview and tracks", { skip: !existsSync(B35) && "samples/Berlin-35.xpj missing" }, () => {
+test("real: Berlin-35 overview and sequence", { skip: !existsSync(B35) && "samples/Berlin-35.xpj missing" }, () => {
   const p = loadProject(B35);
   const overview = renderOverview(p);
-  assert.match(overview, /# Berlin-35/);
-  assert.match(overview, /180 BPM · 4\/4/);
-  assert.match(overview, /Tonart laut Sample-Metadaten: F# Natural Minor \(5×\)/);
-  assert.match(overview, /Lead 2 .* 0 {2}spielt hier nicht/);
-
-  const s = resolveSequence(p)!;
+  assert.match(overview, /Project Berlin-35 · 180 BPM · 4\/4/);
+  assert.match(overview, /key in sample metadata: F# Natural Minor \(5×\)/);
+  assert.match(overview, /identical content: Bass = Sub/);
+  assert.match(overview, /scene 5 "1" +· 5 clips · 8 bars · identical: Bass = Sub/);
   assert.equal(resolveTrack(p, "bass")?.name, "Bass");
   assert.equal(resolveTrack(p, "1")?.kind, "drum");
-  assert.equal(resolveTrack(p, "lead 2")?.name, "Lead 2");
 
-  const kit = renderTrack(p, resolveTrack(p, 1)!, s);
+  const seq = p.sequences[0]!;
+  const sel = selectRange(seq);
+  const kit = renderSequence(p, seq, sel, [resolveTrack(p, 1)!]);
   assert.match(kit, /A01 Kick {3}\.{16} x\.{15} X\.{15} \.{16}/);
-  assert.match(kit, /246 weitere Noten hinter dem Clip-Ende/);
-
-  const bass = renderTrack(p, resolveTrack(p, "Bass")!, s);
-  assert.match(bass, /Takt 1: 1 C#2 1\/4 v115/);
+  const bass = renderSequence(p, seq, sel, [resolveTrack(p, "Bass")!]);
+  assert.match(bass, /Bar 1: 1 C#2 1\/4 v115/);
 });

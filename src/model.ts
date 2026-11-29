@@ -33,6 +33,36 @@ export interface Project {
   engineMode?: string;
   tracks: Track[];
   sequences: Sequence[];
+  /** Clip matrix rows with audible content, shared by all sequences. */
+  scenes: Scene[];
+  /** Absent if no scale is set (Chromatic) or the setting is missing. */
+  padPerform?: PadPerform;
+}
+
+export interface PadPerform {
+  /** e.g. "C#" */
+  root: string;
+  /** MPC scale name, e.g. "Natural Minor" */
+  scale: string;
+  octave: number;
+}
+
+export interface Scene {
+  /** 1..8, as in the UI */
+  number: number;
+  name: string;
+  colour?: number;
+  /** Only clips with audible content. */
+  clips: Clip[];
+  lengthBars: number;
+}
+
+export interface Locator {
+  name: string;
+  /** 1-based */
+  bar: number;
+  /** 1..6 */
+  slot: number;
 }
 
 export interface Track {
@@ -93,7 +123,11 @@ export interface Sequence {
   lengthPulses: number;
   loop: LoopRange;
   timeSignatures: TimeSignature[];
-  clips: Clip[];
+  /** The Arrange clips, one per track. */
+  arrangement: Clip[];
+  /** Used locators inside the sequence, sorted by bar. */
+  locators: Locator[];
+  locatorNotices: string[];
 }
 
 export interface LoopRange {
@@ -103,8 +137,6 @@ export interface LoopRange {
 }
 
 export interface Clip {
-  /** Clip-matrix row (scene) */
-  row: number;
   trackName: string;
   /** Index into Project.tracks, -1 if the name does not resolve */
   trackIndex: number;
@@ -115,6 +147,10 @@ export interface Clip {
   /** All note events, sorted by time then pitch. Includes events outside the clip range. */
   notes: Note[];
   automationEventCount: number;
+  /** Identity of the audible content; "" if there is none. */
+  fingerprint: string;
+  /** 1..8 for scene clips, absent for the arrangement. */
+  scene?: number;
 }
 
 export interface Note {
@@ -138,8 +174,18 @@ export interface Note {
  * Confirmed on device 2026-11-28 (Berlin-35 "Lead 2": no notes in range → silent).
  */
 export function audibleNotes(clip: Clip): Note[] {
-  const end = clip.loop.enabled ? Math.min(clip.loop.endPulses, clip.endPulses) : clip.endPulses;
-  return clip.notes.filter((n) => n.time >= clip.startPulses && n.time < end);
+  const { start, end } = playRange(clip);
+  return clip.notes.filter((n) => n.time >= start && n.time < end);
+}
+
+/** The part of a clip that plays: [start, loop end or clip end). */
+export function playRange(clip: Pick<Clip, "startPulses" | "endPulses" | "loop">): { start: number; end: number } {
+  return { start: clip.startPulses, end: clip.loop.enabled ? Math.min(clip.loop.endPulses, clip.endPulses) : clip.endPulses };
+}
+
+/** Drum kits, and plugin instruments that are drum machines (e.g. AIR "DrumSynth:Multi"). */
+export function isDrumTrack(t: Track): boolean {
+  return t.kind === "drum" || (t.kind === "plugin" && /drum/i.test(`${t.plugin?.name ?? ""} ${t.name}`));
 }
 
 export function pulsesPerBar(ts: TimeSignature): number {
