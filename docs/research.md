@@ -3,19 +3,21 @@
 As of 2026-11-28. Sources are cloned under `../../refs/` (outside this repo).
 
 ## Goal
+
 Talk to an AI assistant about the current song while working on the MPC Live. The assistant needs context for that:
 tracks, clips, tempo, Q-Links and ideally the notes.
 
 ## The four repos and what they contribute
 
-| Repo | Content | Use for this project |
-|---|---|---|
-| `inmusic-software/az0x-open-source` | GPL sources of the MPC's Linux environment (Yocto/poky, branches `mpc-g1/3.10`, `mpc-g2/3.10`) | Toolchain/glibc version for native binaries on the device. No MPC app code. |
-| `inmusic-software/mpc-remote-screen` | Only README + changelog of the viewer (screen + audio over the network, remote control). No protocol docs in the repo. | Screenshots as visual context; protocol undocumented. |
-| `inmusic-software/mpc-plugin-builder-sdk` | Official VST2 plugin SDK (C++, cross-build armv7/aarch64), `tools/mpc_remote.py` (SSH in developer mode) | Plugins see the transport (tempo, position, bar, loop). `mpc_remote.py` shows SSH as root via developer mode (3.10.1+). |
-| `open-mpc/mpc-controllers` | Reverse-engineered docs of the **Lua controller script API** (MPC 3.10), findings, example scripts | **The core**: state-aware access to the running project. |
+| Repo                                      | Content                                                                                                                | Use for this project                                                                                                    |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `inmusic-software/az0x-open-source`       | GPL sources of the MPC's Linux environment (Yocto/poky, branches `mpc-g1/3.10`, `mpc-g2/3.10`)                         | Toolchain/glibc version for native binaries on the device. No MPC app code.                                             |
+| `inmusic-software/mpc-remote-screen`      | Only README + changelog of the viewer (screen + audio over the network, remote control). No protocol docs in the repo. | Screenshots as visual context; protocol undocumented.                                                                   |
+| `inmusic-software/mpc-plugin-builder-sdk` | Official VST2 plugin SDK (C++, cross-build armv7/aarch64), `tools/mpc_remote.py` (SSH in developer mode)               | Plugins see the transport (tempo, position, bar, loop). `mpc_remote.py` shows SSH as root via developer mode (3.10.1+). |
+| `open-mpc/mpc-controllers`                | Reverse-engineered docs of the **Lua controller script API** (MPC 3.10), findings, example scripts                     | **The core**: state-aware access to the running project.                                                                |
 
 ## What the Lua script API (3.10.1.x) can provide
+
 - Tracks (128 slots): name, type, colour, mute/solo/rec arm, volume/dB, pan, sends, input/output port/channel, transpose.
 - Clip matrix up to 16x16: clip name, colour, state (empty/playing/recording …), scenes. **Listenable**, so push instead of polling.
 - Transport: `GetBPM`, `IsPlaying`, `IsRecording`, `PlayheadPosition`, loop, metronome, quantiser (swing, strength, division).
@@ -25,6 +27,7 @@ tracks, clips, tempo, Q-Links and ideally the notes.
 - `mpc.exporter.ExportClip/ExportSequence/ExportSong` and `project.Save` → files that can be read over SSH afterwards.
 
 ## Hard limits
+
 - **Notes cannot be read directly** (events: only create/edit/delete, no iteration; `GetState` not reachable from Lua).
   Ways around: export as MIDI/project file + read over SSH, or a native library reads MPC memory (offsets per firmware, risky).
 - Scripts on hardware need `checksum = sha256(lua || salt)`; the salt must be read from one's own firmware (it is not published).
@@ -34,6 +37,7 @@ tracks, clips, tempo, Q-Links and ideally the notes.
 - Verified on Live III (Gen2, aarch64), 3.10.0.49 / 3.10.1.8 / 3.10.1.12. Live II (Gen1, armv7) partly untested.
 
 ## Possible data channels to the outside
+
 1. **Lua script → MIDI SysEx** to an output port (USB MIDI to the computer). No native code, safe, but slow/awkward.
 2. **Lua script + `package.loadlib` library** opens a TCP/Unix socket or writes state as JSON; a daemon (via `systemd-run`) serves it.
 3. **SSH (developer mode)**: read project files/exports, logs (`journalctl`), deploy files. Good for snapshot context.
@@ -41,6 +45,7 @@ tracks, clips, tempo, Q-Links and ideally the notes.
 5. **VST plugin as a sensor** on a track: transport + incoming MIDI notes of the track (only instrument plugins receive MIDI).
 
 ## Open questions (as of the research)
+
 - Which device exactly (Live II = Gen1/32-bit vs. Live III = Gen2/64-bit) and which firmware?
 - Developer mode/SSH active? Network (Wi-Fi/Ethernet/USB)?
 - Read only (context) or also write (assistant creates notes/clips)?
@@ -49,10 +54,12 @@ tracks, clips, tempo, Q-Links and ideally the notes.
 ## Update 2026-11-28: decisions and new findings
 
 ### Decision v1
+
 The project is saved on the MPC → `.xpj` over SSH (developer mode) → parse → context for the assistant (MCP/CLI).
 Live access (Lua, plugins) comes later (ADR 0001).
 
 ### The project format is openly readable (OS 3.x)
+
 - `.xpj` = gzip → 5 header text lines (`ACVS`, firmware, object type, `json`, platform) → one JSON document (`["data"]`).
 - Contains tracks, programs (drum/keygroup/plugin/audio), sequences, songs, mixer, automation.
 - Sequence: `bpm`, `lengthBars`, time signature, loop, `trackClipMaps[row][col]` (clip matrix) with event lists.
@@ -62,6 +69,7 @@ Live access (Lua, plugins) comes later (ADR 0001).
   `jferments/mpfree` docs/dev/design/mpc-import.md, `Ivel10Go/padporter` (xpj → MIDI), `WorldLinkStudio/mpcsample` (codec, float quirk).
 
 ### Rejected / deferred paths
+
 - A controller script receives **no** sequencer MIDI, only MIDI from its own input port (`input=`).
 - Master insert plugin: effects receive no MIDI → later for live mix analysis. Mixdown analysis is better done via bounce + analysis on the computer.
 - Instrument plugin as a note sniffer: replaces the track instrument; internal MIDI routing not possible according to a hands-on test.
@@ -69,6 +77,7 @@ Live access (Lua, plugins) comes later (ADR 0001).
 - Hermes/JSUI `dataModelGetStateJSON` (mpc-vst-plugins `docs/MPC_MODES.md`): dead in 3.10.1, not usable.
 
 ### Stages
+
 - v2: a Lua script exports on request, no more saving by hand (signing needed).
   - **Preferred: `mpc.exporter.ExportSequence` / `ExportClip`** into a temp folder. The saved project is not overwritten;
     the export is targeted (only the current sequence or clip).

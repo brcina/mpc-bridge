@@ -3,23 +3,27 @@
 **Area:** code · **Version:** v1 · **Depends on:** 003, 012 · **Design:** [design.md](design.md)
 
 ## Goal
+
 The AI assistant reads the project itself during a conversation, instead of CLI output being pasted in.
 
 ## Open questions
+
 - None.
 
 ## Requirements
-*Grill phase 2026-11-29, complete.*
+
+_Grill phase 2026-11-29, complete._
 
 **Decisions**
+
 - **D1** Purpose: talk about the song and get ideas based on it. Overview and details are context for the assistant,
-  not a display for the user. — *because* the user looks at the MPC for what is in the song; the assistant needs it
+  not a display for the user. — _because_ the user looks at the MPC for what is in the song; the assistant needs it
   to make suggestions.
 - **D2** Local stdio server only (Claude Code, Claude Desktop). Remote/mobile access is out of scope.
 - **D3** Output language English, for MCP and CLI. 003's messages are already translated; the existing CLI output
   (`overview`, `track`, `tracks`) switches with 012.
 - **D4** Every tool call checks the MPC (one short SSH call, transfer only if changed, as in 003); no `refresh` tool.
-  — *because* the assistant must not talk about an outdated state without noticing.
+  — _because_ the assistant must not talk about an outdated state without noticing.
 - **D5** Offline, no open project (new and unsaved) or unknown host key: the tool result is only the message, flagged
   as an error. No cache fallback in the MCP server (the CLI keeps its offline mode, 003/D10).
 - **D6** Started as `mpc-bridge mcp` in the same package; first runtime dependency is the official MCP TypeScript SDK
@@ -41,7 +45,7 @@ The AI assistant reads the project itself during a conversation, instead of CLI 
 - **D14** Defaults: `sequence` = the sequence selected on the MPC; `tracks` = all tracks; without `locator`/`bars` the
   whole sequence only if it has at most 16 bars, otherwise its locators and length with a request to choose a
   locator or a bar range.
-  The limit may be tuned in the design. — *because* one call must never flood the context with a 93-bar arrangement.
+  The limit may be tuned in the design. — _because_ one call must never flood the context with a 93-bar arrangement.
 - **D15** Key as in 012/D11: Pad Perform is the key the assistant's suggestions keep to. The server delivers facts
   (declared key, notes outside the scale with share, bars and tracks, estimate); the assistant judges whether they
   are intended and raises doubts with the user instead of resolving them silently.
@@ -51,6 +55,7 @@ The AI assistant reads the project itself during a conversation, instead of CLI 
 - **D18** Song data (notes, track and project names) goes to the provider of the AI assistant; the README says so.
 
 **Non-goals**
+
 - Project list, diffs between states, remote/mobile access, cache when offline, song mode (012/D7), live state
   (012/D8), writing to the MPC (008), naming by content (013).
 
@@ -59,6 +64,7 @@ The AI assistant reads the project itself during a conversation, instead of CLI 
 Every result starts with the source line (003/D12).
 
 **`get_overview`**
+
 - Project name, tempo, time signature.
 - Key per 012/D11: Pad Perform key and octave; notes outside the scale (share, bars, tracks); the estimate, labelled
   as such.
@@ -68,24 +74,28 @@ Every result starts with the source line (003/D12).
 - Material: scenes with content (number, name, tracks with clips, length) and identical-content hints (012/D5, D6).
 
 **`get_sequence` / `get_material`**
+
 - Header: what was requested (sequence + locator/bars, or scene) and its bar range.
 - Per track: instrument; only audible notes (ADR 0003); per note bar, beat, tick, note name (C3 = 60), length,
   velocity; drum tracks with pad/sample names instead of note numbers; notes past the clip end only counted.
 - Per track a short summary: range, pitch classes by weight, note count.
 
 ### Measurements (2026-11-29, sketches only; re-measure with finished songs)
+
 Full `tracks` output per sequence: 4 KB (4 bars), 11 KB (8 bars), 25 KB (47 bars); a project with 8 sequences
 77 KB (~25k tokens).
 
 ## Acceptance criteria
+
 - [ ] `claude mcp add mpc-bridge -- mpc-bridge mcp` sets it up; the README describes this.
 - [ ] Asked "what is in the song right now?", the assistant calls `get_overview` and answers from it.
 - [ ] Asked for ideas on one part, the assistant loads only that range via `get_sequence`.
 - [ ] `get_sequence` on a 93-bar sequence without `locator`/`bars` returns the locators, not the notes.
 - [ ] For a project with notes outside its Pad Perform scale, the assistant mentions them and asks whether they are
-  intended.
+      intended.
 - [ ] With the MPC off, every tool returns the offline message; nothing comes from the cache.
 - [ ] `mpc-bridge overview` prints the same text as `get_overview`.
 
 ## Outcome
-*After the build: findings, deviations.*
+
+_After the build: findings, deviations._

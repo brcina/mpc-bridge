@@ -4,14 +4,14 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-11-29
 
 ## Modules
 
-| File | Responsibility |
-|---|---|
-| `src/config.ts` | Read and validate the config file, apply `MPC_HOST`, XDG paths |
-| `src/device.ts` | Everything over SSH: run `ssh`, discovery, transfer, classify SSH failures |
+| File              | Responsibility                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| `src/config.ts`   | Read and validate the config file, apply `MPC_HOST`, XDG paths                                               |
+| `src/device.ts`   | Everything over SSH: run `ssh`, discovery, transfer, classify SSH failures                                   |
 | `src/projects.ts` | Pure logic: parse the discovery listing into projects, pair AutoSave, drive labels, choose a project by name |
-| `src/cache.ts` | Store, deduplicate and prune cached states; find the newest state |
-| `src/source.ts` | Resolve a source argument to a local file plus source info; source line text and ages |
-| `src/cli.ts` | Argument parsing, commands, output streams, mapping errors to exit codes |
+| `src/cache.ts`    | Store, deduplicate and prune cached states; find the newest state                                            |
+| `src/source.ts`   | Resolve a source argument to a local file plus source info; source line text and ages                        |
+| `src/cli.ts`      | Argument parsing, commands, output streams, mapping errors to exit codes                                     |
 
 `decodeXpj`, `parseProject` and `render.ts` stay unchanged; they receive a local path as before.
 
@@ -21,6 +21,7 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-11-29
 - BusyBox only: `find`, `stat -c`, `cat`, plain `sh`.
 
 **Discovery: one SSH call.** A remote `sh` script prints:
+
 1. a line `CURRENT\t<lastProjectPath>` from `/data/Settings/MPC/CurrentProject` (empty value allowed);
 2. a line `MOUNT\t<path>\t<label>` per drive under `/media/*` (label from `/dev/disk/by-label` if present, else empty);
 3. a line `XPJ\t<mtime>\t<size>\t<path>` per `*.xpj` (`stat -c '%Y\t%s\t%n'`).
@@ -34,11 +35,11 @@ Search folders: `/media/*/Projects`, `/nvme/MPC Documents`, `extraProjectDirs`; 
 
 **Failure classification** (from exit code and stderr):
 
-| Condition | Result |
-|---|---|
-| exit 255 and stderr contains `Host key verification failed` | host key unknown |
-| exit 255 otherwise (timeout, no route, name resolution) | offline (D10) |
-| other non-zero exit | device error (stderr shown, exit 3) |
+| Condition                                                   | Result                              |
+| ----------------------------------------------------------- | ----------------------------------- |
+| exit 255 and stderr contains `Host key verification failed` | host key unknown                    |
+| exit 255 otherwise (timeout, no route, name resolution)     | offline (D10)                       |
+| other non-zero exit                                         | device error (stderr shown, exit 3) |
 
 ## Projects
 
@@ -69,8 +70,8 @@ type FetchError =
   | { kind: "config"; file: string; problem: string }
   | { kind: "notFound"; name: string }
   | { kind: "ambiguous"; name: string; matches: string[] }
-  | { kind: "noCurrentProject" }                                  // D3
-  | { kind: "offline"; host: string; cached: CachedProject[] }     // D10
+  | { kind: "noCurrentProject" } // D3
+  | { kind: "offline"; host: string; cached: CachedProject[] } // D10
   | { kind: "hostKey"; host: string }
   | { kind: "invalidFile"; path: string; problem: string };
 ```

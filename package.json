@@ -10,10 +10,13 @@
   "scripts": {
     "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc",
-    "cli": "node src/cli.ts"
+    "cli": "node src/cli.ts",
+    "format": "prettier --write \"**/*.md\"",
+    "format:check": "prettier --check \"**/*.md\""
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
+    "prettier": "^3.10.1",
     "typescript": "^5.9.3"
   },
   "bin": {
