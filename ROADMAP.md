@@ -20,6 +20,7 @@ Phases: Idea → Requirements → Design → Build → Done ([CONTRIBUTING.md](C
 
 - [ ] [009 Live state via Lua (v3)](specs/009-live-state/) · Phase: Idea
 - [ ] [010 Mixdown analysis (v4)](specs/010-mixdown-analysis/) · Phase: Idea
+- [ ] [011 Performance on the device](specs/011-performance/) · Phase: Idea
 
 ## On the device
 
