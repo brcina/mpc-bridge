@@ -1,6 +1,6 @@
 # 012 Design
 
-How [requirements.md](requirements.md) is built. **Status:** draft, not yet reviewed.
+How [requirements.md](requirements.md) is built. **Status:** approved 2026-11-29.
 
 ## Overview
 
@@ -135,8 +135,12 @@ mpc-bridge material  [project|file.xpj] <scene> [--track a,b]
     events past the clip end ignored;
   - key: Pad Perform present / "Chromatic" / unknown scale; out-of-scale notes with share, bars and tracks;
   - range: locator by name/slot, bars, default ≤ 16 bars, > 16 bars → locator list.
-- **Sample projects** (skipped when missing): `samples/Berlin-35.xpj` (scenes, `Sub = Bass`),
-  plus the test copy with locators saved locally as `samples/Berlin-32-locators.xpj` (locators as in the requirements' example). `samples/` stays git-ignored.
+- **Real projects** in `samples/` (git-ignored, local only; tests skip when a file is missing):
+  - `Berlin-35.xpj`: scenes, `Sub = Bass`;
+  - `Berlin-32.xpj`: named scenes, Pad Perform C# natural minor, several tracks;
+  - `Berlin-28.xpj`: long arrangement (47 bars), Pad Perform D# natural minor;
+  - `Berlin-32-locators.xpj`: a test copy of Berlin-32 with a recorded arrangement and six locators, the only file
+    with locators so far. Replace it with the first real project that uses locators.
 - Existing render tests move to the new entry points and English text.
 
 ## Tasks
