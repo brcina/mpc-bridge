@@ -22,7 +22,7 @@ Changes to existing types, new types in **bold**:
 | Type | Change |
 |---|---|
 | `Project` | + `scenes: Scene[]`, + `padPerform?: PadPerform` |
-| `Sequence` | `clips` → `arrangement: Clip[]` (one per track, from `trackClipMaps[0]`); + `sections: Section[]` |
+| `Sequence` | `clips` → `arrangement: Clip[]` (one per track, from `trackClipMaps[0]`); + `sections: Section[]`; + `locatorNotices: string[]` |
 | `Clip` | − `row`; + `fingerprint: string` (`""` if no audible content); + `scene?: number` (1–8 for material, absent for arrangement) |
 | **`Scene`** | `number` (1–8, as in the UI), `name`, `colour?`, `clips: Clip[]` (only clips with events), `lengthBars` (longest play range) |
 | **`Section`** | `name`, `startBar`, `endBar` (1-based, inclusive), `locator?: number` (slot 1–6; absent for an implicit section) |
@@ -42,7 +42,9 @@ file ever has them, are ignored (never seen).
 clips is dropped (012/D5). Scene `lengthBars` = longest clip play range, rounded up to bars.
 
 **Sections** (012/D3, D4) from `sequence.locators`:
-1. Take slots with `bar >= 0` and `bar < lengthBars`; sort by bar; on equal bars keep the first slot.
+1. Take slots with `bar >= 0`; sort by bar. A slot past the end (`bar >= lengthBars`) or on the same bar as an
+   earlier slot does not form a section and goes into `Sequence.locatorNotices` (e.g. `locators 3 "Chorus" and 4
+   "Verse" are both at bar 19`), which the overview shows.
 2. Section *k* runs from `bar_k + 1` to `bar_{k+1}` (or `lengthBars` for the last).
 3. If the first locator is after bar 1, bars 1…(first − 1) become an implicit section named `start`.
 4. No usable locator → one implicit section `whole sequence` over all bars.
@@ -130,7 +132,8 @@ mpc-bridge material  [project|file.xpj] <scene> [--track a,b]
 ## Testing
 
 - **Synthetic** (`test/model.test.ts`): raw JSON built in the test for
-  - sections: no locators, locators unsorted, first locator after bar 1, locator beyond the end, duplicate bars;
+  - sections: no locators, locators unsorted, first locator after bar 1; locator past the end and two on the same
+    bar → notices;
   - scenes: empty rows dropped, numbering 1–8, scene length;
   - fingerprint: equal for same notes with different names/colours, different for a changed velocity, `""` for empty,
     events past the clip end ignored;

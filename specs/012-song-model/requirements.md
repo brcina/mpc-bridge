@@ -55,6 +55,8 @@ and ignores the clip matrix and the locators.
 - **D3** **Sections** come from locators: a section runs from its locator to the next locator or the end of the
   sequence. Bars are shown 1-based (file `bar` + 1). Unused slots are ignored. Names are shown as they are, always
   together with the bar range (e.g. `"5" bars 72–78`), so a wrong or default name is visible as such.
+  Locators that cannot form a section are reported as a notice, not dropped silently: two locators on the same bar
+  (likely a mistake), a locator past the end of the sequence.
 - **D4** Without locators a sequence is one section ("whole sequence"). Structure is not reconstructed from content (→ 013).
 - **D5** **Scenes** are listed only if they contain at least one clip with notes or automation, with their name and
   number (1–8), the tracks they have clips on, and their length. Empty scenes are omitted.
