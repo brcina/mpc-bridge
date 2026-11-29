@@ -72,13 +72,13 @@ Every result starts with the source line (003/D12).
 **`get_overview`**
 
 - Project name, tempo, time signature.
-- Key per 012/D11: Pad Perform key and octave; notes outside the scale (share, bars, tracks); the estimate, labelled
+- Key per 012/D11: Pad Perform key; notes outside the scale (share, bars, tracks); the estimate, labelled
   as such.
 - Sequences: number, name, length in bars, tempo if it differs, which one is selected on the MPC; its locators
   (name + bar, 012/D3) and locator notices.
 - Per sequence, its tracks with notes: name, instrument (drum kit / plugin name / program type), mute state
   (as built in 012; tracks are referred to by name or number).
-- Material: scenes with content (number, name, tracks with clips, length) and identical-content hints (012/D5, D6).
+- Material: scenes with content (number, name, tracks with clips, length) and which tracks play the same notes (012/D5, D6).
 
 **`get_sequence` / `get_material`**
 

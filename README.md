@@ -79,7 +79,11 @@ claude mcp add mpc-bridge -- "$(nvm which 24)" <path-to-clone>/src/cli.ts mcp
 In the configuration of Claude Desktop (and other MCP clients) the same as JSON:
 
 ```json
-{ "mcpServers": { "mpc-bridge": { "command": "<absolute path to node>", "args": ["<path-to-clone>/src/cli.ts", "mcp"] } } }
+{
+  "mcpServers": {
+    "mpc-bridge": { "command": "<absolute path to node>", "args": ["<path-to-clone>/src/cli.ts", "mcp"] }
+  }
+}
 ```
 
 The assistant gets three read-only tools for the project **open on the MPC**; each call checks the MPC (one short SSH

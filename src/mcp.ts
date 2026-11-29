@@ -60,7 +60,7 @@ const schemas = {
     tracks: trackRefs,
   }),
   get_material: z.object({
-    scene: z.union([z.number(), z.string()]).describe("Scene by number 1-8 (as on the MPC) or name."),
+    scene: z.union([z.number(), z.string()]).describe("Scene by number (as on the MPC, from 1) or name."),
     tracks: trackRefs,
   }),
 };
