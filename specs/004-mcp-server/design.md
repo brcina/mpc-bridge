@@ -18,13 +18,13 @@ Builds on 003 (fetching) and 012 (song model, rendering); both are built first.
 
 ## Modules
 
-| File | Responsibility |
-|---|---|
-| `src/mcp.ts` (new) | Server: instructions, three tools, input validation, error mapping, stdio transport |
+| File                   | Responsibility                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `src/mcp.ts` (new)     | Server: instructions, three tools, input validation, error mapping, stdio transport                           |
 | `src/current.ts` (new) | `loadCurrentProject(deps)`: open project from the MPC → parsed `Project` + source info, shared by MCP and CLI |
-| `src/cli.ts` | + `mcp` command (starts the server); `overview`/`sequence`/`material` use the same render calls |
-| 003 modules | `config`, `device`, `projects`, `cache`, `source`: unchanged, used through `current.ts` |
-| 012 modules | `parse`, `content`, `theory`, `render`: `renderOverview`, `renderSequence`, `renderMaterial`, `selectRange` |
+| `src/cli.ts`           | + `mcp` command (starts the server); `overview`/`sequence`/`material` use the same render calls               |
+| 003 modules            | `config`, `device`, `projects`, `cache`, `source`: unchanged, used through `current.ts`                       |
+| 012 modules            | `parse`, `content`, `theory`, `render`: `renderOverview`, `renderSequence`, `renderMaterial`, `selectRange`   |
 
 ## Per tool call
 
@@ -49,16 +49,17 @@ tool call
 All three: `annotations: { readOnlyHint: true, openWorldHint: false }`; result = one text content block, the same
 text the matching CLI command prints (004/D11).
 
-| Tool | Input (zod) | Result |
-|---|---|---|
-| `get_overview` | none | `renderOverview` |
+| Tool           | Input (zod)                                                                                                                                   | Result                                                                                     |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `get_overview` | none                                                                                                                                          | `renderOverview`                                                                           |
 | `get_sequence` | `sequence?: string \| number`, `locator?: string \| number`, `bars?: string` (`"17-32"`), `tracks?: string[]`; `locator` and `bars` exclusive | `selectRange` → `renderSequence`; over 16 bars without range → locators + length (004/D14) |
-| `get_material` | `scene: string \| number`, `tracks?: string[]` | `renderMaterial` |
+| `get_material` | `scene: string \| number`, `tracks?: string[]`                                                                                                | `renderMaterial`                                                                           |
 
 Not found (sequence, locator, scene, track) → normal result (not `isError`) naming what exists (004/D17), so the
 assistant retries without treating it as a failure.
 
 **Tool descriptions** (part of what the assistant reads; draft):
+
 - `get_overview`: "The song open on the MPC: tempo, key (Pad Perform), sequences with locators, tracks, material
   scenes. No notes. Call this first."
 - `get_sequence`: "Notes of a sequence's arrangement (the song). Narrow it with a locator or bars and tracks.
@@ -66,6 +67,7 @@ assistant retries without treating it as a failure.
 - `get_material`: "Notes of the clips in a clip-matrix scene: material, not part of the song until recorded."
 
 **Server instructions** (004/D16; draft):
+
 > You can read the song open on the user's Akai MPC. Call get_overview first, then load only the part you need with
 > get_sequence or get_material. Suggestions should keep to the key set in Pad Perform; notes outside it may be
 > intended (passing tones, blue notes) — ask when they look unintended. The first line of every result says where

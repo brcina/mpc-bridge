@@ -19,14 +19,14 @@ definitions for the key check.
 
 Changes to existing types, new types in **bold**:
 
-| Type | Change |
-|---|---|
-| `Project` | + `scenes: Scene[]`, + `padPerform?: PadPerform` |
-| `Sequence` | `clips` → `arrangement: Clip[]` (one per track, from `trackClipMaps[0]`); + `locators: Locator[]`; + `locatorNotices: string[]` |
-| `Clip` | − `row`; + `fingerprint: string` (`""` if no audible content); + `scene?: number` (1–8 for material, absent for arrangement) |
-| **`Scene`** | `number` (1–8, as in the UI), `name`, `colour?`, `clips: Clip[]` (only clips with events), `lengthBars` (longest play range) |
-| **`Locator`** | `name`, `bar` (1-based), `slot` (1–6) |
-| **`PadPerform`** | `root` (e.g. `"C#"`), `scale` (MPC name, e.g. `"Natural Minor"`), `octave` (`startOctave`) |
+| Type             | Change                                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `Project`        | + `scenes: Scene[]`, + `padPerform?: PadPerform`                                                                                |
+| `Sequence`       | `clips` → `arrangement: Clip[]` (one per track, from `trackClipMaps[0]`); + `locators: Locator[]`; + `locatorNotices: string[]` |
+| `Clip`           | − `row`; + `fingerprint: string` (`""` if no audible content); + `scene?: number` (1–8 for material, absent for arrangement)    |
+| **`Scene`**      | `number` (1–8, as in the UI), `name`, `colour?`, `clips: Clip[]` (only clips with events), `lengthBars` (longest play range)    |
+| **`Locator`**    | `name`, `bar` (1-based), `slot` (1–6)                                                                                           |
+| **`PadPerform`** | `root` (e.g. `"C#"`), `scale` (MPC name, e.g. `"Natural Minor"`), `octave` (`startOctave`)                                      |
 
 - `padPerform` is absent if `scaleType` is `"Chromatic"` or missing (012/D11).
 - `Track` is unchanged.
@@ -42,6 +42,7 @@ file ever has them, are ignored (never seen).
 clips is dropped (012/D5). Scene `lengthBars` = longest clip play range, rounded up to bars.
 
 **Locators** (012/D3, D4) from `sequence.locators`:
+
 1. Take slots with `bar >= 0` and `bar < lengthBars` (past the end: ignored); `bar + 1` = 1-based bar; sort by bar.
 2. A slot on the same bar as an earlier one is dropped and noted in `Sequence.locatorNotices`
    (e.g. `locators 3 "Chorus" and 4 "Verse" are both at bar 19`); the overview shows the notice.
@@ -53,6 +54,7 @@ clips is dropped (012/D5). Scene `lengthBars` = longest clip play range, rounded
 ## Content identity (`src/content.ts`, new)
 
 **Fingerprint** (012/D6): SHA-256 over a canonical string of the clip's audible events, first 16 hex chars.
+
 - Notes in the play range (`audibleNotes`): `time − startPulses`, note, length, velocity (1–127), probability,
   ratchet, muted.
 - Automation events in the play range: `time − startPulses`, parameter, value rounded to 4 decimals.
@@ -69,6 +71,7 @@ model does not grow an automation list nobody renders yet.
 ## Key (`src/theory.ts`)
 
 `describeKey(project, notes)` returns facts only (012/D11), no verdict:
+
 - `declared?: PadPerform`;
 - `outside: { pitchClass, share, bars: [from, to][], tracks: string[] }[]`: audible melodic notes (drums excluded)
   whose pitch class is not in the declared scale; `share` = their note time / all note time; sorted by share;
@@ -83,6 +86,7 @@ checked on the device during the build.
 ## Selecting a range
 
 `selectRange(seq, { locator?, bars? })` → `{ startBar, endBar }` or an error listing the locators (004/D17).
+
 - `locator`: case-insensitive name or slot number (1–6); duplicate names → first, with a note.
 - `bars`: `"17-32"` or `"17"`; clamped to the sequence length.
 - Neither: whole sequence if `lengthBars ≤ 16`, otherwise a "choose a range" result with length and locators (004/D14).
@@ -95,11 +99,11 @@ sequence-absolute (bar 19 stays bar 19).
 
 Output switches to English (004/D3). Three entry points, one per 004 tool, used by CLI and MCP alike (004/D11):
 
-| Function | Content (004 "Content of the tool results") |
-|---|---|
-| `renderOverview(project)` | project, tempo, time signature, key (declared, notes outside the scale, estimate), sequences with locators, tracks with notes in the selected sequence, material scenes |
-| `renderSequence(project, seq, range, tracks?)` | header (sequence, locator/bars), per track: summary + notes / drum grid for the window |
-| `renderMaterial(project, scene, tracks?)` | header (scene, length, identical tracks), per track: summary + notes / drum grid of the clip |
+| Function                                       | Content (004 "Content of the tool results")                                                                                                                             |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `renderOverview(project)`                      | project, tempo, time signature, key (declared, notes outside the scale, estimate), sequences with locators, tracks with notes in the selected sequence, material scenes |
+| `renderSequence(project, seq, range, tracks?)` | header (sequence, locator/bars), per track: summary + notes / drum grid for the window                                                                                  |
+| `renderMaterial(project, scene, tracks?)`      | header (scene, length, identical tracks), per track: summary + notes / drum grid of the clip                                                                            |
 
 The existing note list and drum grid renderers are reused with a bar window instead of a clip. The source line is
 added by the caller (CLI/MCP), not by `render.ts`.
@@ -134,7 +138,7 @@ Commands and their semantics: requirements D13. `--steps` keeps its current mean
   difference).
 - **Raw shapes:** `sequence.locators = { positions: {bar, beat, pulse}[], names: string[], colours: number[] }`
   (parallel arrays, 6 entries); `sharedClipMatrixData = { name, optionalColour, clips: {key: trackName, value:
-  RawClip}[] }[]`; top-level `padPerformSettings = { baseNote: "C#", scaleType: "Natural Minor", startOctave: 2, … }`.
+RawClip}[] }[]`; top-level `padPerformSettings = { baseNote: "C#", scaleType: "Natural Minor", startOctave: 2, … }`.
 - **Locators:** `lengthBars` is the sequence's. Same bar = same `bar` (beat and pulse were always 0); the lower slot
   wins, the other is dropped from ranges and named in the notice. Output form: `<name> @<bar>`.
 - **Pad Perform:** `root` = `baseNote` as is; `scale` = `scaleType` as is; `octave` = `startOctave` as is. Whether

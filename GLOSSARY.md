@@ -4,68 +4,68 @@ One term = one meaning, in conversations, specs and code. Code names in `backtic
 
 ## Project and time
 
-| Term | Meaning |
-|---|---|
-| **Project** | An `.xpj` file on the MPC (gzip + JSON, see `docs/xpj-format.md`), plus a `NAME_[ProjectData]/` folder with samples. Code: `Project`. |
-| **AutoSave** | Copy the MPC writes by itself: `NAME_[AutoSave]/NAME.xpj`. When exactly: spec 002. |
-| **Sequence** (building block) | A part of the song with its own tempo, length in bars, loop, arrangement and locators. "Building block" always means a sequence. Code: `Sequence`. |
-| **Song** | The sequences, in song mode order once that format is verified, until then in sequence order. |
-| **Arrangement** | The Arrange clips of a sequence (one per track): what plays, bar by bar. MPC's `track.arrangementClipMap` is called the arranger map. Code: `Sequence.arrangement`. |
-| **Locator** | Named position inside a sequence (six slots), a shortcut to a point in the part. Shown with its 1-based bar. Code: `Locator`. |
-| **Tempo** | Effective BPM: master tempo if enabled, otherwise that of the current sequence. Code: `Project.bpm`. |
-| **Pulse** (tick) | MPC time unit: **960 per quarter note**, one 4/4 bar = 3840. Code: `PPQ`, `*Pulses`. |
-| **Position** | `bar.beat.tick`, 1-based, as on the MPC display (`1.2.480`). Code: `formatPosition()`. |
-| **Time signature** | Beats per bar and beat length (4/4, 6/8). Code: `TimeSignature`. |
+| Term                          | Meaning                                                                                                                                                             |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Project**                   | An `.xpj` file on the MPC (gzip + JSON, see `docs/xpj-format.md`), plus a `NAME_[ProjectData]/` folder with samples. Code: `Project`.                               |
+| **AutoSave**                  | Copy the MPC writes by itself: `NAME_[AutoSave]/NAME.xpj`. When exactly: spec 002.                                                                                  |
+| **Sequence** (building block) | A part of the song with its own tempo, length in bars, loop, arrangement and locators. "Building block" always means a sequence. Code: `Sequence`.                  |
+| **Song**                      | The sequences, in song mode order once that format is verified, until then in sequence order.                                                                       |
+| **Arrangement**               | The Arrange clips of a sequence (one per track): what plays, bar by bar. MPC's `track.arrangementClipMap` is called the arranger map. Code: `Sequence.arrangement`. |
+| **Locator**                   | Named position inside a sequence (six slots), a shortcut to a point in the part. Shown with its 1-based bar. Code: `Locator`.                                       |
+| **Tempo**                     | Effective BPM: master tempo if enabled, otherwise that of the current sequence. Code: `Project.bpm`.                                                                |
+| **Pulse** (tick)              | MPC time unit: **960 per quarter note**, one 4/4 bar = 3840. Code: `PPQ`, `*Pulses`.                                                                                |
+| **Position**                  | `bar.beat.tick`, 1-based, as on the MPC display (`1.2.480`). Code: `formatPosition()`.                                                                              |
+| **Time signature**            | Beats per bar and beat length (4/4, 6/8). Code: `TimeSignature`.                                                                                                    |
 
 ## Tracks and sound
 
-| Term | Meaning |
-|---|---|
-| **Track** | A track of the project, with exactly one program. Numbered from 1 for the user, as on the MPC. Code: `Track`, `index` 0-based. |
-| **Musical track** | Track with notes or audio: drum, keygroup, plugin, MIDI, CV, audio. Not: return, submix, output. Code: `MUSICAL_KINDS`. |
-| **Program** | What makes a track sound. Types: drum (0), keygroup (1), plugin (3), MIDI (4), CV (5), audio (6). Code: `TrackKind`. |
-| **Drum track** | Track with a drum program or a drum plugin (name contains "drum", e.g. DrumSynth). Code: `isDrumTrack()`. |
-| **Pad** | One of a drum program's pads, labelled `A01`–`H16` (bank + number). Has a MIDI note and sample layers. Code: `Pad`. |
-| **Layer** | A sample on a pad (up to 8; only active ones count). |
-| **Plugin** | Instrument plugin of a plugin track (Hype, Bassline, Utopia …). Code: `PluginInfo`. |
-| **Q-Link** | The MPC's knobs, readable via Lua (v3). |
+| Term              | Meaning                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Track**         | A track of the project, with exactly one program. Numbered from 1 for the user, as on the MPC. Code: `Track`, `index` 0-based. |
+| **Musical track** | Track with notes or audio: drum, keygroup, plugin, MIDI, CV, audio. Not: return, submix, output. Code: `MUSICAL_KINDS`.        |
+| **Program**       | What makes a track sound. Types: drum (0), keygroup (1), plugin (3), MIDI (4), CV (5), audio (6). Code: `TrackKind`.           |
+| **Drum track**    | Track with a drum program or a drum plugin (name contains "drum", e.g. DrumSynth). Code: `isDrumTrack()`.                      |
+| **Pad**           | One of a drum program's pads, labelled `A01`–`H16` (bank + number). Has a MIDI note and sample layers. Code: `Pad`.            |
+| **Layer**         | A sample on a pad (up to 8; only active ones count).                                                                           |
+| **Plugin**        | Instrument plugin of a plugin track (Hype, Bassline, Utopia …). Code: `PluginInfo`.                                            |
+| **Q-Link**        | The MPC's knobs, readable via Lua (v3).                                                                                        |
 
 ## Clips and notes
 
-| Term | Meaning |
-|---|---|
-| **Clip matrix** | Grid of tracks (columns) and scenes (rows), shared by all sequences. Code: `Project.scenes`. |
-| **Material** | Scenes and their clips: temporary material, not part of the song until recorded into an arrangement. |
-| **Scene** (row) | A row of the clip matrix, listed only with audible notes or automation. Numbered 1–8 as in the UI. Code: `Scene`. |
-| **Clip** | One track's notes in a scene or in the Arrange, with start, end and loop. Code: `Clip`. |
-| **Fingerprint** | Hash over the audible notes and automation of a clip; finds identical clips regardless of names. Code: `fingerprint()`. |
-| **Clip end** | The clip's `endPulses`; when looping, the loop end if it is earlier. |
-| **Note** | A note event: time (pulses from clip start), MIDI note, velocity, length, probability, ratchet. Code: `Note`. |
-| **Audible note** | Note between clip start and clip end. Only these count as song content (ADR 0003). Code: `audibleNotes()`. |
-| **Note name** | MPC convention **C3 = MIDI 60**. Code: `noteName()`. |
-| **Velocity** | 1–127 (0–1 in the file). |
-| **Note length** | As a fraction of a whole note: `1/4`, `3/16`; `≈` when off the 1/32 grid. Code: `lengthName()`. |
-| **Drum grid** | Step view of a drum track in 16ths or 32nds. Code: `renderDrumGrid()`. |
-| **Pad Perform key** | Root and scale set in Pad Perform: the key the user plays in. Code: `PadPerform`. |
-| **Key estimate** | Krumhansl-Schmuckler over the audible notes of melodic tracks. Always labelled as an estimate in the output. Code: `estimateKey()`. |
+| Term                | Meaning                                                                                                                             |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Clip matrix**     | Grid of tracks (columns) and scenes (rows), shared by all sequences. Code: `Project.scenes`.                                        |
+| **Material**        | Scenes and their clips: temporary material, not part of the song until recorded into an arrangement.                                |
+| **Scene** (row)     | A row of the clip matrix, listed only with audible notes or automation. Numbered 1–8 as in the UI. Code: `Scene`.                   |
+| **Clip**            | One track's notes in a scene or in the Arrange, with start, end and loop. Code: `Clip`.                                             |
+| **Fingerprint**     | Hash over the audible notes and automation of a clip; finds identical clips regardless of names. Code: `fingerprint()`.             |
+| **Clip end**        | The clip's `endPulses`; when looping, the loop end if it is earlier.                                                                |
+| **Note**            | A note event: time (pulses from clip start), MIDI note, velocity, length, probability, ratchet. Code: `Note`.                       |
+| **Audible note**    | Note between clip start and clip end. Only these count as song content (ADR 0003). Code: `audibleNotes()`.                          |
+| **Note name**       | MPC convention **C3 = MIDI 60**. Code: `noteName()`.                                                                                |
+| **Velocity**        | 1–127 (0–1 in the file).                                                                                                            |
+| **Note length**     | As a fraction of a whole note: `1/4`, `3/16`; `≈` when off the 1/32 grid. Code: `lengthName()`.                                     |
+| **Drum grid**       | Step view of a drum track in 16ths or 32nds. Code: `renderDrumGrid()`.                                                              |
+| **Pad Perform key** | Root and scale set in Pad Perform: the key the user plays in. Code: `PadPerform`.                                                   |
+| **Key estimate**    | Krumhansl-Schmuckler over the audible notes of melodic tracks. Always labelled as an estimate in the output. Code: `estimateKey()`. |
 
 ## Device and scripts
 
-| Term | Meaning |
-|---|---|
-| **MPC** | The Akai MPC being worked on; tested with a Live III, firmware 3.10.1.12. |
-| **Developer mode** | MPC setting that opens root SSH without a password (spec 001). |
+| Term                  | Meaning                                                                                               |
+| --------------------- | ----------------------------------------------------------------------------------------------------- |
+| **MPC**               | The Akai MPC being worked on; tested with a Live III, firmware 3.10.1.12.                             |
+| **Developer mode**    | MPC setting that opens root SSH without a password (spec 001).                                        |
 | **Controller script** | Lua script (`.ini` + `.lua`) in `MPC Documents/Devices`, runs inside MPC. Only with a valid checksum. |
-| **Checksum / salt** | `sha256(lua ‖ salt)`; the salt stays on the device (ADR 0005). |
-| **Helper** | Small program on the MPC that opens the message channel laptop → script (spec 007). |
+| **Checksum / salt**   | `sha256(lua ‖ salt)`; the salt stays on the device (ADR 0005).                                        |
+| **Helper**            | Small program on the MPC that opens the message channel laptop → script (spec 007).                   |
 
 ## Workflow
 
-| Term | Meaning |
-|---|---|
-| **Spec** | Folder `specs/NNN-title/` for one piece of work, referred to by its number ("spec 003", decision "003/D2"). |
-| **Requirements** | `requirements.md`: what and why, decisions, acceptance criteria. Starts as the idea. |
-| **Grill phase** | Systematically questioning the requirements until nothing essential is left open. |
-| **Design** | `design.md`: how the requirements are built, ending with the tasks. |
-| **Roadmap** | `ROADMAP.md`: order and status of all specs. |
-| **ADR** | Recorded decision in `docs/adr/` that outlives a single spec. |
+| Term             | Meaning                                                                                                     |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Spec**         | Folder `specs/NNN-title/` for one piece of work, referred to by its number ("spec 003", decision "003/D2"). |
+| **Requirements** | `requirements.md`: what and why, decisions, acceptance criteria. Starts as the idea.                        |
+| **Grill phase**  | Systematically questioning the requirements until nothing essential is left open.                           |
+| **Design**       | `design.md`: how the requirements are built, ending with the tasks.                                         |
+| **Roadmap**      | `ROADMAP.md`: order and status of all specs.                                                                |
+| **ADR**          | Recorded decision in `docs/adr/` that outlives a single spec.                                               |

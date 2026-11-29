@@ -3,20 +3,24 @@
 **Area:** code · **Version:** v1 · **Depends on:** – (002 improves the selection) · **Design:** [design.md](design.md)
 
 ## Goal
+
 The current project comes straight from the MPC with one command, without copying files by hand.
 
 ## Open questions
+
 - None. Both device facts were checked on 2026-11-29 (see D2, D5).
 
 ## Requirements
-*Grill phase 2026-11-29, complete. Messages translated to English 2026-11-29 (004/D3).*
+
+_Grill phase 2026-11-29, complete. Messages translated to English 2026-11-29 (004/D3)._
 
 **Decisions**
+
 - **D1** Everything in 003 (`list`, `fetch`, `overview`/`track` against the MPC) only reads. Writing comes with
   005 (deploy) and 008 (notes) and their own rules. Project files (`.xpj`) are **never modified directly over SSH**;
-  projects only change through the MPC itself or the official script API (ADR 0001, ADR 0004). — *because* a file
+  projects only change through the MPC itself or the official script API (ADR 0001, ADR 0004). — _because_ a file
   overwritten while the project is open gets overwritten again on the next save, or corrupts the project.
-- **D2** "The current project" is the project **currently open** on the MPC. — *because* that is what is being worked on.
+- **D2** "The current project" is the project **currently open** on the MPC. — _because_ that is what is being worked on.
   Detected from `/data/Settings/MPC/CurrentProject` (XML, `<VALUE name="lastProjectPath" val="…"/>`): MPC writes the
   path as soon as a project is opened. `val=""` after a restart / with a new, never-saved project → D3. The Lua API
   has no getter for the open project (`mpc.project` only offers Load/Save/New …).
@@ -24,7 +28,7 @@ The current project comes straight from the MPC with one command, without copyin
   immediately.
 - **D3** The current project is never guessed. If the open project cannot be detected (`CurrentProject` empty, e.g.
   a new, never-saved project), there is no current project: commands without a name show no song but a message with
-  the hint to name the project (`list`, `overview <name>`). — *because* falling back to the most recently modified
+  the hint to name the project (`list`, `overview <name>`). — _because_ falling back to the most recently modified
   project shows a different song exactly when a new one is being worked on. (How a new project's AutoSave behaves is
   being checked in 002 and may refine this.)
 - **D4** Search locations: `Projects/` on every mounted drive and `/nvme/MPC Documents`; additional folders are
@@ -32,35 +36,36 @@ The current project comes straight from the MPC with one command, without copyin
 - **D5** Host: from the config file, overridable with `MPC_HOST`; no network scan in v1. Default `root@mpc-live-iii.local`:
   the MPC answers mDNS (verified 2026-11-29), so a new IP does not break anything. The SSH host key must be known
   under that name once (setup step).
-- **D6** SSH via the system `ssh` binary, not a Node library. — *because* `~/.ssh/config`, keys and known hosts apply
+- **D6** SSH via the system `ssh` binary, not a Node library. — _because_ `~/.ssh/config`, keys and known hosts apply
   automatically and there is no extra dependency (ADR 0002).
-- **D7** Only the `.xpj` is transferred (~200 KB), no samples or `[ProjectData]`. — *because* samples are only needed for v4.
+- **D7** Only the `.xpj` is transferred (~200 KB), no samples or `[ProjectData]`. — _because_ samples are only needed for v4.
 - **D8** Local cache with history: every fetched state is kept, unchanged states are not stored twice, the last 20 per
-  project are kept. — *because* it enables "what changed since yesterday?" later (004).
+  project are kept. — _because_ it enables "what changed since yesterday?" later (004).
 - **D9** `overview`/`track`/`tracks` take a file path (local) or a project name (from the MPC); without an argument the
   current project from the MPC is used. New commands: `list`, and `fetch [name]` (downloads only, prints the local
   path). No `--live` flag.
 - **D10** MPC unreachable means **offline mode**: there is no current project, only cached states of named projects.
   Without a name: no song, but a message listing the cached projects with their age (exit 3). With a name: the newest
   cached state of that project, marked as old in the source line (exit 0). `list` shows the cached projects without
-  marking an open one; `fetch` fails. — *because* a cached state presented as current makes the assistant talk about
+  marking an open one; `fetch` fails. — _because_ a cached state presented as current makes the assistant talk about
   an old song as if it were the present one (same reasoning as D3, D16).
 - **D11** Saved file vs. AutoSave: the newer one wins; the output always says which one (decision taken for 002).
 - **D12** Every output states source and age, because unsaved changes are never visible.
-- **D13** Config in `~/.config/mpc-bridge/config.json`, cache in `~/.cache/mpc-bridge/` (XDG). — *because* the tool
+- **D13** Config in `~/.config/mpc-bridge/config.json`, cache in `~/.cache/mpc-bridge/` (XDG). — _because_ the tool
   works from any directory and personal data can never end up in the repo.
 - **D14** Name matching: an exact match wins over a partial match; if ambiguous, list the matches and exit instead of guessing.
 - **D15** Same project name on several drives: `list` shows all with their drive; without more detail the most recently
   modified one is used.
-- **D16** If the host key is unknown, there is no cache fallback: exit with setup instructions. — *because* an unknown
+- **D16** If the host key is unknown, there is no cache fallback: exit with setup instructions. — _because_ an unknown
   key can also mean a different device answering under that name.
 - **D17** Drives are shown as `internal`, their volume label, or `drive 1`, `drive 2` …; the raw mount path never
-  appears in output. — *because* it contains a device identifier.
+  appears in output. — _because_ it contains a device identifier.
 - **D18** The MPC is only touched on request: one command, one short read. No polling, no background watching, no
-  searches beyond the project folders. — *because* the MPC is a real-time audio device; a repeated `find` over its
+  searches beyond the project folders. — _because_ the MPC is a real-time audio device; a repeated `find` over its
   drives made the touchscreen lag (2026-11-29). Further optimisation: 011.
 
 **Non-goals**
+
 - Writing on the MPC, network discovery beyond mDNS, transferring samples.
 
 ### Commands (D9)
@@ -118,29 +123,30 @@ Age: `just now` (< 1 min), `N min ago`, `N h ago`, `N days ago`.
 
 `~/.config/mpc-bridge/config.json`, optional; every key has a default.
 
-| Key | Default | Meaning |
-|---|---|---|
-| `host` | `root@mpc-live-iii.local` | SSH destination, anything `ssh` accepts (also a `~/.ssh/config` alias). `MPC_HOST` overrides it. |
-| `extraProjectDirs` | `[]` | Additional absolute folders on the MPC to search |
-| `cacheVersions` | `20` | Cached states kept per project |
-| `connectTimeoutSeconds` | `5` | SSH connect timeout |
+| Key                     | Default                   | Meaning                                                                                          |
+| ----------------------- | ------------------------- | ------------------------------------------------------------------------------------------------ |
+| `host`                  | `root@mpc-live-iii.local` | SSH destination, anything `ssh` accepts (also a `~/.ssh/config` alias). `MPC_HOST` overrides it. |
+| `extraProjectDirs`      | `[]`                      | Additional absolute folders on the MPC to search                                                 |
+| `cacheVersions`         | `20`                      | Cached states kept per project                                                                   |
+| `connectTimeoutSeconds` | `5`                       | SSH connect timeout                                                                              |
 
 ### Messages and exit codes
 
-| Case | Message (stderr) | Exit |
-|---|---|---|
-| No name, open project not detectable (D3) | `No open project detected (new and not saved yet?).`<br>`Name a project: mpc-bridge overview <name> · all projects: mpc-bridge list` | 1 |
-| Name given, offline, cached state exists (D10) | none; the source line says `cache (offline)` | 0 |
-| Name ambiguous (D14) | `"berlin" is ambiguous: Berlin-34, Berlin-35` | 1 |
-| Name not found | `Project "x" not found. mpc-bridge list shows all projects.` | 1 |
-| Track or sequence not found | as today | 1 |
-| Usage error, invalid config file | usage text / file name and problem | 2 |
-| Offline, no name (D10) | `Offline: mpc-live-iii.local not reachable, no current project.`<br>`Is the MPC on, on the same Wi-Fi (not the guest Wi-Fi), with developer mode enabled?`<br>`Cached: Berlin-35 (2 days ago), Berlin-34 (2 days ago) · mpc-bridge overview <name>` | 3 |
-| Offline, name given but not cached; `fetch` offline | `Offline: mpc-live-iii.local not reachable.` plus the Wi-Fi hint | 3 |
-| Host key unknown (D16) | `SSH does not know the host key of mpc-live-iii.local yet.`<br>`Connect once by hand and confirm: ssh root@mpc-live-iii.local` | 3 |
-| Fetched file is not a valid `.xpj` | file name and problem | 4 |
+| Case                                                | Message (stderr)                                                                                                                                                                                                                                    | Exit |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| No name, open project not detectable (D3)           | `No open project detected (new and not saved yet?).`<br>`Name a project: mpc-bridge overview <name> · all projects: mpc-bridge list`                                                                                                                | 1    |
+| Name given, offline, cached state exists (D10)      | none; the source line says `cache (offline)`                                                                                                                                                                                                        | 0    |
+| Name ambiguous (D14)                                | `"berlin" is ambiguous: Berlin-34, Berlin-35`                                                                                                                                                                                                       | 1    |
+| Name not found                                      | `Project "x" not found. mpc-bridge list shows all projects.`                                                                                                                                                                                        | 1    |
+| Track or sequence not found                         | as today                                                                                                                                                                                                                                            | 1    |
+| Usage error, invalid config file                    | usage text / file name and problem                                                                                                                                                                                                                  | 2    |
+| Offline, no name (D10)                              | `Offline: mpc-live-iii.local not reachable, no current project.`<br>`Is the MPC on, on the same Wi-Fi (not the guest Wi-Fi), with developer mode enabled?`<br>`Cached: Berlin-35 (2 days ago), Berlin-34 (2 days ago) · mpc-bridge overview <name>` | 3    |
+| Offline, name given but not cached; `fetch` offline | `Offline: mpc-live-iii.local not reachable.` plus the Wi-Fi hint                                                                                                                                                                                    | 3    |
+| Host key unknown (D16)                              | `SSH does not know the host key of mpc-live-iii.local yet.`<br>`Connect once by hand and confirm: ssh root@mpc-live-iii.local`                                                                                                                      | 3    |
+| Fetched file is not a valid `.xpj`                  | file name and problem                                                                                                                                                                                                                               | 4    |
 
 ## Acceptance criteria
+
 - [ ] `mpc-bridge overview` with the MPC on and Berlin-35 open shows Berlin-35, with the source line.
 - [ ] `mpc-bridge track bass` shows the Bass track of the current project.
 - [ ] `mpc-bridge overview samples/Berlin-35.xpj` makes no SSH connection.
