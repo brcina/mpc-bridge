@@ -21,11 +21,11 @@ Builds on 003 (fetching) and 012 (song model, rendering); both are built first.
 | File                    | Responsibility                                                                                                                                                                                                                                                                                                                                                             |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/mcp.ts` (new)      | Server: instructions, three tools, input schemas, error mapping, stdio transport; `startMcpServer(deps)`                                                                                                                                                                                                                                                                   |
-| `src/current.ts` (new)  | `loadCurrentProject(deps)`: `resolveSource(undefined, deps, "song")` + `loadProject` + memo → `{ project, line }`. Mode `"song"` without a name never serves the cache: offline throws `offline`                                                                                                                                                                           |
+| `src/current.ts` (new)  | `loadCurrentProject(deps)`: `resolveSource(undefined, deps, "song")` + `loadProject` + memo → `{ project, line }`. Offline throws `offline` (003/D10)                                                                                                                                                                                                                      |
 | `src/views.ts` (new)    | `overviewText`, `sequenceText`, `materialText`: argument resolution (`resolveSequence`, `selectRange`, `resolveTrack`, `resolveScene`) and rendering, moved out of `cli.ts`; return `{ text }`, `{ notFound: message }` (a normal MCP result, exit 1 in the CLI) or `{ invalid: message, usage }` (an error result) Used by CLI and MCP, so the text is the same (004/D11) |
-| `src/messages.ts` (new) | `describeError(error, target: "cli" \| "mcp")`: one place for the 003 messages; the MCP variant has no CLI commands and no cache listing (004/D5). The CLI adds the cache listing itself                                                                                                                                                                                   |
+| `src/messages.ts` (new) | `describeError(error, target: "cli" \| "mcp")`: one place for the 003 messages; the MCP variant has no CLI commands (004/D5)                                                                                                                                                                                                                                               |
 | `src/cli.ts`            | + `mcp` command: calls `startMcpServer(deps)` directly, bypasses `io`, returns when the transport closes; usage lists it. Song commands use `views.ts`                                                                                                                                                                                                                     |
-| 003 modules             | `config`, `device`, `projects`, `cache`, `source`: unchanged, used through `current.ts`                                                                                                                                                                                                                                                                                    |
+| 003 modules             | `config`, `device`, `projects`, `copy`, `source`: unchanged, used through `current.ts`                                                                                                                                                                                                                                                                                     |
 | 012 modules             | `parse`, `content`, `theory`, `render`, `range` (`selectRange` → `range` \| `choose` \| `error`)                                                                                                                                                                                                                                                                           |
 
 ## Per tool call
@@ -35,12 +35,12 @@ tool call
   └─ loadCurrentProject()                         one SSH discovery call (004/D4, 003)
        ├─ open project from CurrentProject; none → error "no open project" (004/D5)
        ├─ newer of saved / AutoSave (003/D11)
-       ├─ transfer (second SSH call) only if changed; the cache is only the transfer store (004/D5, 003 §Cache)
-       └─ parse, memoised in memory by (cache file path, mtime, size)
+       ├─ transfer (second SSH call) into the one local copy (003/D8)
+       └─ parse, memoised in memory by the SHA-256 of the content
   └─ views.ts (012 render) → source line + text
 ```
 
-- **Memo:** the parsed `Project` of the last file is kept in memory; a call with an unchanged file skips the
+- **Memo:** the parsed `Project` of the last content is kept in memory; a call with unchanged content skips the
   parse (the `.xpj` is ~200 KB gzip, ~12 MB JSON once decoded).
 - **Errors:** every 003 error kind (`FetchError`) and an `XpjFormatError` map to an MCP error result
   (`isError: true`) via `describeError(e, "mcp")`:
@@ -120,7 +120,7 @@ this works. Alternative without `npm link`: `claude mcp add mpc-bridge -- node /
   locators, one of at most 16 bars, scenes, a drum and a melodic track.
 - **Handlers** as plain functions with injected `loadCurrentProject` (fake from a fixture): each tool's text,
   defaults (004/D14: ≤ 16 bars whole, > 16 bars locators), not-found results, `locator` + `bars` rejected.
-- **Errors**: fake loader throwing offline / no open project / host key → `isError` with the 003 message, no cache
+- **Errors**: fake loader throwing offline / no open project / host key → `isError` with the 003 message
   text.
 - **Equality** (004/D11): handler text equals the CLI output for the same arguments, both run against the same fake
   SSH runner (so both source lines are `Source: MPC …`).

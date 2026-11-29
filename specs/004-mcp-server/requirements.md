@@ -21,12 +21,11 @@ _Grill phase 2026-11-29, complete. Spec check before the build 2026-11-29: align
   to make suggestions.
 - **D2** Local stdio server only (Claude Code, Claude Desktop). Remote/mobile access is out of scope.
 - **D3** Output language English, for MCP and CLI (done in 003 and 012).
-- **D4** Every tool call checks the MPC (one short SSH call, transfer only if changed, as in 003); no `refresh` tool.
+- **D4** Every tool call reads the project from the MPC (discovery and transfer, as in 003); no `refresh` tool.
   — _because_ the assistant must not talk about an outdated state without noticing.
 - **D5** Offline, no open project (new and unsaved), unknown host key and every other failure to get the project:
-  the tool result is only the message, flagged as an error. The server never **serves** a cached state (the CLI keeps
-  its offline mode, 003/D10); it uses the cache only as 003 does online: to skip unchanged transfers and to store
-  changed states. Messages name no CLI commands and list no cached projects.
+  the tool result is only the message, flagged as an error, as in the CLI (003/D10: no offline mode). Messages name
+  no CLI commands.
 - **D6** Started as `mpc-bridge mcp` in the same package; first runtime dependency is the official MCP TypeScript SDK
   (package: see design).
 - **D7** Ideas come back as plain conversational text the user understands; no special notation, no MIDI export.
@@ -101,7 +100,7 @@ Measured with the old `tracks` output (before 012); full output per sequence: 4 
 - [ ] `get_sequence` on a 93-bar sequence without `locator`/`bars` returns the locators, not the notes.
 - [ ] For a project with notes outside its Pad Perform scale, the assistant mentions them and asks whether they are
       intended.
-- [ ] With the MPC off, every tool returns the offline message as an error; nothing comes from the cache.
+- [ ] With the MPC off, every tool returns the offline message as an error; no song from an earlier read.
 - [ ] With a new, unsaved project open, every tool returns the "no open project" message; after a restart of the MPC
       the behaviour matches 003/D2.
 - [ ] A conversation with several tool calls does not make the MPC's touchscreen lag (003/D18).

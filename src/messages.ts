@@ -2,7 +2,7 @@ import { hostName } from "./config.ts";
 import type { FetchError } from "./errors.ts";
 import { MAX_SIMILAR } from "./projects.ts";
 
-export const WIFI_HINT = "Is the MPC on, on the same Wi-Fi (not the guest Wi-Fi), with developer mode enabled?";
+const WIFI_HINT = "Is the MPC on, on the same Wi-Fi (not the guest Wi-Fi), with developer mode enabled?";
 const MCP_WIFI_HINT = "Is the MPC on, on the same Wi-Fi, with developer mode enabled?";
 
 const similarList = (names: string[]) =>
@@ -38,14 +38,10 @@ export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
       return { code: 1, message: `Open project "${e.name}" not found on the drives (drive removed?).` };
     case "offline": {
       const host = hostName(e.host);
-      const lines = cli
-        ? [`Offline: ${host} not reachable.`, WIFI_HINT]
-        : [`Offline: ${host} not reachable. ${MCP_WIFI_HINT}`];
-      if (e.notCached) {
-        const { name, similar } = e.notCached;
-        lines.push(`"${name}" is not cached.${similar.length > 0 ? ` Similar: ${similarList(similar)}` : ""}`);
-      }
-      return { code: 3, message: lines.join("\n") };
+      return {
+        code: 3,
+        message: cli ? `Offline: ${host} not reachable.\n${WIFI_HINT}` : `Offline: ${host} not reachable. ${MCP_WIFI_HINT}`,
+      };
     }
     case "hostKey":
       return {

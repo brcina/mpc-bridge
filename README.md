@@ -54,7 +54,8 @@ git clone https://github.com/brcina/mpc-bridge.git && cd mpc-bridge
 npm install
 ```
 
-With nvm: `nvm use` (the version is in `.nvmrc`).
+With nvm: `nvm use` (the version is in `.nvmrc`); `nvm alias default 24` once makes it the default in every new
+shell.
 
 ## Use with an AI assistant
 
@@ -86,8 +87,8 @@ In the configuration of Claude Desktop (and other MCP clients) the same as JSON:
 }
 ```
 
-The assistant gets three read-only tools for the project **open on the MPC**; each call checks the MPC (one short SSH
-call, a transfer only if the file changed) and starts with the source line:
+The assistant gets three read-only tools for the project **open on the MPC**; each call reads the project from the MPC (two
+short SSH calls) and starts with the source line:
 
 - `get_overview`: tempo, key (Pad Perform), sequences with locators and tracks, material scenes; no notes.
 - `get_sequence`: the notes of a sequence, narrowed by `locator` or `bars` and `tracks`; a sequence over 16 bars
@@ -95,7 +96,7 @@ call, a transfer only if the file changed) and starts with the source line:
 - `get_material`: the notes of the clips in a clip-matrix scene.
 
 The tool results are the text the CLI prints for the same arguments. If the MPC is not reachable, no project is open
-or the SSH setup is missing, the tool returns that message as an error; a cached state is never served.
+or the SSH setup is missing, the tool returns that message as an error; a song from an earlier read is never served.
 
 Example question: "What is in the song right now, and what could the bass do in the chorus?"
 
@@ -106,14 +107,15 @@ in use, as part of the conversation.
 
 ```sh
 node src/cli.ts list                                                     # projects on the MPC, the open one marked
-node src/cli.ts fetch    [project]                                       # copy the project to the local cache, print its path
+node src/cli.ts fetch    [project]                                       # copy the project to a local file, print its path
 node src/cli.ts overview [project|file.xpj]                              # sequences, locators, key, material
 node src/cli.ts sequence [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--steps 16|32]
 node src/cli.ts material [project|file.xpj] <scene> [--track a,b] [--steps 16|32]   # clips of a scene
 node src/cli.ts mcp                                                      # MCP server on stdio (see above)
 ```
 
-`npm link` installs the command as `mpc-bridge`.
+`npm link` puts the command `mpc-bridge` on the PATH, as `npm install -g` would; after that `mpc-bridge list` works
+from any folder.
 
 **Project names.** Without an argument the project currently open on the MPC is used; it is never guessed. A name is
 matched exactly, case-insensitively; an unknown name lists similar ones (`berlin` → Berlin-34, Berlin-35) but never
@@ -128,9 +130,8 @@ The newer of the saved file and its AutoSave is used.
 at 1) or by name (also partial, case-insensitive). Unknown names exit with status 1 and list what exists.
 
 `fetch` prints only the local path, so it chains: `node src/cli.ts fetch | xargs -d '\n' node src/cli.ts overview`.
-Every fetched state is cached under `~/.cache/mpc-bridge/` (the last 20 per project, unchanged states once). With the
-MPC unreachable, commands with a project name use the newest cached state (source line `cache (offline)`); without a
-name they list the cached projects and exit 3. `fetch` always needs the MPC.
+Every read from the MPC overwrites one local copy per project under `~/.cache/mpc-bridge/`. Every command needs the
+MPC: when it is unreachable there is no song, only a message (exit 3); a copy from before is never used instead.
 
 Exit codes: 0 ok, 1 not found, 2 usage or invalid configuration, 3 MPC not reachable or SSH problem, 4 invalid `.xpj`.
 
@@ -150,7 +151,6 @@ The default host is `root@mpc-live-iii.local` (the MPC answers mDNS). Optional c
 | ----------------------- | ------------------------- | ------------------------------------------------ |
 | `host`                  | `root@mpc-live-iii.local` | SSH destination, also a `~/.ssh/config` alias    |
 | `extraProjectDirs`      | `[]`                      | Additional absolute folders on the MPC to search |
-| `cacheVersions`         | `20`                      | Cached states kept per project                   |
 | `connectTimeoutSeconds` | `5`                       | SSH connect timeout                              |
 
 Projects are searched in `Projects/` on every mounted drive and in `/nvme/MPC Documents`. The tool only reads, and
@@ -181,10 +181,10 @@ mpc-bridge/
 │  ├─ config.ts    config file, XDG paths
 │  ├─ device.ts    ssh: discovery, transfer, failure classification
 │  ├─ projects.ts  project list from discovery, AutoSave pairing, name matching
-│  ├─ cache.ts     cached states of fetched projects
+│  ├─ copy.ts      the local copy of a project read from the MPC
 │  ├─ source.ts    source argument, source line, project list
 │  ├─ errors.ts    typed errors
-│  ├─ current.ts   the open project, parsed once per file state
+│  ├─ current.ts   the open project, parsed once per content
 │  ├─ views.ts     overview/sequence/material text shared by CLI and MCP
 │  ├─ messages.ts  error messages for CLI and MCP
 │  ├─ mcp.ts       MCP server
