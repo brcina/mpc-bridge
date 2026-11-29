@@ -1,15 +1,8 @@
 #!/usr/bin/env node
 /**
- * mpc-bridge CLI.
- *
- *   node src/cli.ts list
- *   node src/cli.ts fetch    [project]
- *   node src/cli.ts overview [project|file.xpj]
- *   node src/cli.ts sequence [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--steps 16|32]
- *   node src/cli.ts material [project|file.xpj] <scene> [--track a,b] [--steps 16|32]
- *   node src/cli.ts mcp
+ * mpc-bridge CLI. `mpc-bridge --help` lists the commands, `mpc-bridge <command> --help` their options.
  */
-import { parseArgs } from "node:util";
+import { Command, CommanderError, InvalidArgumentError, Option } from "commander";
 import { cacheDir, hostName } from "./config.ts";
 import { spawnSsh } from "./device.ts";
 import { FetchFailure, type FetchError } from "./errors.ts";
@@ -19,16 +12,8 @@ import { loadSourceProject } from "./current.ts";
 import { describeError, WIFI_HINT } from "./messages.ts";
 import { materialText, overviewText, sequenceText, type ViewResult } from "./views.ts";
 import { formatAge, formatTime, listProjects, resolveSource, type Deps, type ProjectList } from "./source.ts";
-import type { Project } from "./model.ts";
 
-const USAGE = `Usage:
-  mpc-bridge list
-  mpc-bridge fetch    [project]
-  mpc-bridge overview [project|file.xpj]
-  mpc-bridge sequence [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--steps 16|32]
-  mpc-bridge material [project|file.xpj] <scene> [--track a,b] [--steps 16|32]
-  mpc-bridge mcp       start the MCP server on stdio (for MCP clients)
-
+const SOURCE_HELP = `
 Without a project the project open on the MPC is used. A project name must match exactly (case-insensitive); similar names are only suggested.`;
 
 export interface Io {
@@ -93,71 +78,18 @@ function renderOfflineList(host: string, cached: CachedState[], now: Date): stri
   return [`${head} Cached states:`, ...columns(rows)].join("\n");
 }
 
-async function run(argv: string[], deps: Deps, io: Io): Promise<number> {
-  let parsed;
-  try {
-    parsed = parseArgs({
-      args: argv,
-      allowPositionals: true,
-      options: {
-        seq: { type: "string" },
-        locator: { type: "string" },
-        bars: { type: "string" },
-        track: { type: "string" },
-        steps: { type: "string" },
-        help: { type: "boolean", short: "h" },
-      },
-    });
-  } catch (err) {
-    throw new Exit(2, `${(err as Error).message}\n${USAGE}`);
-  }
-  const { values, positionals } = parsed;
-  const [command, ...args] = positionals;
-  if (values.help) {
-    io.stdout(USAGE + "\n");
-    return 0;
-  }
-  if (!command) throw new Exit(2, USAGE);
+function parseSteps(value: string): 16 | 32 {
+  if (value === "16" || value === "32") return Number(value) as 16 | 32;
+  throw new InvalidArgumentError("Must be 16 or 32.");
+}
 
-  const usage = () => new Exit(2, USAGE);
-  if (command === "list") {
-    if (args.length) throw usage();
-    try {
-      io.stdout(renderProjectList(await listProjects(deps), deps.now()) + "\n");
-      return 0;
-    } catch (err) {
-      if (!(err instanceof FetchFailure && err.error.kind === "offline")) throw err;
-      io.stdout(renderOfflineList(err.error.host, listCached(cacheDir(deps.env)), deps.now()) + "\n");
-      return 3;
-    }
-  }
-  if (command === "mcp") {
-    if (args.length) throw usage();
-    await startMcpServer(deps);
-    return 0;
-  }
-  if (command === "fetch") {
-    if (args.length > 1) throw usage();
-    const source = await resolveSource(args[0], deps, "fetch");
-    io.stderr(source.line + "\n");
-    io.stdout(source.path + "\n");
-    return 0;
-  }
-  if (command !== "overview" && command !== "sequence" && command !== "material") {
-    throw new Exit(2, `Unknown command "${command}".\n${USAGE}`);
-  }
+interface SongOptions {
+  track?: string;
+  steps?: 16 | 32;
+}
 
-  let sourceArg: string | undefined;
-  let sceneRef: string | undefined;
-  if (command === "material") {
-    if (args.length < 1 || args.length > 2) throw usage();
-    if (args.length === 2) [sourceArg, sceneRef] = args;
-    else sceneRef = args[0];
-  } else {
-    if (args.length > 1) throw usage();
-    sourceArg = args[0];
-  }
-
+/** Resolves the project (current one on the MPC, a name or a file) and loads it. */
+async function loadSong(sourceArg: string | undefined, deps: Deps) {
   let source;
   try {
     source = await resolveSource(sourceArg, deps, "song");
@@ -165,35 +97,115 @@ async function run(argv: string[], deps: Deps, io: Io): Promise<number> {
     if (err instanceof FetchFailure) throw describe(err.error, deps, sourceArg === undefined);
     throw err;
   }
-  let project: Project;
   try {
-    project = loadSourceProject(source);
+    return { source, project: loadSourceProject(source) };
   } catch (err) {
     if (err instanceof FetchFailure) throw describe(err.error, deps, false);
     throw err;
   }
-  const steps = values.steps === "32" ? 32 : values.steps === "16" ? 16 : undefined;
+}
 
-  const tracks = values.track?.split(",");
-  let result: ViewResult;
-  if (command === "overview") {
-    result = overviewText(project);
-  } else if (command === "sequence") {
-    result = sequenceText(project, {
-      sequence: values.seq,
-      locator: values.locator,
-      bars: values.bars,
-      tracks,
-      steps,
-    });
-  } else {
-    result = materialText(project, { scene: sceneRef!, tracks, steps });
-  }
+/** Prints a view with the source line, or turns its error into an exit code. */
+function printView(io: Io, source: { line: string }, result: ViewResult): void {
   if ("invalid" in result) throw new Exit(result.usage ? 2 : 1, result.invalid);
   if ("notFound" in result) throw new Exit(1, result.notFound);
-  const text = result.text;
-  io.stdout(`${source.line}\n${text}\n`);
-  return 0;
+  io.stdout(`${source.line}\n${result.text}\n`);
+}
+
+/** The command tree; a new one per run, since commander keeps parse state. */
+function buildProgram(deps: Deps, io: Io, setExit: (code: number) => void): Command {
+  const program = new Command("mpc-bridge")
+    .description("Reads Akai MPC projects (.xpj) over SSH or from a file and describes their song content as text.")
+    .addHelpText("after", SOURCE_HELP)
+    .configureOutput({ writeOut: io.stdout, writeErr: io.stderr })
+    // list commands with their usage line, so `material` shows "[project|file.xpj] <scene>"
+    .configureHelp({ subcommandTerm: (cmd) => `${cmd.name()} ${cmd.usage()}` })
+    .exitOverride();
+  const trackOption = () => new Option("--track <a,b>", "only these tracks (number or name, comma-separated)");
+  const stepsOption = () => new Option("--steps <16|32>", "drum grid resolution, steps per bar").argParser(parseSteps);
+
+  program
+    .command("list")
+    .description("projects on the MPC, the open one marked")
+    .action(async () => {
+      try {
+        io.stdout(renderProjectList(await listProjects(deps), deps.now()) + "\n");
+      } catch (err) {
+        if (!(err instanceof FetchFailure && err.error.kind === "offline")) throw err;
+        io.stdout(renderOfflineList(err.error.host, listCached(cacheDir(deps.env)), deps.now()) + "\n");
+        setExit(3);
+      }
+    });
+
+  program
+    .command("fetch")
+    .description("copy a project from the MPC into the cache; prints its path")
+    .argument("[project]")
+    .action(async (name?: string) => {
+      const source = await resolveSource(name, deps, "fetch");
+      io.stderr(source.line + "\n");
+      io.stdout(source.path + "\n");
+    });
+
+  program
+    .command("overview")
+    .description("project, key, sequences with locators, material scenes")
+    .argument("[project|file.xpj]")
+    .action(async (sourceArg?: string) => {
+      const { source, project } = await loadSong(sourceArg, deps);
+      printView(io, source, overviewText(project));
+    });
+
+  program
+    .command("sequence")
+    .description("notes of a sequence's arrangement, for a locator or bar range")
+    .argument("[project|file.xpj]")
+    .option("--seq <N|name>", "sequence (default: the one selected on the MPC)")
+    .addOption(new Option("--locator <name|slot>", "range from this locator to the next one").conflicts("bars"))
+    .option("--bars <from-to>", "bar range, e.g. 17-32")
+    .addOption(trackOption())
+    .addOption(stepsOption())
+    .action(async (sourceArg: string | undefined, o: SongOptions & { seq?: string; locator?: string; bars?: string }) => {
+      const { source, project } = await loadSong(sourceArg, deps);
+      const tracks = o.track?.split(",");
+      printView(io, source, sequenceText(project, { sequence: o.seq, locator: o.locator, bars: o.bars, tracks, steps: o.steps }));
+    });
+
+  program
+    .command("material")
+    .description("clips of a clip matrix scene, with their notes")
+    .usage("[options] [project|file.xpj] <scene>")
+    // commander allows no optional argument before a required one: the first is the scene if it stands alone
+    .argument("<scene>")
+    .argument("[scene-after-project]")
+    .addOption(trackOption())
+    .addOption(stepsOption())
+    .action(async (first: string, second: string | undefined, o: SongOptions) => {
+      const [sourceArg, scene] = second === undefined ? [undefined, first] : [first, second];
+      const { source, project } = await loadSong(sourceArg, deps);
+      printView(io, source, materialText(project, { scene, tracks: o.track?.split(","), steps: o.steps }));
+    });
+
+  program
+    .command("mcp")
+    .description("start the MCP server on stdio (for MCP clients)")
+    .action(async () => {
+      await startMcpServer(deps);
+    });
+
+  return program;
+}
+
+async function run(argv: string[], deps: Deps, io: Io): Promise<number> {
+  let code = 0;
+  try {
+    await buildProgram(deps, io, (c) => (code = c)).parseAsync(argv, { from: "user" });
+  } catch (err) {
+    // commander has already printed its message; --help exits 0, every other usage error 2
+    if (err instanceof CommanderError) return err.exitCode === 0 ? 0 : 2;
+    throw err;
+  }
+  return code;
 }
 
 export async function runCli(argv: string[], deps: Deps, io: Io): Promise<number> {
