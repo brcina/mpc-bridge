@@ -49,8 +49,10 @@ function readIndex(dir: string, name: string, drive: string): Index {
 
 function writeIndex(dir: string, index: Index): void {
   const file = join(dir, "index.json");
-  writeFileSync(`${file}.tmp`, JSON.stringify(index, null, 2));
-  renameSync(`${file}.tmp`, file);
+  // own temp name per process: a CLI call and the MCP server may write at the same time (last writer wins)
+  const tmp = `${file}.${process.pid}.tmp`;
+  writeFileSync(tmp, JSON.stringify(index, null, 2));
+  renameSync(tmp, file);
 }
 
 const newest = (index: Index) => index.entries.reduce<IndexEntry | undefined>((a, b) => (!a || b.mtime >= a.mtime ? b : a), undefined);

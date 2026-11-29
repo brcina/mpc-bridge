@@ -56,7 +56,7 @@ export function loadConfig(env: Env): Config {
     if (typeof raw !== "object" || raw === null || Array.isArray(raw)) bad("must be a JSON object");
     const obj = raw as Record<string, unknown>;
     for (const key of Object.keys(obj)) {
-      if (!(key in DEFAULT_CONFIG)) bad(`unknown key "${key}"`);
+      if (!Object.hasOwn(DEFAULT_CONFIG, key)) bad(`unknown key "${key}"`);
     }
     if (obj.host !== undefined) {
       if (typeof obj.host !== "string" || !obj.host.trim()) bad(`"host" must be a non-empty string`);

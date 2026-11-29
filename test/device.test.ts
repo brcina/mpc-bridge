@@ -19,6 +19,12 @@ test("003/D16: failure classification from exit code and stderr", () => {
   assert.deepEqual(classify(fail(255, "connect to host x port 22: Connection refused"), host), { kind: "connectionRefused", host });
   assert.deepEqual(classify(fail(255, "ssh: connect to host x port 22: Operation timed out"), host), { kind: "offline", host });
   assert.deepEqual(classify(fail(255, "Could not resolve hostname x"), host), { kind: "offline", host });
+  assert.deepEqual(classify(fail(255, "ssh: connect to host x port 22: No route to host"), host), { kind: "offline", host });
+  assert.deepEqual(classify(fail(255, "Timeout, server x not responding."), host), { kind: "offline", host });
+  // not a network problem: shown as it is, never the cache (D10)
+  assert.deepEqual(classify(fail(255, "/home/u/.ssh/config line 3: Bad configuration option: foo\n"), host), {
+    kind: "device", stderr: "/home/u/.ssh/config line 3: Bad configuration option: foo",
+  });
   assert.deepEqual(classify(fail(1, " cat: no such file\n"), host), { kind: "device", stderr: "cat: no such file" });
 });
 
@@ -27,7 +33,9 @@ test("003/D6: discovery is one ssh call with BatchMode, timeout and the script o
   const listing = await discover(mpc.run, { ...DEFAULT_CONFIG, host, connectTimeoutSeconds: 7, extraProjectDirs: ["/it's"] });
   assert.equal(listing.files.length, 1);
   assert.equal(mpc.calls.length, 1);
-  assert.deepEqual(mpc.calls[0]!.args, ["-o", "BatchMode=yes", "-o", "ConnectTimeout=7", host, "sh", "-s"]);
+  assert.deepEqual(mpc.calls[0]!.args, [
+    "-o", "BatchMode=yes", "-o", "ConnectTimeout=7", "-o", "ServerAliveInterval=3", "-o", "ServerAliveCountMax=2", host, "sh", "-s",
+  ]);
   assert.match(mpc.calls[0]!.input!, /\/media\/\*\/Projects '\/nvme\/MPC Documents' '\/it'\\''s'/);
   assert.match(mpc.calls[0]!.input!, /\/data\/Settings\/MPC\/CurrentProject/);
 });

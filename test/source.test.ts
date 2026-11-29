@@ -147,7 +147,7 @@ test("003/D7: an invalid transferred file is reported and not cached", async () 
   const deps: Deps = { run: mpc.run, now: () => now, env: tempEnv() };
   const e = await errorOf(resolveSource(undefined, deps, "fetch"));
   assert.equal(e.kind, "invalidFile");
-  const offline = { ...deps, run: fakeMpc(fail(255, "x")).run };
+  const offline = { ...deps, run: fakeMpc(fail(255, "Operation timed out")).run };
   assert.equal((await errorOf(resolveSource("berlin-35", offline, "song"))).kind, "offline");
 });
 
@@ -165,7 +165,7 @@ test("003/D15: listProjects returns structured data, the open project and no mou
 
 test("003/D10: listProjects throws offline", async () => {
   const { deps } = setup(saved.path, [saved]);
-  const offline = { ...deps, run: fakeMpc(fail(255, "x")).run };
+  const offline = { ...deps, run: fakeMpc(fail(255, "Operation timed out")).run };
   assert.equal((await errorOf(listProjects(offline))).kind, "offline");
 });
 

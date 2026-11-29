@@ -20,7 +20,9 @@ command (requirements, Commands). The building blocks are exported so that 004's
 
 ## Talking to the MPC
 
-- `ssh -o BatchMode=yes -o ConnectTimeout=<n> <host> <command>`. `BatchMode` makes it fail instead of prompting.
+- `ssh -o BatchMode=yes -o ConnectTimeout=<n> -o ServerAliveInterval=3 -o ServerAliveCountMax=2 <host> <command>`.
+  `BatchMode` makes it fail instead of prompting; the keep-alive ends a connection that goes quiet after it was set up
+  (MPC asleep, Wi-Fi gone) after about 6–9 s instead of hanging.
 - BusyBox only: `find`, `stat -c`, `cat`, plain `sh`.
 
 **Discovery: one SSH call.** A remote `sh` script, passed on stdin (`ssh <host> sh -s`), prints:
@@ -41,13 +43,14 @@ Search folders: `/media/*/Projects`, `/nvme/MPC Documents`, `extraProjectDirs`. 
 
 **Failure classification** (from exit code and stderr):
 
-| Condition                                                   | Result                              |
-| ----------------------------------------------------------- | ----------------------------------- |
-| exit 255 and stderr contains `Host key verification failed` | host key unknown                    |
-| exit 255 and stderr contains `Permission denied`            | login refused                       |
-| exit 255 and stderr contains `Connection refused`           | connection refused                  |
-| exit 255 otherwise (timeout, no route, name resolution)     | offline (D10)                       |
-| other non-zero exit                                         | device error (stderr shown, exit 3) |
+| Condition                                                                                                                                                           | Result                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| exit 255 and stderr contains `Host key verification failed`                                                                                                         | host key unknown                                   |
+| exit 255 and stderr contains `Permission denied`                                                                                                                    | login refused                                      |
+| exit 255 and stderr contains `Connection refused`                                                                                                                   | connection refused                                 |
+| exit 255 and stderr names a network problem (name resolution, timeout, no route, network unreachable, host down, server not responding, connection closed or reset) | offline (D10)                                      |
+| exit 255 otherwise (ssh config error, key type …)                                                                                                                   | ssh error, stderr shown, exit 3; no cache fallback |
+| other non-zero exit                                                                                                                                                 | device error (stderr shown, exit 3)                |
 
 ## Projects
 

@@ -25,19 +25,36 @@ export const spawnSsh: SshRunner = (args, { input }) =>
     child.stdin.end(input);
   });
 
+/**
+ * ssh's own texts when the MPC cannot be reached over the network. Only these mean offline (D10, cache fallback);
+ * any other ssh failure (config error, key type, …) is shown as it is, so an old cached song never hides it.
+ */
+const UNREACHABLE =
+  /Could not resolve hostname|timed out|No route to host|Network is unreachable|Host is down|not responding|Connection closed by|Connection reset/i;
+
 export function classify(result: SshResult, host: string): FetchError | undefined {
   if (result.code === 0) return undefined;
   if (result.code === 255) {
     if (result.stderr.includes("Host key verification failed")) return { kind: "hostKey", host };
     if (result.stderr.includes("Permission denied")) return { kind: "loginRefused", host };
     if (result.stderr.includes("Connection refused")) return { kind: "connectionRefused", host };
-    return { kind: "offline", host };
+    if (UNREACHABLE.test(result.stderr)) return { kind: "offline", host };
   }
   return { kind: "device", stderr: result.stderr.trim() };
 }
 
+/** A connection that goes quiet (MPC asleep, Wi-Fi gone) ends after about this many seconds instead of hanging. */
+const ALIVE_INTERVAL_SECONDS = 3;
+const ALIVE_COUNT = 2;
+
 async function ssh(run: SshRunner, config: Config, remote: string[], input?: string): Promise<Buffer> {
-  const args = ["-o", "BatchMode=yes", "-o", `ConnectTimeout=${config.connectTimeoutSeconds}`, config.host, ...remote];
+  const args = [
+    "-o", "BatchMode=yes",
+    "-o", `ConnectTimeout=${config.connectTimeoutSeconds}`,
+    "-o", `ServerAliveInterval=${ALIVE_INTERVAL_SECONDS}`,
+    "-o", `ServerAliveCountMax=${ALIVE_COUNT}`,
+    config.host, ...remote,
+  ];
   const result = await run(args, input === undefined ? {} : { input });
   const error = classify(result, config.host);
   if (error) throw new FetchFailure(error);
