@@ -53,7 +53,7 @@ Checked in the log:
 You should see:
 
 - [x] The assistant names both keys: the one from Pad Perform and the one estimated from the notes.
-- [x] If they differ, it asks you which one is meant instead of choosing one.
+- [x] If they differ, it asks you. It may say which one it thinks is likelier.
 
 What happened:
 

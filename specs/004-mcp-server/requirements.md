@@ -62,7 +62,7 @@ _Grill phase 2026-11-29, complete. Spec check before the build 2026-11-29: align
 - **D19** "Old" in the source line is left to the assistant: the line states the age; the instructions ask to mention
   it when it matters (e.g. the user refers to something just changed).
 - **D20** Every result with notes names the key as well (Pad Perform and the estimate, for the whole sequence or scene);
-  neither decides, and if they disagree the assistant asks. — _because_ without it the key depends on an earlier
+  neither decides, and if they disagree the assistant asks; it may say which one it thinks is likelier. — _because_ without it the key depends on an earlier
   `get_overview`; the device test had Pad Perform on E Dorian with notes in C# minor. Adds to the output of 012/D13.
 - **D21** The preset name of a plugin track is shown. It is a hint at the role: the sound may have been changed, and
   some names say nothing. — _because_ the assistant could not tell whether "Plugin 001" is a bass. The
