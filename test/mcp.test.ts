@@ -102,6 +102,15 @@ test("004/D4: a changed file is parsed again", async () => {
   assert.equal(b.project.masterTempo, 99);
 });
 
+test("004/D4: tool calls at the same time ask the MPC once, a later call asks again", async () => {
+  const { mpc, deps } = online();
+  const h = handlers(deps);
+  await Promise.all([h.get_overview(), h.get_sequence({}), h.get_material({ scene: 1 })]);
+  assert.equal(mpc.calls.length, 2);
+  await h.get_overview();
+  assert.equal(mpc.calls.length, 3);
+});
+
 test("004/D4: the same content under another name shows the new name", async () => {
   const a = await loadCurrentProject(online().deps);
   const path = song.path.replace(/[^/]+\.xpj$/, "Copy.xpj");

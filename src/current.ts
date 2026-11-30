@@ -25,8 +25,19 @@ export function loadSourceProject(source: ResolvedSource, bytes?: Buffer): Proje
 
 let memo: { key: string; project: Project } | undefined;
 
-/** The project open on the MPC; parsed again only when its content changed. */
-export async function loadCurrentProject(deps: Deps): Promise<CurrentProject> {
+const running = new WeakMap<Deps, Promise<CurrentProject>>();
+
+/** The project open on the MPC; calls at the same time share one read, so the MPC is asked once. */
+export function loadCurrentProject(deps: Deps): Promise<CurrentProject> {
+  const current = running.get(deps);
+  if (current) return current;
+  const load = readCurrentProject(deps).finally(() => running.delete(deps));
+  running.set(deps, load);
+  return load;
+}
+
+/** Parsed again only when the content changed. */
+async function readCurrentProject(deps: Deps): Promise<CurrentProject> {
   const source = await resolveSource(undefined, deps, "song");
   const bytes = readFileSync(source.path);
   const key = `${source.name}\0${createHash("sha256").update(bytes).digest("hex")}`;
