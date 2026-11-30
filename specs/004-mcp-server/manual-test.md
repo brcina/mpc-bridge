@@ -19,14 +19,14 @@ conversation and ticks those points itself.
 
 You should see:
 
-- [ ] The ideas are about what is really in scene 1.
-- [ ] They are of use to you.
+- [x] The ideas are about what is really in scene 1.
+- [x] They are of use to you.
 
-What happened:
+What happened: the ideas fit; not all of them were tried out.
 
 Checked in the log:
 
-- [ ] `get_material` for scene 1, no other scene.
+- [x] `get_material` for scene 1, no other scene.
 
 ## Test 2: Ideas from a locator
 
@@ -35,14 +35,15 @@ Checked in the log:
 
 You should see:
 
-- [ ] The ideas fit the part at that locator.
-- [ ] They are of use to you.
+- [x] The ideas fit the part at that locator.
+- [x] They are of use to you.
 
 What happened:
 
 Checked in the log:
 
-- [ ] `get_sequence` for that part, not the whole song. Bars loaded:
+- [x] `get_sequence` for that part, not the whole song. Bars loaded: 4–8 of 8 (locator at bar 4). Before the project was
+      saved, the locator was not found: the assistant said so, asked to save and loaded no notes.
 
 ## Test 3: The key of the song
 
@@ -51,14 +52,15 @@ Checked in the log:
 
 You should see:
 
-- [ ] The assistant names both keys: the one from Pad Perform and the one estimated from the notes.
-- [ ] If they differ, it asks you which one is meant instead of choosing one.
+- [x] The assistant names both keys: the one from Pad Perform and the one estimated from the notes.
+- [x] If they differ, it asks you which one is meant instead of choosing one.
 
 What happened:
 
 Checked in the log:
 
-- [ ] Both keys in the answer are the ones the tool returned.
+- [x] Both keys in the answer are the ones the tool returned: E Dorian (Pad Perform), C# minor (estimate). The assistant
+      called C# minor very likely and then asked whether E Dorian is intended.
 
 ## Already tested
 
