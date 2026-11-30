@@ -2,7 +2,7 @@
   "name": "mpc-bridge",
   "version": "0.1.0",
   "private": true,
-  "description": "MCP-Server + CLI, der den Song-Inhalt einer Akai MPC (.xpj) für KI-Assistenten lesbar macht",
+  "description": "MCP server and CLI that make the song content of an Akai MPC (.xpj) readable for AI assistants",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -24,6 +24,8 @@
   },
   "license": "MIT",
   "dependencies": {
-    "commander": "^14.0.3"
+    "@modelcontextprotocol/server": "^2.4.0",
+    "commander": "^14.0.3",
+    "zod": "^4.6.7"
   }
 }

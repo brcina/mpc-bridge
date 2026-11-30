@@ -38,7 +38,7 @@ export interface RawProgram {
   type?: number;
   padNoteMap?: { noteForPad?: Record<string, number> };
   drum?: { instruments?: RawInstrument[] };
-  plugin?: { plugin?: { description?: RawPluginDescription } };
+  plugin?: { plugin?: { description?: RawPluginDescription; presetName?: string } };
   samples?: { name?: string; path?: string; metadata?: { tempo?: number; rootNote?: number; key?: string } }[];
 }
 
@@ -48,8 +48,6 @@ export interface RawInstrument {
 
 export interface RawPluginDescription {
   name?: string;
-  manufacturerName?: string;
-  category?: string;
   isInstrument?: boolean;
 }
 

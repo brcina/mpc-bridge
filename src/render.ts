@@ -23,7 +23,7 @@ import {
 } from "./model.ts";
 import { sameNotes } from "./content.ts";
 import { WHOLE_SEQUENCE_MAX_BARS, type ChosenRange } from "./range.ts";
-import { chordName, describeKey, estimateKey, lengthName, usedPitchClasses, type KeyFacts } from "./theory.ts";
+import { chordName, describeKey, describeKeyOfClips, estimateKey, lengthName, usedPitchClasses, type KeyFacts } from "./theory.ts";
 
 // ---------------------------------------------------------------------------------------------
 // Lookup helpers
@@ -43,6 +43,7 @@ export function resolveTrack(p: Project, ref: string | number): Track | undefine
   const num = typeof ref === "number" ? ref : /^\d+$/.test(ref.trim()) ? Number(ref) : NaN;
   if (!Number.isNaN(num)) return p.tracks[num - 1];
   const q = String(ref).trim().toLowerCase();
+  if (!q) return undefined;
   return (
     tracks.find((t) => t.name.toLowerCase() === q) ??
     tracks.find((t) => t.name.toLowerCase().startsWith(q)) ??
@@ -50,29 +51,19 @@ export function resolveTrack(p: Project, ref: string | number): Track | undefine
   );
 }
 
-/** Resolve a comma-separated track list; `missing` holds the references that matched nothing. */
-export function resolveTracks(p: Project, list: string): { tracks: Track[]; missing: string[] } {
-  const tracks: Track[] = [];
-  const missing: string[] = [];
-  for (const ref of list.split(",").map((r) => r.trim()).filter(Boolean)) {
-    const t = resolveTrack(p, ref);
-    if (t) tracks.push(t);
-    else missing.push(ref);
-  }
-  return { tracks, missing };
-}
-
 export function resolveSequence(p: Project, ref?: string | number): Sequence | undefined {
   if (ref === undefined) return p.sequences.find((s) => s.index === p.currentSequenceIndex) ?? p.sequences[0];
   const num = typeof ref === "number" ? ref : /^\d+$/.test(ref.trim()) ? Number(ref) : NaN;
   if (!Number.isNaN(num)) return p.sequences.find((s) => s.index === num - 1);
   const q = String(ref).trim().toLowerCase();
+  if (!q) return undefined;
   return p.sequences.find((s) => s.name.toLowerCase() === q) ?? p.sequences.find((s) => s.name.toLowerCase().includes(q));
 }
 
 /** Find a scene by number (1-based) or by name, case-insensitive. */
 export function resolveScene(p: Project, ref: string | number): Scene | undefined {
   const text = String(ref).trim();
+  if (!text) return undefined;
   if (/^\d+$/.test(text)) return p.scenes.find((s) => s.number === Number(text));
   return p.scenes.find((s) => s.name.toLowerCase() === text.toLowerCase());
 }
@@ -82,7 +73,10 @@ function ts(seq?: Sequence): TimeSignature {
 }
 
 function trackDescription(t: Track): string {
-  if (t.plugin) return `Plugin ${t.plugin.name}${t.plugin.manufacturer ? ` (${t.plugin.manufacturer})` : ""}`;
+  if (t.plugin) {
+    const preset = t.plugin.preset ? ` · preset "${t.plugin.preset}"` : "";
+    return `Plugin ${t.plugin.name}${preset}`;
+  }
   if (t.kind === "drum") return `Drum kit, ${t.pads.length} pads`;
   const names: Record<string, string> = { keygroup: "Keygroup", midi: "MIDI", cv: "CV", audio: "Audio" };
   return names[t.kind] ?? t.kind;
@@ -152,9 +146,10 @@ function padNamesByNote(t: Track): Map<number, string> {
 // ---------------------------------------------------------------------------------------------
 
 function trackTag(t: Track): string {
-  if (isDrumTrack(t)) return " (drums)";
-  const what = t.plugin?.name ?? t.programName;
-  return what && what !== t.name ? ` (${what})` : "";
+  const preset = t.plugin?.preset ? `preset "${t.plugin.preset}"` : "";
+  const what = isDrumTrack(t) ? "drums" : (t.plugin?.name ?? t.programName);
+  const parts = [isDrumTrack(t) || what !== t.name ? what : "", preset, t.mute ? "MUTED" : ""].filter(Boolean);
+  return parts.length ? ` (${parts.join(", ")})` : "";
 }
 
 /**
@@ -206,11 +201,15 @@ function keyLine(facts: KeyFacts): string {
   return parts.join(" · ");
 }
 
+function declaredKey(p: Project): string {
+  return p.padPerform ? `key ${p.padPerform.root} ${p.padPerform.scale} (Pad Perform)` : "no key set in Pad Perform";
+}
+
 export function renderOverview(p: Project): string {
   const selected = resolveSequence(p);
   const out: string[] = [];
   const sig = ts(selected);
-  const key = p.padPerform ? `key ${p.padPerform.root} ${p.padPerform.scale} (Pad Perform)` : "no key set in Pad Perform";
+  const key = declaredKey(p);
   out.push(`Project ${p.name ?? "(unnamed)"} · ${p.bpm} BPM · ${sig.beatsPerBar}/${(4 * PPQ) / sig.beatLength} · ${key}`);
 
   const sampleKeys = new Map<string, number>();
@@ -289,7 +288,8 @@ function renderEntry(
   sameAs?: string,
 ): string[] {
   const head = e.track ? `${trackDescription(e.track)}${e.track.mute ? " · MUTED" : ""}` : "unknown track";
-  const out = [`### ${e.name} · ${head} · ${plural(notes.length, "note")}`];
+  const mutedCount = notes.filter((n) => n.muted).length;
+  const out = [`### ${e.name} · ${head} · ${plural(notes.length, "note")}${mutedCount ? ` (${mutedCount} muted)` : ""}`];
   out.push(...extra);
   if (sameAs) out.push(`Same notes as ${sameAs} (shown above).`);
   if (notes.length === 0 || sameAs) return out;
@@ -314,7 +314,7 @@ export function renderSequence(
   const out: string[] = [];
   if (sel.kind === "choose") {
     out.push(`${title} · ${seq.lengthBars} bars · ${effectiveBpm(p, seq)} BPM`);
-    out.push(`Too long to show whole (limit ${WHOLE_SEQUENCE_MAX_BARS} bars). Choose a range with --locator or --bars.`);
+    out.push(`Too long to show whole (limit ${WHOLE_SEQUENCE_MAX_BARS} bars). Choose a locator or a bar range.`);
     out.push(
       seq.locators.length
         ? "Locators: " +
@@ -324,14 +324,16 @@ export function renderSequence(
                 return `${l.slot} "${l.name}" (${barsText(l.bar, end)})`;
               })
               .join(" · ")
-        : "No locators; use --bars, e.g. --bars 1-16.",
+        : "No locators; choose a bar range, e.g. 1-16.",
     );
     for (const n of seq.locatorNotices) out.push(`notice: ${n}`);
     return out.join("\n");
   }
 
   const w: BarRange = { fromBar: sel.startBar, toBar: sel.endBar };
-  out.push(`${title} · ${sel.label} · ${barsText(w.fromBar, w.toBar)} · ${effectiveBpm(p, seq)} BPM`);
+  const label = sel.label ? `${sel.label} · ` : "";
+  out.push(`${title} · ${label}${barsText(w.fromBar, w.toBar)} · ${effectiveBpm(p, seq)} BPM`);
+  out.push(`Whole sequence: ${declaredKey(p)} · ${keyLine(describeKey(p, seq))}`);
   if (sel.notice) out.push(`notice: ${sel.notice}`);
   const entries = entriesFor(p, seq.arrangement, tracks);
   const same = sameNotes(seq.arrangement);
@@ -361,6 +363,7 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
   const sig = ts(seq);
   const out: string[] = [
     `## Scene ${scene.number} "${scene.name}" · ${plural(scene.clips.length, "clip")} · ${scene.lengthBars} bars · ${effectiveBpm(p, seq)} BPM · material`,
+    `Whole scene: ${declaredKey(p)} · ${keyLine(describeKeyOfClips(p, scene.clips, sig))}`,
   ];
   const same = sameNotes(scene.clips);
   const entries = entriesFor(p, scene.clips, tracks);
@@ -397,10 +400,13 @@ function noteFlags(n: Note): string {
 
 export function renderMelodic(notes: readonly Note[], sig: TimeSignature): string {
   const ppb = pulsesPerBar(sig);
-  const key = estimateKey(notes);
+  const sounding = notes.filter((n) => !n.muted);
+  const key = estimateKey(sounding);
   const out: string[] = [];
   out.push(
-    `Range ${noteRange(notes)} · pitch classes by weight: ${usedPitchClasses(notes).join(" ")}` + (key ? ` · sounds like ${key.name}` : ""),
+    sounding.length
+      ? `Range ${noteRange(sounding)} · pitch classes by weight: ${usedPitchClasses(sounding).join(" ")}` + (key ? ` · sounds like ${key.name}` : "")
+      : "All notes muted.",
   );
   out.push("Format: beat[.tick] note(s) length vVelocity — beat 1–4, tick 0–959, C3 = MIDI 60");
 
@@ -415,10 +421,11 @@ export function renderMelodic(notes: readonly Note[], sig: TimeSignature): strin
       item = `${beatPos(time, sig)} ${noteName(n.note)} ${lengthName(n.length)} v${n.velocity}${noteFlags(n)}`;
     } else {
       const sorted = [...group].sort((a, b) => a.note - b.note);
-      const chord = chordName(sorted.map((n) => n.note));
-      const lens = [...new Set(sorted.map((n) => lengthName(n.length)))];
-      const vel = Math.round(sorted.reduce((s, n) => s + n.velocity, 0) / sorted.length);
-      item = `${beatPos(time, sig)} [${sorted.map((n) => noteName(n.note)).join(" ")}]${chord ? " " + chord : ""} ${lens.join(",")} v${vel}`;
+      const heard = sorted.filter((n) => !n.muted);
+      const chord = heard.length > 1 ? chordName(heard.map((n) => n.note)) : "";
+      const lens = [...new Set((heard.length ? heard : sorted).map((n) => lengthName(n.length)))];
+      const vel = Math.round((heard.length ? heard : sorted).reduce((s, n) => s + n.velocity, 0) / (heard.length || sorted.length));
+      item = `${beatPos(time, sig)} [${sorted.map((n) => noteName(n.note) + (noteFlags(n) ? `(${noteFlags(n).trim()})` : "")).join(" ")}]${chord ? " " + chord : ""} ${lens.join(",")} v${vel}`;
     }
     byBar.set(bar, [...(byBar.get(bar) ?? []), item]);
   }
@@ -447,7 +454,8 @@ function cell(v: number): string {
 
 export function renderDrumGrid(track: Track, notes: readonly Note[], sig: TimeSignature, w: BarRange, opts: RenderOptions = {}): string {
   const ppb = pulsesPerBar(sig);
-  const steps = opts.steps ?? chooseSteps(notes, ppb);
+  const sounding = notes.filter((n) => !n.muted);
+  const steps = opts.steps ?? chooseSteps(sounding.length ? sounding : notes, ppb);
   const stepLen = ppb / steps;
   const firstBar = w.fromBar - 1;
   const bars = w.toBar - firstBar;
@@ -461,20 +469,22 @@ export function renderDrumGrid(track: Track, notes: readonly Note[], sig: TimeSi
   // grid[note][step] = max velocity, plus markers for ratchets
   const grid = new Map<number, number[]>();
   const ratchet = new Map<number, Set<number>>();
+  const muted = new Map<number, Set<number>>();
   const offGrid: Note[] = [];
   for (const n of notes) {
     const rel = n.time - firstBar * ppb;
     const idx = Math.round(rel / stepLen);
-    if (Math.abs(rel - idx * stepLen) > ON_GRID_TOLERANCE) offGrid.push(n);
+    if (!n.muted && Math.abs(rel - idx * stepLen) > ON_GRID_TOLERANCE) offGrid.push(n);
     if (idx < 0 || idx >= bars * steps) continue;
     const row = grid.get(n.note) ?? new Array<number>(bars * steps).fill(0);
-    row[idx] = Math.max(row[idx]!, n.velocity);
+    if (!n.muted) row[idx] = Math.max(row[idx]!, n.velocity);
+    else muted.set(n.note, (muted.get(n.note) ?? new Set()).add(idx));
     grid.set(n.note, row);
-    if (n.ratchet > 1) ratchet.set(n.note, (ratchet.get(n.note) ?? new Set()).add(idx));
+    if (n.ratchet > 1 && !n.muted) ratchet.set(n.note, (ratchet.get(n.note) ?? new Set()).add(idx));
   }
 
   const out: string[] = [];
-  out.push(`Grid: ${steps}th notes, X = loud (≥100) · x = medium (≥60) · o = soft · r = ratchet · . = rest`);
+  out.push(`Grid: ${steps}th notes, X = loud (≥100) · x = medium (≥60) · o = soft · r = ratchet${notes.some((n) => n.muted) ? " · m = muted (not heard)" : ""} · . = rest`);
   const perBeat = steps / sig.beatsPerBar;
   const ruler = Array.from({ length: sig.beatsPerBar }, (_, b) => String(b + 1).padEnd(perBeat, ".")).join("");
 
@@ -489,13 +499,14 @@ export function renderDrumGrid(track: Track, notes: readonly Note[], sig: TimeSi
     for (const note of rowNotes) {
       const row = grid.get(note) ?? [];
       const rs = ratchet.get(note);
+      const ms = muted.get(note);
       const cells: string[] = [];
       for (let b = 0; b < lineBars; b++) {
         let s = "";
         for (let i = 0; i < steps; i++) {
           const idx = (lineStart + b) * steps + i;
           const v = row[idx] ?? 0;
-          s += v === 0 ? "." : rs?.has(idx) ? "r" : cell(v);
+          s += v === 0 ? (ms?.has(idx) ? "m" : ".") : rs?.has(idx) ? "r" : cell(v);
         }
         cells.push(s);
       }

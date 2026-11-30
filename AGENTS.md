@@ -20,7 +20,9 @@ What to do depends on the phase:
 - **Ready → Build:** first the spec check with a small model, then build on a branch `spec/NNN-…` (models: see
   `CONTRIBUTING.md`), tick off the tasks.
 - **Review:** run the AI review from `CONTRIBUTING.md` (a separate agent with only diff, spec and standards, e.g. a
-  code-review skill), fix the findings, then ask before opening the pull request; post the findings as one PR comment. Answer the user's PR comments on the branch. Never merge.
+  code-review skill), fix the findings, write `manual-test.md` and hand over to the user. After the manual test: tick the
+  acceptance criteria, review again, start difit for the user's review. Only then ask before opening the pull request.
+  Nothing from the reviews goes onto GitHub. Never merge.
 - Behaviour changes during the build: update the spec first, then the code.
 
 ## Working with the user

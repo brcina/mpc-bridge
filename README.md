@@ -12,7 +12,7 @@ Assistant:  (reads the song) The bass plays C#2 on every eighth and hits almost 
 ```
 
 **Status:** v1 in progress. Reading and rendering project files works, locally and fetched from the MPC over SSH
-(CLI). Next: MCP server. Progress: [ROADMAP.md](ROADMAP.md).
+(CLI), and an MCP server lets an assistant read the open song. Progress: [ROADMAP.md](ROADMAP.md).
 
 Tested with an MPC Live III on MPC OS 3.10.1. Unofficial, not affiliated with Akai/inMusic.
 
@@ -28,7 +28,7 @@ Computer
  ├─ parse.ts   JSON → song model (model.ts): tracks, pads, sequences, arrangement, locators, scenes, notes
  ├─ render.ts  text for the assistant: overview, notes per bar with chords, drum grid
  ├─ CLI        mpc-bridge list | fetch | overview | sequence | material
- └─ MCP        tools for the assistant (spec 004)
+ └─ MCP        mpc-bridge mcp: get_overview, get_sequence, get_material for the assistant
 ```
 
 The `.xpj` of MPC OS 3.x is compressed JSON containing every note. Reading it needs no code on the MPC and no script
@@ -57,6 +57,53 @@ npm install
 With nvm: `nvm use` (the version is in `.nvmrc`); `nvm alias default 24` once makes it the default in every new
 shell.
 
+## Use with an AI assistant
+
+`mpc-bridge mcp` starts a local MCP server on stdio. Set it up once, with `mpc-bridge` on the `PATH` (`npm link` in
+the clone):
+
+```sh
+claude mcp add mpc-bridge -- mpc-bridge mcp
+# without npm link:
+claude mcp add mpc-bridge -- node <path-to-clone>/src/cli.ts mcp
+```
+
+The `mpc-bridge` command starts with `#!/usr/bin/env node`, so `node` must be on the `PATH` of the program that
+starts the server. Claude Code started from a shell has it. A GUI client such as Claude Desktop often has no `node`
+(with nvm it is not on the system `PATH`); use the absolute path to `node` there, and for Claude Code as a robust
+alternative:
+
+```sh
+claude mcp add mpc-bridge -- "$(nvm which 24)" <path-to-clone>/src/cli.ts mcp
+```
+
+In the configuration of Claude Desktop (and other MCP clients) the same as JSON:
+
+```json
+{
+  "mcpServers": {
+    "mpc-bridge": { "command": "<absolute path to node>", "args": ["<path-to-clone>/src/cli.ts", "mcp"] }
+  }
+}
+```
+
+The assistant gets three read-only tools for the project **open on the MPC**; each call checks the MPC (one short SSH
+call, a transfer only if the file changed) and starts with the source line:
+
+- `get_overview`: tempo, key (Pad Perform), sequences with locators and tracks, material scenes; no notes.
+- `get_sequence`: the notes of a sequence, narrowed by `locator` or `bars` and `tracks`; a sequence over 16 bars
+  returns its locators until a range is chosen.
+- `get_material`: the notes of the clips in a clip-matrix scene.
+
+The tool results are the text the CLI prints for the same arguments. If the MPC is not reachable, no project is open
+or the SSH setup is missing, the tool returns that message as an error; a song from an earlier read is never served.
+
+Example question: "What is in the song right now, and what could the bass do in the chorus?"
+
+**Privacy:** what the tools return is sent to the provider of the AI assistant in use, as part of the conversation: the
+notes of the open song, all its names (project, sequences, scenes, locators, clips, tracks, samples, plugins, presets)
+and the drive label; error messages can contain the SSH host or the path of the config file.
+
 ## Usage
 
 ```sh
@@ -65,6 +112,7 @@ node src/cli.ts fetch    [project]                                       # copy 
 node src/cli.ts overview [project|file.xpj]                              # sequences, locators, key, material
 node src/cli.ts sequence [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--steps 16|32]
 node src/cli.ts material [project|file.xpj] <scene> [--track a,b] [--steps 16|32]   # clips of a scene
+node src/cli.ts mcp                                                      # MCP server on stdio (see above)
 ```
 
 `npm link` puts the command `mpc-bridge` on the PATH, as `npm install -g` would; after that `mpc-bridge list` works
@@ -91,15 +139,25 @@ Exit codes: 0 ok, 1 not found, 2 usage or invalid configuration, 3 MPC not reach
 
 ### Connecting to the MPC
 
-Only the system `ssh` is used (`~/.ssh/config`, keys and known hosts apply). Once per computer:
+Only the system `ssh` is used (`~/.ssh/config`, keys and known hosts apply). The default host is
+`root@mpc-live-iii.local` (the MPC answers mDNS). Once per computer, under that name:
 
 ```sh
-ssh root@<MPC-IP>        # confirm the host key
-ssh-copy-id root@<MPC-IP>
+ssh root@mpc-live-iii.local        # confirm the host key
+ssh-copy-id root@mpc-live-iii.local
 ```
 
-The default host is `root@mpc-live-iii.local` (the MPC answers mDNS). Optional configuration in
-`~/.config/mpc-bridge/config.json`; every key has a default, `MPC_HOST` overrides `host`:
+SSH stores the host key per name. If it was confirmed only for the IP (`ssh root@<MPC-IP>`), the tool stops with
+"SSH does not know the host key of mpc-live-iii.local yet". Either confirm it once under the name as above, or connect
+by IP in `~/.config/mpc-bridge/config.json` (for a single call: `MPC_HOST=root@<MPC-IP>`):
+
+```json
+{ "host": "root@<MPC-IP>" }
+```
+
+The IP can change when the router assigns a new one; the name stays.
+
+Optional configuration in `~/.config/mpc-bridge/config.json`; every key has a default, `MPC_HOST` overrides `host`:
 
 | Key                     | Default                   | Meaning                                          |
 | ----------------------- | ------------------------- | ------------------------------------------------ |
@@ -136,8 +194,12 @@ mpc-bridge/
 │  ├─ device.ts    ssh: discovery, transfer, failure classification
 │  ├─ projects.ts  project list from discovery, AutoSave pairing, name matching
 │  ├─ copy.ts      the local copy of a project read from the MPC
-│  ├─ source.ts    source argument, source line, `list`
+│  ├─ source.ts    source argument, source line, project list
 │  ├─ errors.ts    typed errors
+│  ├─ current.ts   the open project, parsed once per content
+│  ├─ views.ts     overview/sequence/material text shared by CLI and MCP
+│  ├─ messages.ts  error messages for CLI and MCP
+│  ├─ mcp.ts       MCP server
 │  ├─ raw.ts       loose types for the raw JSON
 │  ├─ model.ts     song model + helpers (audible notes, positions, note names)
 │  ├─ parse.ts     raw JSON → song model

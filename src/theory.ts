@@ -1,7 +1,7 @@
 /**
  * Small music-theory helpers for describing notes to an AI assistant. Estimates, not truth.
  */
-import { DEFAULT_TIME_SIGNATURE, audibleNotes, isDrumTrack, MUSICAL_KINDS, pulsesPerBar, type Note, type PadPerform, type Project, type Sequence } from "./model.ts";
+import { DEFAULT_TIME_SIGNATURE, audibleNotes, isDrumTrack, MUSICAL_KINDS, pulsesPerBar, type Clip, type Note, type PadPerform, type Project, type Sequence, type TimeSignature } from "./model.ts";
 
 export const PITCH_CLASSES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"] as const;
 
@@ -155,9 +155,14 @@ export interface KeyFacts {
 
 /** Facts about the key of a sequence's arrangement; no verdict. */
 export function describeKey(project: Project, seq: Sequence): KeyFacts {
+  return describeKeyOfClips(project, seq.arrangement, seq.timeSignatures[0] ?? DEFAULT_TIME_SIGNATURE);
+}
+
+/** The same facts for any clips, e.g. of a scene. */
+export function describeKeyOfClips(project: Project, clips: readonly Clip[], sig: TimeSignature): KeyFacts {
   const declared = project.padPerform;
   const entries: { note: Note; track: string; trackIndex: number }[] = [];
-  for (const clip of seq.arrangement) {
+  for (const clip of clips) {
     const track = project.tracks[clip.trackIndex];
     if (!track || !MUSICAL_KINDS.has(track.kind) || isDrumTrack(track) || track.mute) continue;
     for (const note of audibleNotes(clip)) if (!note.muted) entries.push({ note, track: track.name, trackIndex: track.index });
@@ -168,7 +173,7 @@ export function describeKey(project: Project, seq: Sequence): KeyFacts {
   const scale = declared ? SCALES[declared.scale] : undefined;
   if (!declared || root < 0 || !scale) return { declared, scaleKnown: !!scale, rootKnown: root >= 0 || !declared, outside: [], estimate };
 
-  const ppb = pulsesPerBar(seq.timeSignatures[0] ?? DEFAULT_TIME_SIGNATURE);
+  const ppb = pulsesPerBar(sig);
   const total = entries.reduce((s, e) => s + e.note.length, 0);
   const groups = new Map<number, { length: number; bars: Set<number>; tracks: Map<number, string> }>();
   for (const e of entries) {

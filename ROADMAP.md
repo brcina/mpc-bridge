@@ -5,9 +5,7 @@ Phases: Idea → Requirements → Design → Ready → Build → Review → Done
 
 ## Now (v1)
 
-- [ ] [012 Song model: sequences, arrangement, locators, clip matrix](specs/012-song-model/) · Phase: Build · blocks 004
-- [ ] [003 CLI: `fetch` and `list` over SSH](specs/003-cli-fetch-list/) · Phase: Review
-- [ ] [004 MCP server](specs/004-mcp-server/) · Phase: Ready
+Done. Open points: [Follow-ups](#follow-ups).
 
 ## Next (v2: Lua script on the MPC)
 
@@ -58,6 +56,45 @@ Small fixes and untested cases found along the way, done together later. Each na
       The note that names may be defaults or copy leftovers goes into the `get_overview` tool description (always
       sent, unlike the server `instructions`); wording still open, it must be general, not drawn from one project.
       Changes the names decision in 012; touches 004. (Device test of #2, 2026-11-29)
+- [ ] The chord name after a chord looks like a note: `[C#2 G#2] C#5` means a power chord on C#, but C#5 is also a
+      note name, so an assistant can read it as a third note. Mark it, e.g. `[C#2 G#2] (chord C#5)`. Changes the note
+      format of 012. (Device test of #3, 2026-11-30)
+- [ ] The source line shows minutes only, so two saves within one minute look the same to the assistant. Add a short
+      state id from the file content (`state 3f9a1c`); with it a tool could take the last id and answer "unchanged"
+      (like an HTTP ETag), which saves the text of large results. (Device test of #3, 2026-11-30)
+- [ ] Claude Desktop with the README config (absolute node path): connection and one question not tested yet. (Device
+      test of #3, postponed by the user, 2026-11-30)
+- [ ] Server `instructions`: move what concerns one tool into its description ("for a general question the overview is
+      enough; do not load all notes" → `get_overview`, the last part `get_sequence`). What concerns all tools stays.
+      Changes what steers the assistant: repeat the conversation tests, together with Claude Desktop. (User review of
+      #3, 2026-11-30)
+- [ ] A track number that belongs to a bus or an output gives "No notes in this range." instead of "not found" with the
+      track list. (Code review of #3, 2026-11-30; since 012)
+- [ ] Preset categories ("Bass Warm"): not in the project file. On the MPC they are in the file names of
+      `/synths/Synths/<plugin>/Presets/` (`0089-Bass Warm-Analog Thump Sub.xpl`), found for 8 of 19 presets of the
+      samples. Find the other places (missing e.g. Jura, DrumSynth, Bassline, Native Instruments, some OPx-4), which
+      names occur twice and which category then counts ("Preview" is none), and whether `presetEdited` can be relied on; then decide on a spec. (Device test of #3, 2026-11-30)
+- [ ] "Same notes as Bass" compares notes relative to the clip start. Two clips that start in different bars count as the
+      same, and the notes of the second are left out, so they appear in the wrong bar. Not reproduced yet. (Code review
+      of #3, 2026-11-30; since 012)
+
+## Under observation
+
+Not settled by a single test: watched during normal use and tested on purpose. Each entry says what is known, what is
+not, and how to check. An entry leaves the list with a finding (→ Follow-ups or a spec) or when it is ruled out.
+
+- [ ] **Touchscreen lag** during tool calls (003/D18). Known: polling `find` caused it once (2026-11-29); no lag noticed
+      during `list` and `overview` since, no `libinput … lagging` line in the journal of the boot of 2026-11-30. Not
+      known: several MCP tool calls in a row while the screen is in use; without touches the message cannot appear, so
+      an empty log proves nothing. Check: swipe for 20 s during repeated tool calls, then
+      `journalctl -b | grep -i lagging`. (Device test of #3)
+- [ ] **"Volume was not properly unmounted"** for the internal storage and the SSD, in the boot log of 2026-11-30,
+      although the MPC was shut down normally. Known: the tool only reads. Not known: the cause. exFAT can keep the
+      mark from an earlier event until a file system check, so it may be old; it is no proof of a crash or of data
+      loss. The journal holds only the current boot. Check: note how the MPC was shut down, then after the next start
+      `dmesg | grep -i exfat`, once with and once without tool calls before the shutdown. Run 1 (2026-11-30, shut down
+      with the switch and the menu, tool calls before): the message again for both drives. Run 2, without any SSH
+      access between start and shutdown: open. (Device test of #3)
 
 ## On the device
 
@@ -65,6 +102,11 @@ Small fixes and untested cases found along the way, done together later. Each na
 
 ## Done
 
+- [x] [004 MCP server](specs/004-mcp-server/) (2026-11-30, PR #3): three read-only tools for the song open on the MPC;
+      Claude Desktop not tested yet
+- [x] [003 CLI: `fetch` and `list` over SSH](specs/003-cli-fetch-list/) (2026-11-30, PR #2): `list`, `fetch`, project
+      names, one local copy per project; no offline mode
+- [x] [012 Song model: sequences, arrangement, locators, clip matrix](specs/012-song-model/) (2026-11-29, PR #1)
 - [x] [002 Clarify AutoSave behaviour](specs/002-clarify-autosave/) (2026-11-29): AutoSave every 5 min next to the
       project; never for unsaved projects; newer of saved/AutoSave wins
 
