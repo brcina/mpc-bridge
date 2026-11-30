@@ -64,6 +64,10 @@ Small fixes and untested cases found along the way, done together later. Each na
       (like an HTTP ETag), which saves the text of large results. (Device test of #3, 2026-11-30)
 - [ ] Claude Desktop with the README config (absolute node path): connection and one question not tested yet. (Device
       test of #3, postponed by the user, 2026-11-30)
+- [ ] Server `instructions`: move what concerns one tool into its description ("for a general question the overview is
+      enough; do not load all notes" → `get_overview`, the last part `get_sequence`). What concerns all tools stays.
+      Changes what steers the assistant: repeat the conversation tests, together with Claude Desktop. (User review of
+      #3, 2026-11-30)
 - [ ] A track number that belongs to a bus or an output gives "No notes in this range." instead of "not found" with the
       track list. (Code review of #3, 2026-11-30; since 012)
 - [ ] Preset categories ("Bass Warm"): not in the project file. On the MPC they are in the file names of
