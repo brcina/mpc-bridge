@@ -56,7 +56,8 @@ One pull request per spec, covering one coherent end-to-end function (not artifi
    standards. Findings are fixed on the branch or answered.
 3. Pull request after asking the user. Description: what it delivers in one sentence, the link to the spec, and a
    short checklist for the manual test (from the acceptance criteria, ticked off on the pull request).
-   The review findings and what became of them go into one PR comment.
+   The review findings are not posted on the pull request: fixes are named in the commit messages, deferred ones go
+   into "Follow-ups" in `ROADMAP.md`.
    The AI review is a trial: each finding is marked real (fixed) or noise (dropped). After three pull requests
    (012, 003, 004) the user decides to keep it, switch to a different model as reviewer, or drop it.
 
@@ -73,8 +74,15 @@ model reviewing itself (models favour their own output); a weaker reviewer adds 
    branch.
 5. The AI review (step 2) runs again after the fixes and after every larger change; the assistant starts it on its
    own. Small findings that do not block the pull request go into "Follow-ups" in `ROADMAP.md`.
-6. The user reviews the code (on GitHub or in the IDE) and comments; changes go onto the branch. This review is
-   always the last step before the merge.
+6. The user reviews the code locally with [difit](https://github.com/yoshiko-pg/difit) and hands the comments to the
+   AI assistant ("Copy All Prompt"), which fixes them on the branch. No review comments on GitHub: the repo is public.
+   This review is always the last step before the merge.
+
+   ```sh
+   npx difit spec/NNN-name main --merge-base   # the whole branch
+   npx difit spec/NNN-name <commit>            # only what changed since a commit, e.g. the one last reviewed
+   ```
+
 7. The user merges. An AI assistant never merges.
 
 **Merge rule** (GitHub ruleset on `main`): a pull request into `main` can only be merged when the checks `test`
