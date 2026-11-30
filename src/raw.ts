@@ -48,8 +48,6 @@ export interface RawInstrument {
 
 export interface RawPluginDescription {
   name?: string;
-  manufacturerName?: string;
-  category?: string;
   isInstrument?: boolean;
 }
 

@@ -65,7 +65,8 @@ _Grill phase 2026-11-29, complete. Spec check before the build 2026-11-29: align
   neither decides, and if they disagree the assistant asks. — _because_ without it the key depends on an earlier
   `get_overview`; the device test had Pad Perform on E Dorian with notes in C# minor. Adds to the output of 012/D13.
 - **D21** The preset name of a plugin track is shown. It is a hint at the role: the sound may have been changed, and
-  some names say nothing. — _because_ the assistant could not tell whether "Plugin 001" is a bass. Adds to 012/D13.
+  some names say nothing. — _because_ the assistant could not tell whether "Plugin 001" is a bass. The
+  manufacturer is no longer shown: it says nothing about the sound. Changes the output of 012/D13.
 - **D22** Muted notes are marked in the drum grid (`m`) and in chords, and do not count for the key of a track. Fixes 012.
 - **D18** Song data (notes, track and project names) goes to the provider of the AI assistant; the README says so.
 

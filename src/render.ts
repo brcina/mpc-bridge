@@ -75,7 +75,7 @@ function ts(seq?: Sequence): TimeSignature {
 function trackDescription(t: Track): string {
   if (t.plugin) {
     const preset = t.plugin.preset ? ` · preset "${t.plugin.preset}"` : "";
-    return `Plugin ${t.plugin.name}${t.plugin.manufacturer ? ` (${t.plugin.manufacturer})` : ""}${preset}`;
+    return `Plugin ${t.plugin.name}${preset}`;
   }
   if (t.kind === "drum") return `Drum kit, ${t.pads.length} pads`;
   const names: Record<string, string> = { keygroup: "Keygroup", midi: "MIDI", cv: "CV", audio: "Audio" };

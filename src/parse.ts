@@ -101,7 +101,7 @@ function parseTrack(raw: RawTrack, index: number): Track {
     pan: raw.pan ?? 0.5,
     transposition: raw.transposition ?? 0,
     plugin: desc?.name
-      ? { name: desc.name, manufacturer: desc.manufacturerName, category: desc.category, preset: program.plugin?.plugin?.presetName || undefined }
+      ? { name: desc.name, preset: program.plugin?.plugin?.presetName || undefined }
       : undefined,
     pads: kind === "drum" ? parsePads(program) : [],
     samples: (program.samples ?? [])
