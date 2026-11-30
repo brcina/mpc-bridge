@@ -24,7 +24,7 @@ export function loadSourceProject(source: ResolvedSource): Project {
 
 let memo: { key: string; project: Project } | undefined;
 
-/** The project open on the MPC, read anew on every call; parsed only when its content changed (004/D4). */
+/** The project open on the MPC; parsed again only when its content changed. */
 export async function loadCurrentProject(deps: Deps): Promise<CurrentProject> {
   const source = await resolveSource(undefined, deps, "song");
   const key = createHash("sha256").update(readFileSync(source.path)).digest("hex");
