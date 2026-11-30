@@ -138,15 +138,25 @@ Exit codes: 0 ok, 1 not found, 2 usage or invalid configuration, 3 MPC not reach
 
 ### Connecting to the MPC
 
-Only the system `ssh` is used (`~/.ssh/config`, keys and known hosts apply). Once per computer:
+Only the system `ssh` is used (`~/.ssh/config`, keys and known hosts apply). The default host is
+`root@mpc-live-iii.local` (the MPC answers mDNS). Once per computer, under that name:
 
 ```sh
-ssh root@<MPC-IP>        # confirm the host key
-ssh-copy-id root@<MPC-IP>
+ssh root@mpc-live-iii.local        # confirm the host key
+ssh-copy-id root@mpc-live-iii.local
 ```
 
-The default host is `root@mpc-live-iii.local` (the MPC answers mDNS). Optional configuration in
-`~/.config/mpc-bridge/config.json`; every key has a default, `MPC_HOST` overrides `host`:
+SSH stores the host key per name. If it was confirmed only for the IP (`ssh root@<MPC-IP>`), the tool stops with
+"SSH does not know the host key of mpc-live-iii.local yet". Either confirm it once under the name as above, or connect
+by IP in `~/.config/mpc-bridge/config.json` (for a single call: `MPC_HOST=root@<MPC-IP>`):
+
+```json
+{ "host": "root@<MPC-IP>" }
+```
+
+The IP can change when the router assigns a new one; the name stays.
+
+Optional configuration in `~/.config/mpc-bridge/config.json`; every key has a default, `MPC_HOST` overrides `host`:
 
 | Key                     | Default                   | Meaning                                          |
 | ----------------------- | ------------------------- | ------------------------------------------------ |
