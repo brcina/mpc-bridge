@@ -321,7 +321,8 @@ export function renderSequence(
   }
 
   const w: BarRange = { fromBar: sel.startBar, toBar: sel.endBar };
-  out.push(`${title} · ${sel.label} · ${barsText(w.fromBar, w.toBar)} · ${effectiveBpm(p, seq)} BPM`);
+  const label = sel.label ? `${sel.label} · ` : "";
+  out.push(`${title} · ${label}${barsText(w.fromBar, w.toBar)} · ${effectiveBpm(p, seq)} BPM`);
   if (sel.notice) out.push(`notice: ${sel.notice}`);
   const entries = entriesFor(p, seq.arrangement, tracks);
   const same = sameNotes(seq.arrangement);

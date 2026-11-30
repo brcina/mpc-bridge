@@ -68,5 +68,5 @@ function selectBars(seq: Sequence, text: string): RangeSelection {
   if (start > seq.lengthBars) {
     return { kind: "error", message: `Bar ${start} is past the end: sequence "${seq.name}" has ${seq.lengthBars} bars.` };
   }
-  return { kind: "range", startBar: start, endBar: Math.min(end, seq.lengthBars), label: "bars" };
+  return { kind: "range", startBar: start, endBar: Math.min(end, seq.lengthBars), label: "" };
 }
