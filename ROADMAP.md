@@ -77,7 +77,9 @@ not, and how to check. An entry leaves the list with a finding (→ Follow-ups o
       although the MPC was shut down normally. Known: the tool only reads. Not known: the cause. exFAT can keep the
       mark from an earlier event until a file system check, so it may be old; it is no proof of a crash or of data
       loss. The journal holds only the current boot. Check: note how the MPC was shut down, then after the next start
-      `dmesg | grep -i exfat`, once with and once without tool calls before the shutdown. (Device test of #3)
+      `dmesg | grep -i exfat`, once with and once without tool calls before the shutdown. Run 1 (2026-11-30, shut down
+      with the switch and the menu, tool calls before): the message again for both drives. Run 2, without any SSH
+      access between start and shutdown: open. (Device test of #3)
 
 ## On the device
 
