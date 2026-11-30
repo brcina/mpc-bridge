@@ -231,12 +231,18 @@ test("selectRange: duplicate names use the first with a notice", () => {
 
 test("selectRange: bars single, range, clamped, past the end, both options", () => {
   const seq = seqOf(build({ lengthBars: 20 }));
-  assert.deepEqual(selectRange(seq, { bars: "17" }), { kind: "range", startBar: 17, endBar: 17, label: "bars" });
-  assert.deepEqual(selectRange(seq, { bars: "17-32" }), { kind: "range", startBar: 17, endBar: 20, label: "bars" });
+  assert.deepEqual(selectRange(seq, { bars: "17" }), { kind: "range", startBar: 17, endBar: 17, label: "" });
+  assert.deepEqual(selectRange(seq, { bars: "17-32" }), { kind: "range", startBar: 17, endBar: 20, label: "" });
   assert.equal(selectRange(seq, { bars: "21" }).kind, "error");
   assert.equal(selectRange(seq, { bars: "x" }).kind, "error");
   assert.equal(selectRange(seq, { bars: "5-2" }).kind, "error");
   assert.equal(selectRange(seq, { bars: "1", locator: "a" }).kind, "error");
+});
+
+test("the sequence header names a bar range once", () => {
+  const p = build({ lengthBars: 20 });
+  const text = renderSequence(p, seqOf(p), selectRange(seqOf(p), { bars: "17-20" }) as ChosenRange);
+  assert.match(text, /^## Sequence 1 "[^"]*" · bars 17–20 · /);
 });
 
 test("selectRange: only the combined options are a usage error", () => {

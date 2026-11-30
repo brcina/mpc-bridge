@@ -129,6 +129,8 @@ test("004/D16: the instructions say what to do", () => {
   assert.match(INSTRUCTIONS, /Call get_overview first/);
   assert.match(INSTRUCTIONS, /Pad Perform/);
   assert.match(INSTRUCTIONS, /how old/);
+  assert.match(INSTRUCTIONS, /do not load all notes/);
+  assert.match(INSTRUCTIONS, /Before each new question .* call get_overview again/);
 });
 
 test("004/D6: stdio smoke test: initialize and tools/list, only protocol on stdout", async () => {
