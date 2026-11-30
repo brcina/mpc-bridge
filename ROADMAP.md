@@ -56,6 +56,9 @@ Small fixes and untested cases found along the way, done together later. Each na
       The note that names may be defaults or copy leftovers goes into the `get_overview` tool description (always
       sent, unlike the server `instructions`); wording still open, it must be general, not drawn from one project.
       Changes the names decision in 012; touches 004. (Device test of #2, 2026-11-29)
+- [ ] The chord name after a chord looks like a note: `[C#2 G#2] C#5` means a power chord on C#, but C#5 is also a
+      note name, so an assistant can read it as a third note. Mark it, e.g. `[C#2 G#2] (chord C#5)`. Changes the note
+      format of 012. (Device test of #3, 2026-11-30)
 
 ## On the device
 
