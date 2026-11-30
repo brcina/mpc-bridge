@@ -60,6 +60,22 @@ Small fixes and untested cases found along the way, done together later. Each na
       note name, so an assistant can read it as a third note. Mark it, e.g. `[C#2 G#2] (chord C#5)`. Changes the note
       format of 012. (Device test of #3, 2026-11-30)
 
+## Under observation
+
+Not settled by a single test: watched during normal use and tested on purpose. Each entry says what is known, what is
+not, and how to check. An entry leaves the list with a finding (→ Follow-ups or a spec) or when it is ruled out.
+
+- [ ] **Touchscreen lag** during tool calls (003/D18). Known: polling `find` caused it once (2026-11-29); no lag noticed
+      during `list` and `overview` since, no `libinput … lagging` line in the journal of the boot of 2026-11-30. Not
+      known: several MCP tool calls in a row while the screen is in use; without touches the message cannot appear, so
+      an empty log proves nothing. Check: swipe for 20 s during repeated tool calls, then
+      `journalctl -b | grep -i lagging`. (Device test of #3)
+- [ ] **"Volume was not properly unmounted"** for the internal storage and the SSD, in the boot log of 2026-11-30,
+      although the MPC was shut down normally. Known: the tool only reads. Not known: the cause. exFAT can keep the
+      mark from an earlier event until a file system check, so it may be old; it is no proof of a crash or of data
+      loss. The journal holds only the current boot. Check: note how the MPC was shut down, then after the next start
+      `dmesg | grep -i exfat`, once with and once without tool calls before the shutdown. (Device test of #3)
+
 ## On the device
 
 - [ ] [001 Secure SSH access](specs/001-secure-ssh/) · Phase: Idea · before the next trip
