@@ -148,7 +148,7 @@ function padNamesByNote(t: Track): Map<number, string> {
 function trackTag(t: Track): string {
   const preset = t.plugin?.preset ? `preset "${t.plugin.preset}"` : "";
   const what = isDrumTrack(t) ? "drums" : (t.plugin?.name ?? t.programName);
-  const parts = [what !== t.name ? what : "", preset].filter(Boolean);
+  const parts = [isDrumTrack(t) || what !== t.name ? what : "", preset, t.mute ? "MUTED" : ""].filter(Boolean);
   return parts.length ? ` (${parts.join(", ")})` : "";
 }
 
@@ -288,7 +288,8 @@ function renderEntry(
   sameAs?: string,
 ): string[] {
   const head = e.track ? `${trackDescription(e.track)}${e.track.mute ? " · MUTED" : ""}` : "unknown track";
-  const out = [`### ${e.name} · ${head} · ${plural(notes.length, "note")}`];
+  const mutedCount = notes.filter((n) => n.muted).length;
+  const out = [`### ${e.name} · ${head} · ${plural(notes.length, "note")}${mutedCount ? ` (${mutedCount} muted)` : ""}`];
   out.push(...extra);
   if (sameAs) out.push(`Same notes as ${sameAs} (shown above).`);
   if (notes.length === 0 || sameAs) return out;
@@ -403,7 +404,9 @@ export function renderMelodic(notes: readonly Note[], sig: TimeSignature): strin
   const key = estimateKey(sounding);
   const out: string[] = [];
   out.push(
-    `Range ${noteRange(notes)} · pitch classes by weight: ${usedPitchClasses(sounding).join(" ")}` + (key ? ` · sounds like ${key.name}` : ""),
+    sounding.length
+      ? `Range ${noteRange(sounding)} · pitch classes by weight: ${usedPitchClasses(sounding).join(" ")}` + (key ? ` · sounds like ${key.name}` : "")
+      : "All notes muted.",
   );
   out.push("Format: beat[.tick] note(s) length vVelocity — beat 1–4, tick 0–959, C3 = MIDI 60");
 
@@ -420,7 +423,7 @@ export function renderMelodic(notes: readonly Note[], sig: TimeSignature): strin
       const sorted = [...group].sort((a, b) => a.note - b.note);
       const heard = sorted.filter((n) => !n.muted);
       const chord = heard.length > 1 ? chordName(heard.map((n) => n.note)) : "";
-      const lens = [...new Set(sorted.map((n) => lengthName(n.length)))];
+      const lens = [...new Set((heard.length ? heard : sorted).map((n) => lengthName(n.length)))];
       const vel = Math.round((heard.length ? heard : sorted).reduce((s, n) => s + n.velocity, 0) / (heard.length || sorted.length));
       item = `${beatPos(time, sig)} [${sorted.map((n) => noteName(n.note) + (noteFlags(n) ? `(${noteFlags(n).trim()})` : "")).join(" ")}]${chord ? " " + chord : ""} ${lens.join(",")} v${vel}`;
     }
@@ -451,7 +454,8 @@ function cell(v: number): string {
 
 export function renderDrumGrid(track: Track, notes: readonly Note[], sig: TimeSignature, w: BarRange, opts: RenderOptions = {}): string {
   const ppb = pulsesPerBar(sig);
-  const steps = opts.steps ?? chooseSteps(notes, ppb);
+  const sounding = notes.filter((n) => !n.muted);
+  const steps = opts.steps ?? chooseSteps(sounding.length ? sounding : notes, ppb);
   const stepLen = ppb / steps;
   const firstBar = w.fromBar - 1;
   const bars = w.toBar - firstBar;
@@ -470,7 +474,7 @@ export function renderDrumGrid(track: Track, notes: readonly Note[], sig: TimeSi
   for (const n of notes) {
     const rel = n.time - firstBar * ppb;
     const idx = Math.round(rel / stepLen);
-    if (Math.abs(rel - idx * stepLen) > ON_GRID_TOLERANCE) offGrid.push(n);
+    if (!n.muted && Math.abs(rel - idx * stepLen) > ON_GRID_TOLERANCE) offGrid.push(n);
     if (idx < 0 || idx >= bars * steps) continue;
     const row = grid.get(n.note) ?? new Array<number>(bars * steps).fill(0);
     if (!n.muted) row[idx] = Math.max(row[idx]!, n.velocity);

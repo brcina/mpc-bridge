@@ -70,6 +70,9 @@ Small fixes and untested cases found along the way, done together later. Each na
       `/synths/Synths/<plugin>/Presets/` (`0089-Bass Warm-Analog Thump Sub.xpl`), found for 8 of 19 presets of the
       samples. Find the other places (missing e.g. Jura, DrumSynth, Bassline, Native Instruments, some OPx-4), and
       whether `presetEdited` can be relied on; then decide on a spec. (Device test of #3, 2026-11-30)
+- [ ] "Same notes as Bass" compares notes relative to the clip start. Two clips that start in different bars count as the
+      same, and the notes of the second are left out, so they appear in the wrong bar. Not reproduced yet. (Code review
+      of #3, 2026-11-30; since 012)
 
 ## Under observation
 

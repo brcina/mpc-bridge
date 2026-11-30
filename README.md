@@ -100,8 +100,9 @@ or the SSH setup is missing, the tool returns that message as an error; a song f
 
 Example question: "What is in the song right now, and what could the bass do in the chorus?"
 
-**Privacy:** the notes, track names and project name of the open song are sent to the provider of the AI assistant
-in use, as part of the conversation.
+**Privacy:** what the tools return is sent to the provider of the AI assistant in use, as part of the conversation: the
+notes of the open song, all its names (project, sequences, scenes, locators, clips, tracks, samples, plugins, presets)
+and the drive label; error messages can contain the SSH host or the path of the config file.
 
 ## Usage
 
