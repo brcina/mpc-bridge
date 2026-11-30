@@ -104,18 +104,20 @@ Measured with the old `tracks` output (before 012); full output per sequence: 4 
 
 ## Acceptance criteria
 
-- [ ] `claude mcp add mpc-bridge -- mpc-bridge mcp` sets it up; the README describes this.
-- [ ] Claude Desktop connects with the setup from the README (absolute node path), D2.
-- [ ] Asked "what is in the song right now?", the assistant calls `get_overview` and answers from it.
-- [ ] Asked for ideas on one part, the assistant loads only that range via `get_sequence`.
-- [ ] `get_sequence` on a 93-bar sequence without `locator`/`bars` returns the locators, not the notes.
-- [ ] For a project with notes outside its Pad Perform scale, the assistant mentions them and asks whether they are
+- [x] `claude mcp add mpc-bridge -- mpc-bridge mcp` sets it up; the README describes this.
+- [ ] ~~Claude Desktop connects with the setup from the README (absolute node path), D2.~~ postponed, "Follow-ups" in
+      `ROADMAP.md`
+- [x] Asked "what is in the song right now?", the assistant calls `get_overview` and answers from it.
+- [x] Asked for ideas on one part, the assistant loads only that range via `get_sequence`.
+- [x] `get_sequence` on a 93-bar sequence without `locator`/`bars` returns the locators, not the notes.
+- [x] For a project with notes outside its Pad Perform scale, the assistant mentions them and asks whether they are
       intended.
-- [ ] With the MPC off, every tool returns the offline message as an error; no song from an earlier read.
-- [ ] With a new, unsaved project open, every tool returns the "no open project" message; after a restart of the MPC
+- [x] With the MPC off, every tool returns the offline message as an error; no song from an earlier read.
+- [x] With a new, unsaved project open, every tool returns the "no open project" message; after a restart of the MPC
       the behaviour matches 003/D2.
-- [ ] A conversation with several tool calls does not make the MPC's touchscreen lag (003/D18).
-- [ ] `mpc-bridge overview` prints the same text as `get_overview`.
+- [ ] ~~A conversation with several tool calls does not make the MPC's touchscreen lag (003/D18).~~ not settled by one
+      test, "Under observation" in `ROADMAP.md`
+- [x] `mpc-bridge overview` prints the same text as `get_overview`.
 
 ## Outcome
 
