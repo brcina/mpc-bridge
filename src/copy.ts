@@ -7,17 +7,17 @@ const segment = (s: string) => {
   return t === "." || t === ".." ? `_${t}` : t;
 };
 
-/** The one local copy of a project: `<root>/<driveKey>/<name>.xpj` (003/D8). */
+/** Path of the one local copy of a project. */
 export const copyPath = (root: string, driveKey: string, name: string) =>
   join(root, segment(driveKey), `${segment(name)}.xpj`);
 
-/** True if the copy has the size and mtime of the file on the MPC, so the transfer can be skipped (as rsync checks). */
+/** True if the copy has the size and mtime of the file on the MPC, so no transfer is needed. */
 export function copyIsCurrent(file: string, device: { mtime: number; size: number }): boolean {
   const st = statSync(file, { throwIfNoEntry: false });
   return st !== undefined && st.size === device.size && Math.floor(st.mtimeMs / 1000) === device.mtime;
 }
 
-/** Writes the copy with the mtime of the file on the MPC (epoch seconds), replacing the old one. */
+/** Writes the copy with the mtime of the file on the MPC. */
 export function saveCopy(file: string, bytes: Uint8Array, mtime: number): void {
   mkdirSync(dirname(file), { recursive: true });
   // own temp name per process: a CLI call and the MCP server may write at the same time; the last one wins
