@@ -87,6 +87,8 @@ export interface PluginInfo {
   name: string;
   manufacturer?: string;
   category?: string;
+  /** Name of the loaded preset; the sound may have been changed since. */
+  preset?: string;
 }
 
 export interface Pad {

@@ -72,6 +72,21 @@ test("render: drum grid", () => {
   assert.match(text, /1 note is off the grid.*1\.2\.540 A03 Hat 2/);
 });
 
+test("render: muted drum hits are marked, a sounding hit on the same step wins", () => {
+  const c = [n(0, 36, 240, 120), n(960, 36, 240, 110, { muted: true }), n(1920, 36, 240, 70), n(1920, 36, 240, 127, { muted: true })];
+  const text = renderDrumGrid(drumTrack, c, sig, bar1);
+  assert.ok(text.split("\n").includes("A01 Kick  X...m...x......."), text);
+  assert.match(text, /m = muted \(not heard\)/);
+  assert.doesNotMatch(renderDrumGrid(drumTrack, [n(0, 36)], sig, bar1), /muted/);
+});
+
+test("render: muted notes in a chord are marked and count neither for its name nor for the velocity", () => {
+  const c = [n(0, 61, 960, 100), n(0, 64, 960, 100), n(0, 68, 960, 100), n(0, 70, 960, 20, { muted: true })];
+  const text = renderMelodic(c, sig);
+  assert.match(text, /\[C#3 E3 G#3 A#3\(muted\)\] C#m 1\/4 v100/);
+  assert.match(text, /pitch classes by weight: (?!.*A#)/);
+});
+
 test("render: drum grid switches to 32nds for rolls", () => {
   const roll = Array.from({ length: 8 }, (_, i) => n(i * 120, 38));
   const text = renderDrumGrid(drumTrack, roll, sig, bar1);
