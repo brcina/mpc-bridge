@@ -1,4 +1,4 @@
-# 004 Test plan
+# 004 Manual test
 
 What to try by hand before this is merged. Tick what works. If something does not, leave it open and write down what
 happened; a few words are enough.
