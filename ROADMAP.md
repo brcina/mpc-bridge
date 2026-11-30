@@ -62,6 +62,8 @@ Small fixes and untested cases found along the way, done together later. Each na
 - [ ] The source line shows minutes only, so two saves within one minute look the same to the assistant. Add a short
       state id from the file content (`state 3f9a1c`); with it a tool could take the last id and answer "unchanged"
       (like an HTTP ETag), which saves the text of large results. (Device test of #3, 2026-11-30)
+- [ ] Claude Desktop with the README config (absolute node path): connection and one question not tested yet. (Device
+      test of #3, postponed by the user, 2026-11-30)
 
 ## Under observation
 
