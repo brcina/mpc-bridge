@@ -64,6 +64,11 @@ Small fixes and untested cases found along the way, done together later. Each na
       (like an HTTP ETag), which saves the text of large results. (Device test of #3, 2026-11-30)
 - [ ] Claude Desktop with the README config (absolute node path): connection and one question not tested yet. (Device
       test of #3, postponed by the user, 2026-11-30)
+- [ ] Muted drum hits look like sounding ones: `renderDrumGrid` goes by velocity alone, and chords leave out the muted,
+      probability and ratchet marks that single notes get. Wrong data for the assistant, do this one first. (Code review
+      of #3, 2026-11-30; since 012)
+- [ ] A track number that belongs to a bus or an output gives "No notes in this range." instead of "not found" with the
+      track list. (Code review of #3, 2026-11-30; since 012)
 
 ## Under observation
 

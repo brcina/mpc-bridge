@@ -52,9 +52,11 @@ export function sequenceText(project: Project, args: SequenceArgs = {}): ViewRes
     const list = project.sequences.map((s) => `${s.index + 1} "${s.name}"`).join(", ");
     return { notFound: `Sequence ${args.sequence} not found. Sequences: ${list}` };
   }
+  const locator = String(args.locator ?? "").trim();
+  const bars = String(args.bars ?? "").trim();
   const sel = selectRange(seq, {
-    ...(args.locator !== undefined && { locator: String(args.locator) }),
-    ...(args.bars !== undefined && { bars: String(args.bars) }),
+    ...(locator && { locator }),
+    ...(bars && { bars }),
   });
   if (sel.kind === "error") {
     return sel.invalid ? { invalid: sel.message, usage: sel.usage === true } : { notFound: sel.message };

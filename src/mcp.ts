@@ -17,7 +17,8 @@ export const INSTRUCTIONS =
   "get_sequence or get_material. For a general question about the song the overview is enough; do not load all notes. " +
   "Answer each new question about the song from a fresh tool call, as the user may have saved or opened another " +
   "project. After that first overview any of the tools will do, as each asks the MPC: call the one you need. If the " +
-  "source line changed, call get_overview again and reload what you still rely on. Suggestions should keep to the key set in Pad Perform; notes outside it may be " +
+  "project or its save time in the source line changed (the age in brackets always does), call get_overview again and " +
+  "reload what you still rely on. Suggestions should keep to the key set in Pad Perform; notes outside it may be " +
   "intended (passing tones, blue notes), so ask when they look unintended. The first line of every result says where " +
   "the data comes from and how old it is: if it is old, say so and suggest saving on the MPC. Explain ideas in plain " +
   "words; the user enters them by hand.";
@@ -53,7 +54,7 @@ const trackRefs = z
   .describe("Tracks by name (partial, case-insensitive) or 1-based number; omitted or empty means all tracks.");
 
 const schemas = {
-  get_sequence: z.object({
+  get_sequence: z.strictObject({
     sequence: z.union([z.number(), z.string()]).optional().describe("Sequence by 1-based number or name; default: the one selected on the MPC."),
     locator: z.union([z.string(), z.number()]).optional().describe("Locator by name, or slot 1-6. Not together with bars."),
     bars: z
@@ -62,7 +63,7 @@ const schemas = {
       .describe('Bar range, 1-based and inclusive: "17" or "17-32"; a number is that bar. Not together with locator.'),
     tracks: trackRefs,
   }),
-  get_material: z.object({
+  get_material: z.strictObject({
     scene: z.union([z.number(), z.string()]).describe("Scene by number (as on the MPC, from 1) or name."),
     tracks: trackRefs,
   }),
@@ -89,7 +90,7 @@ function createServer(load: Loader): McpServer {
       title: "Song overview",
       description:
         "The song open on the MPC: tempo, key (Pad Perform), sequences with locators, tracks, material scenes. No notes. Call this first.",
-      inputSchema: z.object({}),
+      inputSchema: z.strictObject({}),
       annotations,
     },
     () => handlers.get_overview(),
