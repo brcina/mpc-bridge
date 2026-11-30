@@ -59,6 +59,9 @@ Small fixes and untested cases found along the way, done together later. Each na
 - [ ] The chord name after a chord looks like a note: `[C#2 G#2] C#5` means a power chord on C#, but C#5 is also a
       note name, so an assistant can read it as a third note. Mark it, e.g. `[C#2 G#2] (chord C#5)`. Changes the note
       format of 012. (Device test of #3, 2026-11-30)
+- [ ] The source line shows minutes only, so two saves within one minute look the same to the assistant. Add a short
+      state id from the file content (`state 3f9a1c`); with it a tool could take the last id and answer "unchanged"
+      (like an HTTP ETag), which saves the text of large results. (Device test of #3, 2026-11-30)
 
 ## Under observation
 
