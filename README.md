@@ -11,8 +11,8 @@ Assistant:  (reads the song) The bass plays C#2 on every eighth and hits almost 
             Leave out beat 1 and come in on 1.2.480 instead; that gives the kick room …
 ```
 
-**Status:** v1 in progress. Reading and rendering local project files works (CLI, tested on real projects).
-Next: fetch projects from the MPC over SSH, MCP server. Progress: [ROADMAP.md](ROADMAP.md).
+**Status:** v1 in progress. Reading and rendering project files works, locally and fetched from the MPC over SSH
+(CLI). Next: MCP server. Progress: [ROADMAP.md](ROADMAP.md).
 
 Tested with an MPC Live III on MPC OS 3.10.1. Unofficial, not affiliated with Akai/inMusic.
 
@@ -21,13 +21,13 @@ Tested with an MPC Live III on MPC OS 3.10.1. Unofficial, not affiliated with Ak
 ```
 MPC (developer mode, SSH)
  └─ save the project (.xpj)
-        │ SSH (fetch, spec 003)
+        │ SSH (list, fetch)
         ▼
 Computer
  ├─ xpj.ts     gzip → 5 header lines → JSON
  ├─ parse.ts   JSON → song model (model.ts): tracks, pads, sequences, arrangement, locators, scenes, notes
  ├─ render.ts  text for the assistant: overview, notes per bar with chords, drum grid
- ├─ CLI        mpc-bridge overview | sequence | material
+ ├─ CLI        mpc-bridge list | fetch | overview | sequence | material
  └─ MCP        tools for the assistant (spec 004)
 ```
 
@@ -54,26 +54,61 @@ git clone https://github.com/brcina/mpc-bridge.git && cd mpc-bridge
 npm install
 ```
 
-With nvm: `nvm use` (the version is in `.nvmrc`).
+With nvm: `nvm use` (the version is in `.nvmrc`); `nvm alias default 24` once makes it the default in every new
+shell.
 
 ## Usage
 
 ```sh
-node src/cli.ts overview <project.xpj>                                   # sequences, locators, key, material
-node src/cli.ts sequence <project.xpj> [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--steps 16|32]
-node src/cli.ts material <project.xpj> <scene> [--track a,b] [--steps 16|32]   # clips of a scene
+node src/cli.ts list                                                     # projects on the MPC, the open one marked
+node src/cli.ts fetch    [project]                                       # copy the project to a local file, print its path
+node src/cli.ts overview [project|file.xpj]                              # sequences, locators, key, material
+node src/cli.ts sequence [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--steps 16|32]
+node src/cli.ts material [project|file.xpj] <scene> [--track a,b] [--steps 16|32]   # clips of a scene
 ```
+
+`npm link` puts the command `mpc-bridge` on the PATH, as `npm install -g` would; after that `mpc-bridge list` works
+from any folder.
+
+**Project names.** Without an argument the project currently open on the MPC is used; it is never guessed. A name is
+matched exactly, case-insensitively; an unknown name lists similar ones (`berlin` → Berlin-34, Berlin-35) but never
+picks one. An argument ending in `.xpj`, or naming an existing file, is read locally and makes no SSH connection.
+Every song output starts with a source line that says where the song came from and how old that state is, for example
+`Source: MPC · Berlin-35 · AutoSave of 14:02 (6 min ago) · drive 1`: unsaved changes on the MPC are never visible.
+The newer of the saved file and its AutoSave is used.
 
 `sequence` shows the arrangement of a sequence (default: the one selected on the MPC). A sequence over 16 bars needs
 `--locator` (name or slot 1–6) or `--bars` (`17` or `17-32`, 1-based); without them it lists its length and locators.
 `material` shows the clips of a scene (number or name). `--help` lists commands and options. Tracks are selected by number (as on the MPC, starting
 at 1) or by name (also partial, case-insensitive). Unknown names exit with status 1 and list what exists.
 
-Fetching a project from the MPC until `fetch` exists:
+`fetch` prints only the local path, so it chains: `node src/cli.ts fetch | xargs -d '\n' node src/cli.ts overview`.
+Each project has one local copy under `~/.cache/mpc-bridge/`; it is transferred again only when the file on the MPC
+changed (size or time). Every command needs the MPC: when it is unreachable there is no song, only a message (exit 3);
+a copy from before is never used instead.
+
+Exit codes: 0 ok, 1 not found, 2 usage or invalid configuration, 3 MPC not reachable or SSH problem, 4 invalid `.xpj`.
+
+### Connecting to the MPC
+
+Only the system `ssh` is used (`~/.ssh/config`, keys and known hosts apply). Once per computer:
 
 ```sh
-ssh root@<MPC-IP> 'cat "/media/<drive>/Projects/NAME.xpj"' > samples/NAME.xpj
+ssh root@<MPC-IP>        # confirm the host key
+ssh-copy-id root@<MPC-IP>
 ```
+
+The default host is `root@mpc-live-iii.local` (the MPC answers mDNS). Optional configuration in
+`~/.config/mpc-bridge/config.json`; every key has a default, `MPC_HOST` overrides `host`:
+
+| Key                     | Default                   | Meaning                                          |
+| ----------------------- | ------------------------- | ------------------------------------------------ |
+| `host`                  | `root@mpc-live-iii.local` | SSH destination, also a `~/.ssh/config` alias    |
+| `extraProjectDirs`      | `[]`                      | Additional absolute folders on the MPC to search |
+| `connectTimeoutSeconds` | `5`                       | SSH connect timeout                              |
+
+Projects are searched in `Projects/` on every mounted drive and in `/nvme/MPC Documents`. The tool only reads, and
+only when a command runs (no polling).
 
 ### Preparing the MPC (developer mode)
 
@@ -97,6 +132,12 @@ Notes for AI assistants: [AGENTS.md](AGENTS.md).
 mpc-bridge/
 ├─ src/
 │  ├─ xpj.ts       decode .xpj (gzip, header, JSON)
+│  ├─ config.ts    config file, XDG paths
+│  ├─ device.ts    ssh: discovery, transfer, failure classification
+│  ├─ projects.ts  project list from discovery, AutoSave pairing, name matching
+│  ├─ copy.ts      the local copy of a project read from the MPC
+│  ├─ source.ts    source argument, source line, `list`
+│  ├─ errors.ts    typed errors
 │  ├─ raw.ts       loose types for the raw JSON
 │  ├─ model.ts     song model + helpers (audible notes, positions, note names)
 │  ├─ parse.ts     raw JSON → song model

@@ -6,7 +6,7 @@ Phases: Idea → Requirements → Design → Ready → Build → Review → Done
 ## Now (v1)
 
 - [ ] [012 Song model: sequences, arrangement, locators, clip matrix](specs/012-song-model/) · Phase: Build · blocks 004
-- [ ] [003 CLI: `fetch` and `list` over SSH](specs/003-cli-fetch-list/) · Phase: Ready
+- [ ] [003 CLI: `fetch` and `list` over SSH](specs/003-cli-fetch-list/) · Phase: Review
 - [ ] [004 MCP server](specs/004-mcp-server/) · Phase: Ready
 
 ## Next (v2: Lua script on the MPC)
@@ -23,6 +23,41 @@ Phases: Idea → Requirements → Design → Ready → Build → Review → Done
 - [ ] [011 Performance on the device](specs/011-performance/) · Phase: Idea
 - [ ] [013 Content-based naming of clips and scenes](specs/013-content-based-naming/) · Phase: Idea
 - [ ] [014 Shared notation for ideas](specs/014-shared-notation/) · Phase: Idea
+- [ ] History of project states ("what changed since yesterday?"), maybe offline work on a project with the
+      assistant. No spec yet; removed from 003 as out of scope for v1 (003/D8, D10, 2026-11-30).
+
+## Follow-ups
+
+Small fixes and untested cases found along the way, done together later. Each names where it came from.
+
+- [ ] Pad Perform settings missing from the file are reported as "no key set in Pad Perform", which is a wrong
+      statement, not an error. The block is in all 8 known files; if it goes missing, a format change in a newer
+      firmware is the likely cause (block `version` 6). Report "key unknown: Pad Perform settings missing in the
+      file" instead; Chromatic stays "no key set". Not fatal: the rest of the song is still readable. Changes
+      012/D11; test in `test/model.test.ts`. (Device test of #2, 2026-11-29)
+- [ ] Scale names: the MPC (firmware 3.10.1.12) offers 19 scales; `SCALES` in `src/theory.ts` lacks Aeolian,
+      Flamenco, Gypsy, Hungarian Gypsy, Persian, Major Bebop and Whole Tone (notes then go unchecked: "scale … is not
+      known"). For each, save once on the device to see the stored `scaleType` and read the intervals from the pad
+      layout, since names like "Gypsy" have several definitions. "Melodic Minor" is in the table but not offered.
+      (Device test of #2, 2026-11-29)
+- [ ] `list` with a second external drive: drive names and numbering untested, no second drive at hand. Two known
+      gaps to fix along with it: an unlabelled drive is numbered among all folders under `/media` (labelled ones and
+      non-mounts too), so the only unlabelled drive can show as "drive 2"; a mount path with a space (`\040` in
+      `/proc/mounts`) never gets its label. (Device test and code review of #2, 2026-11-29/30)
+- [ ] Errors outside the known cases end in a Node stack trace with exit 1 (which means "not found"): an unwritable
+      or full `~/.cache` (every read writes the local copy), a path like `notes.txt/x.xpj` (ENOTDIR), a bad character
+      reference in `CurrentProject`. A local file without read permission gets exit 4 ("invalid .xpj"). Wanted: one
+      line, a fitting exit code. (Code review of #2, 2026-11-30)
+- [ ] A changed host key (MPC reflashed) gets the hint for an unknown key ("connect once by hand"), which ssh then
+      refuses too; check for "IDENTIFICATION HAS CHANGED" and point to `ssh-keygen -R <host>`. (Code review of #2,
+      2026-11-30)
+- [ ] `overview ""` (an empty variable in a script) lists every project as "similar"; an empty name should be a
+      usage error. (Code review of #2, 2026-11-30)
+- [ ] Show all scene and clip names in `overview`, nothing filtered: the user refers to parts by name, and the
+      assistant sees name and notes side by side and can judge a misleading name better than a rule in the code.
+      The note that names may be defaults or copy leftovers goes into the `get_overview` tool description (always
+      sent, unlike the server `instructions`); wording still open, it must be general, not drawn from one project.
+      Changes the names decision in 012; touches 004. (Device test of #2, 2026-11-29)
 
 ## On the device
 

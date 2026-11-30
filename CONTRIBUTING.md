@@ -38,6 +38,13 @@ idea ──▶ requirements.md ──▶ design.md ──▶ code ──▶ revi
 
 Shortcuts are fine: small pieces of work may skip the design, pure probes need no long grill phase.
 
+### From build to pull request
+
+Once the build is started, the AI assistant works on its own until the pull request: spec check, clarifications
+written into the spec, build, AI review, fixing findings, checking the tests. It asks only if the scope would change
+or something would be written on a device. Each step is its own commit (spec clarifications, build, review fixes),
+so the history shows what changed. The user comes back in at the pull request.
+
 ### Review
 
 One pull request per spec, covering one coherent end-to-end function (not artificially small).
@@ -47,8 +54,10 @@ One pull request per spec, covering one coherent end-to-end function (not artifi
    gets only the branch diff, the spec (requirements, design) and the standards (this file, ADRs, glossary). It
    checks two things: does the code do what the spec asks, nothing missing, nothing extra; does it follow the
    standards. Findings are fixed on the branch or answered.
-3. Pull request after asking the user. Description: what it delivers in one sentence and the link to the spec.
-   The review findings and what became of them go into one PR comment.
+3. Pull request after asking the user. Description: what it delivers in one sentence, the link to the spec, and a
+   short checklist for the manual test (from the acceptance criteria, ticked off on the pull request).
+   The review findings are not posted on the pull request: fixes are named in the commit messages, deferred ones go
+   into "Follow-ups" in `ROADMAP.md`.
    The AI review is a trial: each finding is marked real (fixed) or noise (dropped). After three pull requests
    (012, 003, 004) the user decides to keep it, switch to a different model as reviewer, or drop it.
 
@@ -60,9 +69,32 @@ model reviewing itself (models favour their own output); a weaker reviewer adds 
 - **Build** with Sonnet.
 - **Review** with Opus, in a fresh context.
 
-4. The user reviews the code (on GitHub or in the IDE) and comments; changes go onto the branch.
-5. The user tests the function by hand, end to end (e.g. on the MPC). Without this manual test a spec is not Done.
-6. The user merges. An AI assistant never merges.
+4. The user tests the function by hand, end to end (e.g. on the MPC), along the checklist; read-only points the AI
+   assistant checks on the device itself. Without this manual test a spec is not Done. What it finds is fixed on the
+   branch.
+5. The AI review (step 2) runs again after the fixes and after every larger change; the assistant starts it on its
+   own. Small findings that do not block the pull request go into "Follow-ups" in `ROADMAP.md`.
+6. The user reviews the code locally with [difit](https://github.com/yoshiko-pg/difit) and hands the comments to the
+   AI assistant ("Copy All Prompt"), which fixes them on the branch. No review comments on GitHub: the repo is public.
+   This review is always the last step before the merge.
+
+   ```sh
+   npx difit spec/NNN-name main --merge-base   # the whole branch
+   npx difit spec/NNN-name <commit>            # only what changed since a commit, e.g. the one last reviewed
+   ```
+
+7. The user merges. An AI assistant never merges.
+
+**Merge rule** (GitHub ruleset on `main`): a pull request into `main` can only be merged when the checks `test`
+(type check, tests, Markdown format) and `checklist` (no unticked `- [ ]` in the description) are green. A checklist
+item that does not apply stays unticked and is struck through from the start of its text, with the reason after it:
+
+```markdown
+- [ ] ~~MPC off: offline message, exit 3~~ not testable on this trip
+```
+
+Strikethrough anywhere else in the line (`- [ ] MPC off ~~…~~`) does not count. `main` takes no direct pushes, force
+pushes or deletion; every change goes through a pull request.
 
 ### Where things live
 
@@ -81,7 +113,8 @@ requirement. How it is built (modules, algorithms, commands on the device, cache
 
 ### Writing specs
 
-- Decisions are numbered `D1`, `D2` … and referred to as `003/D2` from designs, code, tests and other specs.
+- Decisions are numbered `D1`, `D2` … and referred to as `003/D2` from designs, tests and other specs, not from code
+  comments.
 - Every decision says _why_. Decisions that outlive the spec become an ADR; the spec links it (`→ ADR 0004`).
   New terms go into the glossary.
 - Concrete rather than prose: syntax, output examples, messages, acceptance criteria. Tests refer to the decision or

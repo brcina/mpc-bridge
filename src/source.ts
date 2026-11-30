@@ -1,0 +1,117 @@
+import { statSync } from "node:fs";
+import { basename } from "node:path";
+import { decodeXpj } from "./xpj.ts";
+import { cacheDir, loadConfig } from "./config.ts";
+import { discover, transfer, type SshRunner } from "./device.ts";
+import { FetchFailure } from "./errors.ts";
+import { copyIsCurrent, copyPath, saveCopy } from "./copy.ts";
+import { buildProjects, chooseByName, projectNameOf, type DeviceProject, type Projects } from "./projects.ts";
+
+export interface Deps {
+  run: SshRunner;
+  now: () => Date;
+  env: Record<string, string | undefined>;
+}
+
+export interface ResolvedSource {
+  path: string;
+  name: string;
+  /** File name for error messages. */
+  label: string;
+  /** `Source: …` */
+  line: string;
+}
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** Local time; `HH:MM` for today. */
+export function formatTime(date: Date, now: Date): string {
+  const hm = `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+  const sameDay =
+    date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
+  if (sameDay) return hm;
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${hm}`;
+}
+
+export function formatAge(date: Date, now: Date): string {
+  const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.floor(hours / 24);
+  return days === 1 ? "1 day ago" : `${days} days ago`;
+}
+
+const stamped = (epochSeconds: number, now: Date) => {
+  const d = new Date(epochSeconds * 1000);
+  return `${formatTime(d, now)} (${formatAge(d, now)})`;
+};
+
+function deviceLine(p: DeviceProject, now: Date): string {
+  const parts = ["Source: MPC", p.name];
+  const { kind, file } = p.state;
+  parts.push(`${kind === "autosave" ? "AutoSave of" : "saved"} ${stamped(file.mtime, now)}`);
+  parts.push(p.drive);
+  if (kind === "saved" && p.autosave && file.mtime > p.autosave.mtime) parts.push("newer than AutoSave");
+  return parts.join(" · ");
+}
+
+function localFile(arg: string, now: Date): ResolvedSource | undefined {
+  const st = statSync(arg, { throwIfNoEntry: false });
+  if (!st?.isFile()) {
+    if (/\.xpj$/i.test(arg)) throw new FetchFailure({ kind: "fileNotFound", path: arg });
+    return undefined;
+  }
+  return { path: arg, name: projectNameOf(arg), label: arg, line: `Source: file · ${arg} · modified ${stamped(st.mtimeMs / 1000, now)}` };
+}
+
+/** Resolves a source argument to a local file: the given file, or the project read from the MPC. */
+export async function resolveSource(arg: string | undefined, deps: Deps, mode: "song" | "fetch"): Promise<ResolvedSource> {
+  if (mode === "song" && arg !== undefined) {
+    const local = localFile(arg, deps.now());
+    if (local) return local;
+  }
+
+  const config = loadConfig(deps.env);
+  const listing = await discover(deps.run, config);
+
+  const { projects, open, openNotFound } = buildProjects(listing);
+  let project: DeviceProject;
+  if (arg === undefined) {
+    if (open) project = open;
+    else if (openNotFound !== undefined) throw new FetchFailure({ kind: "openNotFound", name: openNotFound });
+    else throw new FetchFailure({ kind: "noCurrentProject" });
+  } else {
+    const match = chooseByName(projects, arg);
+    if (match.kind === "notFound") throw new FetchFailure({ kind: "notFound", name: arg, similar: match.similar });
+    project = match.item;
+  }
+
+  const dev = project.state.file;
+  const line = deviceLine(project, deps.now());
+  const path = copyPath(cacheDir(deps.env), project.driveKey, project.name);
+  const result = { path, name: project.name, label: basename(dev.path), line };
+  if (copyIsCurrent(path, dev)) return result;
+
+  const bytes = await transfer(deps.run, config, dev.path);
+  try {
+    decodeXpj(bytes);
+  } catch (err) {
+    throw new FetchFailure({ kind: "invalidFile", path: basename(dev.path), problem: (err as Error).message });
+  }
+  saveCopy(path, bytes, dev.mtime);
+  return result;
+}
+
+export interface ProjectList extends Projects {
+  /** Configured SSH host. */
+  host: string;
+}
+
+/** Everything on the MPC; throws `offline` like `resolveSource`. */
+export async function listProjects(deps: Deps): Promise<ProjectList> {
+  const config = loadConfig(deps.env);
+  const listing = await discover(deps.run, config);
+  return { host: config.host, ...buildProjects(listing) };
+}
