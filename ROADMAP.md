@@ -5,7 +5,7 @@ Phases: Idea → Requirements → Design → Ready → Build → Review → Done
 
 ## Now (v1)
 
-- [ ] [004 MCP server](specs/004-mcp-server/) · Phase: Review
+Done. Open points: [Follow-ups](#follow-ups).
 
 ## Next (v2: Lua script on the MPC)
 
@@ -102,6 +102,8 @@ not, and how to check. An entry leaves the list with a finding (→ Follow-ups o
 
 ## Done
 
+- [x] [004 MCP server](specs/004-mcp-server/) (2026-11-30, PR #3): three read-only tools for the song open on the MPC;
+      Claude Desktop not tested yet
 - [x] [003 CLI: `fetch` and `list` over SSH](specs/003-cli-fetch-list/) (2026-11-30, PR #2): `list`, `fetch`, project
       names, one local copy per project; no offline mode
 - [x] [012 Song model: sequences, arrangement, locators, clip matrix](specs/012-song-model/) (2026-11-29, PR #1)

@@ -121,4 +121,11 @@ Measured with the old `tracks` output (before 012); full output per sequence: 4 
 
 ## Outcome
 
-_After the build: findings, deviations._
+Merged 2026-11-30 (PR #3). Found in the device and conversation tests:
+
+- The assistant answered follow-up questions from notes loaded earlier → the instructions ask for a fresh tool call per
+  question (D16).
+- The key depended on an earlier `get_overview`, and the track names did not show which plugin is a bass → D20, D21.
+- Asked for the key, the assistant names the likelier one and asks; D20 allows that.
+- Asked for bars 17–24 it loaded 13–25: some context before and after is accepted.
+- Not tested: Claude Desktop ("Follow-ups" in `ROADMAP.md`); touchscreen lag is under observation there.
