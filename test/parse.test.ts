@@ -45,7 +45,7 @@ const synthetic = {
       program: {
         name: "Bass",
         type: 3,
-        plugin: { plugin: { description: { name: "Hype", manufacturerName: "AIR Music Technology", category: "Synth" } } },
+        plugin: { plugin: { description: { name: "Hype", manufacturerName: "AIR Music Technology", category: "Synth" }, presetName: "Analog Thump" } },
       },
     },
     { name: "Return 1", program: { name: "Return 1", type: 7 } },
@@ -119,7 +119,7 @@ test("parseProject: tracks, kinds, plugin, pads", () => {
 
   const bass = p.tracks[1]!;
   assert.equal(bass.mute, true);
-  assert.deepEqual(bass.plugin, { name: "Hype", manufacturer: "AIR Music Technology", category: "Synth" });
+  assert.deepEqual(bass.plugin, { name: "Hype", manufacturer: "AIR Music Technology", category: "Synth", preset: "Analog Thump" });
   assert.deepEqual(bass.pads, []);
 });
 

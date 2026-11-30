@@ -56,11 +56,17 @@ _Grill phase 2026-11-29, complete. Spec check before the build 2026-11-29: align
   (for a general question the overview is enough); make one fresh tool call per new question, any tool will do, and reload
   what is still relied on if the project or its save time changed (not just the age) — _because_ in the device test (2026-11-30) the first question loaded all 47 bars and the
   follow-up questions were answered from them without asking the MPC;
-  keep to the Pad Perform key and ask about notes outside it that look unintended; mind the source line and mention an old state (ask to save).
+  treat the key as in D20 and ask about notes outside it that look unintended; mind the source line and mention an old state (ask to save).
 - **D17** Not found (sequence, locator, scene, track, bars past the end): a normal result naming what exists, so the
   assistant can retry. Invalid input (`locator` and `bars` together, unreadable `bars`): an error result.
 - **D19** "Old" in the source line is left to the assistant: the line states the age; the instructions ask to mention
   it when it matters (e.g. the user refers to something just changed).
+- **D20** Every result with notes names the key as well (Pad Perform and the estimate, for the whole sequence or scene);
+  neither decides, and if they disagree the assistant asks. — _because_ without it the key depends on an earlier
+  `get_overview`; the device test had Pad Perform on E Dorian with notes in C# minor. Adds to the output of 012/D13.
+- **D21** The preset name of a plugin track is shown. It is a hint at the role: the sound may have been changed, and
+  some names say nothing. — _because_ the assistant could not tell whether "Plugin 001" is a bass. Adds to 012/D13.
+- **D22** Muted notes are marked in the drum grid (`m`) and in chords, and do not count for the key of a track. Fixes 012.
 - **D18** Song data (notes, track and project names) goes to the provider of the AI assistant; the README says so.
 
 **Non-goals**

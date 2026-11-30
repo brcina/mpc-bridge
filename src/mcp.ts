@@ -18,8 +18,10 @@ export const INSTRUCTIONS =
   "Answer each new question about the song from a fresh tool call, as the user may have saved or opened another " +
   "project. After that first overview any of the tools will do, as each asks the MPC: call the one you need. If the " +
   "project or its save time in the source line changed (the age in brackets always does), call get_overview again and " +
-  "reload what you still rely on. Suggestions should keep to the key set in Pad Perform; notes outside it may be " +
-  "intended (passing tones, blue notes), so ask when they look unintended. The first line of every result says where " +
+  "reload what you still rely on. The key set in Pad Perform and the estimate from " +
+  "the notes are both hints, and neither decides: the setting may be left over, the estimate is weak with few notes. If " +
+  "they disagree, ask. Notes outside the key may be intended (passing tones, blue notes), so ask when they look " +
+  "unintended. A preset name hints at a track's role (bass, pad, lead) but does not prove it. The first line of every result says where " +
   "the data comes from and how old it is: if it is old, say so and suggest saving on the MPC. Explain ideas in plain " +
   "words; the user enters them by hand.";
 

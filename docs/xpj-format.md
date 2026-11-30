@@ -112,7 +112,9 @@ Plugin name and manufacturer are in `program.plugin.plugin.description`:
 ```
 
 Seen: Hype, Bassline, OPx-4, DrumSynth:Multi (AIR), Utopia, Homage, Feel It (Native Instruments).
-The plugin state (`state`) is an opaque blob → sounds/presets are not readable.
+The plugin state (`state`) is an opaque blob, so the sound itself is not readable. The name of the loaded preset is, in
+`program.plugin.plugin.presetName` (all plugin tracks of the 5 sample projects have it). `presetEdited` is next to it;
+its meaning is not verified. `category` there is only "Synth" or empty, not the preset's category.
 
 ### 4.2 Drum programs (type 0): pads, notes, samples ✅
 
