@@ -146,4 +146,4 @@ this works. Alternative without `npm link`: `claude mcp add mpc-bridge -- node /
 - [x] `cli.ts`: `mcp` command; CLI and MCP share render calls (+ equality test)
 - [x] stdio smoke test in `npm test`
 - [x] README: setup, tools, privacy note
-- [ ] Manual check against the acceptance criteria, including `claude mcp add` with Claude Code and Claude Desktop (v2 SDK negotiation)
+- [x] Manual check against the acceptance criteria, including `claude mcp add` with Claude Code (v2 SDK negotiation); Claude Desktop postponed, see `manual-test.md`
