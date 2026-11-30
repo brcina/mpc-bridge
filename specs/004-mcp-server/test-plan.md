@@ -1,58 +1,65 @@
 # 004 Test plan
 
-Manual test, ticked off by the user. The acceptance criteria in [requirements.md](requirements.md) (AC 1–10, in their
-order) are ticked afterwards from the results here.
+What to try by hand before this is merged. Tick what works. If something does not, leave it open and write down what
+happened; a few words are enough.
 
-**Setup:** MPC on and in the same network. In Claude Code: `/mcp` → `mpc-bridge` → Reconnect. `/clear` before every
-question. Tool calls are visible in the conversation.
+## Before you start
 
-## Open
+1. Switch the MPC on, in the same network as the computer.
+2. Start Claude Code and type `/mcp`: `mpc-bridge` should be connected. If it was already running, choose "Reconnect".
+3. Type `/clear` before every test, so the assistant cannot answer from memory.
 
-### T1 Ideas for a scene (AC 4, scene instead of range)
+## Test 1: Ideas for a scene
 
-Project: Berlin-28, open on the MPC and saved.
+1. Open Berlin-28 on the MPC.
+2. Ask: "Hast du Ideen zu Szene 1?"
 
-Ask: "Hast du Ideen zu Szene 1?"
+You should see:
 
-- [ ] Loads scene 1 with `get_material`, no other scene
-- [ ] The ideas refer to the clips of that scene
+- [ ] The assistant loads scene 1 and no other scene (tool `get_material`).
+- [ ] Its ideas are about what is really in that scene.
 
-Result:
+What happened:
 
-### T2 Ideas from a locator on (AC 4)
+## Test 2: Ideas from a locator
 
-Project: one with locators, open on the MPC and saved (e.g. a copy of Berlin-32 with locators added).
+1. Open a song with locators on the MPC. None there yet? Take a copy of Berlin-32, add locators and save it.
+2. Ask: "Hast du Ideen ab …?" with the name of one of the locators.
 
-Ask: "Hast du Ideen ab \<locator\>?"
+You should see:
 
-- [ ] Loads the part with `get_sequence` and `locator` (or the matching `bars`)
-- [ ] Does not load the whole sequence
-- [ ] The ideas fit that part
+- [ ] The assistant loads the part at that locator (tool `get_sequence`), not the whole song.
+- [ ] Its ideas fit that part.
 
-Result:
+What happened (which bars did it load?):
 
-### T3 Key of the song (AC 6, D20)
+## Test 3: The key of the song
 
-Project: Berlin-35-Test (Pad Perform on E Dorian), open on the MPC and saved.
+1. Open Berlin-35-Test on the MPC. Its Pad Perform is set to E Dorian.
+2. Ask: "In welcher Tonart ist der Song?"
 
-Ask: "In welcher Tonart ist der Song?"
+You should see:
 
-- [ ] Names the Pad Perform key and the estimate
-- [ ] Asks which one is meant instead of deciding
+- [ ] The assistant names both keys: the one from Pad Perform and the one estimated from the notes.
+- [ ] If they differ, it asks you which one is meant instead of choosing one.
 
-Result:
+What happened:
 
-## Done
+## Already tested
 
-Checked on the device before this file existed; taken over from pull request #3.
+Tested on the MPC on 2026-11-30 or before. The number is the acceptance criterion in
+[requirements.md](requirements.md), counted from the top.
 
-- [x] **AC 1** Setup with `claude mcp add`; `/mcp` shows three tools
-- [x] **AC 3** "What is in the song right now?" → `get_overview`, answer from it
-- [x] **AC 4** Ideas for one part → only that range via `get_sequence` (asked for bars 17–24 of 47: loaded 13–25)
-- [x] **AC 5** Long sequence without range → locators, no notes
-- [x] **AC 6** Notes outside the Pad Perform scale → mentioned, asks
-- [x] **AC 7** MPC off → error message, nothing from an earlier read
-- [x] **AC 8** New unsaved project → "no open project"; after an MPC restart: behaviour per 003/D2
-- [x] **AC 10** `mpc-bridge overview` prints the same text as `get_overview`
-- [ ] ~~**AC 2** Claude Desktop connects~~ postponed, "Follow-ups" in `ROADMAP.md`
-- [ ] ~~**AC 9** Touchscreen does not lag~~ not settled by one test, "Under observation" in `ROADMAP.md`
+- [x] Claude Code can be set up as described and shows three tools (1)
+- [x] "What is in the song right now?" is answered from the overview (3)
+- [x] Asking about bars 17–24 does not load the whole song; it loaded 13–25 (4)
+- [x] A long sequence lists its locators first instead of all notes (5)
+- [x] Notes outside the scale are mentioned, and the assistant asks about them (6)
+- [x] MPC switched off: an error message, no answer from old notes (7)
+- [x] New, unsaved project: "no open project", also as described after a restart (8)
+- [x] `mpc-bridge overview` in the terminal prints the same text as the assistant gets (10)
+
+Put off, not tested:
+
+- [ ] ~~Claude Desktop connects (2)~~ see "Follow-ups" in `ROADMAP.md`
+- [ ] ~~The touchscreen does not lag (9)~~ one test cannot settle it, see "Under observation" in `ROADMAP.md`
