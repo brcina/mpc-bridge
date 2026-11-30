@@ -63,6 +63,7 @@ export function resolveSequence(p: Project, ref?: string | number): Sequence | u
 /** Find a scene by number (1-based) or by name, case-insensitive. */
 export function resolveScene(p: Project, ref: string | number): Scene | undefined {
   const text = String(ref).trim();
+  if (!text) return undefined;
   if (/^\d+$/.test(text)) return p.scenes.find((s) => s.number === Number(text));
   return p.scenes.find((s) => s.name.toLowerCase() === text.toLowerCase());
 }

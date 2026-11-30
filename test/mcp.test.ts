@@ -102,6 +102,28 @@ test("004/D4: a changed file is parsed again", async () => {
   assert.equal(b.project.masterTempo, 99);
 });
 
+test("004/D4: the same content under another name shows the new name", async () => {
+  const a = await loadCurrentProject(online().deps);
+  const path = song.path.replace(/[^/]+\.xpj$/, "Copy.xpj");
+  const bytes = makeXpj(songData());
+  const copy = fakeMpc(ok(listingText(path, [["/media/disk-a", ""]], [{ ...song, path, size: bytes.length }])), { [path]: bytes });
+  const b = await loadCurrentProject({ run: copy.run, now: () => now, env: tempEnv() });
+  assert.notEqual(a.project.name, "Copy");
+  assert.equal(b.project.name, "Copy");
+});
+
+test("004/D16: the instructions do not take the changing age for a change of the song", () => {
+  assert.match(INSTRUCTIONS, /the age in brackets always does/);
+});
+
+test("004/D17: blank optional references count as not given, a blank scene matches nothing", async () => {
+  const h = handlers(online().deps);
+  assert.equal(text(await h.get_sequence({ sequence: 2, locator: "", bars: " " })), text(await h.get_sequence({ sequence: 2 })));
+  const range = await h.get_sequence({ sequence: 2, bars: "1", locator: "" });
+  assert.equal(range.isError, undefined);
+  assert.match(text(await h.get_material({ scene: " " })), /not found/);
+});
+
 test("004/D5: loadCurrentProject throws typed errors", async () => {
   await assert.rejects(loadCurrentProject(online("").deps), (e: unknown) => e instanceof FetchFailure && e.error.kind === "noCurrentProject");
 });
@@ -147,8 +169,9 @@ test("004/D6: stdio smoke test: initialize and tools/list, only protocol on stdo
   send({ jsonrpc: "2.0", method: "notifications/initialized" });
   send({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
   send({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "get_material", arguments: {} } });
+  send({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "get_sequence", arguments: { track: ["Bass"] } } });
   const deadline = Date.now() + 15_000;
-  while (!/"id":3/.test(stdout) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
+  while (!(/"id":3/.test(stdout) && /"id":4/.test(stdout)) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
   child.stdin.end();
   assert.equal(await exited, 0, stderr);
 
@@ -163,4 +186,6 @@ test("004/D6: stdio smoke test: initialize and tools/list, only protocol on stdo
   // a call that fails the schema (scene missing) is rejected before any handler, so no ssh runs
   const bad = messages.find((m) => m.id === 3)!;
   assert.ok(bad.error || bad.result?.isError === true, JSON.stringify(bad));
+  // a misspelled argument is named, not dropped
+  assert.match(JSON.stringify(messages.find((m) => m.id === 4)), /nrecognized key.*track/);
 });

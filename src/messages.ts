@@ -14,10 +14,7 @@ interface Described {
   code: number;
 }
 
-/**
- * Message and exit code of an error. The MCP variant names no CLI commands; it lists no cached projects in either
- * variant (the CLI adds that itself).
- */
+/** Message and exit code of an error; the MCP variant names no CLI commands. */
 export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
   const cli = target === "cli";
   switch (e.kind) {
@@ -60,7 +57,7 @@ export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
     case "connectionRefused":
       return { code: 3, message: `${hostName(e.host)} refuses SSH connections. Is developer mode enabled?` };
     case "device":
-      return { code: 3, message: cli ? e.stderr || "Command on the MPC failed." : `Command on the MPC failed: ${e.stderr}` };
+      return { code: 3, message: cli ? e.stderr || "Command on the MPC failed." : `Command on the MPC failed${e.stderr ? `: ${e.stderr}` : "."}` };
     case "fileNotFound":
       return { code: 1, message: `File not found: ${e.path}` };
     case "invalidFile":

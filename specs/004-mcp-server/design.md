@@ -95,7 +95,8 @@ locator or a bar past the end is not).
 > get_sequence or get_material. For a general question about the song the overview is enough; do not load all notes.
 > Answer each new question about the song from a fresh tool call, as the user may have saved or opened another
 > project. After that first overview any of the tools will do, as each asks the MPC: call the one you need. If the
-> source line changed, call get_overview again and reload what you still rely on. Suggestions should keep to the key set in Pad Perform; notes outside it may be
+> project or its save time in the source line changed (the age in brackets always does), call get_overview again and
+> reload what you still rely on. Suggestions should keep to the key set in Pad Perform; notes outside it may be
 > intended (passing tones, blue notes) — ask when they look unintended. The first line of every result says where
 > the data comes from and how old it is: if it is old, say so and suggest saving on the MPC. Explain ideas in plain
 > words; the user enters them by hand.
