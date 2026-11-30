@@ -5,8 +5,6 @@ Phases: Idea → Requirements → Design → Ready → Build → Review → Done
 
 ## Now (v1)
 
-- [ ] [012 Song model: sequences, arrangement, locators, clip matrix](specs/012-song-model/) · Phase: Build · blocks 004
-- [ ] [003 CLI: `fetch` and `list` over SSH](specs/003-cli-fetch-list/) · Phase: Review
 - [ ] [004 MCP server](specs/004-mcp-server/) · Phase: Review
 
 ## Next (v2: Lua script on the MPC)
@@ -65,6 +63,9 @@ Small fixes and untested cases found along the way, done together later. Each na
 
 ## Done
 
+- [x] [003 CLI: `fetch` and `list` over SSH](specs/003-cli-fetch-list/) (2026-11-30, PR #2): `list`, `fetch`, project
+      names, one local copy per project; no offline mode
+- [x] [012 Song model: sequences, arrangement, locators, clip matrix](specs/012-song-model/) (2026-11-29, PR #1)
 - [x] [002 Clarify AutoSave behaviour](specs/002-clarify-autosave/) (2026-11-29): AutoSave every 5 min next to the
       project; never for unsaved projects; newer of saved/AutoSave wins
 
