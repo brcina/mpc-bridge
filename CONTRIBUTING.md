@@ -105,7 +105,8 @@ requirement. How it is built (modules, algorithms, commands on the device, cache
 
 ### Writing specs
 
-- Decisions are numbered `D1`, `D2` … and referred to as `003/D2` from designs, code, tests and other specs.
+- Decisions are numbered `D1`, `D2` … and referred to as `003/D2` from designs, tests and other specs, not from code
+  comments.
 - Every decision says _why_. Decisions that outlive the spec become an ADR; the spec links it (`→ ADR 0004`).
   New terms go into the glossary.
 - Concrete rather than prose: syntax, output examples, messages, acceptance criteria. Tests refer to the decision or

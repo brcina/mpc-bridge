@@ -66,10 +66,7 @@ function localFile(arg: string, now: Date): ResolvedSource | undefined {
   return { path: arg, name: projectNameOf(arg), label: arg, line: `Source: file · ${arg} · modified ${stamped(st.mtimeMs / 1000, now)}` };
 }
 
-/**
- * Resolves a source argument to a local file. `song` commands also accept a local file; otherwise the project is read
- * from the MPC and saved as a local copy. Without the MPC there is no song (003/D10).
- */
+/** Resolves a source argument to a local file: the given file, or the project read from the MPC. */
 export async function resolveSource(arg: string | undefined, deps: Deps, mode: "song" | "fetch"): Promise<ResolvedSource> {
   if (mode === "song" && arg !== undefined) {
     const local = localFile(arg, deps.now());

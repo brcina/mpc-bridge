@@ -151,10 +151,7 @@ export type NameMatch<T> = { kind: "found"; item: T } | { kind: "notFound"; simi
 /** Names that contain the query (case-insensitive) are suggested, at most this many. */
 export const MAX_SIMILAR = 5;
 
-/**
- * Only the exact name (case-insensitive) is chosen, the newest of equal names (D15). Names that contain the query are
- * only suggested, never chosen (D14).
- */
+/** Only the exact name (case-insensitive) is chosen; names that contain the query are only suggested. */
 export function chooseByName<T extends { name: string; mtime: number }>(items: T[], query: string): NameMatch<T> {
   const q = query.toLowerCase();
   const exact = items.filter((i) => i.name.toLowerCase() === q);

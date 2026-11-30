@@ -25,7 +25,7 @@ export const spawnSsh: SshRunner = (args, { input }) =>
     child.stdin.end(input);
   });
 
-/** ssh's texts for an unreachable MPC: only these get the offline message (D10), other ssh failures stay as printed. */
+/** ssh's texts for an unreachable MPC; other ssh failures are shown as printed. */
 const UNREACHABLE =
   /Could not resolve hostname|timed out|No route to host|Network is unreachable|Host is down|not responding|Connection closed by|Connection reset/i;
 
@@ -70,9 +70,7 @@ export interface DeviceRoots {
 }
 const DEVICE_ROOTS: DeviceRoots = { media: "/media", nvme: "/nvme", currentProject: "/data/Settings/MPC/CurrentProject" };
 
-// BusyBox sh/find/stat/awk only. `[`/`]` in find patterns are escaped; the tab comes from printf because
-// `stat -c` does not expand `\t`. `roots` exists so that tests can run the script against a local folder tree.
-/** Script for one SSH call that prints the open project, the drives and every `.xpj`: one call spares the MPC (D18). */
+/** Script that runs on the MPC in one SSH call, so the MPC is not loaded more than needed. */
 export function discoveryScript(extraDirs: string[], roots: DeviceRoots = DEVICE_ROOTS): string {
   const dirs = [`${roots.media}/*/Projects`, shellQuote(`${roots.nvme}/MPC Documents`), ...extraDirs.map(shellQuote)].join(" ");
   const q = shellQuote;
