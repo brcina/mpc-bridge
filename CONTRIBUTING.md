@@ -22,8 +22,8 @@ Spec-driven development: every piece of work starts as an idea, becomes requirem
 Approving a design does not start the build: specs can be prepared ahead, the build starts on explicit request.
 
 ```
-idea ──▶ requirements.md ──▶ design.md ──▶ code ──▶ review ──▶ merged
-          (grill phase)       (tasks at the end)    (AI review, PR, user review + manual test)
+idea ──▶ requirements.md ──▶ design.md ──▶ code ──▶ review ──▶ pull request ──▶ merged
+          (grill phase)       (tasks at the end)    (AI review, manual test, user review)
 ```
 
 | Phase            | What happens                                                                                                                                                             | Result                                    |
@@ -38,29 +38,62 @@ idea ──▶ requirements.md ──▶ design.md ──▶ code ──▶ revi
 
 Shortcuts are fine: small pieces of work may skip the design, pure probes need no long grill phase.
 
-### From build to pull request
+### From build to manual test
 
-Once the build is started, the AI assistant works on its own until the pull request: spec check, clarifications
-written into the spec, build, AI review, fixing findings, checking the tests. It asks only if the scope would change
-or something would be written on a device. Each step is its own commit (spec clarifications, build, review fixes),
-so the history shows what changed. The user comes back in at the pull request.
+Once the build is started, the AI assistant works on its own until the manual test: spec check, clarifications
+written into the spec, build, AI review, fixing findings, checking the tests, writing `manual-test.md`. It asks only
+if the scope would change or something would be written on a device. Each step is its own commit (spec
+clarifications, build, review fixes), so the history shows what changed. The user comes back in at the manual test.
 
 ### Review
 
-One pull request per spec, covering one coherent end-to-end function (not artificially small).
+Everything up to the user's review happens on the branch. The pull request is opened last, when the work is finished,
+so it is not a place for work in progress. One pull request per spec, covering one coherent end-to-end function (not
+artificially small).
 
-1. `npm test` and `npm run typecheck` green.
+1. `npm test`, `npm run typecheck` and `npm run format:check` green.
 2. AI review by a separate agent in a fresh context: it knows nothing of the conversation that wrote the code and
    gets only the branch diff, the spec (requirements, design) and the standards (this file, ADRs, glossary). It
    checks two things: does the code do what the spec asks, nothing missing, nothing extra; does it follow the
-   standards. Findings are fixed on the branch or answered.
-3. Pull request after asking the user. Description: what it delivers in one sentence, the link to the spec, and a
-   short checklist for the manual test (from the acceptance criteria, ticked off on the pull request).
-   The review findings are not posted on the pull request: fixes are named in the commit messages, deferred ones go
-   into "Follow-ups" in `ROADMAP.md`. Each finding is marked real (fixed) or noise (dropped) in the commit message, so
-   the value of the review stays visible.
+   standards. Findings are fixed on the branch or answered. Each finding is marked real (fixed) or noise (dropped) in
+   the commit message, so the value of the review stays visible; deferred ones go into "Follow-ups" in `ROADMAP.md`.
+3. Manual test along `specs/NNN-title/manual-test.md` (see [below](#manual-test)).
+4. The AI review (step 2) runs again after the fixes and after every larger change; the assistant starts it on its
+   own. Small findings that do not block the merge go into "Follow-ups" in `ROADMAP.md`.
+5. The user reviews the code locally with [difit](https://github.com/yoshiko-pg/difit) and hands the comments to the
+   AI assistant, which fixes them on the branch. The assistant can start difit itself in the background: closing the
+   browser tab ends difit, which then prints all comments for the assistant. Started by hand, "Copy All Prompt"
+   copies them. No review comments on GitHub: the repo is public.
 
-**Models** (kept after a trial over three pull requests, 2026-11-29): a reviewer that is a different and stronger
+   ```sh
+   difit spec/NNN-name main --merge-base   # the whole branch
+   difit spec/NNN-name <commit>            # only what changed since a commit, e.g. the one last reviewed
+   ```
+
+6. Pull request, after asking the user. Only when every point in `manual-test.md` and every acceptance criterion is
+   ticked, or struck through with a reason. The same commit round fills in "Outcome" and the phase in `ROADMAP.md`.
+   Description: what it delivers in one sentence and the link to the spec; no checklist, no review findings.
+7. `test` runs on the pull request. If it fails, the fix goes onto the branch and the user looks at that difference
+   in difit.
+8. The user merges. An AI assistant never merges.
+
+Work without a spec (docs, tooling) takes the same steps; the manual test is left out where nothing can be tried.
+
+#### Manual test
+
+`manual-test.md` is written for a person (template: `specs/_template/manual-test.md`): what to do, what should be seen,
+in plain words. Without this test a spec is not Done. What it finds is fixed on the branch.
+
+- The user ticks what can be judged by looking: the answer, the screen, the device.
+- What cannot be seen (tool calls, what was loaded, read-only checks on the device) the AI assistant checks and ticks
+  under "Checked by the assistant". It reads conversation logs only with the user's permission.
+- Afterwards the assistant ticks the acceptance criteria in `requirements.md` from the results.
+- A point that does not apply stays unticked and is struck through, with the reason after it:
+  `- [ ] ~~MPC off: offline message, exit 3~~ not testable on this trip`.
+
+#### Models
+
+Kept after a trial over three pull requests (2026-11-29): a reviewer that is a different and stronger
 model finds more than the same model reviewing itself (models favour their own output); a weaker reviewer adds
 little.
 
@@ -78,34 +111,11 @@ and catches contradictions between stacked specs before the build.
 - **Build** with Sonnet.
 - **Review** with Opus, in a fresh context.
 
-4. The user tests the function by hand, end to end (e.g. on the MPC), along the checklist; read-only points the AI
-   assistant checks on the device itself. Without this manual test a spec is not Done. What it finds is fixed on the
-   branch.
-5. The AI review (step 2) runs again after the fixes and after every larger change; the assistant starts it on its
-   own. Small findings that do not block the pull request go into "Follow-ups" in `ROADMAP.md`.
-6. The user reviews the code locally with [difit](https://github.com/yoshiko-pg/difit) and hands the comments to the
-   AI assistant, which fixes them on the branch. The assistant can start difit itself in the background: closing the
-   browser tab ends difit, which then prints all comments for the assistant. Started by hand, "Copy All Prompt"
-   copies them. No review comments on GitHub: the repo is public.
-   This review is always the last step before the merge.
+#### Merge rule
 
-   ```sh
-   npx difit spec/NNN-name main --merge-base   # the whole branch
-   npx difit spec/NNN-name <commit>            # only what changed since a commit, e.g. the one last reviewed
-   ```
-
-7. The user merges. An AI assistant never merges.
-
-**Merge rule** (GitHub ruleset on `main`): a pull request into `main` can only be merged when the checks `test`
-(type check, tests, Markdown format) and `checklist` (no unticked `- [ ]` in the description) are green. A checklist
-item that does not apply stays unticked and is struck through from the start of its text, with the reason after it:
-
-```markdown
-- [ ] ~~MPC off: offline message, exit 3~~ not testable on this trip
-```
-
-Strikethrough anywhere else in the line (`- [ ] MPC off ~~…~~`) does not count. `main` takes no direct pushes, force
-pushes or deletion; every change goes through a pull request.
+GitHub ruleset on `main`: a pull request can only be merged when the check `test` (type check, tests, Markdown format)
+is green. `main` takes no direct pushes, force pushes or deletion; every change goes through a pull request. Whether
+the manual test is done is not checked by GitHub: step 6 is the safeguard.
 
 ### Where things live
 
@@ -114,6 +124,7 @@ pushes or deletion; every change goes through a pull request.
 | Roadmap      | [ROADMAP.md](ROADMAP.md)                 | Order, phase and link of every spec. The only place for status.                                                          |
 | Requirements | `specs/NNN-title/requirements.md`        | _What and why_: goal, decisions with reasons, non-goals, user-visible behaviour, acceptance criteria. No implementation. |
 | Design       | `specs/NNN-title/design.md`              | _How_: modules, interfaces, data formats, errors, testing, tasks.                                                        |
+| Manual test  | `specs/NNN-title/manual-test.md`         | What to try by hand, and the results.                                                                                    |
 | ADR          | [docs/adr/](docs/adr/README.md)          | A decision that outlives a single spec.                                                                                  |
 | Glossary     | [GLOSSARY.md](GLOSSARY.md)               | Fixed terms.                                                                                                             |
 | Research     | [docs/research.md](docs/research.md)     | Research, rejected paths, device findings.                                                                               |
