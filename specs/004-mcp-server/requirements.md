@@ -52,7 +52,7 @@ _Grill phase 2026-11-29, complete. Spec check before the build 2026-11-29: align
 - **D15** Key as in 012/D11: Pad Perform is the key the assistant's suggestions keep to. The server delivers facts
   (declared key, notes outside the scale with share, bars and tracks, estimate); the assistant judges whether they
   are intended and raises doubts with the user instead of resolving them silently.
-- **D16** The server gives the assistant short instructions: call `get_overview` first, then load details as needed
+- **D16** The server gives the assistant short instructions: call `get_overview` first in a conversation (it alone has the key), then load details as needed
   (for a general question the overview is enough); make one fresh tool call per new question, any tool will do, and reload
   what is still relied on if the source line changed — _because_ in the device test (2026-11-30) the first question loaded all 47 bars and the
   follow-up questions were answered from them without asking the MPC;

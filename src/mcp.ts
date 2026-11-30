@@ -13,11 +13,11 @@ import type { Deps } from "./source.ts";
 import { materialText, overviewText, sequenceText, type ViewResult } from "./views.ts";
 
 export const INSTRUCTIONS =
-  "You can read the song open on the user's Akai MPC. Call get_overview first, then load only the part you need with " +
+  "You can read the song open on the user's Akai MPC. Call get_overview first in a conversation, then load only the part you need with " +
   "get_sequence or get_material. For a general question about the song the overview is enough; do not load all notes. " +
   "Answer each new question about the song from a fresh tool call, as the user may have saved or opened another " +
-  "project. Any of the tools asks the MPC: call the one you need, get_overview only if no other is needed. If the " +
-  "source line changed, load what you still rely on again. Suggestions should keep to the key set in Pad Perform; notes outside it may be " +
+  "project. After that first overview any of the tools will do, as each asks the MPC: call the one you need. If the " +
+  "source line changed, call get_overview again and reload what you still rely on. Suggestions should keep to the key set in Pad Perform; notes outside it may be " +
   "intended (passing tones, blue notes), so ask when they look unintended. The first line of every result says where " +
   "the data comes from and how old it is: if it is old, say so and suggest saving on the MPC. Explain ideas in plain " +
   "words; the user enters them by hand.";
