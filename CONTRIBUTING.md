@@ -75,7 +75,9 @@ model reviewing itself (models favour their own output); a weaker reviewer adds 
 5. The AI review (step 2) runs again after the fixes and after every larger change; the assistant starts it on its
    own. Small findings that do not block the pull request go into "Follow-ups" in `ROADMAP.md`.
 6. The user reviews the code locally with [difit](https://github.com/yoshiko-pg/difit) and hands the comments to the
-   AI assistant ("Copy All Prompt"), which fixes them on the branch. No review comments on GitHub: the repo is public.
+   AI assistant, which fixes them on the branch. The assistant can start difit itself in the background: closing the
+   browser tab ends difit, which then prints all comments for the assistant. Started by hand, "Copy All Prompt"
+   copies them. No review comments on GitHub: the repo is public.
    This review is always the last step before the merge.
 
    ```sh
