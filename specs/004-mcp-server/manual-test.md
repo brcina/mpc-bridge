@@ -1,7 +1,10 @@
 # 004 Manual test
 
-What to try by hand before this is merged. Tick what works. If something does not, leave it open and write down what
-happened; a few words are enough.
+What to try by hand before this is merged. Judge only the answer you get and tick what works. If something does not,
+leave it open and write down what happened; a few words are enough.
+
+What was loaded from the MPC cannot be judged from the answer. The AI assistant checks that afterwards in the log of the
+conversation and ticks those points itself.
 
 ## Before you start
 
@@ -16,10 +19,14 @@ happened; a few words are enough.
 
 You should see:
 
-- [ ] The assistant loads scene 1 and no other scene (tool `get_material`).
-- [ ] Its ideas are about what is really in that scene.
+- [ ] The ideas are about what is really in scene 1.
+- [ ] They are of use to you.
 
 What happened:
+
+Checked in the log:
+
+- [ ] `get_material` for scene 1, no other scene.
 
 ## Test 2: Ideas from a locator
 
@@ -28,10 +35,14 @@ What happened:
 
 You should see:
 
-- [ ] The assistant loads the part at that locator (tool `get_sequence`), not the whole song.
-- [ ] Its ideas fit that part.
+- [ ] The ideas fit the part at that locator.
+- [ ] They are of use to you.
 
-What happened (which bars did it load?):
+What happened:
+
+Checked in the log:
+
+- [ ] `get_sequence` for that part, not the whole song. Bars loaded:
 
 ## Test 3: The key of the song
 
@@ -44,6 +55,10 @@ You should see:
 - [ ] If they differ, it asks you which one is meant instead of choosing one.
 
 What happened:
+
+Checked in the log:
+
+- [ ] Both keys in the answer are the ones the tool returned.
 
 ## Already tested
 
