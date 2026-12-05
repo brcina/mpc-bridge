@@ -91,12 +91,14 @@ Small fixes and untested cases found along the way, done together later. Each na
 - [ ] Transpose split: the track header shows only the sum (`transpose +24`); with a sequence transpose the assistant
       took it for a change on every track. Show `transpose +24 (track +12, sequence +12)`? (Manual test 015,
       2026-12-11)
-
 - [ ] Assistant texts: the server instructions and tool descriptions in `src/mcp.ts` steer how the assistant uses the
       tool, but are only visible as string literals. (1) Generate `docs/assistant-interface.md` from the code
       (`npm run docs`), a test fails when it is out of date, the README explains why the texts matter and links it.
       (2) Then shorten the instructions (grown sentence by sentence, grouped since 015) and check with a few test
       questions that the assistant behaves the same. A small spec after 017. (Review of 015, 2026-12-11)
+- [ ] `sequence --bars 1-2` on Berlin-35 "TrapSoul" says "246 more notes past the clip end (not played)". Check
+      whether the count is right for a bar range or counts notes outside the range. Not checked. (Requirements review of
+      016, 2026-12-05)
 
 ## Under observation
 
