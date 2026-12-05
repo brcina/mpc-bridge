@@ -14,8 +14,9 @@ applies as well, if present; for anything about this repo, this file and `CONTRI
 
 What to do depends on the phase:
 
-- **Idea:** run the grill phase with the user; record the outcome in `requirements.md`. Then start the requirements
-  review (`CONTRIBUTING.md`), settle its findings with the user, and only then ask for approval.
+- **Idea:** run the grill phase with the user, including the device checks (`CONTRIBUTING.md`); record the outcome
+  in `requirements.md`. Then start the requirements review (`CONTRIBUTING.md`), settle its findings with the user,
+  and only then ask for approval.
 - **Requirements** approved: write `design.md`, then let the user review it.
 - **Ready** (design approved): wait. The build starts only when the user explicitly asks for it.
 - **Ready → Build:** first the spec check with a small model, then build on a branch `spec/NNN-…` (models: see

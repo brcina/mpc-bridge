@@ -39,6 +39,17 @@ idea ──▶ requirements.md ──▶ design.md ──▶ code ──▶ revi
 
 Shortcuts are fine: small pieces of work may skip the design, pure probes need no long grill phase.
 
+### Device checks in the grill phase
+
+Every decision that rests on how the device behaves (what a setting does, how values combine, what is shown where) is
+checked on the real device during the grill phase, before the requirements are approved, unless the user explicitly
+says not to. The file only shows what is stored, not how the MPC applies it. Use values that can be told apart
+(3 and 12, not 3 and 3), say what should be heard or seen, and read the saved file afterwards. Results go into
+`requirements.md` with date; a check the user explicitly waives is marked there as not checked.
+
+Introduced with 015 (2026-12-05): a conclusion drawn from one save (keygroup transpose a copy of the track value)
+was wrong; the device showed two levels that add up.
+
 ### Requirements review
 
 After the grill phase and before the user approves, a separate agent reviews `requirements.md` in a fresh context
