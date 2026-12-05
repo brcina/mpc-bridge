@@ -1,5 +1,5 @@
 # Type check, tests and Markdown format on every pull request and on main.
-# samples/ is not in the repo, so only the synthetic tests run here.
+# Tests run against synthetic data and the real projects in test/fixtures/.
 name: ci
 on:
   pull_request:
