@@ -23,7 +23,6 @@ Sample length, pad settings and the key of samples moved to
 - **Plugin parameters:** stored per plugin, with plugin-specific names (`Transpose`, `Coarse` seen once each in
   Berlin-34). Which plugins can be read at all? The goal is "shift as far as known, otherwise explicitly unknown", not
   a complete sounding pitch.
-- **Output:** written note plus sounding note ("D#0, sounds D#3"), the shift once in the track header, or both?
 - **Key estimate and "outside the scale":** on the sounding pitch. What if the shift is unknown for one track?
   Leaving the track out silently would distort the estimate.
 - **Tonal loops on drum pads:** decided in 017 which samples count for the key estimate; 015 uses that rule.
@@ -49,6 +48,11 @@ Sample length, pad settings and the key of samples moved to
   nor key.
 - **D3** Build D1 and D2 first; pad and layer tune, keygroup `rootNote` and plugin parameters follow after the open
   questions are settled. — _because_ D1 fixes a real error with little code, the rest needs research.
+- **D4** Notes stay written as entered; the shift appears once in the track header (`Track 5 Keys · transpose +12`).
+  Chord names, key estimate and "outside the scale" are computed on the sounding pitch, and the header says so. —
+  _because_ written notes match the MPC display and what the user types in (F3: "good as is"), a sounding name per
+  note doubles every line for information that is the same per track, and harmony advice needs the sounding pitch.
+  Risk: the assistant has to add the shift itself for register advice.
 
 _Rest open: outcome of the grill phase._
 
