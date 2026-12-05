@@ -96,9 +96,6 @@ Small fixes and untested cases found along the way, done together later. Each na
       (`npm run docs`), a test fails when it is out of date, the README explains why the texts matter and links it.
       (2) Then shorten the instructions (grown sentence by sentence, grouped since 015) and check with a few test
       questions that the assistant behaves the same. A small spec after 017. (Review of 015, 2026-12-11)
-- [ ] `sequence --bars 1-2` on Berlin-35 "TrapSoul" says "246 more notes past the clip end (not played)". Check
-      whether the count is right for a bar range or counts notes outside the range. Not checked. (Requirements review of
-      016, 2026-12-05)
 
 ## Under observation
 
