@@ -1,6 +1,6 @@
 # 015 Sounding pitch
 
-**Area:** code · **Version:** v1.1 · **Depends on:** 012, 004 · **Design:** –
+**Area:** code · **Version:** v1.1 · **Depends on:** 012, 004 · **Design:** [design.md](design.md)
 
 ## Goal
 
@@ -79,7 +79,7 @@ Sample length, pad settings and the key of samples moved to
   muted tracks stay out of the key estimate as today. — _because_ each type has a different unknown, and the header
   should name the one that applies.
 - **D8** "Same notes as" keeps comparing written notes; when the effective shifts of the two tracks differ, the line
-  says so: `Sub: same notes as Bass, but transpose −12 vs −13`. — _because_ comparing shifted notes would almost never
+  says so: `Sub: same notes as Bass, but transpose -12 vs -13`. — _because_ comparing shifted notes would almost never
   match, and without the note the assistant takes a semitone clash for a clean doubling.
 - **D9** The key set in Pad Perform counts as the sounding key of the song: "outside the scale" checks the shifted
   notes against it. A track whose shift is not a whole octave gets a warning in its header that pads in the Pad
@@ -103,7 +103,7 @@ Sample length, pad settings and the key of samples moved to
       D#0–A#0 and its range line reads `Range D#0–A#0, sounds D#2–A#2`. The Keys header shows `transpose +12`.
 - [ ] Berlin-34: the overview's track tags show `transpose +24` for Pad and `transpose +12` for Keys.
 - [ ] Berlin-35: the headers of Bass, Sub and Lead show −13, −12 and +12; the Sub line reads
-      `same notes as Bass, but transpose −12 vs −13`.
+      `same notes as Bass, but transpose -12 vs -13`.
 - [ ] A track with no shift, velocity 100 % and no plugin has the same header and range line as today.
 - [ ] A track at +12 in a sequence at +16 shows `transpose +28` (as in the device check); a keygroup track at +3
       with Global transpose +12 shows `transpose +15` (as in the device check).

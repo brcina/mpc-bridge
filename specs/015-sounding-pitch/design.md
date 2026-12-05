@@ -1,0 +1,123 @@
+# 015 Design
+
+How [requirements.md](requirements.md) is built. **Status:** draft
+
+## Overview
+
+```
+.xpj ─▶ parse.ts ─▶ Track: + keygroupTranspose, velocityScale      Sequence: + transposition
+                         │
+                         ▼
+          model.ts: pitchShift(track, seq) ─▶ { semitones, unread? }   (one place for D1, D5–D7)
+                         │
+          ┌──────────────┼───────────────────────────┐
+          ▼              ▼                           ▼
+   theory.ts:      render.ts: header, range line,   render.ts: overview track tag,
+   key facts on    chords on shifted notes,         same notes with differing shifts
+   shifted notes   D9 warning                       (D8, D10)
+```
+
+Notes stay as stored everywhere in the model; the shift is applied only where pitch is judged (key, chords, range).
+The fingerprint (012) keeps hashing written notes, so "same notes" still matches layered tracks (D8).
+
+## Model (`src/model.ts`, `src/raw.ts`)
+
+| Type             | Change                                                                                   |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| `RawTrack`       | + `velocityScale?: number`                                                               |
+| `RawProgram`     | + `keygroup?: { transpose?: number }`                                                    |
+| `RawSequence`    | + `transposition?: number`                                                               |
+| `Track`          | + `keygroupTranspose: number` (0 unless keygroup), + `velocityScale: number` (default 1) |
+| `Sequence`       | + `transposition: number` (default 0)                                                    |
+| **`PitchShift`** | `semitones: number`; `unread?: "plugin" \| "external" \| "keygroup tuning"`              |
+
+`program.transpose` (top level) is not read (D1).
+
+**`pitchShift(track, seq?)`**, the only place that knows the rules:
+
+| Track                                   | `semitones`                                                     | `unread`            |
+| --------------------------------------- | --------------------------------------------------------------- | ------------------- |
+| drum kit or drum plugin (`isDrumTrack`) | 0                                                               | –                   |
+| audio                                   | 0                                                               | –                   |
+| keygroup                                | `transposition + keygroupTranspose + (seq?.transposition ?? 0)` | `"keygroup tuning"` |
+| plugin (not drum)                       | `transposition + (seq?.transposition ?? 0)`                     | `"plugin"`          |
+| MIDI, CV                                | `transposition + (seq?.transposition ?? 0)`                     | `"external"`        |
+| other kinds                             | 0                                                               | –                   |
+
+**`shiftNotes(notes, semitones)`**: copies with `note + semitones`; everything else unchanged.
+
+## Key facts (`src/theory.ts`)
+
+`describeKeyOfClips(project, clips, sig, seq?)` gains the sequence. For each clip it shifts the audible notes by
+`pitchShift(track, seq).semitones` before the estimate and the scale check (D1, D4, D9). Drum tracks stay excluded as
+today; muted tracks too (D7). `describeKey(project, seq)` passes `seq`; `renderMaterial` passes the selected sequence
+(D1, as for scene timing).
+
+## Output (`src/render.ts`)
+
+Signed numbers use ASCII: `+24`, `-13`.
+
+**Track header** (`renderEntry`), parts appended after the description, only when they apply:
+
+```
+### Pad · Plugin OPx-4 · preset "Osmocoat" · transpose +24 (chords and key include it) · plugin shift not read · 30 notes
+### TrapSoul-Kit-JS Surreal 134 D#m · Drum kit, 16 pads · velocity 70% · 66 notes
+```
+
+- `transpose ±N (chords and key include it)` when `semitones ≠ 0` (D4).
+- `plugin shift not read` / `external shift not read` / `keygroup tuning not read` from `unread`, always (D5, D7).
+- `velocity N%` when `velocityScale ≠ 1`, `Math.round(velocityScale * 100)` (D2).
+- When `semitones % 12 ≠ 0` and Pad Perform has a key, one line under the header (D9):
+  `Transpose +1 is not whole octaves: pads in the Pad Perform scale sound outside it.`
+
+**Range line** (`renderMelodic(notes, sig, shift = 0)`): note names per bar stay written. With `shift ≠ 0`:
+
+```
+Range D#0–A#0, sounds D#2–A#2 · pitch classes by weight: D# F# A# F · sounds like D# minor
+```
+
+Pitch classes, "sounds like" and chord names use the shifted notes (D4).
+
+**Same notes** (D8): `sameNotes` is unchanged. Where its result is rendered (overview line, scene line, entry text),
+the two tracks' shifts are compared; if they differ, `, but transpose -12 vs -13` follows (shift of the later track
+first, as in `Sub: same notes as Bass`). In an entry: `Same notes as Bass (shown above), but transpose -12 vs -13.`
+
+**Overview track tag** (`trackTag(t, seq)`, D10): `transpose ±N` as one more part when `semitones ≠ 0`:
+`Pad (OPx-4, preset "Osmocoat", transpose +24)`.
+
+## Server instructions (`src/mcp.ts`)
+
+One sentence added to `INSTRUCTIONS` (D5): take the register from the "sounds" part of the range line; where a header
+says a plugin or external shift is not read, ask whether the instrument shifts octaves before advising on register.
+The 004 test that MCP messages name no CLI commands stays green.
+
+## Errors
+
+None new. Missing fields default to 0 (transpose) and 1 (velocity scale), as the sample projects store them.
+
+## Testing
+
+- **Synthetic** (raw JSON built in the test, `test/model.test.ts`, `test/render.test.ts`):
+  - `pitchShift` per row of the table above; sequence at +16 with track +12 → +28; keygroup +3 with Global +12 → +15;
+    drum kit and drum plugin in a sequence at +16 → 0.
+  - key: C E G at +2 → chord D, estimate D major; the same key line in overview, sequence and material.
+  - D9: Pad Perform D# minor, track at +1 playing D# F# A# → reported outside, warning shown; at +12 no warning.
+  - header: velocity 0.7 → `velocity 70%`; plugin / MIDI / CV / keygroup labels; audio without transpose; a plain
+    track without shift unchanged.
+  - D8: two tracks with the same notes at -12 and -13 → `but transpose -12 vs -13`; at equal shifts → no suffix.
+- **Fixtures** (`test/fixtures/`, run in CI):
+  - `Berlin-34.xpj`: Pad header and range line (AC1), overview tags for Pad and Keys (AC2).
+  - `Berlin-35.xpj`: headers of Bass, Sub, Lead; Sub line with `-12 vs -13` (AC3). Existing assertions on the Berlin-35
+    key line are updated to the shifted estimate (C# minor, lower fit).
+- **Device**: none new; the device checks were done in the grill phase. The manual test reads Berlin-34 through the
+  assistant and checks that register advice for the Pad starts from D#2.
+
+## Tasks
+
+- [ ] `raw.ts`, `model.ts`, `parse.ts`: new fields; `pitchShift`, `shiftNotes` (+ tests)
+- [ ] `theory.ts`: `describeKeyOfClips` with sequence and shifted notes (+ tests)
+- [ ] `render.ts`: header parts, D9 warning, range line, chords, same-notes suffix, overview tag (+ tests)
+- [ ] `mcp.ts`: instruction sentence
+- [ ] Fixture tests for Berlin-34 and Berlin-35
+- [ ] `docs/xpj-format.md`: `sequences[].transposition`, `velocityScale`, `program.keygroup.transpose`
+- [ ] Check against the acceptance criteria
