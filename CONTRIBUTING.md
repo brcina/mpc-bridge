@@ -29,7 +29,7 @@ idea ──▶ requirements.md ──▶ design.md ──▶ code ──▶ revi
 | Phase            | What happens                                                                                                                                                             | Result                                    |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
 | **Idea**         | Copy `specs/_template/requirements.md` to `specs/NNN-short-title/requirements.md` (next free number, never reused): goal and open questions. Add a line to `ROADMAP.md`. | `requirements.md` with goal and questions |
-| **Requirements** | Grill phase: work through the open questions until nothing essential is left open. The user approves.                                                                    | `requirements.md`: what and why           |
+| **Requirements** | Grill phase: work through the open questions until nothing essential is left open. Then the requirements review (below). The user approves.                              | `requirements.md`: what and why           |
 | **Design**       | Derive the technical plan from the requirements. The user approves.                                                                                                      | `design.md`: how, ending with the tasks   |
 | **Ready**        | Requirements and design approved. Nothing happens until the build is explicitly started.                                                                                 | –                                         |
 | **Build**        | On a branch `spec/NNN-short-title`: code and tests against requirements and design, tasks ticked off                                                                     | Code, tests                               |
@@ -37,6 +37,18 @@ idea ──▶ requirements.md ──▶ design.md ──▶ code ──▶ revi
 | **Done**         | Findings under "Outcome", deviations written back into the spec, checkbox in `ROADMAP.md`                                                                                | –                                         |
 
 Shortcuts are fine: small pieces of work may skip the design, pure probes need no long grill phase.
+
+### Requirements review
+
+After the grill phase and before the user approves, a separate agent reviews `requirements.md` in a fresh context
+(Opus). It knows nothing of the grill conversation and gets only the spec, the specs it touches, the findings that
+started it, the file format, the current code and the sample projects. It looks for contradictions (inside the spec,
+with other specs, with today's behaviour), gaps (cases no decision covers), criteria that cannot be tested or do not
+trace to a decision, wrong facts, and implementation detail. It changes nothing. The assistant sorts the findings
+into real and noise, settles with the user what needs a decision, writes the rest into the spec, and records the count
+in the commit message. Small specs may skip it (shortcuts above).
+
+Introduced with 015 (2026-12-05): 20 findings, 17 real, on a spec that had just been grilled together.
 
 ### From build to manual test
 
@@ -106,6 +118,7 @@ little.
 The review found real bugs the tests had missed in every pull request; the spec check is noisier but cheap to sort
 and catches contradictions between stacked specs before the build.
 
+- **Requirements review** after the grill phase with Opus, in a fresh context ([above](#requirements-review)).
 - **Spec check** before the build: a small model (Haiku) reads `requirements.md` and `design.md` and lists what is
   unclear, no code. A weaker model fills fewer gaps with its own assumptions, so ambiguities surface.
 - **Build** with Sonnet.
