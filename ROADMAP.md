@@ -11,7 +11,8 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] [015 Sounding pitch and pad settings](specs/015-sounding-pitch/) · Phase: Idea
+- [ ] [015 Sounding pitch](specs/015-sounding-pitch/) · Phase: Idea
+- [ ] [017 Sample length and pad settings](specs/017-sample-length-pad-settings/) · Phase: Idea
 - [ ] [016 Narrower queries](specs/016-narrower-queries/) · Phase: Idea
 - [ ] Go through the [Follow-ups](#follow-ups) with the user: fix, move into a spec or drop, before v2 starts
 
@@ -29,6 +30,7 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 - [ ] [011 Performance on the device](specs/011-performance/) · Phase: Idea
 - [ ] [013 Content-based naming of clips and scenes](specs/013-content-based-naming/) · Phase: Idea
 - [ ] [014 Shared notation for ideas](specs/014-shared-notation/) · Phase: Idea
+- [ ] [018 Song notes for the assistant](specs/018-song-notes/) · Phase: Idea
 - [ ] History of project states ("what changed since yesterday?"), maybe offline work on a project with the
       assistant. No spec yet; removed from 003 as out of scope for v1 (003/D8, D10, 2026-11-30).
 

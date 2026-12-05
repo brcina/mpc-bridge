@@ -13,6 +13,9 @@ immediately and can be iterated on.
 - How much may be written at once: one clip, several tracks, a whole scene?
 - How does feedback come back: in the conversation, or also on the device (e.g. a "keep/discard" pad)?
 - May existing clips be changed later on (with a copy first)?
+- Settings too, not only notes? The API has `SetTrackTransposition` and audio-event `SetAudioCoarseTune`/`SetAudioFineTune`;
+  sample metadata (`key`) has only `GetSampleMetadata`, no setter (from the function list in `../refs/mpc-controllers`,
+  not tried on the device). From the grill phase of 015/017 (2026-12-05).
 
 ## Requirements
 
