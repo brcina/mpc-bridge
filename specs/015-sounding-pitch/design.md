@@ -1,6 +1,6 @@
 # 015 Design
 
-How [requirements.md](requirements.md) is built. **Status:** draft
+How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-05
 
 ## Overview
 
