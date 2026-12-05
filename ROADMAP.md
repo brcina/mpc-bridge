@@ -14,6 +14,7 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 - [ ] [015 Sounding pitch](specs/015-sounding-pitch/) · Phase: Review
 - [ ] [016 Narrower queries](specs/016-narrower-queries/) · Phase: Requirements
 - [ ] [017 Sample length and pad settings](specs/017-sample-length-pad-settings/) · Phase: Idea
+- [ ] [019 Clip play range](specs/019-clip-play-range/) · Phase: Idea
 - [ ] Go through the [Follow-ups](#follow-ups) with the user: fix, move into a spec or drop, before v2 starts
 
 ## Then (v2: Lua script on the MPC)
