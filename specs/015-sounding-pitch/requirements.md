@@ -35,9 +35,10 @@ Sample length, pad settings and the key of samples moved to
 - Further device checks on 2026-12-05 (same copy): sequence transpose does not act on the drum plugin
   (`DrumSynth:Multi`) either. On a keygroup track, the Transpose field in Track Edit › Global (user guide 3.10, p. 214)
   writes the same value to track `transposition` and to `program.keygroup.transpose`: one setting stored twice, not a
-  level of its own. Top-level `program.transpose` stayed 0 throughout and is not offered on the device as far as
-  known. Track Velocity 70 % is stored as `velocityScale: 0.7` (a factor; the user guide, p. 147: 50 % plays at half
-  the recorded velocity, 200 % twice, capped at 127).
+  level of its own (read from the file; not checked by ear whether 3/3 sounds +3 or +6, the user saw no need).
+  Top-level `program.transpose` stayed 0 throughout and is not offered on the device as far as known. Track Velocity
+  70 % is stored as `velocityScale: 0.7` (a factor; the user guide, p. 147: 50 % plays at half the recorded velocity,
+  200 % twice, capped at 127).
 - Today only the track transposition is read from the file, and it is neither shown nor used.
   `sequences[].transposition` and `velocityScale` are not read.
 - Shifting the notes by the track transposition leaves the key estimate for Berlin-35 at C# minor, but the fit drops
