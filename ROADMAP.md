@@ -7,7 +7,16 @@ Phases: Idea → Requirements → Design → Ready → Build → Review → Done
 
 Done. Open points: [Follow-ups](#follow-ups).
 
-## Next (v2: Lua script on the MPC)
+## Next (v1.1: gaps found in daily use)
+
+Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
+
+- [ ] [015 Sounding pitch](specs/015-sounding-pitch/) · Phase: Idea
+- [ ] [017 Sample length and pad settings](specs/017-sample-length-pad-settings/) · Phase: Idea
+- [ ] [016 Narrower queries](specs/016-narrower-queries/) · Phase: Idea
+- [ ] Go through the [Follow-ups](#follow-ups) with the user: fix, move into a spec or drop, before v2 starts
+
+## Then (v2: Lua script on the MPC)
 
 - [ ] [005 Sign and install a Lua script](specs/005-script-signing/) · Phase: Idea
 - [ ] [006 Probe: `mpc.exporter` and `project.Save`](specs/006-probe-exporter-save/) · Phase: Idea
@@ -21,6 +30,7 @@ Done. Open points: [Follow-ups](#follow-ups).
 - [ ] [011 Performance on the device](specs/011-performance/) · Phase: Idea
 - [ ] [013 Content-based naming of clips and scenes](specs/013-content-based-naming/) · Phase: Idea
 - [ ] [014 Shared notation for ideas](specs/014-shared-notation/) · Phase: Idea
+- [ ] [018 Song notes for the assistant](specs/018-song-notes/) · Phase: Idea
 - [ ] History of project states ("what changed since yesterday?"), maybe offline work on a project with the
       assistant. No spec yet; removed from 003 as out of scope for v1 (003/D8, D10, 2026-11-30).
 
@@ -61,7 +71,8 @@ Small fixes and untested cases found along the way, done together later. Each na
       format of 012. (Device test of #3, 2026-11-30)
 - [ ] The source line shows minutes only, so two saves within one minute look the same to the assistant. Add a short
       state id from the file content (`state 3f9a1c`); with it a tool could take the last id and answer "unchanged"
-      (like an HTTP ETag), which saves the text of large results. (Device test of #3, 2026-11-30)
+      (like an HTTP ETag), which saves the text of large results. Needed for "only what changed" in 016. (Device
+      test of #3, 2026-11-30)
 - [ ] Claude Desktop with the README config (absolute node path): connection and one question not tested yet. (Device
       test of #3, postponed by the user, 2026-11-30)
 - [ ] Server `instructions`: move what concerns one tool into its description ("for a general question the overview is

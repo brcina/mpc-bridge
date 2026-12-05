@@ -8,13 +8,14 @@ How work on `mpc-bridge` is organised: from an idea to merged code. Why it works
 ```sh
 nvm use             # Node 24 (.nvmrc)
 npm install
-npm test            # node:test; tests against real projects are skipped when samples/ is empty
+npm test            # node:test, synthetic tests and real projects from test/fixtures/
 npm run typecheck   # tsc, type check only (noEmit)
 npm run format      # Prettier over all Markdown files
 ```
 
-**Test data:** `samples/` is git-ignored because it holds real songs. Put your own `.xpj` files there.
-The tests for `Berlin-28.xpj`, `Berlin-32.xpj`, `Berlin-32-locators.xpj`, `Berlin-34-autosave.xpj` and `Berlin-35.xpj` only run when those files exist.
+**Test data:** real projects the tests refer to live in `test/fixtures/` and are committed, so CI tests against them
+too. They are songs of the maintainer, published with their consent. `samples/` is git-ignored: put your own `.xpj`
+files there to try things out.
 
 ## Workflow
 
@@ -29,7 +30,7 @@ idea ──▶ requirements.md ──▶ design.md ──▶ code ──▶ revi
 | Phase            | What happens                                                                                                                                                             | Result                                    |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
 | **Idea**         | Copy `specs/_template/requirements.md` to `specs/NNN-short-title/requirements.md` (next free number, never reused): goal and open questions. Add a line to `ROADMAP.md`. | `requirements.md` with goal and questions |
-| **Requirements** | Grill phase: work through the open questions until nothing essential is left open. The user approves.                                                                    | `requirements.md`: what and why           |
+| **Requirements** | Grill phase: work through the open questions until nothing essential is left open. Then the requirements review (below). The user approves.                              | `requirements.md`: what and why           |
 | **Design**       | Derive the technical plan from the requirements. The user approves.                                                                                                      | `design.md`: how, ending with the tasks   |
 | **Ready**        | Requirements and design approved. Nothing happens until the build is explicitly started.                                                                                 | –                                         |
 | **Build**        | On a branch `spec/NNN-short-title`: code and tests against requirements and design, tasks ticked off                                                                     | Code, tests                               |
@@ -37,6 +38,29 @@ idea ──▶ requirements.md ──▶ design.md ──▶ code ──▶ revi
 | **Done**         | Findings under "Outcome", deviations written back into the spec, checkbox in `ROADMAP.md`                                                                                | –                                         |
 
 Shortcuts are fine: small pieces of work may skip the design, pure probes need no long grill phase.
+
+### Device checks in the grill phase
+
+Every decision that rests on how the device behaves (what a setting does, how values combine, what is shown where) is
+checked on the real device during the grill phase, before the requirements are approved, unless the user explicitly
+says not to. The file only shows what is stored, not how the MPC applies it. Use values that can be told apart
+(3 and 12, not 3 and 3), say what should be heard or seen, and read the saved file afterwards. Results go into
+`requirements.md` with date; a check the user explicitly waives is marked there as not checked.
+
+Introduced with 015 (2026-12-05): a conclusion drawn from one save (keygroup transpose a copy of the track value)
+was wrong; the device showed two levels that add up.
+
+### Requirements review
+
+After the grill phase and before the user approves, a separate agent reviews `requirements.md` in a fresh context
+(Opus). It knows nothing of the grill conversation and gets only the spec, the specs it touches, the findings that
+started it, the file format, the current code and the sample projects. It looks for contradictions (inside the spec,
+with other specs, with today's behaviour), gaps (cases no decision covers), criteria that cannot be tested or do not
+trace to a decision, wrong facts, and implementation detail. It changes nothing. The assistant sorts the findings
+into real and noise, settles with the user what needs a decision, writes the rest into the spec, and records the count
+in the commit message. Small specs may skip it (shortcuts above).
+
+Introduced with 015 (2026-12-05): 20 findings, 17 real, on a spec that had just been grilled together.
 
 ### From build to manual test
 
@@ -106,6 +130,7 @@ little.
 The review found real bugs the tests had missed in every pull request; the spec check is noisier but cheap to sort
 and catches contradictions between stacked specs before the build.
 
+- **Requirements review** after the grill phase with Opus, in a fresh context ([above](#requirements-review)).
 - **Spec check** before the build: a small model (Haiku) reads `requirements.md` and `design.md` and lists what is
   unclear, no code. A weaker model fills fewer gaps with its own assumptions, so ambiguities surface.
 - **Build** with Sonnet.
@@ -175,7 +200,7 @@ Everything committed is public.
 
 - Docs and code use placeholders (`<MPC-IP>`, `/media/<drive>`). Real IPs, network names, device identifiers and
   paths belong in local, ignored files (`.env*`, `*.local.json`).
-- Songs stay in `samples/` (ignored).
+- Own songs stay in `samples/` (ignored); only the test projects in `test/fixtures/` are committed.
 - The Lua script-signing salt and Akai binaries are never committed ([ADR 0005](docs/adr/0005-signing-salt-stays-local.md)).
 
 ## Working on the device

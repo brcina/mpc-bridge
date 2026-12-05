@@ -206,7 +206,7 @@ mpc-bridge/
 │  ├─ theory.ts    key estimate, chord names, note lengths
 │  ├─ render.ts    text output (for assistants and the terminal)
 │  └─ cli.ts       command line
-├─ test/           node:test
+├─ test/           node:test, fixtures/ with real projects
 ├─ specs/          one folder per piece of work: requirements, design
 ├─ docs/adr/       architecture decisions
 ├─ docs/           xpj-format.md, research.md
@@ -218,7 +218,7 @@ mpc-bridge/
 - Developer mode opens root SSH without a password: only on your own network.
 - Later Lua scripts need a signing salt read from your own MPC. It is never committed or published, and neither are
   Akai binaries ([ADR 0005](docs/adr/0005-signing-salt-stays-local.md)).
-- Songs (`samples/`, `.cache/`) stay local.
+- Own songs (`samples/`, `.cache/`) stay local; only the test projects in `test/fixtures/` are in the repo.
 
 ## References
 

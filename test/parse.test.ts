@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
-import { existsSync } from "node:fs";
 import { decodeXpj, XpjFormatError } from "../src/xpj.ts";
 import { loadProject, parseProject } from "../src/parse.ts";
 import { audibleNotes, formatPosition, noteName, padLabel, type Clip } from "../src/model.ts";
+import { fixture } from "./fixture.ts";
 
 function makeXpj(data: unknown, header = ["ACVS", "3.10.1.12", "SerialisableProjectData", "json", "Linux"]): Buffer {
   return gzipSync(Buffer.from(header.join("\n") + "\n" + JSON.stringify({ data }), "utf8"));
@@ -168,12 +168,12 @@ test("formatting helpers", () => {
   assert.equal(padLabel(16), "B01");
 });
 
-// --- Real projects from the MPC (samples/ is gitignored; these tests skip without them) ---
+// --- Real projects from the MPC (test/fixtures/) ---
 
-const B35 = new URL("../samples/Berlin-35.xpj", import.meta.url).pathname;
-const B34 = new URL("../samples/Berlin-34-autosave.xpj", import.meta.url).pathname;
+const B35 = fixture("Berlin-35");
+const B34 = fixture("Berlin-34-autosave");
 
-test("real: Berlin-35", { skip: !existsSync(B35) && "samples/Berlin-35.xpj missing" }, () => {
+test("real: Berlin-35", () => {
   const p = loadProject(B35);
   assert.equal(p.name, "Berlin-35");
   assert.equal(p.firmware, "3.10.1.12");
@@ -196,7 +196,7 @@ test("real: Berlin-35", { skip: !existsSync(B35) && "samples/Berlin-35.xpj missi
   assert.deepEqual(audibleNotes(bass).slice(0, 3).map((n) => [n.time, n.note, n.velocity]), [[0, 49, 115], [960, 49, 67], [1920, 49, 103]]);
 });
 
-test("real: Berlin-34 autosave", { skip: !existsSync(B34) && "samples/Berlin-34-autosave.xpj missing" }, () => {
+test("real: Berlin-34 autosave", () => {
   const p = loadProject(B34);
   assert.equal(p.bpm, 134);
   const seq = p.sequences[0]!;
