@@ -58,6 +58,9 @@ Sample length, pad settings and the key of samples moved to
   shifts are whole octaves, which change register but not key; leaving plugin tracks out would make the
   estimate worse for every song to guard against a rare case (non-octave plugin transpose, not counted in the sample
   projects yet). Asking is what the assistant already did right in F3.
+- **D6** Drum tracks show a transpose value that is not 0 in the header, but notes, pads and key estimate are not
+  shifted, until the device check above settles what transpose does on a drum track. — _because_ notes select pads in
+  a drum program; shifting them as pitch could name the wrong pad or a wrong key.
 
 **Non-goals**
 
@@ -66,8 +69,17 @@ Sample length, pad settings and the key of samples moved to
   from audio covers every plugin at once. Moved to [010 Mixdown analysis](../010-mixdown-analysis/) (v4); until then
   D5 applies.
 
-_Rest open: outcome of the grill phase._
-
 ## Acceptance criteria
 
-- …
+- [ ] Berlin-34: the header of track 5 "Keys" shows `transpose +12`; its notes stay as written (D#0–A#0).
+- [ ] Berlin-35: the headers of Bass, Sub, Lead and Lead 2 show −13, −12, +12 and −2.
+- [ ] A track with transpose 0, velocity scale 1 and no plugin has the same header as today.
+- [ ] Track, program and sequence transpose add up: a synthetic test with +12 on two levels shows `transpose +24`.
+- [ ] Key estimate, chord names and "outside the scale" use the shifted notes: a clip with C E G on a track at
+      transpose +2 is named D major; the overview, `get_sequence` and `get_material` agree.
+- [ ] A header that shows a shift also says that chords and key are computed on the sounding pitch.
+- [ ] A track with velocity scale not 1 shows it in the header; `midiMonitorable` appears nowhere.
+- [ ] A plugin track shows `plugin shift not read` and still counts for the key estimate.
+- [ ] The server instructions tell the assistant to ask about plugin octave shifts before register advice.
+- [ ] A drum track with transpose not 0 shows the value; pads, notes and key estimate are unchanged.
+- [ ] `docs/xpj-format.md` describes `transposition`, `program.transpose` and `velocityScale` as used here.
