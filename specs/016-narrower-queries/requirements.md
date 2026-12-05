@@ -1,6 +1,6 @@
 # 016 Narrower queries
 
-**Area:** code · **Version:** v1.1 · **Depends on:** 004 (built after 015: same header code) · **Design:** –
+**Area:** code · **Version:** v1.1 · **Depends on:** 004 (built after 015: same header code) · **Design:** [design.md](design.md)
 
 ## Goal
 
