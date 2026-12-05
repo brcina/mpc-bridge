@@ -8,13 +8,14 @@ How work on `mpc-bridge` is organised: from an idea to merged code. Why it works
 ```sh
 nvm use             # Node 24 (.nvmrc)
 npm install
-npm test            # node:test; tests against real projects are skipped when samples/ is empty
+npm test            # node:test, synthetic tests and real projects from test/fixtures/
 npm run typecheck   # tsc, type check only (noEmit)
 npm run format      # Prettier over all Markdown files
 ```
 
-**Test data:** `samples/` is git-ignored because it holds real songs. Put your own `.xpj` files there.
-The tests for `Berlin-28.xpj`, `Berlin-32.xpj`, `Berlin-32-locators.xpj`, `Berlin-34-autosave.xpj` and `Berlin-35.xpj` only run when those files exist.
+**Test data:** real projects the tests refer to live in `test/fixtures/` and are committed, so CI tests against them
+too. They are songs of the maintainer, published with their consent. `samples/` is git-ignored: put your own `.xpj`
+files there to try things out.
 
 ## Workflow
 
@@ -188,7 +189,7 @@ Everything committed is public.
 
 - Docs and code use placeholders (`<MPC-IP>`, `/media/<drive>`). Real IPs, network names, device identifiers and
   paths belong in local, ignored files (`.env*`, `*.local.json`).
-- Songs stay in `samples/` (ignored).
+- Own songs stay in `samples/` (ignored); only the test projects in `test/fixtures/` are committed.
 - The Lua script-signing salt and Akai binaries are never committed ([ADR 0005](docs/adr/0005-signing-salt-stays-local.md)).
 
 ## Working on the device
