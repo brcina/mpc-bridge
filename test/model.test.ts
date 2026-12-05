@@ -1,6 +1,5 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { parseProject, loadProject } from "../src/parse.ts";
 import { fingerprint, sameNotes } from "../src/content.ts";
@@ -8,6 +7,7 @@ import { describeKey, SCALES } from "../src/theory.ts";
 import { selectRange, type ChosenRange } from "../src/range.ts";
 import { renderMaterial, renderOverview, renderSequence, resolveScene } from "../src/render.ts";
 import type { Clip, Note, Project } from "../src/model.ts";
+import { fixture as sample } from "./fixture.ts";
 
 const noteEvent = (time: number, note: number, velocity = 0.5, length = 240) => ({
   version: 2, time, type: 3, muted: false,
@@ -305,12 +305,9 @@ test("renderOverview and renderMaterial: notices and identical clips", () => {
   assert.match(material, /### Bass .* 1 note\b/);
 });
 
-// --- real projects (samples/ is git-ignored) ---
+// --- real projects (test/fixtures/) ---
 
-const sample = (name: string) => new URL(`../samples/${name}.xpj`, import.meta.url).pathname;
-const has = (name: string) => !existsSync(sample(name)) && `samples/${name}.xpj missing`;
-
-test("real: Berlin-32-locators has six locators with their bars", { skip: has("Berlin-32-locators") }, () => {
+test("real: Berlin-32-locators has six locators with their bars", () => {
   const p = loadProject(sample("Berlin-32-locators"));
   assert.equal(seqOf(p).lengthBars, 93);
   assert.deepEqual(seqOf(p).locators.map((l) => `${l.name}@${l.bar}`), ["Intro@1", "Bridge@9", "Chorus@19", "Verse@51", "5@72", "6@79"]);
@@ -322,12 +319,12 @@ test("real: Berlin-32-locators has six locators with their bars", { skip: has("B
   assert.match(renderSequence(p, seqOf(p), range as ChosenRange), /### Bass-2/);
 });
 
-test("real: Berlin-35: Sub plays the same notes as Bass", { skip: has("Berlin-35") }, () => {
+test("real: Berlin-35: Sub plays the same notes as Bass", () => {
   const p = loadProject(sample("Berlin-35"));
   assert.deepEqual([...sameNotes(p.scenes.find((s) => s.number === 5)!.clips)], [["Sub", "Bass"]]);
 });
 
-test("real: Berlin-32 has named scenes and Pad Perform", { skip: has("Berlin-32") }, () => {
+test("real: Berlin-32 has named scenes and Pad Perform", () => {
   const p = loadProject(sample("Berlin-32"));
   assert.deepEqual(p.scenes.map((s) => s.name), ["Chorus", "Verse", "Intro", "Bridge", "1"]);
   assert.equal(p.padPerform?.root, "C#");
@@ -338,7 +335,7 @@ test("real: Berlin-32 has named scenes and Pad Perform", { skip: has("Berlin-32"
   assert.match(material, /Grid: 16th notes/);
 });
 
-test("real: Berlin-28 has a long arrangement and D# natural minor", { skip: has("Berlin-28") }, () => {
+test("real: Berlin-28 has a long arrangement and D# natural minor", () => {
   const p = loadProject(sample("Berlin-28"));
   assert.equal(seqOf(p).lengthBars, 47);
   assert.deepEqual(p.padPerform, { root: "D#", scale: "Natural Minor" });
@@ -347,9 +344,9 @@ test("real: Berlin-28 has a long arrangement and D# natural minor", { skip: has(
 
 // --- CLI exit codes ---
 
-test("cli: exit codes", { skip: has("Berlin-35") }, () => {
+test("cli: exit codes", () => {
   const run = (...args: string[]) => spawnSync("node", ["src/cli.ts", ...args], { cwd: new URL("..", import.meta.url).pathname, encoding: "utf8" });
-  const file = "samples/Berlin-35.xpj";
+  const file = sample("Berlin-35");
   assert.equal(run("overview", file).status, 0);
   assert.equal(run("sequence", file, "--locator", "nope").status, 1);
   assert.equal(run("sequence", file, "--track", "nope").status, 1);

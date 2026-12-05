@@ -1,8 +1,8 @@
 # The MPC `.xpj` project format
 
 How the MPC (OS 3.x) stores a project and what `mpc-bridge` reads from it.
-Verified on real projects from an **MPC Live III, firmware 3.10.1.12** (`samples/Berlin-35.xpj`,
-`samples/Berlin-34-autosave.xpj`), cross-checked with `../refs/MPC-project-file-definitions` (kurtjcu, 3.7+).
+Verified on real projects from an **MPC Live III, firmware 3.10.1.12** (`test/fixtures/Berlin-35.xpj`,
+`test/fixtures/Berlin-34-autosave.xpj`), cross-checked with `../refs/MPC-project-file-definitions` (kurtjcu, 3.7+).
 
 Markers: ✅ verified on own projects · ⚠️ assumption / open
 

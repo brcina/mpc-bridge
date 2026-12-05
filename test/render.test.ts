@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
 import { chordName, estimateKey, lengthName, usedPitchClasses } from "../src/theory.ts";
 import { renderDrumGrid, renderMelodic, renderOverview, renderSequence, resolveTrack, shortPadNames } from "../src/render.ts";
 import { selectRange, type ChosenRange } from "../src/range.ts";
 import { loadProject } from "../src/parse.ts";
 import { isDrumTrack } from "../src/model.ts";
 import type { Note, TimeSignature, Track } from "../src/model.ts";
+import { fixture } from "./fixture.ts";
 
 const n = (time: number, note: number, length = 240, velocity = 100, extra: Partial<Note> = {}): Note => ({
   time, note, length, velocity, probability: 100, ratchet: 1, muted: false, ...extra,
@@ -117,9 +117,9 @@ test("render: drum detection", () => {
   assert.equal(isDrumTrack({ ...drumTrack, kind: "plugin", name: "Drums", plugin: { name: "Hype" } }), false);
 });
 
-const B35 = new URL("../samples/Berlin-35.xpj", import.meta.url).pathname;
+const B35 = fixture("Berlin-35");
 
-test("real: Berlin-35 overview and sequence", { skip: !existsSync(B35) && "samples/Berlin-35.xpj missing" }, () => {
+test("real: Berlin-35 overview and sequence", () => {
   const p = loadProject(B35);
   const overview = renderOverview(p);
   assert.match(overview, /Project Berlin-35 · 180 BPM · 4\/4/);
