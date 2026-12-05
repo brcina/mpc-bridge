@@ -33,9 +33,11 @@ Sample length, pad settings and the key of samples moved to
   transpose also acts on the clips in the clip matrix; drum kits have no track transpose setting on the device, and
   sequence transpose does not act on them.
 - Further device checks on 2026-12-05 (same copy): sequence transpose does not act on the drum plugin
-  (`DrumSynth:Multi`) either. On a keygroup track, the Transpose field in Track Edit › Global (user guide 3.10, p. 214)
-  writes the same value to track `transposition` and to `program.keygroup.transpose`: one setting stored twice, not a
-  level of its own (read from the file; not checked by ear whether 3/3 sounds +3 or +6, the user saw no need).
+  (`DrumSynth:Multi`) either. On a keygroup track, the Transpose field in Track Edit › Global (user guide 3.10,
+  p. 214) is stored as `program.keygroup.transpose` and is a level of its own: after loading the instrument
+  "Inst-Bass-F9 Brazil Bass 124", the track field showed 3, Global showed 12 (it came with the instrument), and a note
+  sounded +15. The two add up. (An earlier save had written 3 to both fields at once; not explained, the later check
+  decides.) Plugin programs have no such field.
   Top-level `program.transpose` stayed 0 throughout and is not offered on the device as far as known. Track Velocity
   70 % is stored as `velocityScale: 0.7` (a factor; the user guide, p. 147: 50 % plays at half the recorded velocity,
   200 % twice, capped at 127).
@@ -48,11 +50,10 @@ Sample length, pad settings and the key of samples moved to
 
 **Decisions**
 
-- **D1** Effective shift of a track = track `transposition` + `transposition` of the sequence (confirmed on the
-  device). For scenes (material), the sequence is the selected one; sequence transpose acts on clips too.
-  `program.keygroup.transpose` is a copy of the track value and is not added; `program.transpose` is not used. —
-  _because_ it covers the common case completely without plugin parameters; adding the keygroup copy would count the
-  shift twice.
+- **D1** Effective shift of a track = track `transposition` + `program.keygroup.transpose` (keygroup tracks only) +
+  `transposition` of the sequence; all three add up on the device. For scenes (material), the sequence is the
+  selected one; sequence transpose acts on clips too. `program.transpose` is not used. — _because_ it covers the
+  common case completely without plugin parameters, and a keygroup instrument can bring its own transpose with it.
 - **D2** Track Velocity is shown in the track header when not 100 %, in percent as on the device (`velocity 70%`,
   from `velocityScale` 0.7, rounded); `midiMonitorable` is not shown. — _because_ velocity scale changes dynamics,
   which matters for advice on loudness, but not pitch; MIDI monitoring changes neither sound nor key.
@@ -105,7 +106,7 @@ Sample length, pad settings and the key of samples moved to
       `same notes as Bass, but transpose −12 vs −13`.
 - [ ] A track with no shift, velocity 100 % and no plugin has the same header and range line as today.
 - [ ] A track at +12 in a sequence at +16 shows `transpose +28` (as in the device check); a keygroup track at +3
-      (stored in track and keygroup) shows `transpose +3`, not +6.
+      with Global transpose +12 shows `transpose +15` (as in the device check).
 - [ ] A clip with C E G on a track at transpose +2 is named D major in `get_sequence`; the key estimate and the
       "outside the scale" line are the same in the overview, `get_sequence` and `get_material`.
 - [ ] Every header with a shift says that chords and key include the transpose.
@@ -118,5 +119,5 @@ Sample length, pad settings and the key of samples moved to
       estimate are unchanged.
 - [ ] The server instructions tell the assistant to take the register from the "sounds" range and to ask about plugin
       or external octave shifts before register advice.
-- [ ] `docs/xpj-format.md` describes `sequences[].transposition`, `velocityScale` and the keygroup copy
+- [ ] `docs/xpj-format.md` describes `sequences[].transposition`, `velocityScale` and
       `program.keygroup.transpose` as found here (`transposition` is already there).
