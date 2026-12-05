@@ -16,13 +16,14 @@ Sample length, pad settings and the key of samples moved to
 
 ## Open questions
 
-- **What does "sounding pitch" mean for each program type?** Beyond D1, several layers can shift pitch: pad
-  `coarseTune`/`fineTune` (in the file for every pad and layer), layer `coarseTune`, `rootNote`/`keyTrackEnable` for
-  keygroups, plugin parameters (octave, transpose, coarse) inside the plugin. Which of these act on top of each
-  other, and which is shown where on the device?
-- **Plugin parameters:** stored per plugin, with plugin-specific names (`Transpose`, `Coarse` seen once each in
-  Berlin-34). Which plugins can be read at all? The goal is "shift as far as known, otherwise explicitly unknown", not
-  a complete sounding pitch.
+- **Check on the device: transpose on a drum track.** Does it shift the pitch of the samples, or does it trigger
+  other pads (notes select pads in a drum program)? All drum tracks in the sample projects are at 0. Until this is
+  known, drum tracks show the value but nothing is shifted.
+- **Check on the device: do the three levels of D1 add up?** Set program transpose +12 and track transpose +12, play a
+  note: two octaves higher?
+- **Further levels in the file** (after D1/D2, see D3): pad `coarseTune`/`fineTune` (in the file for every pad and
+  layer), layer `coarseTune`, `rootNote`/`keyTrackEnable` for keygroups. Which of these act on top of each other, and
+  which is shown where on the device?
 - **Tonal loops on drum pads:** decided in 017 which samples count for the key estimate; 015 uses that rule.
 
 ## Requirements
@@ -52,11 +53,18 @@ Sample length, pad settings and the key of samples moved to
   note doubles every line for information that is the same per track, and harmony advice needs the sounding pitch.
   Risk: the assistant has to add the shift itself for register advice.
 - **D5** Plugin tracks stay in the key estimate and "outside the scale", shifted by the known value (D1). Their header
-  says `plugin shift not read` until the plugin's own parameter can be read; the server instructions tell the
-  assistant to ask whether the plugin shifts octaves before giving register advice on a plugin track. — _because_ most
-  plugin shifts are whole octaves, which change register but not key; leaving plugin tracks out would make the
+  says `plugin shift not read` until the sounding pitch is measured (010); the server instructions tell the assistant
+  to ask whether the plugin shifts octaves before giving register advice on a plugin track. — _because_ most plugin
+  shifts are whole octaves, which change register but not key; leaving plugin tracks out would make the
   estimate worse for every song to guard against a rare case (non-octave plugin transpose, not counted in the sample
   projects yet). Asking is what the assistant already did right in F3.
+
+**Non-goals**
+
+- Shifts inside a plugin (octave, transpose, coarse with plugin-specific names, `Transpose`/`Coarse` seen once each in
+  Berlin-34). Researching them plugin by plugin is a lot of work for a partial answer; measuring the sounding pitch
+  from audio covers every plugin at once. Moved to [010 Mixdown analysis](../010-mixdown-analysis/) (v4); until then
+  D5 applies.
 
 _Rest open: outcome of the grill phase._
 
