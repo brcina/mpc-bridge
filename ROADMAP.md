@@ -13,6 +13,7 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 
 - [ ] [015 Sounding pitch and pad settings](specs/015-sounding-pitch/) · Phase: Idea
 - [ ] [016 Narrower queries](specs/016-narrower-queries/) · Phase: Idea
+- [ ] Go through the [Follow-ups](#follow-ups) with the user: fix, move into a spec or drop, before v2 starts
 
 ## Then (v2: Lua script on the MPC)
 
