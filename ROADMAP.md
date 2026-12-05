@@ -12,8 +12,8 @@ Done. Open points: [Follow-ups](#follow-ups).
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
 - [ ] [015 Sounding pitch](specs/015-sounding-pitch/) · Phase: Review
+- [ ] [016 Narrower queries](specs/016-narrower-queries/) · Phase: Requirements
 - [ ] [017 Sample length and pad settings](specs/017-sample-length-pad-settings/) · Phase: Idea
-- [ ] [016 Narrower queries](specs/016-narrower-queries/) · Phase: Idea
 - [ ] Go through the [Follow-ups](#follow-ups) with the user: fix, move into a spec or drop, before v2 starts
 
 ## Then (v2: Lua script on the MPC)
@@ -71,7 +71,7 @@ Small fixes and untested cases found along the way, done together later. Each na
       format of 012. (Device test of #3, 2026-11-30)
 - [ ] The source line shows minutes only, so two saves within one minute look the same to the assistant. Add a short
       state id from the file content (`state 3f9a1c`); with it a tool could take the last id and answer "unchanged"
-      (like an HTTP ETag), which saves the text of large results. Needed for "only what changed" in 016. (Device
+      (like an HTTP ETag), which saves the text of large results. Would be needed for "only what changed", left out of 016 until daily use asks for it. (Device
       test of #3, 2026-11-30)
 - [ ] Claude Desktop with the README config (absolute node path): connection and one question not tested yet. (Device
       test of #3, postponed by the user, 2026-11-30)
