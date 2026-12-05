@@ -50,8 +50,9 @@ From daily use (2026-12-04).
 - **D2** Every pad in the output is named by label and name together (`A01 Kick`), as today; label and name are the
   unique designation. Names are shortened over the whole kit, so a pad has the same name in every result, filtered or
   not. A name that is on several pads (the same sample loaded twice) selects all of them; the result names each by
-  label. — _because_ the label settles what the name leaves open, and a name that changed with the filter could not be
-  asked for again.
+  label. A pad with several layers is named by its first layer and the count of the others (`A01 Hit 4 +3 layers`);
+  the full name of every layer selects it (D1). — _because_ the label settles what the name leaves open, a name that
+  changed with the filter could not be asked for again, and the MPC shows all layer names (device check 2026-12-05).
 - **D3** `pads` needs `tracks` with exactly one track, and that track must be a drum kit with pads. Otherwise the call
   is invalid input (an error result, as in 004/D17) with a message saying why: no track, several tracks, not a drum
   kit (drum plugin: "has no pads, ask for the whole track"), or `Drum 004 has no pads with samples`. — _because_ one
@@ -95,12 +96,13 @@ From daily use (2026-12-04).
 - Seeing changes without saving on the MPC: not possible from the project file; belongs to
   [009 Live state](../009-live-state/).
 
-**Device checks** (grill phase, to be done)
+**Device checks** (grill phase)
 
-- Pad labels and names: compare the output for one kit of Berlin-34 with the MPC (pad label, sample name shown in
-  Program Edit). Check one pad with two layers: which name does the MPC show?
+- 2026-12-05, Berlin-34, kit "TrapSoul-Kit-JS Surreal 134 D#m": pad labels on the MPC match the output (A01, A02, A03,
+  A04, A08). The MPC shows the full sample name, the output the shortened one. Kit "Acoustic-Perc-Orch Snares", A01
+  with four layers: the pad view shows all four sample names.
 - Clip bars: a clip whose start is moved after bar 1; do the bar numbers in the output match those in the MPC's clip
-  view?
+  view? To be done.
 
 **User-visible behaviour** (Berlin-35 and Berlin-32)
 
@@ -136,7 +138,8 @@ Clip loops bars 1–4; later bars repeat them.
       `get_sequence` and `get_material` (D1).
 - [ ] A partial name (`Kic`) is not found; the message names all unknown pads and lists the kit's pads (D1, D4).
 - [ ] Berlin-35 "Cuts": the name of the sample on A01 and D05 selects both; the header names both labels (D2, D6).
-- [ ] A pad's name is the same with and without `pads` (D2).
+- [ ] A pad's name is the same with and without `pads`; a pad with several layers shows `+N layers` and is selected
+      by the full name of any layer (D2).
 - [ ] `pads` with no track, two tracks, a drum plugin, a melodic track or a kit without pads is an error result with a
       message saying why (D3).
 - [ ] Two pads on the same note (constructed kit, no sample project has one): the row names both, the result says so
