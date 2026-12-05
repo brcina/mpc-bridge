@@ -60,24 +60,26 @@ Sample length, pad settings and the key of samples moved to
 - **D3** This spec covers D1–D10 only; pad and layer tune and keygroup `rootNote` follow after the open questions are
   settled. — _because_ D1 fixes a real error with little code, the rest needs research.
 - **D4** Note names stay written as entered. A shift that is not 0 appears in the track header
-  (`### Pad · Plugin OPx-4 · preset "Osmocoat" · transpose +24 · plugin shift not read`) and in the range line, which
+  (`### Pad · Plugin OPx-4 · preset "Osmocoat" · transpose +24`) and in the range line, which
   gives both (`Range D#0–A#0, sounds D#2–A#2`). Chord names, "sounds like", key estimate and "outside the scale" use
   the shifted notes; the header says that chords and key include the transpose. — _because_ written notes match the
   MPC display and what the user types in (F3: "good as is"); the sounding range is one line per track, not per note,
   and gives register advice without the assistant adding the shift itself; harmony advice needs the shifted notes.
-- **D5** Plugin tracks stay in the key estimate and "outside the scale", shifted by D1. Their header says
-  `plugin shift not read` until the sounding pitch is measured (010). The server instructions tell the assistant to
-  take the register from the "sounds" range and to ask whether the plugin shifts octaves before register advice on a
-  plugin track. — _because_ most plugin shifts are whole octaves, which change register but not key; leaving plugin
-  tracks out would make the estimate worse for every song to guard against a rare case. Asking is what the assistant
-  already did right in F3.
+- **D5** Plugin tracks stay in the key estimate and "outside the scale", shifted by D1. What is not read is said
+  once per result, not per track: one line names the tracks whose shift inside the plugin is not read
+  (`Pitch not read: shifts inside plugins (Bass 1, Keys, Pad)`), until the sounding pitch is measured (010). The server
+  instructions tell the assistant to take the register from the "sounds" range and to ask whether the plugin shifts
+  octaves before register advice on such a track. — _because_ most plugin shifts are whole octaves, which change
+  register but not key; leaving plugin tracks out would make the estimate worse for every song to guard against a
+  rare case. Asking is what the assistant already did right in F3. One line instead of a note in every header saves
+  space while nothing changes about what is read (decided with the design, 2026-12-05).
 - **D6** Drum tracks, drum kits and drum plugins (e.g. `DrumSynth:Multi`) alike, are never shifted and show no
   transpose; where D6 and D5 both match, D6 wins. — _because_ that is what the device does: drum kits have no track
   transpose, and sequence transpose acts on neither.
-- **D7** Other track types: MIDI and CV tracks are treated like plugin tracks with `external shift not read` (the
-  sound comes from outside gear); keygroup tracks say `keygroup tuning not read` (D3); audio tracks show no transpose;
-  muted tracks stay out of the key estimate as today. — _because_ each type has a different unknown, and the header
-  should name the one that applies.
+- **D7** Other track types: MIDI and CV tracks are treated like plugin tracks and listed under `external gear` (the
+  sound comes from outside gear); keygroup tracks are listed under `keygroup tuning` (D3); audio tracks show no
+  transpose; muted tracks stay out of the key estimate as today. — _because_ each type has a different unknown, and the
+  line should name the one that applies.
 - **D8** "Same notes as" keeps comparing written notes; when the effective shifts of the two tracks differ, the line
   says so: `Sub: same notes as Bass, but transpose -12 vs -13`. — _because_ comparing shifted notes would almost never
   match, and without the note the assistant takes a semitone clash for a clean doubling.
@@ -99,7 +101,7 @@ Sample length, pad settings and the key of samples moved to
 
 ## Acceptance criteria
 
-- [ ] Berlin-34 (saved 2026-12-04): the Pad header shows `transpose +24` and `plugin shift not read`; its notes stay
+- [ ] Berlin-34 (saved 2026-12-04): the Pad header shows `transpose +24`; its notes stay
       D#0–A#0 and its range line reads `Range D#0–A#0, sounds D#2–A#2`. The Keys header shows `transpose +12`.
 - [ ] Berlin-34: the overview's track tags show `transpose +24` for Pad and `transpose +12` for Keys.
 - [ ] Berlin-35: the headers of Bass, Sub and Lead show −13, −12 and +12; the Sub line reads
@@ -113,8 +115,9 @@ Sample length, pad settings and the key of samples moved to
 - [ ] Pad Perform D# minor, a track at +1 playing D# F# A#: the shifted notes are reported outside the scale, and the
       header warns that in-scale pads sound outside the key. A track at +12 gets no warning.
 - [ ] A track with `velocityScale` 0.7 shows `velocity 70%`; `midiMonitorable` appears nowhere.
-- [ ] A plugin track shows `plugin shift not read` and counts for the key estimate; a MIDI or CV track shows
-      `external shift not read`; a keygroup track shows `keygroup tuning not read`; an audio track shows no transpose.
+- [ ] One line per result lists the shown tracks whose pitch is not read, by kind: `shifts inside plugins`,
+      `keygroup tuning`, `external gear` (MIDI, CV); no track header carries it. Plugin tracks still count for the key
+      estimate; audio and drum tracks are not listed; with none to list, the line is absent.
 - [ ] In a sequence at +16, a drum kit and a drum plugin track show no transpose; their pads, notes and the key
       estimate are unchanged.
 - [ ] The server instructions tell the assistant to take the register from the "sounds" range and to ask about plugin
