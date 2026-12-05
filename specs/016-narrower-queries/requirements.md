@@ -81,12 +81,6 @@ From daily use (2026-12-04).
   `Clip loops bars 1–4; later bars repeat them.` A start past the end of every selected clip is "not found" (a normal
   result) naming their bars. — _because_ the numbers the assistant reads are the numbers it can ask for; scenes have
   no song bars; and "no notes" for a clip that loops would read as silence.
-- **D11** A looped clip is shown from its loop start to its loop end, numbered from bar 1 of the clip's timeline; a
-  start other than the loop start is named (`Clip "Bass 1" · bars 1–8 (looped, starts at bar 3)`). Its notes inside the
-  loop count as played. A clip without loop is shown from its start to its end; notes before the start are named as
-  not played (`2 notes before the start (not played)`), notes after the end as today. Applies to scene clips and
-  arrange clips alike (one rule for one clip model). — _because_ that is how the MPC plays it (device check above),
-  and `bars` (D7) must count on the bars the clip really plays. Fixes a fault from before 016.
 - **D8** `pads` combines with `bars` or with `locator` in `get_sequence`, and with `bars` in `get_material`. `bars` and
   `locator` stay exclusive (004/D17). — _because_ "the kick in bars 4 and 8" is the common question.
 - **D9** Tool descriptions: `get_material` says that `tracks` with one track gives that track's clip in the scene
@@ -95,6 +89,12 @@ From daily use (2026-12-04).
   description tells it.
 - **D10** The CLI gets the same: `--pads` for `sequence` and `material`, `--bars` for `material`, with the same text
   (004/D11). — _because_ the views are shared, and the CLI is how the output is checked by hand.
+- **D11** A looped clip is shown from its loop start to its loop end, numbered from bar 1 of the clip's timeline; a
+  start other than the loop start is named (`Clip "Bass 1" · bars 1–8 (looped, starts at bar 3)`). Its notes inside the
+  loop count as played. A clip without loop is shown from its start to its end; notes before the start are named as
+  not played (`2 notes before the start (not played)`), notes after the end as today. Applies to scene clips and
+  arrange clips alike (one rule for one clip model). — _because_ that is how the MPC plays it (device check above),
+  and `bars` (D7) must count on the bars the clip really plays. Fixes a fault from before 016.
 
 **Non-goals**
 
