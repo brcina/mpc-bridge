@@ -16,9 +16,9 @@ Sample length, pad settings and the key of samples moved to
 
 ## Open questions
 
-- **What does "sounding pitch" mean for each program type?** Several layers can shift pitch: track transpose, program
-  or pad `coarseTune`/`fineTune` (in the file for every pad and layer), layer `coarseTune`, `rootNote`/`keyTrackEnable`
-  for keygroups, plugin parameters (octave, transpose, coarse) inside the plugin. Which of these act on top of each
+- **What does "sounding pitch" mean for each program type?** Beyond D1, several layers can shift pitch: pad
+  `coarseTune`/`fineTune` (in the file for every pad and layer), layer `coarseTune`, `rootNote`/`keyTrackEnable` for
+  keygroups, plugin parameters (octave, transpose, coarse) inside the plugin. Which of these act on top of each
   other, and which is shown where on the device?
 - **Plugin parameters:** stored per plugin, with plugin-specific names (`Transpose`, `Coarse` seen once each in
   Berlin-34). Which plugins can be read at all? The goal is "shift as far as known, otherwise explicitly unknown", not
@@ -30,7 +30,27 @@ Sample length, pad settings and the key of samples moved to
 
 ## Requirements
 
-_Open: outcome of the grill phase._
+**Facts from the sample projects**
+
+- Track `transposition` (semitones) is set on real tracks: Berlin-34 "Keys" +12 (the track from the finding above);
+  Berlin-35 Bass −13, Sub −12, Lead +12, Lead 2 −2. `src/parse.ts` already reads it into the model, but nothing shows
+  it or uses it, so the key estimate for Berlin-35 is probably off today (not recalculated yet).
+- `program.transpose` and `sequences[].transposition` exist too, 0 in all sample projects. Whether the device adds
+  the three up is not checked.
+- `velocityScale` per track (1 everywhere) and `midiMonitorable` sit next to it.
+
+**Decisions**
+
+- **D1** Effective shift = track `transposition` + `program.transpose` + sequence `transposition`. Shown in the track
+  header when not 0; the key estimate and "outside the scale" use the shifted notes. — _because_ it covers the most
+  common case completely without any plugin parameters, and the value is already parsed.
+- **D2** `velocityScale` is shown in the track header when not 1; `midiMonitorable` is not shown. — _because_ velocity
+  scale changes dynamics, which matters for advice on loudness, but not pitch; MIDI monitoring changes neither sound
+  nor key.
+- **D3** Build D1 and D2 first; pad and layer tune, keygroup `rootNote` and plugin parameters follow after the open
+  questions are settled. — _because_ D1 fixes a real error with little code, the rest needs research.
+
+_Rest open: outcome of the grill phase._
 
 ## Acceptance criteria
 
