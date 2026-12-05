@@ -30,10 +30,14 @@ From daily use (2026-12-04).
 - The same sample on two pads occurs: Berlin-35, track "Cuts", A01 and D05 (`A3 Your Time Is Up (acapella)`).
 - Drum plugins (e.g. `DrumSynth:Multi`) have no pads in the file; their rows are note names. Berlin-32 "Drum 004" is a
   drum kit with no pads with samples.
-- A clip in a scene shows its bars from its start to its end or loop end (Berlin-32 scene 2:
-  `Clip "Inst-Bass-F9 Filthy 808 140" · bars 1–4 (looped)` in an 8-bar scene). A looped clip is not repeated in the
-  output. From the code, a clip start after bar 1 would show as e.g. `bars 3–6`; no sample project has one, and a loop
-  start after the clip start is ignored today.
+- A clip stores a start, an end, and a loop with its own start and end. The output today shows a clip from its start
+  to its end or loop end (Berlin-32 scene 2: `Clip "Inst-Bass-F9 Filthy 808 140" · bars 1–4 (looped)` in an 8-bar
+  scene) and ignores the loop start. A looped clip is not repeated in the output. No sample project has a clip start
+  after bar 1.
+- Device check 2026-12-05 (copy of Berlin-34, scene 2, clip "Bass 1", start moved to bar 3, loop left at bars 1–8):
+  stored as `startPulses` 7680, `loopStartPulses` 0, `loopEndPulses` 30720. The MPC plays bars 3–8 once, then bars 1–8
+  in a loop (heard). Today's output is wrong for this clip: `bars 3–8`, and the notes of bars 1–2 as
+  "2 more notes past the clip end (not played)", though they play from the second pass on.
 - One clip by track and scene already works: `get_material` with `scene` and `tracks`. The tool description does not
   say so.
 - `bars` and `locator` exclude each other in `get_sequence` (004/D17). The CLI gives the same text as the tools
@@ -77,6 +81,12 @@ From daily use (2026-12-04).
   `Clip loops bars 1–4; later bars repeat them.` A start past the end of every selected clip is "not found" (a normal
   result) naming their bars. — _because_ the numbers the assistant reads are the numbers it can ask for; scenes have
   no song bars; and "no notes" for a clip that loops would read as silence.
+- **D11** A looped clip is shown from its loop start to its loop end, numbered from bar 1 of the clip's timeline; a
+  start other than the loop start is named (`Clip "Bass 1" · bars 1–8 (looped, starts at bar 3)`). Its notes inside the
+  loop count as played. A clip without loop is shown from its start to its end; notes before the start are named as
+  not played (`2 notes before the start (not played)`), notes after the end as today. Applies to scene clips and
+  arrange clips alike (one rule for one clip model). — _because_ that is how the MPC plays it (device check above),
+  and `bars` (D7) must count on the bars the clip really plays. Fixes a fault from before 016.
 - **D8** `pads` combines with `bars` or with `locator` in `get_sequence`, and with `bars` in `get_material`. `bars` and
   `locator` stay exclusive (004/D17). — _because_ "the kick in bars 4 and 8" is the common question.
 - **D9** Tool descriptions: `get_material` says that `tracks` with one track gives that track's clip in the scene
@@ -101,8 +111,9 @@ From daily use (2026-12-04).
 - 2026-12-05, Berlin-34, kit "TrapSoul-Kit-JS Surreal 134 D#m": pad labels on the MPC match the output (A01, A02, A03,
   A04, A08). The MPC shows the full sample name, the output the shortened one. Kit "Acoustic-Perc-Orch Snares", A01
   with four layers: the pad view shows all four sample names.
-- Clip bars: a clip whose start is moved after bar 1; do the bar numbers in the output match those in the MPC's clip
-  view? To be done.
+- 2026-12-05, clip start after bar 1 with the loop over the whole clip: heard as in the facts above (D11). A clip
+  without loop and a start after bar 1, and a loop start after the clip start, are not checked; D11 follows the
+  file there.
 
 **User-visible behaviour** (Berlin-35 and Berlin-32)
 
@@ -149,6 +160,9 @@ Clip loops bars 1–4; later bars repeat them.
 - [ ] `get_material` with `bars`: header shows the range, clips cut to it, clips without bars in the range in one
       line, a looped clip says it repeats, a start past all clips is "not found" with their bars (D7).
 - [ ] `pads` with `bars`, and `pads` with `locator`, work; `bars` with `locator` stays an error (D8).
+- [ ] Clip with loop bars 1–8 and start at bar 3 (constructed from Berlin-34 scene 2): shown as
+      `bars 1–8 (looped, starts at bar 3)` with all its notes; a clip without loop names notes before its start as not
+      played (D11).
 - [ ] Tool descriptions as in D9.
 - [ ] CLI `--pads` and `material --bars` give the same text as the tools (D10).
 - [ ] Device checks above done, results with date in this file.
