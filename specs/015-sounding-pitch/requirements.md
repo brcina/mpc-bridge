@@ -23,8 +23,6 @@ Sample length, pad settings and the key of samples moved to
 - **Plugin parameters:** stored per plugin, with plugin-specific names (`Transpose`, `Coarse` seen once each in
   Berlin-34). Which plugins can be read at all? The goal is "shift as far as known, otherwise explicitly unknown", not
   a complete sounding pitch.
-- **Key estimate and "outside the scale":** on the sounding pitch. What if the shift is unknown for one track?
-  Leaving the track out silently would distort the estimate.
 - **Tonal loops on drum pads:** decided in 017 which samples count for the key estimate; 015 uses that rule.
 
 ## Requirements
@@ -53,6 +51,12 @@ Sample length, pad settings and the key of samples moved to
   _because_ written notes match the MPC display and what the user types in (F3: "good as is"), a sounding name per
   note doubles every line for information that is the same per track, and harmony advice needs the sounding pitch.
   Risk: the assistant has to add the shift itself for register advice.
+- **D5** Plugin tracks stay in the key estimate and "outside the scale", shifted by the known value (D1). Their header
+  says `plugin shift not read` until the plugin's own parameter can be read; the server instructions tell the
+  assistant to ask whether the plugin shifts octaves before giving register advice on a plugin track. — _because_ most
+  plugin shifts are whole octaves, which change register but not key; leaving plugin tracks out would make the
+  estimate worse for every song to guard against a rare case (non-octave plugin transpose, not counted in the sample
+  projects yet). Asking is what the assistant already did right in F3.
 
 _Rest open: outcome of the grill phase._
 
