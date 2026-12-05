@@ -29,20 +29,20 @@ The fingerprint (012) keeps hashing written notes, so "same notes" still matches
 | `RawSequence`    | + `transposition?: number`                                                               |
 | `Track`          | + `keygroupTranspose: number` (0 unless keygroup), + `velocityScale: number` (default 1) |
 | `Sequence`       | + `transposition: number` (default 0)                                                    |
-| **`PitchShift`** | `semitones: number`; `unread?: "plugin" \| "external" \| "keygroup tuning"`              |
+| **`PitchShift`** | `semitones: number`; `unread?: "plugin" \| "external" \| "keygroup"`                     |
 
 `program.transpose` (top level) is not read (D1).
 
 **`pitchShift(track, seq?)`**, the only place that knows the rules:
 
-| Track                                   | `semitones`                                                     | `unread`            |
-| --------------------------------------- | --------------------------------------------------------------- | ------------------- |
-| drum kit or drum plugin (`isDrumTrack`) | 0                                                               | –                   |
-| audio                                   | 0                                                               | –                   |
-| keygroup                                | `transposition + keygroupTranspose + (seq?.transposition ?? 0)` | `"keygroup tuning"` |
-| plugin (not drum)                       | `transposition + (seq?.transposition ?? 0)`                     | `"plugin"`          |
-| MIDI, CV                                | `transposition + (seq?.transposition ?? 0)`                     | `"external"`        |
-| other kinds                             | 0                                                               | –                   |
+| Track                                   | `semitones`                                                     | `unread`     |
+| --------------------------------------- | --------------------------------------------------------------- | ------------ |
+| drum kit or drum plugin (`isDrumTrack`) | 0                                                               | –            |
+| audio                                   | 0                                                               | –            |
+| keygroup                                | `transposition + keygroupTranspose + (seq?.transposition ?? 0)` | `"keygroup"` |
+| plugin (not drum)                       | `transposition + (seq?.transposition ?? 0)`                     | `"plugin"`   |
+| MIDI, CV                                | `transposition + (seq?.transposition ?? 0)`                     | `"external"` |
+| other kinds                             | 0                                                               | –            |
 
 **`shiftNotes(notes, semitones)`**: copies with `note + semitones`; everything else unchanged.
 
@@ -60,15 +60,26 @@ Signed numbers use ASCII: `+24`, `-13`.
 **Track header** (`renderEntry`), parts appended after the description, only when they apply:
 
 ```
-### Pad · Plugin OPx-4 · preset "Osmocoat" · transpose +24 (chords and key include it) · plugin shift not read · 30 notes
+### Pad · Plugin OPx-4 · preset "Osmocoat" · transpose +24 (chords and key include it) · 30 notes
 ### TrapSoul-Kit-JS Surreal 134 D#m · Drum kit, 16 pads · velocity 70% · 66 notes
 ```
 
 - `transpose ±N (chords and key include it)` when `semitones ≠ 0` (D4).
-- `plugin shift not read` / `external shift not read` / `keygroup tuning not read` from `unread`, always (D5, D7).
 - `velocity N%` when `velocityScale ≠ 1`, `Math.round(velocityScale * 100)` (D2).
 - When `semitones % 12 ≠ 0` and Pad Perform has a key, one line under the header (D9):
   `Transpose +1 is not whole octaves: pads in the Pad Perform scale sound outside it.`
+
+**Pitch not read** (D5, D7): one line per result, after the key line of `get_sequence` / `get_material` and after the
+project line of the overview. It groups the tracks of the result by `unread` (`plugin` → shifts inside plugins,
+`keygroup` → keygroup tuning, `external` → external gear), in track order; kinds without tracks are left out, and so
+is the whole line when nothing is unread. No track header carries it.
+
+```
+Pitch not read: shifts inside plugins (Bass 1, Bass 2, Keys, Pad) · keygroup tuning (Brazil Bass) · external gear (MIDI 1)
+```
+
+Tracks of the result: in `get_sequence` / `get_material` the shown entries; in the overview the tracks with notes in
+any sequence or scene.
 
 **Range line** (`renderMelodic(notes, sig, shift = 0)`): note names per bar stay written. With `shift ≠ 0`:
 
@@ -87,8 +98,8 @@ first, as in `Sub: same notes as Bass`). In an entry: `Same notes as Bass (shown
 
 ## Server instructions (`src/mcp.ts`)
 
-One sentence added to `INSTRUCTIONS` (D5): take the register from the "sounds" part of the range line; where a header
-says a plugin or external shift is not read, ask whether the instrument shifts octaves before advising on register.
+One sentence added to `INSTRUCTIONS` (D5): take the register from the "sounds" part of the range line; where the "Pitch
+not read" line lists a track, ask whether the instrument shifts octaves before advising on register.
 The 004 test that MCP messages name no CLI commands stays green.
 
 ## Errors
@@ -102,8 +113,9 @@ None new. Missing fields default to 0 (transpose) and 1 (velocity scale), as the
     drum kit and drum plugin in a sequence at +16 → 0.
   - key: C E G at +2 → chord D, estimate D major; the same key line in overview, sequence and material.
   - D9: Pad Perform D# minor, track at +1 playing D# F# A# → reported outside, warning shown; at +12 no warning.
-  - header: velocity 0.7 → `velocity 70%`; plugin / MIDI / CV / keygroup labels; audio without transpose; a plain
-    track without shift unchanged.
+  - header: velocity 0.7 → `velocity 70%`; a plain track without shift unchanged.
+  - "Pitch not read": plugin, keygroup, MIDI/CV grouped; drum and audio not listed; no line when nothing is unread;
+    only tracks of the result (a `tracks` filter narrows it).
   - D8: two tracks with the same notes at -12 and -13 → `but transpose -12 vs -13`; at equal shifts → no suffix.
 - **Fixtures** (`test/fixtures/`, run in CI):
   - `Berlin-34.xpj`: Pad header and range line (AC1), overview tags for Pad and Keys (AC2).
@@ -116,7 +128,8 @@ None new. Missing fields default to 0 (transpose) and 1 (velocity scale), as the
 
 - [ ] `raw.ts`, `model.ts`, `parse.ts`: new fields; `pitchShift`, `shiftNotes` (+ tests)
 - [ ] `theory.ts`: `describeKeyOfClips` with sequence and shifted notes (+ tests)
-- [ ] `render.ts`: header parts, D9 warning, range line, chords, same-notes suffix, overview tag (+ tests)
+- [ ] `render.ts`: header parts, "Pitch not read" line, D9 warning, range line, chords, same-notes suffix, overview
+      tag (+ tests)
 - [ ] `mcp.ts`: instruction sentence
 - [ ] Fixture tests for Berlin-34 and Berlin-35
 - [ ] `docs/xpj-format.md`: `sequences[].transposition`, `velocityScale`, `program.keygroup.transpose`
