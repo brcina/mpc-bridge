@@ -5,8 +5,8 @@
 ## Goal
 
 The assistant gives advice on register ("play an octave lower") and harmony ("clashes with the bass") from the pitch
-the song **sounds** at, not only from the note numbers in the clips. Today it sees no transposition of tracks,
-programs and sequences. Advice can then be wrong without anyone noticing.
+the song **sounds** at, not only from the note numbers in the clips. Today it sees no transposition of tracks and
+sequences. Advice can then be wrong without anyone noticing.
 
 From daily use (2026-12-04): lead and pad notes stood at D#0–A#0, i.e. bass register; the assistant had to ask whether
 the instrument shifts them. A tip to play "octave 4 instead of 5" rests on the written notes only.
@@ -16,12 +16,6 @@ Sample length, pad settings and the key of samples moved to
 
 ## Open questions
 
-- **Check on the device: does sequence transpose act on drum plugins** (`DrumSynth:Multi`)? It does not act on drum
-  kits. Until known, D6 treats drum plugins like drum kits.
-- **Check on the device: program transpose.** Is it offered anywhere on the device, and does it add to the others?
-  Until known, it is added as provisional (D1).
-- **Check on the device: what does `velocityScale` mean?** It is 1 on every track of every sample project. Factor on
-  the played velocity, or something else? Decides how D2 shows it.
 - **Further levels in the file** (after this spec, see D3): pad `coarseTune`/`fineTune` (in the file for every pad
   and layer), layer `coarseTune`, `rootNote`/`keyTrackEnable` for keygroups. Which of these act on top of each other,
   and which is shown where on the device?
@@ -38,8 +32,14 @@ Sample length, pad settings and the key of samples moved to
   `sequences[].transposition: 16`): track and sequence transpose add up (Keys at +12 sounded clearly higher); sequence
   transpose also acts on the clips in the clip matrix; drum kits have no track transpose setting on the device, and
   sequence transpose does not act on them.
-- Today only the track transposition is read from the file, and it is neither shown nor used. `program.transpose`,
-  `sequences[].transposition` and `velocityScale` are not read; all are 0 or 1 in the sample projects.
+- Further device checks on 2026-12-05 (same copy): sequence transpose does not act on the drum plugin
+  (`DrumSynth:Multi`) either. On a keygroup track, the Transpose field in Track Edit › Global (user guide 3.10, p. 214)
+  writes the same value to track `transposition` and to `program.keygroup.transpose`: one setting stored twice, not a
+  level of its own. Top-level `program.transpose` stayed 0 throughout and is not offered on the device as far as
+  known. Track Velocity 70 % is stored as `velocityScale: 0.7` (a factor; the user guide, p. 147: 50 % plays at half
+  the recorded velocity, 200 % twice, capped at 127).
+- Today only the track transposition is read from the file, and it is neither shown nor used.
+  `sequences[].transposition` and `velocityScale` are not read.
 - Shifting the notes by the track transposition leaves the key estimate for Berlin-35 at C# minor, but the fit drops
   from 0.87 to 0.62; only Bass (−13) changes pitch classes (computed by the review of this spec, 2026-12-05).
 - Plugins store their own pitch parameters under plugin-specific names: `Transpose`, `Coarse`, `Octave A`/`Octave B`,
@@ -47,12 +47,13 @@ Sample length, pad settings and the key of samples moved to
 
 **Decisions**
 
-- **D1** Effective shift of a track = track `transposition` + `program.transpose` + `transposition` of the sequence.
-  For scenes (material), the sequence is the selected one, as for scene timing today (012). Track and sequence
-  transpose adding up is confirmed on the device; the program level is provisional. — _because_ it covers the common
-  case completely without plugin parameters, and all three values are in the file.
-- **D2** `velocityScale` is shown in the track header when not 1, as the stored factor (`velocity scale 0.8`), until
-  the device check says what it means; `midiMonitorable` is not shown. — _because_ velocity scale changes dynamics,
+- **D1** Effective shift of a track = track `transposition` + `transposition` of the sequence (confirmed on the
+  device). For scenes (material), the sequence is the selected one; sequence transpose acts on clips too.
+  `program.keygroup.transpose` is a copy of the track value and is not added; `program.transpose` is not used. —
+  _because_ it covers the common case completely without plugin parameters; adding the keygroup copy would count the
+  shift twice.
+- **D2** Track Velocity is shown in the track header when not 100 %, in percent as on the device (`velocity 70%`,
+  from `velocityScale` 0.7, rounded); `midiMonitorable` is not shown. — _because_ velocity scale changes dynamics,
   which matters for advice on loudness, but not pitch; MIDI monitoring changes neither sound nor key.
 - **D3** This spec covers D1–D10 only; pad and layer tune and keygroup `rootNote` follow after the open questions are
   settled. — _because_ D1 fixes a real error with little code, the rest needs research.
@@ -68,10 +69,9 @@ Sample length, pad settings and the key of samples moved to
   plugin track. — _because_ most plugin shifts are whole octaves, which change register but not key; leaving plugin
   tracks out would make the estimate worse for every song to guard against a rare case. Asking is what the assistant
   already did right in F3.
-- **D6** Drum tracks are never shifted and show no transpose: drum kits have no track transpose on the device, and
-  sequence transpose does not act on them. Drum plugins (e.g. `DrumSynth:Multi`) are treated the same until the open
-  device check says otherwise; where D6 and D5 both match, D6 wins. — _because_ that is what the device does for drum
-  kits, and notes select pads in a drum program, so shifting them as pitch would name the wrong pad or a wrong key.
+- **D6** Drum tracks, drum kits and drum plugins (e.g. `DrumSynth:Multi`) alike, are never shifted and show no
+  transpose; where D6 and D5 both match, D6 wins. — _because_ that is what the device does: drum kits have no track
+  transpose, and sequence transpose acts on neither.
 - **D7** Other track types: MIDI and CV tracks are treated like plugin tracks with `external shift not read` (the
   sound comes from outside gear); keygroup tracks say `keygroup tuning not read` (D3); audio tracks show no transpose;
   muted tracks stay out of the key estimate as today. — _because_ each type has a different unknown, and the header
@@ -102,20 +102,20 @@ Sample length, pad settings and the key of samples moved to
 - [ ] Berlin-34: the overview's track tags show `transpose +24` for Pad and `transpose +12` for Keys.
 - [ ] Berlin-35: the headers of Bass, Sub and Lead show −13, −12 and +12; the Sub line reads
       `same notes as Bass, but transpose −12 vs −13`.
-- [ ] A track with no shift, velocity scale 1 and no plugin has the same header and range line as today.
-- [ ] A track at +12 in a sequence at +16 shows `transpose +28` (as in the device check); a project with +12 on the
-      program adds that too (provisional, D1).
+- [ ] A track with no shift, velocity 100 % and no plugin has the same header and range line as today.
+- [ ] A track at +12 in a sequence at +16 shows `transpose +28` (as in the device check); a keygroup track at +3
+      (stored in track and keygroup) shows `transpose +3`, not +6.
 - [ ] A clip with C E G on a track at transpose +2 is named D major in `get_sequence`; the key estimate and the
       "outside the scale" line are the same in the overview, `get_sequence` and `get_material`.
 - [ ] Every header with a shift says that chords and key include the transpose.
 - [ ] Pad Perform D# minor, a track at +1 playing D# F# A#: the shifted notes are reported outside the scale, and the
       header warns that in-scale pads sound outside the key. A track at +12 gets no warning.
-- [ ] A track with velocity scale 0.8 shows `velocity scale 0.8`; `midiMonitorable` appears nowhere.
+- [ ] A track with `velocityScale` 0.7 shows `velocity 70%`; `midiMonitorable` appears nowhere.
 - [ ] A plugin track shows `plugin shift not read` and counts for the key estimate; a MIDI or CV track shows
       `external shift not read`; a keygroup track shows `keygroup tuning not read`; an audio track shows no transpose.
 - [ ] In a sequence at +16, a drum kit and a drum plugin track show no transpose; their pads, notes and the key
       estimate are unchanged.
 - [ ] The server instructions tell the assistant to take the register from the "sounds" range and to ask about plugin
       or external octave shifts before register advice.
-- [ ] `docs/xpj-format.md` describes `program.transpose`, `sequences[].transposition` and `velocityScale`
-      (`transposition` is already there).
+- [ ] `docs/xpj-format.md` describes `sequences[].transposition`, `velocityScale` and the keygroup copy
+      `program.keygroup.transpose` as found here (`transposition` is already there).
