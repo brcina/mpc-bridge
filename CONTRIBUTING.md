@@ -50,6 +50,18 @@ says not to. The file only shows what is stored, not how the MPC applies it. Use
 Introduced with 015 (2026-12-05): a conclusion drawn from one save (keygroup transpose a copy of the track value)
 was wrong; the device showed two levels that add up.
 
+Before a device check, look the behaviour up: the official MPC user guide first, then other books and the web, each
+answer with its source (page or URL). The device check then covers what the sources leave open, and always which
+stored value means which setting, since manuals describe the screen, not the file. Manuals and books are not part
+of this repo (copyright); the spec names the version used. Introduced with 017 (2026-12-06): the manual settled mute
+groups and trigger modes, the device showed that warp did not act as the manual reads.
+
+### Unknown stays visible
+
+What a spec does not resolve is marked in the output (`length unknown`, `trigger mode 5 unknown`), not left out or
+guessed, and gets a follow-up in `ROADMAP.md`. A missing field reads as "nothing there"; a marked one lets the
+assistant say it does not know. Introduced with 017 (2026-12-06).
+
 ### Requirements review
 
 After the grill phase and before the user approves, a separate agent reviews `requirements.md` in a fresh context
