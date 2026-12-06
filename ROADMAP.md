@@ -97,6 +97,12 @@ Small fixes and untested cases found along the way, done together later. Each na
       (`npm run docs`), a test fails when it is out of date, the README explains why the texts matter and links it.
       (2) Then shorten the instructions (grown sentence by sentence, grouped since 015) and check with a few test
       questions that the assistant behaves the same. A small spec after 017. (Review of 015, 2026-12-11)
+- [ ] 16 Levels (one pad spread over 16 pads with stepped velocity, tune, filter, attack or decay): not known how
+      notes played this way are stored, so the output may show them as plain notes of the source pad without the
+      change that makes them sound different. Every note in the fixtures has the same `articulation` (197) and
+      `modifierValue0…6`, so 16 Levels is not used there and the fields cannot be read from them (guess: the step is
+      in these fields). Check on the device: record one note per 16 Levels step for each type, save, compare the
+      events; then decide on a spec (likely next to 017 pad settings). (Daily use F4, 2026-12-05)
 
 ## Under observation
 
