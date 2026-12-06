@@ -1,6 +1,6 @@
 # 016 Design
 
-How [requirements.md](requirements.md) is built. **Status:** draft
+How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-06
 
 Built after 015: both change the track header in `render.ts`. Parts of the header in order: description, 015's
 `transpose …` and `velocity …`, then 016's `pads …`, then the note count.
