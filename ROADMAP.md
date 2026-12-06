@@ -3,6 +3,9 @@
 Order and status of all work. Each entry links its spec folder in [`specs/`](specs/README.md).
 Phases: Idea → Requirements → Design → Ready → Build → Review → Done ([CONTRIBUTING.md](CONTRIBUTING.md#workflow)).
 
+**Ready** means: nothing left to decide. Once the user starts the build, it runs without further input up to the
+manual test. ✅ marks these entries.
+
 ## Now (v1)
 
 Done. Open points: [Follow-ups](#follow-ups).
