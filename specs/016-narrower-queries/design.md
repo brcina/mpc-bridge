@@ -79,9 +79,15 @@ Step 3 before step 4 means a wrong call is reported before "choose a range"; ste
 `get_sequence` behaviour.
 
 **Material bars** (`selectMaterialBars(scene, clips, text)` in `range.ts`, D7): parse; then, over the clips of the
-selected tracks (shown window as today, `clipBars`): if every clip does not loop and `start` is past each one's
-shown end → `notFound`: `Bar 9 is past the end: Bass-2 bars 1–4, Lead bars 1–8.` Otherwise
-`{ startBar, endBar }` as asked (the end is cut per clip in rendering, not here, since clips differ).
+selected tracks (shown window as today, `clipBars`): if there is at least one clip, every clip does not loop and
+`start` is past each one's shown end → `notFound`: `Bar 9 is past the end: Bass-2 bars 1–4, Lead bars 1–8.`
+Otherwise `{ startBar, endBar }` as asked (the end is cut per clip in rendering, not here, since clips differ). With
+no clip for the selected tracks there is nothing to check: the result stays `No clips for the selected tracks.` as
+today, not an empty "past the end" message. `args.bars` is turned into a string as in `sequenceText`, so a number is
+that bar.
+
+`clipBars` moves from `render.ts` to `model.ts` (exported, next to `playRange` and `pulsesPerBar`), so `range.ts`
+does not depend on `render.ts`.
 
 ## Output (`src/render.ts`)
 
@@ -101,7 +107,9 @@ since both work on the notes passed in.
 Lines under the header, in this order, only when they apply:
 
 - `A01 Kick and A05 Kick 2 are on the same note (C1) and cannot be told apart.` once per shared note (D5)
-- `A03 Hat: no notes in bars 1–2` per selected pad without notes in the range (D6); bars as in the title line
+- `A03 Hat: no notes in bars 1–2` per selected pad without notes in the range (D6). The bars are the window the
+  entry shows: in `get_sequence` the range of the title line; in `get_material` the clip's cut window (below), so a
+  looped clip with `bars 3-6` and loop 1–4 says `no notes in bars 3–4`, since bars 5–6 repeat bars 1–2
 - the grid, with rows only for notes that occur (as today)
 
 With focus the entry is always shown, also with 0 notes (no grid then), and never goes into the
@@ -117,7 +125,8 @@ names only its first pad).
 - per clip, `w = clipBars(clip)`; the shown window is `[max(w.fromBar, startBar), min(w.toBar, endBar)]`
 - clip line as today (`Clip "…" · bars 1–4 (looped)`), unchanged by the range
 - looped clip (`isLooped`) and `endBar > w.toBar`: line `Clip loops bars 1–4; later bars repeat them.`; if the window
-  is empty (start past the loop end), only header, clip line and this line
+  is empty (start past the loop end), only header, clip line and this line: no pad lines (D6), since the asked bars
+  repeat bars of the loop and "no notes" would read as silence
 - not looped and window empty, or window with no notes: into `No notes in this range: …` at the end, like
   `renderSequence`
 - "Whole scene" key line: unchanged, over the whole scene (as the sequence's "Whole sequence" line)
@@ -157,7 +166,9 @@ All new failures are `ViewResult`s, so MCP and CLI share them (004/D11, D17): wr
   pad checks before "choose", unknown pad after range); empty `pads` ignored; `bars` + `locator` still a usage error.
 - **Render** (`test/render.test.ts`): header with focus, counts over focus only, hidden count over focus, silent-pad
   lines, entry with 0 notes shown, shared-note line once and row label `A01 Kick / A05 Kick 2`; material bars: title,
-  cut window, loop line, empty window, not-found message.
+  cut window, loop line, empty window, not-found message, no clip for the track gives `No clips for the selected
+tracks.`; with pads on a looped clip: pad line names the cut window (`bars 3–4` for `3-6`, loop 1–4), no pad line
+  when the window is empty.
 - **Fixtures** (CI):
   - Berlin-35 TrapSoul: the first example of the requirements, exactly (AC1, AC7); `Clap` not found with pad list (AC2).
   - Berlin-35 Cuts with a clip added to the parsed project in the test: stored and shown name select A01 and D05 (AC3).
@@ -175,6 +186,7 @@ All new failures are `ViewResult`s, so MCP and CLI share them (004/D11, D17): wr
 
 - [ ] `pads.ts`: move `shortPadNames`, add `padNames`, `padTitle`, `rowLabels`, `parsePadLabel`, `selectPads`,
       `padList` (+ tests)
+- [ ] `model.ts`: move `clipBars` from `render.ts`
 - [ ] `range.ts`: `parseBars`, `selectMaterialBars` (+ tests)
 - [ ] `views.ts`: `pads` and material `bars`, checks in the order above (+ tests)
 - [ ] `render.ts`: focus in sequence and material, header part, pad lines, grid row labels, material bars (+ tests)
