@@ -16,8 +16,7 @@ Split off from [015](../015-sounding-pitch/) on 2026-12-05.
 
 ## Open questions
 
-- Device checks still open, see "Device checks" below: the stored value of a mute target, and which `sliceIndex`
-  means which "Slice" setting.
+- None.
 
 ## Requirements
 
@@ -29,9 +28,9 @@ firmware 3.4–3.10)
 - The sample rate is not in the project file. Berlin-34 mixes 44.1 kHz (68 samples) and 48 kHz (12); the rate is in
   the WAV header of each file under `<project>_[ProjectData]/`. Keys loop: 687760 frames at 48 kHz = 14.33 s = 8 bars
   at 134 BPM; at 44.1 kHz it would read 8.7 bars.
-- A trimmed start is stored in one of two places, depending on the layer's `sliceIndex`: `sliceInfo.Start` (129;
-  Berlin-34 test 2026-12-06: start of A13 moved to the middle in Program Edit → 0 → 343850) or `sampleStart` (128;
-  Berlin-32, 44 layers in the Bible projects). Below 128, `sliceIndex` is a slice from Chop Mode (251 layers in the
+- A trimmed start is stored in one of two places, depending on the layer's `sliceIndex`: `sliceInfo.Start` (129,
+  Slice "Pad"; Berlin-34 test 2026-12-06: start of A13 moved to the middle in Program Edit → 0 → 343850) or
+  `sampleStart` (128, Slice "All"; Berlin-32, 44 layers in the Bible projects). Below 128, `sliceIndex` is a slice from Chop Mode (251 layers in the
   Bible projects, none in our own). `sampleEnd: 0` means "to the end".
 - Per pad: `triggerMode`, `whichMuteGroup`, `muteTargets` (four values), `warpEnable`, `bpmLock`, pad `tempo`,
   `monophonic`/`polyphony`.
@@ -61,10 +60,12 @@ firmware 3.4–3.10)
 - 2026-12-06, warp: sequence tempo 134 → 100 with the 134 BPM keys loop (`warpEnable` and `bpmLock` on): the loop was
   not stretched; it played about 6 bars at its own speed (14.33 s at 100 BPM = 5.97 bars). Why BPM Sync did not act is
   not known.
-- Open: `muteTargets` value 4 on pad A03 (Bible projects) is guessed to mean pad A04, 0 none. Check: set a mute target
-  on the device, save, read.
-- Open: which `sliceIndex` (128, 129) is which "Slice" setting (All, Pad). Check: read the Slice field of A13 in the
-  Berlin-34 copy and of a Berlin-32 pad with `sampleStart`.
+- 2026-12-09, mute target: A01 set to target A16 and saved → `muteTargets` `{ value0: 16, value1: 0, … }`. A value
+  is the pad number counted from 1 (A01 = 1, A16 = 16); 0 means no target. Matches value 4 on pad A03 in the Bible
+  projects (A04).
+- 2026-12-09, slice: the Slice field of A13 shows "Pad", the file has `sliceIndex` 129. So 129 = Pad and, as the only
+  other value seen, 128 = All (expansion kits, Berlin-32). 128 was not read on the device; any other value above 127
+  is shown as unknown (D9).
 
 **Decisions**
 
