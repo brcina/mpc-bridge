@@ -16,36 +16,55 @@ Split off from [015](../015-sounding-pitch/) on 2026-12-05.
 
 ## Open questions
 
-- None.
+- Three device checks, see "Device checks" below: warp at another tempo with BPM Sync on, a mute group saved to the
+  file, one shot with sample loop on.
 
 ## Requirements
 
 **Facts from the project file** (Berlin-28, -32, -34, -35 and 76 projects shipped with the MPC Bible 3 rev 7,
-firmware 3.4–3.10)
+firmware 3.4–3.10; the Bible projects come with their WAVs)
 
-- Every layer stores its sample's length in frames in `sliceInfo.End` (Berlin-34: for all 80 samples, file size =
-  `End` × bytes per frame + a header of 684–712 bytes, checked on the device 2026-12-06).
+- Every layer stores the played part of its sample in `sliceInfo.Start` and `sliceInfo.End`, in frames. Untrimmed,
+  `End` is the sample's length (Berlin-34: all 80 samples, file size = `End` × bytes per frame + a header of 684–712
+  bytes, checked on the device 2026-12-06). Trimmed, `End` is the trimmed end: Bible B02 Final, "Shaker-DKV shk 008"
+  `Start` 0, `End` 12628, WAV 24974 frames; "Hat-DKV closed 026" `Start` 421, `End` 28777. In 1050 of 1546 Bible
+  layers `End` equals the WAV length (requirements review 2026-12-09).
+- `End` is 0 on some layers with `sliceIndex` 128 (Section A projects, e.g. "Acoustic-Kick-dd2 dk k_f1"); the length
+  then has to come from the WAV.
+- `sampleStart` and `sampleEnd` are 0 on every layer of all 83 projects. Whether the MPC stores a trim there in any
+  case is not known.
+- `sliceIndex` 129 is the Slice setting "Pad", 128 is "All" (device checks below). Below 128 it is a slice from Chop
+  Mode (207 layers in the Bible projects, none in our own).
 - The sample rate is not in the project file. Berlin-34 mixes 44.1 kHz (68 samples) and 48 kHz (12); the rate is in
   the WAV header of each file under `<project>_[ProjectData]/`. Keys loop: 687760 frames at 48 kHz = 14.33 s = 8 bars
-  at 134 BPM; at 44.1 kHz it would read 8.7 bars.
-- A trimmed start is stored in one of two places, depending on the layer's `sliceIndex`: `sliceInfo.Start` (129,
-  Slice "Pad"; Berlin-34 test 2026-12-06: start of A13 moved to the middle in Program Edit → 0 → 343850) or
-  `sampleStart` (128, Slice "All"; Berlin-32, 44 layers in the Bible projects). Below 128, `sliceIndex` is a slice from Chop Mode (251 layers in the
-  Bible projects, none in our own). `sampleEnd: 0` means "to the end".
-- Per pad: `triggerMode`, `whichMuteGroup`, `muteTargets` (four values), `warpEnable`, `bpmLock`, pad `tempo`,
-  `monophonic`/`polyphony`.
-- Every sample in `program.samples[]` has `metadata` with `key` and `tempo` (Berlin-34, all 80 samples):
-  `{ "tempo": 134, "rootNote": 60, "tune": 0, "key": "D# Natural Minor" }`. `key` is set for percussion one-shots too
-  and varies between near-identical hits ("Snare Dyna Drag 1/2/3": D#, F#, A# minor). `tempo` is right for loops,
-  mostly 0 or a default for one-shots ("Snare Dyna Drag 1": 154). `rootNote` 60 and `tune` 0 everywhere: defaults.
-  The overview already lists "key in sample metadata" for the whole project, without `C Major`.
+  at 134 BPM; at 44.1 kHz it would read 8.7 bars. The Bible WAVs include 32-bit float files.
+- Per pad: `triggerMode`, `whichMuteGroup`, `muteTargets` (four values), `simultPlayTargets` (four values),
+  `warpEnable`, `bpmLock`, pad `tempo`, `monophonic`/`polyphony`. Berlin-34 TrapSoul: all 16 pads mono. Bible: 985 of
+  1384 pads mono or polyphony 1, 32 with polyphony 2–4.
+- Sample loop per layer: `sliceInfo.LoopMode` (1 on 243 Bible layers), `LoopStart`, `NumLoopRepeats`, and on the layer
+  `loop`, `loopMode`, `layerLoopModeOverridesSliceLoopMode`.
+- Tune per layer: `coarseTune`, `fineTune`, `pitch` (not 0 on 351 Bible layers).
+- Layers: up to 8 per pad, chosen by velocity or in turn/at random (`zonePlayTime`).
+- Every sample has `metadata` with `key` and `tempo`:
+  `{ "tempo": 134, "rootNote": 60, "tune": 0, "key": "D# Natural Minor" }`. It sits in the program's `samples[]` and
+  in the project's `data.samples`; many Bible drum programs have no `samples[]` at all (B02 Final, C01 Loop Trigger
+  Types), so only the project list has it. Sample names link the two.
+- `key` is set for percussion one-shots too and varies between near-identical hits ("Snare Dyna Drag 1/2/3": D#, F#,
+  A# minor). `C Major` with tempo 20 is the default (Berlin-34 TrapSoul kick, snare, hats; 234 Bible samples C Major).
+  `tempo` is right for loops; one-shots mostly have 20 (434 samples) or 0 (355). `rootNote` 60 and `tune` 0
+  everywhere: defaults. The overview already lists "key in sample metadata" for the whole project, without `C Major`.
 
-**Facts from the manual** (MPC Live III / MPC XL User Guide v3.10.1, MPC Bible 3 rev 7)
+**Facts from the manuals** (MPC Live III / MPC XL User Guide v3.10.1, MPC Bible 3 rev 7)
 
 - Sample Play: One Shot plays the whole sample, Note On plays as long as the note is held, Note Off plays the whole
-  sample after release (p. 216). The device (3.10.1.12) offers a fourth mode, Toggle, that the manual does not name.
+  sample after release (User Guide p. 216). Toggle: each note switches the pad on or off; the note length plays no
+  part, the next note on the pad stops it, and a looping toggle pad keeps playing after Stop (Bible C01 "Toggle
+  Loops", pp. 841–845). In the Bible's example C01 "Loop Trigger Types" (all pads sample loop on) the note on pad
+  loops while the note is held, the toggle pad until the next note, the one shot pad plays once.
 - Mute group: 32 groups; the last pad played silences the other pads of its group, within one track. Mute targets:
-  up to 4 pads that a pad silences, one way (p. 216).
+  up to 4 pads that a pad silences, one way. Simultaneous Play: a pad also plays up to 4 other pads (p. 216).
+- Mono: the manual says a mono pad mutes the other playing pads of the track (pp. 215–216). The device check below
+  shows otherwise; the device counts.
 - Key and BPM of a sample are detected by the MPC in Sample Edit and can be changed there (pp. 303–304).
 - Nothing about the internal sample rate or about converting samples on load.
 
@@ -66,86 +85,123 @@ firmware 3.4–3.10)
 - 2026-12-09, slice: the Slice field of A13 shows "Pad", the file has `sliceIndex` 129. So 129 = Pad and, as the only
   other value seen, 128 = All (expansion kits, Berlin-32). 128 was not read on the device; any other value above 127
   is shown as unknown (D9).
+- Open: warp again, with BPM Sync confirmed on: does the keys loop at 100 BPM play 8 bars (stretched) or 6?
+- Open: mute group again: does group 7 on A15 and A16 reach the file, and does A16 stop A15?
+- Open: one shot with sample loop on: does the pad play once or loop?
 
 **Decisions**
 
 - **D1** Scope: how long a pad sounds and what cuts it off, plus the key and tempo stored with the sample. Envelope,
-  filter, level, pan and automation stay out; automation is a follow-up. Pad tune belongs to 015 (its further levels).
-  — _because_ that is the question from daily use (F1); the rest is a different question each.
-- **D2** Shown in `get_sequence` and `get_material` only, one line per pad that has notes in the shown range, under the
-  drum grid. Not in `get_overview`. — _because_ the line answers a question about these notes; 16 lines per kit in
-  the overview would cost space for every question, and 016 narrows to the pads asked about.
-- **D3** The line (examples, Berlin-34):
+  filter, level, pan and automation stay out; automation is a follow-up. Pad tune belongs to 015 (its further levels);
+  017 only marks that tune changes the length (D11). — _because_ that is the question from daily use (F1); the rest is
+  a different question each.
+- **D2** Shown in `get_sequence` and `get_material` only, in a block "Pad sound" under the drum grid, one line per pad
+  that has a note in the shown range, sounds into it from an earlier note, or is selected with `pads` (016). Not in
+  `get_overview`. A call without `pads` gets up to 16 lines per kit. — _because_ the line answers a question about
+  these notes: in F1 the loop starts in bar 5 and the question is about bar 8, so a pad without notes in the range
+  must show up when it still sounds there. 16 lines per kit in the overview would cost space for every question; in
+  a narrow call (016) the block is small, and a wide call shows the grid of all pads anyway.
+- **D3** The line (examples, Berlin-34, A16 note in bar 5, range bar 8):
 
   ```
-  A16 Keys Lp 134 D#: 8 bars (14.3 s), warp 134 BPM, one shot, sample key D# minor
-  A01 Kick: 0.17 s, one shot, sample key D# minor
+  Pad sound:
+  A16 Keys Lp 134 D# · 8 bars (14.3 s) · from bar 5, sounds into bar 8 · warp 134 BPM · one shot · mono · sample key D# minor, sample tempo 134
+  A01 Kick · 0.17 s · one shot · mono
   ```
 
-  - **Length** from the frames and the sample rate, minus a trimmed start or end, in seconds; from one beat on also in
-    bars and beats at the tempo of the sequence. Warp does not change it (device check). With several layers the
-    longest counts.
-  - **Warp** with the pad tempo, only when on.
+  The separator `·` keeps it apart from 016's `A01 Kick: no notes in bars 4–8`, which stays as it is.
+  - **Length** of the played part (`End` − `Start`; `End` 0 → the WAV's length) and the sample rate, in seconds;
+    from one beat on also in bars and beats at the tempo of the sequence. With layers that differ by more than a tenth
+    the range (`0.2–0.8 s`), otherwise one value.
+  - **Sounds into** when the pad has no note in the range but sounds there from the last note before it (D5).
+  - **Warp** with the pad tempo, only when on. When the pad tempo differs from the sequence tempo:
+    `effect at 100 BPM unknown` until the warp check is done.
   - **Trigger mode**: `one shot`, `note on`, `note off`, `toggle`.
-  - **Mute group** (`mute group 1`) and **mute targets** both ways (`cuts A16 Keys Lp`, `cut by A01 Kick`), only when
-    set.
+  - **Sample loop**: `loops`, only when on.
+  - **Voices**: `mono` (the next note on this pad cuts it) or `poly 4`.
+  - **Mute group** with the other pads of the group (`mute group 1 with A03 Hat, A04 Hat 2`), **mute targets** and
+    **simultaneous play** both ways (`cuts A16 Keys Lp`, `cut by A01 Kick`, `also plays A13 Bass`,
+    `played by A01 Kick`), only when set.
   - **Sample key** and **sample tempo** from the metadata, named as such (`sample key`), not as a finding of the
-    output. Tempo only when not 0.
+    output. `C Major`, tempo 0 and tempo 20 are defaults and left out.
 
   — _because_ the assistant needs length, what ends it and what cuts it in one place; naming the source keeps a guess
   by the MPC from reading as a fact.
 
-- **D4** The sample rate is read from the WAV header of each sample shown, over SSH, with one extra command per call,
-  no cache. Without SSH (a local file) the length is `length unknown`. — _because_ the rate is not in the project and
-  differs between samples; a fixed rate would be 9 % off for the samples that matter most (loops). The Lua API has
+- **D4** The sample rate and, where `End` is 0, the length come from each sample's WAV file: on the device over SSH,
+  for a local project from `<project>_[ProjectData]/` next to it. A sample whose file is not found or not readable
+  shows `length unknown (sample file not found)` and the rest of the line. — _because_ the rate is not in the project
+  and differs between samples; a fixed rate would be 9 % off for the samples that matter most (loops). The Lua API has
   `mpc.samples.GetSampleMetadata`; what it returns is not known (to check in [006](../006-probe-exporter-save/)).
-- **D5** Note lengths count only for `note on` and `toggle`: the line then gives the range of note lengths in the
-  shown notes (`notes 1/16–1/4 long`). The grid stays as it is (starts only). — _because_ with one shot and note off
-  the whole sample plays whatever the note length.
-- **D6** Samples do not go into the key estimate; no rule in the code decides what a loop is. Replaces the former D2
-  ("only loops count"). — _because_ a rule (warp, length, name) is wrong for the user's own recordings and other
-  packs, silently; the assistant sees name, length, warp and sample key per pad and judges in the conversation, where
-  a mistake can be corrected.
+- **D5** How long one note sounds, by trigger mode:
+  - **one shot**: the length; with sample loop on, see the open device check (until then `loops, length unknown`).
+  - **note on**: the note length, at most the length; with sample loop on, the note length.
+  - **note off**: the sound starts at the note's end and plays the length (`starts at note end`).
+  - **toggle**: from the note to the next note on the pad, at most the length; with sample loop on, until the next
+    note, or to the end of the shown range (`loops until the next note`).
+  - **mono** cuts at the next note on the same pad.
+
+  For note on the line gives the range of note lengths in the shown notes (`notes 1/16–1/4 long`). "Sounds into"
+  (D3) is worked out from these rules; mute groups, mute targets and the envelope are not counted in, the line names
+  them for the assistant to judge. The grid stays as it is (starts only). — _because_ the trigger mode decides
+  whether the note length matters at all (Bible C01, User Guide p. 216).
+
+- **D6** Samples do not go into the key estimate; no rule in the code decides what a loop is. — _because_ a rule
+  (warp, length, name) is wrong for the user's own recordings and other packs, silently; the assistant sees name,
+  length, warp and sample key per pad and judges in the conversation, where a mistake can be corrected.
 - **D7** Sample key is a hint: the tool descriptions say the stored key is detected by the MPC and is unreliable for
-  percussion one-shots. The octave of a sample is not known (`rootNote` is the default 60) and is not shown.
-  — _because_ tonal one-shots (808, stabs, chops) need the key most, and the assistant judges from the name better
-  than a fixed rule.
+  percussion one-shots. The octave of a sample is not known (`rootNote` is the default 60) and is not shown. Metadata
+  is looked up by sample name in the program's `samples[]`, then in the project's `data.samples`. — _because_ tonal
+  one-shots (808, stabs, chops) need the key most, and the assistant judges from the name better than a fixed rule.
 - **D8** No override of a sample's key in `mpc-bridge`. A lasting correction is made on the device in Sample Edit, in
   the sample name or in [018 Song notes](../018-song-notes/). — _because_ the MPC can change it itself.
 - **D9** What 017 does not resolve is shown as unknown, not left out: a chop slice (`slice 3, length unknown`), a
   trigger mode or `sliceIndex` value not seen before (`trigger mode 5 unknown`). Each is a follow-up in `ROADMAP.md`.
   — _because_ a missing field reads as "nothing there"; marked, the assistant can say it does not know.
+- **D10** The tool descriptions say the length is the sample's, without envelope: an amp envelope may end the sound
+  earlier. — _because_ the envelope is out of scope (D1), and the assistant must not read the length as the exact
+  sound.
+- **D11** A layer with tune not 0 and warp off shows `tuned, length not adjusted`; a follow-up in `ROADMAP.md`. —
+  _because_ a sample tuned down an octave plays twice as long, and 015 defers pad and layer tune.
 
 **Non-goals**
 
-- Envelope, filter, level, pan, pad tune; automation (follow-up).
+- Envelope, filter, level, pan, pad tune as pitch; automation (follow-up).
 - Length of chop slices (follow-up, D9).
-- Why warp with BPM Sync did not stretch the loop at another tempo.
 - Keygroup and plugin tracks: no pads.
 
-**User-visible behaviour** (Berlin-34, scene "Chorus")
+**User-visible behaviour** (Berlin-34, scene "Chorus", A16 triggered in bar 5)
 
 ```
-get_sequence { "tracks": ["TrapSoul"], "pads": ["A16"] }
+get_sequence { "tracks": ["TrapSoul"], "pads": ["A16"], "bars": "8" }
 
-### TrapSoul-Kit-JS Surreal 134 D#m · Drum kit, 16 pads · pads A16 Keys Lp 134 D# · 1 note
-…grid…
-A16 Keys Lp 134 D#: 8 bars (14.3 s), warp 134 BPM, one shot, sample key D# minor, sample tempo 134
+### TrapSoul-Kit-JS Surreal 134 D#m · Drum kit, 16 pads · pads A16 Keys Lp 134 D# · 0 notes
+A16 Keys Lp 134 D#: no notes in bar 8
+Pad sound:
+A16 Keys Lp 134 D# · 8 bars (14.3 s) · from bar 5, sounds into bar 8 · warp 134 BPM · one shot · mono · sample key D# minor, sample tempo 134
 ```
 
 ## Acceptance criteria
 
-- [ ] Each pad with notes in the range has one line under the grid in `get_sequence` and `get_material`; none in
-      `get_overview` (D2).
+- [ ] The "Pad sound" block lists each pad with notes in the range, each pad sounding into it, and each selected pad;
+      none in `get_overview` (D2).
 - [ ] Length: Berlin-34 keys loop `8 bars (14.3 s)` at 134 BPM with the rate from the header; a 44.1 kHz one-shot in
-      seconds; a trimmed start (Berlin-34 copy, A13) shortens it; with layers the longest (D3, D4).
-- [ ] Without SSH the line says `length unknown` and the rest is shown (D4).
+      seconds; Bible B02 Final shaker 12628 frames, hat `End` − `Start`; an `End` 0 layer from the WAV; layers that
+      differ as a range (D3, D4).
+- [ ] Berlin-34, A16 note in bar 5, `bars: "8"`: the line says it sounds into bar 8 (D2, D5).
+- [ ] A local project with WAVs gets lengths; a missing WAV shows `length unknown (sample file not found)` and the
+      rest (D4).
 - [ ] Trigger mode named for the four values; an unseen value marked unknown (D3, D9).
-- [ ] Mute group and mute targets shown both ways, only when set (D3).
-- [ ] Note lengths in the line for note on and toggle only (D5).
-- [ ] Sample key and tempo named as sample metadata; tempo 0 left out; key estimate unchanged (D3, D6).
-- [ ] Tool descriptions say the sample key is detected by the MPC and unreliable for percussion (D7).
-- [ ] A chop slice shows `length unknown`; follow-ups for chop slices and automation in `ROADMAP.md` (D9).
+- [ ] Note lengths for note on; note off `starts at note end`; toggle until the next note (D5, Bible C01 project).
+- [ ] Sample loop, mono/poly, mute group with members, mute targets and simultaneous play shown, only when set
+      (D3).
+- [ ] Sample key and tempo named as sample metadata; C Major, tempo 0 and 20 left out; found in the project list for
+      B02 Final; key estimate unchanged (D3, D6, D7).
+- [ ] Warp with a pad tempo other than the sequence tempo marked as unknown effect (D3).
+- [ ] A tuned layer without warp shows `tuned, length not adjusted` (D11).
+- [ ] Tool descriptions: sample key detected by the MPC and unreliable for percussion; length without envelope (D7,
+      D10).
+- [ ] A chop slice shows `length unknown`; follow-ups for chop slices, automation and tune in `ROADMAP.md` (D9, D11).
 
 ## Outcome
 
