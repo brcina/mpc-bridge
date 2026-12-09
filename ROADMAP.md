@@ -106,10 +106,12 @@ Small fixes and untested cases found along the way, done together later. Each na
       steps of 0.0125 seen). Not known: the scale of each value, the other types. A tune step changes the sounding
       pitch, so this matters for 015 (sounding pitch) more than for 017. Check on the device: one note per step for
       tune and velocity, save, read. (Daily use F4, 2026-12-05; file facts 2026-12-06)
-- [ ] Chop slices: a pad that plays a slice from Chop Mode (`sliceIndex` below 128, 251 layers in the Bible
+- [ ] Chop slices: a pad that plays a slice from Chop Mode (`sliceIndex` below 128, 207 layers in the Bible
       projects) shows `length unknown` (017/D9). Find where the slice bounds are stored. (Spec 017, 2026-12-06)
 - [ ] Automation: the overview only counts automation events (`parameter` numbers unknown). Which parameters are
       automated, and does it change how a pad sounds? Split off from 017. (Spec 017, 2026-12-06)
+- [ ] Tuned pads: a layer with tune not 0 and warp off plays longer or shorter; 017 shows
+      `tuned, length not adjusted` (017/D11). Work the tune into the length. (Spec 017 review, 2026-12-09)
 
 ## Under observation
 
