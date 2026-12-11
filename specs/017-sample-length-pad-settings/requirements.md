@@ -223,31 +223,31 @@ A16 Music Keys Lp 134 D# · 8 bars (14.3 s) · from bar 5, sounds into bar 8, ru
 Tests in CI use the project files in the repo and made-up WAV headers; criteria marked _(local)_ use the Bible projects
 and WAVs, which are not in the repo, _(device)_ the MPC.
 
-- [ ] The "Pad sound" block lists each pad with notes in the range, each pad sounding into it, and each selected pad;
+- [x] The "Pad sound" block lists each pad with notes in the range, each pad sounding into it, and each selected pad;
       none in `get_overview` (D2).
-- [ ] Without `pads`, a kit whose only sound in the range comes from an earlier note is shown with header and block,
+- [x] Without `pads`, a kit whose only sound in the range comes from an earlier note is shown with header and block,
       not on the "no notes" line (D2).
-- [ ] Berlin-34, A16 note in bar 5, `bars: "8"`: `sounds into bar 8, runs 4 bars past the end`, with and without
+- [x] Berlin-34, A16 note in bar 5, `bars: "8"`: `sounds into bar 8, runs 4 bars past the end`, with and without
       `pads` (D2, D3, D5).
-- [ ] Length from made-up headers: 48 kHz, 44.1 kHz, 32-bit float (extensible format); `End` − `Start` + 1; `End` 0
+- [x] Length from made-up headers: 48 kHz, 44.1 kHz, 32-bit float (extensible format); `End` − `Start` + 1; `End` 0
       from the WAV; layers that differ as a range; warp with BPM Sync in bars from the pad tempo, without BPM Sync
       `length unknown (stretch)` (D3, D4).
-- [ ] _(local)_ Bible B02 Final: shaker 12629 frames, hat `End` − `Start` + 1; metadata found in the project list (D3,
+- [x] _(local)_ Bible B02 Final: shaker 12629 frames, hat `End` − `Start` + 1; metadata found in the project list (D3,
       D7).
-- [ ] _(device)_ Berlin-34 keys loop `8 bars (14.3 s)` at 134 BPM, rate read on the MPC (D3, D4).
-- [ ] A missing or broken WAV shows `length unknown (sample file not found)` and the rest; a fetched `.xpj` says why
+- [x] _(device)_ Berlin-34 keys loop `8 bars (14.3 s)` at 134 BPM, rate read on the MPC (D3, D4).
+- [x] A missing or broken WAV shows `length unknown (sample file not found)` and the rest; a fetched `.xpj` says why
       lengths are missing; each WAV is read once until it changes (D4).
-- [ ] Trigger mode named for the four values; an unseen value marked unknown (D3, D9).
-- [ ] Note lengths for note on; note off `starts at note end`, with loop unknown; toggle `sounds into: unknown` (D5).
-- [ ] Mono cuts at the next note on the pad; with poly earlier notes still count; `poly` for 0 (D3, D5).
-- [ ] Sample loop, mute group with members, mute targets and simultaneous play (`not counted`) shown, only when set
+- [x] Trigger mode named for the four values; an unseen value marked unknown (D3, D9).
+- [x] Note lengths for note on; note off `starts at note end`, with loop unknown; toggle `sounds into: unknown` (D5).
+- [x] Mono cuts at the next note on the pad; with poly earlier notes still count; `poly` for 0 (D3, D5).
+- [x] Sample loop, mute group with members, mute targets and simultaneous play (`not counted`) shown, only when set
       (D3).
-- [ ] Sample key by its stored name and sample tempo named as sample metadata; C Major, empty or missing key, tempo 0
+- [x] Sample key by its stored name and sample tempo named as sample metadata; C Major, empty or missing key, tempo 0
       and 20 left out; key estimate unchanged (D3, D6, D7).
-- [ ] A tuned pad or layer without warp shows `tuned, length not adjusted` (D11).
-- [ ] Tool descriptions: sample key detected by the MPC and unreliable for percussion; length without envelope (D7,
+- [x] A tuned pad or layer without warp shows `tuned, length not adjusted` (D11).
+- [x] Tool descriptions: sample key detected by the MPC and unreliable for percussion; length without envelope (D7,
       D10).
-- [ ] A chop slice shows `length unknown`; follow-ups for chop slices, automation, tune and note off with loop in
+- [x] A chop slice shows `length unknown`; follow-ups for chop slices, automation, tune and note off with loop in
       `ROADMAP.md` (D5, D9, D11).
 
 ## Outcome
