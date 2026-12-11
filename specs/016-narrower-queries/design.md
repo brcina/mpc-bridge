@@ -182,6 +182,13 @@ tracks names 2.`; drum plugin and other track kinds as in step 3 above, by track
   tools; the CLI prints the same text (004/D11).
 - **Names**: the stored form is a layer's sample name, the shown form is the short name (`padNames`); both match.
 - **CLI `--pad`**: split on `,` like `--track`; a name with a comma can only be given through the tools (accepted).
+- **Shared notes without `pads`** (build review): the line `A01 Kick and A05 Kick 2 are on the same note (C1) and
+cannot be told apart.` also appears in an unfiltered drum entry, once per shared note with notes shown (D5 is not
+  limited to `pads`).
+- **Header past the loop end** (build review): a looped clip whose window is past its loop end shows its header
+  without the note count, then clip line and loop line; `0 notes` would read as silence (D7).
+- **Pitch not read in material with `bars`** (build review): names only the tracks of rendered entries, as in
+  `renderSequence`; a clip that goes into `No notes in this range` is not named.
 - **Tests**: `test/render.test.ts` imports `shortPadNames` from `pads.ts` after the move.
 
 ## Errors
