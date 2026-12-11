@@ -173,6 +173,7 @@ function parseLayer(l: NonNullable<RawInstrument["layersv"]>[number]): Layer {
     sampleTrim: (l.sampleStart ?? 0) !== 0 || (l.sampleEnd ?? 0) !== 0,
     loopMode: l.sliceInfo?.LoopMode ?? 0,
     loopRepeats: l.sliceInfo?.NumLoopRepeats ?? 0,
+    // fineTune is in cents; the MPC stores the sum in semitones as `pitch`
     tune: l.pitch ?? (l.coarseTune ?? 0) + (l.fineTune ?? 0) / 100,
   };
 }
@@ -180,6 +181,7 @@ function parseLayer(l: NonNullable<RawInstrument["layersv"]>[number]): Layer {
 function parsePads(program: RawProgram): Pad[] {
   const notes = program.padNoteMap?.noteForPad ?? {};
   const instruments = program.drum?.instruments ?? [];
+  // fineTune is in cents, coarseTune in semitones (here and for each pad)
   const programTune = (program.drum?.coarseTune ?? 0) + (program.drum?.fineTune ?? 0) / 100;
   const pads: Pad[] = [];
   instruments.forEach((inst, index) => {
