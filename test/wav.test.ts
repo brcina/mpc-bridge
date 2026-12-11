@@ -37,3 +37,23 @@ test("017/D4: not a WAV, an unknown format or no fmt chunk is undefined", () => 
   const noFmt = Buffer.concat([Buffer.from("RIFF\0\0\0\0WAVE", "latin1"), Buffer.from("data\x04\0\0\0abcd", "latin1")]);
   assert.equal(parseWavHeader(noFmt), undefined);
 });
+
+test("021/D3: chop slice bounds from the atem chunk, in frames", () => {
+  const h = wavHeader({ rate: 44100, frames: 377598, slices: [[2, 14569], [14569, 26246], [26246, 38578]] });
+  assert.deepEqual(parseWavHeader(h), {
+    rate: 44100,
+    frames: 377598,
+    slices: [
+      [2, 14569],
+      [14569, 26246],
+      [26246, 38578],
+    ],
+  });
+});
+
+test("021/D4: a data chunk after byte 4096 is found in the bytes read; a cut-off atem gives no slices", () => {
+  const h = wavHeader({ rate: 44100, frames: 1000, slices: [[0, 500]], atemPad: 11000 });
+  assert.ok(h.length > 4096);
+  assert.deepEqual(parseWavHeader(h), { rate: 44100, frames: 1000, slices: [[0, 500]] });
+  assert.deepEqual(parseWavHeader(h.subarray(0, 4096)), { rate: 44100 });
+});

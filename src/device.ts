@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import type { Config } from "./config.ts";
 import { FetchFailure, type FetchError } from "./errors.ts";
 import { parseListing, type Listing } from "./projects.ts";
-import { parseWavHeader, type WavInfo } from "./wav.ts";
+import { HEADER_BYTES, parseWavHeader, type WavInfo } from "./wav.ts";
 
 export interface SshResult {
   stdout: Buffer;
@@ -130,12 +130,10 @@ export async function transfer(run: SshRunner, config: Config, path: string): Pr
   return ssh(run, config, [`cat ${shellQuote(path)}`]);
 }
 
-/** How many bytes of every WAV file are read: the header chunks of an MPC file end well before this. */
-const HEADER_BYTES = 4096;
 
 /**
  * Script that prints `NODIR`, or for every WAV in the folder `WAV<TAB><size><TAB><name>` and the first
- * `min(size, 4096)` raw bytes, and a final `END` line. BusyBox on the MPC has no `head -c` and no `base64`, but `dd`.
+ * `min(size, HEADER_BYTES)` raw bytes, and a final `END` line. BusyBox on the MPC has no `head -c` and no `base64`, but `dd`.
  */
 export function sampleHeadersScript(dir: string): string {
   return String.raw`d=${shellQuote(dir)}

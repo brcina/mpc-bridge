@@ -252,6 +252,27 @@ test("017/D4: the script run with local sh gives each header, shorter and longer
   });
 });
 
+test("021/D4: the script reads 16384 bytes, enough for a long atem chunk before the data chunk", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "mpc-bridge-wav21-"));
+  const chopped = Buffer.concat([
+    wavHeader({ rate: 44100, frames: 377598, slices: [[2, 14569], [14569, 26246]], atemPad: 11800 }),
+    Buffer.alloc(20000, 7),
+  ]);
+  writeFileSync(join(dir, "Loop.WAV"), chopped);
+  const run: SshRunner = async (_args, { input }) => ({ stdout: execFileSync("sh", ["-s"], { input }), stderr: "", code: 0 });
+  assert.match(sampleHeadersScript(dir), /bs=16384 count=1/);
+  assert.deepEqual(await readSampleHeaders(run, { ...DEFAULT_CONFIG, host }, dir), {
+    "Loop.WAV": {
+      rate: 44100,
+      frames: 377598,
+      slices: [
+        [2, 14569],
+        [14569, 26246],
+      ],
+    },
+  });
+});
+
 test("017/D4: no folder is undefined; the headers are read in one ssh call", async () => {
   const mpc = fakeMpc(ok(""), {}, ok("NODIR\n"));
   assert.equal(

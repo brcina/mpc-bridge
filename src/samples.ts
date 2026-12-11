@@ -18,7 +18,7 @@ import { readSampleHeaders } from "./device.ts";
 import { loadConfig } from "./config.ts";
 import type { Project } from "./model.ts";
 import type { Deps, ResolvedSource } from "./source.ts";
-import { parseWavHeader, type WavInfo } from "./wav.ts";
+import { HEADER_BYTES, parseWavHeader, type WavInfo } from "./wav.ts";
 
 export type SampleFile = WavInfo | "missing" | "unreadable";
 
@@ -30,6 +30,7 @@ export interface SampleFiles {
 }
 
 export interface SampleCache {
+  version?: number;
   /** The .xpj this was read for. */
   xpj: { mtime: number; size: number };
   files: Record<string, WavInfo | "unreadable">;
@@ -37,7 +38,8 @@ export interface SampleCache {
   noFolder?: true;
 }
 
-const HEADER_BYTES = 4096;
+/** Caches without this version are read again (021: slice bounds added). */
+const CACHE_VERSION = 2;
 
 export const samplesDirName = (name: string) => `${name}_[ProjectData]`;
 
@@ -122,7 +124,8 @@ export function cachedSampleFiles(cache: SampleCache | undefined, reason?: strin
 function readCache(file: string, xpj: SampleCache["xpj"]): SampleCache | undefined {
   try {
     const c = JSON.parse(readFileSync(file, "utf8")) as SampleCache;
-    return c.xpj?.mtime === xpj.mtime && c.xpj.size === xpj.size && typeof c.files === "object" ? c : undefined;
+    const current = c.version === CACHE_VERSION && c.xpj?.mtime === xpj.mtime && c.xpj.size === xpj.size;
+    return current && typeof c.files === "object" ? c : undefined;
   } catch {
     return undefined;
   }
@@ -151,6 +154,7 @@ export async function loadSampleFiles(
   try {
     const files = await readSampleHeaders(deps.run, loadConfig(deps.env), s.dir);
     const cache: SampleCache = {
+      version: CACHE_VERSION,
       xpj: s.xpj,
       files: files ?? {},
       ...(files === undefined && { noFolder: true as const }),
