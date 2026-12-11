@@ -40,8 +40,8 @@ firmware 3.4–3.10; the Bible projects come with their WAVs)
 - Per pad: `triggerMode`, `whichMuteGroup`, `muteTargets` (four values), `simultPlayTargets` (four values),
   `warpEnable`, `bpmLock`, pad `tempo`, `monophonic`/`polyphony`. Berlin-34 TrapSoul: all 16 pads mono. Bible: 985 of
   1384 pads mono or polyphony 1, 32 with polyphony 2–4.
-- Sample loop per layer: `sliceInfo.LoopMode` (1 = on, set by the loop switch; 1 on 243 Bible layers), `LoopStart`, `NumLoopRepeats`, and on the layer
-  `loop`, `loopMode`, `layerLoopModeOverridesSliceLoopMode`.
+- Sample loop per layer: `sliceInfo.LoopMode` (1 = on, set by the loop switch; 1 on 243 Bible layers), `LoopStart`,
+  `NumLoopRepeats`, and on the layer `loop`, `loopMode`, `layerLoopModeOverridesSliceLoopMode`.
 - Tune per layer: `coarseTune`, `fineTune`, `pitch` (not 0 on 351 Bible layers).
 - Layers: up to 8 per pad, chosen by velocity or in turn/at random (`zonePlayTime`).
 - Every sample has `metadata` with `key` and `tempo`:
@@ -121,8 +121,8 @@ firmware 3.4–3.10; the Bible projects come with their WAVs)
   - **Length** of the played part (`End` − `Start`; `End` 0 → the WAV's length) and the sample rate, in seconds;
     from one beat on also in bars and beats at the tempo of the sequence. With warp and BPM Sync on, the bars come
     from the pad tempo (`8 bars` for the keys loop at any sequence tempo) and the seconds from the sequence tempo.
-    Warp on with BPM Sync off (stretch by `stretchPercentage`) is not checked: `length unknown (stretch)`. With layers that differ by more than a tenth
-    the range (`0.2–0.8 s`), otherwise one value.
+    Warp on with BPM Sync off (stretch by `stretchPercentage`) is not checked: `length unknown (stretch)`. With
+    layers that differ by more than a tenth the range (`0.2–0.8 s`), otherwise one value.
   - **Sounds into** when the pad has no note in the range but sounds there from the last note before it (D5).
   - **Warp** with the pad tempo, only when on.
   - **Trigger mode**: `one shot`, `note on`, `note off`, `toggle`.
