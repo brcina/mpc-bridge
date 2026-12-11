@@ -39,6 +39,12 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 
 Small fixes and untested cases found along the way, done together later. Each names where it came from.
 
+- [ ] Notes across a range boundary: whether the MPC cuts a note at the loop end, and whether a note that starts
+      before the played range and reaches into it sounds. 019 counts notes by their start and does not cut lengths
+      (019/D4). Device check needed. (Spec 019, 2026-12-11)
+- [ ] Clip ranges 019 shows as unknown (019/D4a): loop start at or after loop end, start at or after loop end with
+      loop on, start at or after the clip end with loop off, an Arrange clip that starts after bar 1. None occurs in
+      the sample projects; check on the device when one shows up. (Spec 019, 2026-12-11)
 - [ ] Polyphony 1: does one voice cut like mono? A pad with `polyphony` 1 and `monophonic` false prints `poly 1` and
       never cuts; 897 pads in the Bible projects have it. Device check needed. (Build review of 017, 2026-12-11)
 - [ ] Pad Perform settings missing from the file are reported as "no key set in Pad Perform", which is a wrong
@@ -88,9 +94,6 @@ Small fixes and untested cases found along the way, done together later. Each na
       `/synths/Synths/<plugin>/Presets/` (`0089-Bass Warm-Analog Thump Sub.xpl`), found for 8 of 19 presets of the
       samples. Find the other places (missing e.g. Jura, DrumSynth, Bassline, Native Instruments, some OPx-4), which
       names occur twice and which category then counts ("Preview" is none), and whether `presetEdited` can be relied on; then decide on a spec. (Device test of #3, 2026-11-30)
-- [ ] "Same notes as Bass" compares notes relative to the clip start. Two clips that start in different bars count as the
-      same, and the notes of the second are left out, so they appear in the wrong bar. Not reproduced yet. (Code review
-      of #3, 2026-11-30; since 012)
 - [ ] Transpose split: the track header shows only the sum (`transpose +24`); with a sequence transpose the assistant
       took it for a change on every track. Show `transpose +24 (track +12, sequence +12)`? (Manual test 015,
       2026-12-11)

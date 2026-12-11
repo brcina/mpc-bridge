@@ -10,6 +10,7 @@ import {
   DEFAULT_TIME_SIGNATURE,
   effectiveBpm,
   padLabel,
+  playedSpan,
   playRange,
   pulsesPerBar,
   type Clip,
@@ -81,11 +82,12 @@ function parsePadPerform(raw: RawProject["padPerformSettings"]): PadPerform | un
 
 function parseScene(raw: RawScene, number: number, indexByName: Map<string, number>, first?: Sequence): Scene[] {
   const clips = (raw.clips ?? [])
-    .map((e) => ({ ...parseClip(e.key, e.value, indexByName), scene: number }))
+    .map((e) => parseClip(e.key, e.value, indexByName, number))
     .filter((c) => c.fingerprint !== "");
   if (clips.length === 0) return [];
   const ppb = pulsesPerBar(first?.timeSignatures[0] ?? DEFAULT_TIME_SIGNATURE);
-  const end = Math.max(...clips.map((c) => playRange(c).end));
+  // the last bar any clip plays (019/D6); an unknown range counts up to its last note
+  const end = Math.max(...clips.map((c) => playedSpan(playRange(c))?.end ?? c.notes[c.notes.length - 1]!.time + 1));
   return [{ number, name: raw.name ?? String(number), colour: raw.optionalColour, clips, lengthBars: Math.ceil(end / ppb) }];
 }
 
@@ -218,7 +220,8 @@ function parseLocators(raw: RawSequence["locators"], lengthBars: number): { loca
   return { locators: [...byBar.values()].sort((a, b) => a.bar - b.bar), locatorNotices };
 }
 
-function parseClip(trackName: string, raw: RawClip, indexByName: Map<string, number>): Clip {
+/** `scene` is absent for an Arrange clip; it decides how the clip's range plays (019/D3). */
+function parseClip(trackName: string, raw: RawClip, indexByName: Map<string, number>, scene?: number): Clip {
   const events = raw.eventList?.events ?? [];
   const notes: Note[] = [];
   let automationEventCount = 0;
@@ -253,6 +256,7 @@ function parseClip(trackName: string, raw: RawClip, indexByName: Map<string, num
     notes,
     automationEventCount,
     fingerprint: "",
+    ...(scene !== undefined ? { scene } : {}),
   };
   clip.fingerprint = fingerprint(notes, playRange(clip));
   return clip;

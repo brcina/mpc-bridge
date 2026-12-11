@@ -200,7 +200,7 @@ export interface Clip {
 }
 
 export interface Note {
-  /** pulses from clip start */
+  /** pulses from the start of the clip's content (not from the clip's start point) */
   time: number;
   /** MIDI note number */
   note: number;
@@ -216,23 +216,57 @@ export interface Note {
 }
 
 /**
- * Notes that sound when the clip plays: inside [startPulses, end), where end is the loop end if the
- * clip loops, otherwise the clip end. Events beyond that are kept by the MPC but not played.
- * Confirmed on device 2026-11-28 (Berlin-35 "Lead 2": no notes in range → silent).
+ * Which part of a clip plays (spec 019, ADR 0003). Pulses from the start of the clip's content.
+ * Confirmed on the device 2026-12-05 and 2026-12-11.
+ */
+export type PlayRange =
+  /** Scene clip, loop on: start → loopEnd once, then loopStart → loopEnd repeats; `endPulses` is ignored. */
+  | { kind: "looped"; start: number; loopStart: number; loopEnd: number }
+  /** Scene clip with loop off, or Arrange clip: start → end once. */
+  | { kind: "once"; start: number; end: number }
+  /** No decision covers the stored values; `reason` is shown, e.g. "start bar 3 not before loop end bar 2". */
+  | { kind: "unknown"; reason: string };
+
+/** The part of a clip that plays (019/D1–D4a). A clip without `scene` is an Arrange clip. */
+export function playRange(
+  clip: Pick<Clip, "startPulses" | "endPulses" | "loop" | "scene">,
+  sig: TimeSignature = DEFAULT_TIME_SIGNATURE,
+): PlayRange {
+  const ppb = pulsesPerBar(sig);
+  const at = (p: number) => Math.floor(p / ppb) + 1;
+  const endBar = (p: number) => Math.ceil(p / ppb);
+  const { startPulses: start, endPulses: end, loop } = clip;
+  if (clip.scene === undefined) {
+    // the loop of an Arrange clip is a copy of the sequence loop (019/D3)
+    if (start > 0) return { kind: "unknown", reason: `Arrange clip starts at bar ${at(start)} (not checked)` };
+    if (start >= end) return { kind: "unknown", reason: `start bar ${at(start)} not before clip end bar ${endBar(end)}` };
+    return { kind: "once", start, end };
+  }
+  if (loop.enabled) {
+    if (loop.startPulses >= loop.endPulses) {
+      return { kind: "unknown", reason: `loop start bar ${at(loop.startPulses)} not before loop end bar ${endBar(loop.endPulses)}` };
+    }
+    if (start >= loop.endPulses) return { kind: "unknown", reason: `start bar ${at(start)} not before loop end bar ${endBar(loop.endPulses)}` };
+    return { kind: "looped", start, loopStart: loop.startPulses, loopEnd: loop.endPulses };
+  }
+  if (start >= end) return { kind: "unknown", reason: `start bar ${at(start)} not before clip end bar ${endBar(end)}` };
+  return { kind: "once", start, end };
+}
+
+/** Everything that plays: [min(start, loop start), loop end) or [start, end); undefined when unknown. */
+export function playedSpan(r: PlayRange): { start: number; end: number } | undefined {
+  if (r.kind === "looped") return { start: Math.min(r.start, r.loopStart), end: r.loopEnd };
+  if (r.kind === "once") return { start: r.start, end: r.end };
+  return undefined;
+}
+
+/**
+ * Notes that sound when the clip plays: inside the played span (`playedSpan`), by note start. Events outside it are
+ * kept by the MPC but not played (ADR 0003). With an unknown range all notes count, as all are shown (019/D4a).
  */
 export function audibleNotes(clip: Clip): Note[] {
-  const { start, end } = playRange(clip);
-  return clip.notes.filter((n) => n.time >= start && n.time < end);
-}
-
-/** Whether the loop ends before the clip does. */
-export function isLooped(clip: Pick<Clip, "endPulses" | "loop">): boolean {
-  return clip.loop.enabled && clip.loop.endPulses < clip.endPulses;
-}
-
-/** The part of a clip that plays: [start, loop end or clip end). */
-export function playRange(clip: Pick<Clip, "startPulses" | "endPulses" | "loop">): { start: number; end: number } {
-  return { start: clip.startPulses, end: isLooped(clip) ? clip.loop.endPulses : clip.endPulses };
+  const span = playedSpan(playRange(clip));
+  return span ? clip.notes.filter((n) => n.time >= span.start && n.time < span.end) : [...clip.notes];
 }
 
 export const DEFAULT_TIME_SIGNATURE: TimeSignature = { beatsPerBar: 4, beatLength: PPQ, barStart: 0 };
@@ -296,11 +330,18 @@ export interface BarRange {
   toBar: number;
 }
 
-/** The bars a clip plays, as the output shows them. */
-export function clipBars(c: Pick<Clip, "startPulses" | "endPulses" | "loop">, sig: TimeSignature): BarRange {
+/** The bars a clip plays, as the output shows them; for an unknown range, the bars of its notes. */
+export function clipBars(c: Pick<Clip, "startPulses" | "endPulses" | "loop" | "scene" | "notes">, sig: TimeSignature): BarRange {
   const ppb = pulsesPerBar(sig);
-  const r = playRange(c);
-  return { fromBar: Math.floor(r.start / ppb) + 1, toBar: Math.max(Math.floor(r.start / ppb) + 1, Math.ceil(r.end / ppb)) };
+  const span = playedSpan(playRange(c, sig)) ?? notesSpan(c.notes);
+  const fromBar = Math.floor(span.start / ppb) + 1;
+  return { fromBar, toBar: Math.max(fromBar, Math.ceil(span.end / ppb)) };
+}
+
+/** From the first note's start to just after the last note's start; [0, 1) without notes. */
+function notesSpan(notes: readonly Note[]): { start: number; end: number } {
+  if (notes.length === 0) return { start: 0, end: 1 };
+  return { start: notes[0]!.time, end: notes[notes.length - 1]!.time + 1 };
 }
 
 /** 1-based "bar.beat.tick" position, like the MPC shows it (single time signature assumed). */

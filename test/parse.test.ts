@@ -141,7 +141,8 @@ test("parseProject: clips, notes, automation, audible range", () => {
   assert.deepEqual(bass.notes.map((n) => n.time), [0, 960, 4000, 900000]);
   assert.equal(bass.notes[0]!.velocity, 127);
   assert.equal(bass.notes[1]!.velocity, 64);
-  assert.deepEqual(audibleNotes(bass).map((n) => n.note), [49, 52]);
+  // Arrange clip: plays to the clip end, its loop copies the sequence loop (019/D3)
+  assert.deepEqual(audibleNotes(bass).map((n) => n.note), [49, 52, 55]);
 
   const kit = seq.arrangement[0]!;
   assert.deepEqual(audibleNotes(kit).map((n) => n.note), [36]);
@@ -149,7 +150,7 @@ test("parseProject: clips, notes, automation, audible range", () => {
 
 test("audibleNotes without loop uses clip end", () => {
   const clip = {
-    startPulses: 0, endPulses: 3840, loop: { enabled: false, startPulses: 0, endPulses: 960 },
+    scene: 1, startPulses: 0, endPulses: 3840, loop: { enabled: false, startPulses: 0, endPulses: 960 },
     notes: [{ time: 0 }, { time: 2000 }, { time: 3840 }],
   } as unknown as Clip;
   assert.deepEqual(audibleNotes(clip).map((n) => n.time), [0, 2000]);
@@ -193,7 +194,8 @@ test("real: Berlin-35", () => {
   assert.equal(seq.lengthBars, 8);
   const bass = seq.arrangement.find((c) => c.trackName === "Bass")!;
   assert.equal(bass.notes.length, 500);
-  assert.equal(audibleNotes(bass).length, 11);
+  // the whole 8 bars: the Arrange clip's loop 1–4 is the sequence loop (019/D3); 11 with bars 1–4 only
+  assert.equal(audibleNotes(bass).length, 21);
   assert.deepEqual(audibleNotes(bass).slice(0, 3).map((n) => [n.time, n.note, n.velocity]), [[0, 49, 115], [960, 49, 67], [1920, 49, 103]]);
 });
 

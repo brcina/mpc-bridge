@@ -209,7 +209,7 @@ test("016/D7: material bars: header range, cut window, bars as numbers", () => {
   assert.equal(text(materialText(p, { scene: 1, bars: 2 })), text(materialText(p, { scene: 1, bars: "2" })));
   const r = text(materialText(p, { scene: 1, bars: "1-5" }));
   assert.match(r, /· bars 1–5 ·/);
-  assert.match(r, /Clip "Clip" · bars 1–2\n/);
+  assert.match(r, /Clip "Clip" · bars 1–2 once\n/);
   // bar 2 has no notes: clips go into one line
   assert.match(text(materialText(p, { scene: 1, bars: "2" })), /^No notes in this range\.$/m);
   assert.match(text(materialText(p, { scene: 1, bars: "1" })), /### Kit/);
@@ -232,7 +232,7 @@ test("016/D7: bars after a loop end say the clip loops and show no pad lines", (
   clip.loop = { enabled: true, startPulses: 0, endPulses: 3840 };
   const r = text(materialText(p, { scene: 1, bars: "2-3", pads: ["A01", "A03"], ...kit }));
   assert.match(r, /· bars 2–3 ·/);
-  assert.match(r, /### Kit · Drum kit, 4 pads · pads A01 Kick, A03 Hat\nClip "Clip" · bar 1 \(looped\)\nClip loops bar 1; later bars repeat them\.$/);
+  assert.match(r, /### Kit · Drum kit, 4 pads · pads A01 Kick, A03 Hat\nClip "Clip" · bar 1 looped\nClip loops bar 1; later bars repeat them\.$/);
   assert.doesNotMatch(r, /no notes in|same note/);
   // the loop makes the start valid even past every clip
   assert.equal("text" in materialText(p, { scene: 1, bars: "9", ...kit }), true);
@@ -255,12 +255,13 @@ const real = (name: string) => loadProject(fixture(name));
 
 test("016/AC1, AC7: Berlin-35 TrapSoul, bars 1-2, Kick and A03: the example of the requirements", () => {
   const r = text(sequenceText(real("Berlin-35"), { bars: "1-2", tracks: ["TrapSoul"], pads: ["Kick", "A03"] }));
-  const lines = r.split("\n").map((l) => l.trimEnd());
+  // 019/D3 adds the sequence loop to the header, after the example was written
+  const lines = r.split("\n").map((l) => l.trimEnd().replace(" · sequence loop bars 1–4", ""));
   // the example of requirements.md, line by line (its "..." stands for the key line)
   const spec = readFileSync(new URL("../specs/016-narrower-queries/requirements.md", import.meta.url), "utf8");
   const example = /```\nget_sequence \{ "bars": "1-2", "tracks": \["TrapSoul"\], "pads": \["Kick", "A03"\] \}\n\n([^`]*)```/.exec(spec)![1]!.trimEnd().split("\n");
   assert.equal(example[1], "...");
-  // the example leaves out the "more notes past the clip end" and the Grid line between header and ruler
+  // the example leaves out the "more notes outside the played bars" and the Grid line between header and ruler
   const shown = lines.slice(0, lines.indexOf("Pad sound:")); // 017 adds the block after the grid
   assert.deepEqual([shown[0], shown[3], ...shown.slice(-4)], [example[0], example[2], ...example.slice(3)], r);
   assert.doesNotMatch(r, /Snare/);
@@ -322,7 +323,7 @@ test("016/AC8, AC5: Berlin-32 scene 2, Bass-2, bars 5-8: loop line; a drum plugi
   const p = real("Berlin-32");
   const r = text(materialText(p, { scene: 2, tracks: ["Bass-2"], bars: "5-8" }));
   assert.match(r, /^## Scene 2 "Verse" · 5 clips · bars 5–8 · 130 BPM · material$/m);
-  assert.match(r, /Clip "Inst-Bass-F9 Filthy 808 140" · bars 1–4 \(looped\)\nClip loops bars 1–4; later bars repeat them\.$/);
+  assert.match(r, /Clip "Inst-Bass-F9 Filthy 808 140" · bars 1–4 looped\nClip loops bars 1–4; later bars repeat them\.$/);
   assert.doesNotMatch(r, /No notes in this range/);
   assert.match(message(materialText(p, { scene: 2, tracks: ["Drum Synth"], pads: ["A01"] })), /^Drum Synth is a drum plugin and has no pads; ask for the whole track\.$/);
   assert.equal(message(materialText(p, { scene: 2, tracks: ["Drum 004"], pads: ["A01"] })), "Drum 004 has no pads with samples.");
@@ -332,6 +333,8 @@ test("016/D7: material with bars: Pitch not read names only the tracks of render
   const p = real("Berlin-32");
   const whole = text(materialText(p, { scene: 2 }));
   assert.match(whole, /^Pitch not read: shifts inside plugins \(Lead 1\) · keygroup tuning \(Bass-2\)$/m);
+  // every clip with loop on loops (019/D1): Lead 1 with loop off ends after bar 4 and is silent in bar 9
+  p.scenes.find((s) => s.number === 2)!.clips.find((c) => c.trackName === "Lead 1")!.loop.enabled = false;
   const r = text(materialText(p, { scene: 2, bars: "9" }));
   assert.match(r, /^Pitch not read: keygroup tuning \(Bass-2\)$/m);
   assert.match(r, /\nNo notes in this range: .*Lead 1/);
@@ -340,7 +343,7 @@ test("016/D7: material with bars: Pitch not read names only the tracks of render
 
 test("016/D6: material bars count hidden notes only inside the clip's window", () => {
   const r = text(materialText(real("Berlin-32"), { scene: 2, tracks: ["Bass-2"], bars: "1-2" }));
-  assert.doesNotMatch(r, /more notes? past the clip end/);
+  assert.doesNotMatch(r, /more notes? outside the played bars/);
 });
 
 test("016/D4: unknown pads are de-duplicated ignoring case", () => {
@@ -361,8 +364,8 @@ test("016/D6: hidden and muted counts cover the selected pads only", () => {
   ];
   const all = text(sequenceText(p, kit));
   assert.match(all, /· 2 notes \(1 muted\)/);
-  assert.match(all, /3 more notes past the clip end/);
+  assert.match(all, /3 more notes outside the played bars/);
   const snare = text(sequenceText(p, { pads: ["A02"], ...kit }));
-  assert.match(snare, /pads A02 Snare · 1 note \(1 muted\)\n1 more note past the clip end/);
-  assert.match(text(sequenceText(p, { pads: ["A01"], ...kit })), /pads A01 Kick · 1 note\n(?!.*past the clip end)/);
+  assert.match(snare, /pads A02 Snare · 1 note \(1 muted\)\n1 more note outside the played bars/);
+  assert.match(text(sequenceText(p, { pads: ["A01"], ...kit })), /pads A01 Kick · 1 note\n(?!.*outside the played bars)/);
 });

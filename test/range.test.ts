@@ -7,6 +7,7 @@ const sig: TimeSignature = { beatsPerBar: 4, beatLength: 960, barStart: 0 };
 const clip = (trackName: string, bars: number, loop?: number): Clip =>
   ({
     trackName,
+    scene: 1,
     startPulses: 0,
     endPulses: bars * 3840,
     loop: loop === undefined ? { enabled: false, startPulses: 0, endPulses: bars * 3840 } : { enabled: true, startPulses: 0, endPulses: loop * 3840 },

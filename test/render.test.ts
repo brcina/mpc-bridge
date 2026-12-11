@@ -127,7 +127,7 @@ test("real: Berlin-35 overview and sequence", () => {
   assert.match(overview, /Project Berlin-35 · 180 BPM · 4\/4/);
   assert.match(overview, /key in sample metadata: F# Natural Minor \(5×\)/);
   assert.match(overview, /Sub: same notes as Bass/);
-  assert.match(overview, /scene 5 "1" +· 5 clips on [^·]+ · 8 bars · Sub: same notes as Bass/);
+  assert.match(overview, /scene 5 "1" +· 5 clips on [^·]+ · longest clip 16 bars · Sub: same notes as Bass/);
   assert.equal(resolveTrack(p, "bass")?.name, "Bass");
   assert.equal(resolveTrack(p, "1")?.kind, "drum");
 

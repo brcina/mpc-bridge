@@ -10,10 +10,11 @@ import {
   effectiveBpm,
   formatPosition,
   isDrumTrack,
-  isLooped,
   noteName,
   pitchShift,
   playRange,
+  playedSpan,
+  type PlayRange,
   pulsesPerBar,
   shiftNotes,
   type BarRange,
@@ -226,7 +227,7 @@ export function renderOverview(p: Project): string {
     const locators = seq.locators.length ? seq.locators.map(locatorText).join(" · ") : "none";
     const tempo = effectiveBpm(p, seq) !== p.bpm ? ` · ${effectiveBpm(p, seq)} BPM` : "";
     const flag = seq.index === selected?.index ? " · selected on the MPC" : "";
-    out.push(`  ${seq.index + 1} "${seq.name}" · ${seq.lengthBars} bars${tempo} · locators: ${locators}${flag}`);
+    out.push(`  ${seq.index + 1} "${seq.name}" · ${seq.lengthBars} bars${sequenceLoopText(seq, ts(seq))}${tempo} · locators: ${locators}${flag}`);
     const tracks = tracksWithNotes(p, seq.arrangement);
     out.push(`     tracks with notes: ${tracks.length ? tracks.map((t) => t.name + trackTag(t, seq)).join(", ") : "none"}`);
     const same = sameNotes(seq.arrangement);
@@ -242,7 +243,7 @@ export function renderOverview(p: Project): string {
     const same = sameNotes(sc.clips);
     const onTracks = [...new Map(sc.clips.map((c) => [c.trackIndex, c.trackName])).entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]);
     out.push(
-      `  scene ${sc.number} ${`"${sc.name}"`.padEnd(nameW)} · ${plural(sc.clips.length, "clip")} on ${onTracks.join(", ")} · ${sc.lengthBars} bars` +
+      `  scene ${sc.number} ${`"${sc.name}"`.padEnd(nameW)} · ${plural(sc.clips.length, "clip")} on ${onTracks.join(", ")} · longest clip ${sc.lengthBars} bars` +
         (same.size ? ` · ${sameNotesText(p, selected, same)}` : ""),
     );
   }
@@ -396,12 +397,35 @@ function focusedNotes(clip: Clip, e: Entry, opts: RenderOptions): Note[] {
   return focus ? audibleNotes(clip).filter((n) => focus.notes.has(n.note)) : audibleNotes(clip);
 }
 
+/** Bars from a start position to an end position, e.g. "bars 3–8". */
+function spanText(start: number, end: number, sig: TimeSignature): string {
+  const ppb = pulsesPerBar(sig);
+  const from = Math.floor(start / ppb) + 1;
+  return barsText(from, Math.max(from, Math.ceil(end / ppb)));
+}
+
+/** What a clip plays, for the clip line (019/D1, D2, D4a). */
+function clipRangeText(r: PlayRange, sig: TimeSignature): string {
+  if (r.kind === "unknown") return `bars unknown (${r.reason})`;
+  if (r.kind === "once") return `${spanText(r.start, r.end, sig)} once`;
+  if (r.start === r.loopStart) return `${spanText(r.loopStart, r.loopEnd, sig)} looped`;
+  return `${spanText(r.start, r.loopEnd, sig)} once, then ${spanText(r.loopStart, r.loopEnd, sig).replace(/^bars? /, "")} looped`;
+}
+
+/** " · sequence loop bars 1–4" when the sequence loop is on (019/D3), else "". */
+function sequenceLoopText(seq: Sequence, sig: TimeSignature): string {
+  const { enabled, startPulses: start, endPulses: end } = seq.loop;
+  // a loop over the whole sequence says nothing
+  const whole = start === 0 && end >= seq.lengthPulses;
+  return enabled && end > start && !whole ? ` · sequence loop ${spanText(start, end, sig)}` : "";
+}
+
 function hiddenText(clip: Clip, e: Entry, opts: RenderOptions, window?: { win: BarRange; sig: TimeSignature }): string[] {
   const focus = opts.focus && e.track === opts.focus.track ? opts.focus : undefined;
   const cut = (notes: Note[]) => (window ? inBars(notes, window.win, window.sig) : notes);
   const all = focus ? clip.notes.filter((n) => focus.notes.has(n.note)) : clip.notes;
   const hidden = cut(all).length - cut(focusedNotes(clip, e, opts)).length;
-  return hidden ? [`${plural(hidden, "more note")} past the clip end (not played)`] : [];
+  return hidden ? [`${plural(hidden, "more note")} outside the played bars (not played)`] : [];
 }
 
 export function renderSequence(
@@ -434,7 +458,7 @@ export function renderSequence(
 
   const w: BarRange = { fromBar: sel.startBar, toBar: sel.endBar };
   const label = sel.label ? `${sel.label} · ` : "";
-  out.push(`${title} · ${label}${barsText(w.fromBar, w.toBar)} · ${effectiveBpm(p, seq)} BPM`);
+  out.push(`${title} · ${label}${barsText(w.fromBar, w.toBar)}${sequenceLoopText(seq, sig)} · ${effectiveBpm(p, seq)} BPM`);
   out.push(`Whole sequence: ${declaredKey(p)} · ${keyLine(describeKey(p, seq))}`);
   if (sel.notice) out.push(`notice: ${sel.notice}`);
   const entries = entriesFor(p, seq.arrangement, tracks);
@@ -479,7 +503,7 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
   const seq = resolveSequence(p);
   const sig = ts(seq);
   const bars = opts.bars;
-  const length = bars ? barsText(bars.startBar, bars.endBar) : `${scene.lengthBars} bars`;
+  const length = bars ? barsText(bars.startBar, bars.endBar) : `longest clip ${scene.lengthBars} bars`;
   const out: string[] = [
     `## Scene ${scene.number} "${scene.name}" · ${plural(scene.clips.length, "clip")} · ${length} · ${effectiveBpm(p, seq)} BPM · material`,
     `Whole scene: ${declaredKey(p)} · ${keyLine(describeKeyOfClips(p, scene.clips, sig, seq))}`,
@@ -495,24 +519,28 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
   let soundBlocks = 0;
   for (const e of entries) {
     const w = clipBars(e.clip, sig);
+    const range = playRange(e.clip, sig);
     // the bars the entry shows: the clip's, cut to the asked range
     const win: BarRange = bars ? { fromBar: Math.max(w.fromBar, bars.startBar), toBar: Math.min(w.toBar, bars.endBar) } : w;
-    const clipLine = `Clip "${e.clip.name}" · ${barsText(w.fromBar, w.toBar)}${isLooped(e.clip) ? " (looped)" : ""}`;
+    const clipLine = `Clip "${e.clip.name}" · ${clipRangeText(range, sig)}`;
     const loopLine =
-      bars && isLooped(e.clip) && bars.endBar > w.toBar ? `Clip loops ${barsText(w.fromBar, w.toBar)}; later bars repeat them.` : undefined;
+      bars && range.kind === "looped" && bars.endBar > w.toBar
+        ? `Clip loops ${spanText(range.loopStart, range.loopEnd, sig)}; later bars repeat them.`
+        : undefined;
+    const unknownLine = range.kind === "unknown" ? [`Played part unknown: all ${plural(e.clip.notes.length, "note")} shown.`] : [];
     if (win.fromBar > win.toBar) {
       if (!loopLine) {
         silent.push(e.name);
         continue;
       }
-      out.push("", ...renderEntry(e, [], win, sig, o, [clipLine, loopLine], undefined, undefined, true));
+      out.push("", ...renderEntry(e, [], win, sig, o, [clipLine, ...unknownLine, loopLine], undefined, undefined, true));
       blocks++;
       if (e.track) shownTracks.push(e.track);
       continue;
     }
     const notes = inBars(focusedNotes(e.clip, e, o), win, sig);
     const focused = o.focus !== undefined && e.track === o.focus.track;
-    const sound = soundFor(p, e, notes, win, sig, o, playRange(e.clip).end);
+    const sound = soundFor(p, e, notes, win, sig, o, playedSpan(range)?.end ?? e.clip.endPulses);
     if (bars && notes.length === 0 && !focused && !loopLine && sound.length === 0) {
       silent.push(e.name);
       continue;
@@ -520,7 +548,13 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
     if (sound.length) soundBlocks++;
     const first = same.get(e.clip.trackName);
     const sameAs = first !== undefined && shown.has(first) ? sameAsText(p, seq, e, first, "shown above") : undefined;
-    const extra = [...octaveWarning(p, e, seq), clipLine, ...(loopLine ? [loopLine] : []), ...hiddenText(e.clip, e, o, bars ? { win, sig } : undefined)];
+    const extra = [
+      ...octaveWarning(p, e, seq),
+      clipLine,
+      ...unknownLine,
+      ...(loopLine ? [loopLine] : []),
+      ...hiddenText(e.clip, e, o, bars ? { win, sig } : undefined),
+    ];
     if (first !== undefined && !sameAs) extra.push(sameAsText(p, seq, e, first, "not selected"));
     if (e.clip.automationEventCount) extra.push(`${e.clip.automationEventCount} automation events`);
     out.push("", ...renderEntry(e, notes, win, sig, o, extra, sameAs, inBars(audibleNotes(e.clip), win, sig), false, sound));
