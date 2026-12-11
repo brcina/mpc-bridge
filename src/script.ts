@@ -1,12 +1,10 @@
-/**
- * Build and sign a Lua device script for the MPC: minify the source, check the `.ini` against the loader's silent
- * refusals, sign `sha256(lua ‖ salt)`. Works without a device; the salt comes from a local file or the environment.
- */
+/** Builds a signed Lua device script without a device: minify, check the `.ini` for silent refusals, sign `sha256(lua ‖ salt)`. */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { configFile } from "./config.ts";
+import { localError } from "./errors.ts";
 
 /** A problem with the script or its inputs, worded for the user. */
 export class ScriptError extends Error {}
@@ -39,36 +37,55 @@ const SCRIPT_VERSIONS = ["1.0"];
 
 /** Strips full-line comments, blank lines, indentation and trailing whitespace; refuses what that cannot handle. */
 export function minifyLua(source: string, file: string): string {
+  return minify(source, file).text;
+}
+
+/** The minified text, and for each of its lines the line it came from (luac reports lines of the minified text). */
+function minify(source: string, file: string): { text: string; lines: number[] } {
   const kept: string[] = [];
+  const lines: number[] = [];
   source.split(/\r?\n/).forEach((raw, i) => {
     const line = raw.replace(/\s+$/, "");
     const at = `${file}:${i + 1}`;
     if (/^\s*--\[=*\[/.test(line)) throw new ScriptError(`${at}: long comments (--[[ ]]) are not supported`);
     if (/^\s*(--|$)/.test(line)) return;
-    if (/\[=*\[/.test(line)) throw new ScriptError(`${at}: long strings ([[ ]]) are not supported`);
+    if (/\[=*\[/.test(line)) {
+      throw new ScriptError(
+        `${at}: [[ is not supported: long strings and long comments, also inside a string or comment`,
+      );
+    }
+    if (/(?<!\\)(\\\\)*\\$/.test(line)) {
+      throw new ScriptError(`${at}: a backslash at the end of a line (string continuation) is not supported`);
+    }
     kept.push(line.replace(/^\s+/, ""));
+    lines.push(i + 1);
   });
   if (kept.length === 0) throw new ScriptError(`${file}: no code, only comments or blank lines`);
-  return kept.join("\n") + "\n";
+  return { text: kept.join("\n") + "\n", lines };
 }
 
-/** Everything in an `.ini` the loader would skip silently, as `file:line: problem`. */
+/** Everything in an `.ini` the loader might skip silently, as `file:line: problem`. Strict where the loader is unknown. */
 export function checkIni(text: string, file: string, mode: "template" | "artifact", script: string): string[] {
   const problems: string[] = [];
   const lines = text.split(/\r?\n/);
   if (lines[lines.length - 1] === "") lines.pop();
-  if (lines[0]?.trim() !== "[info]") problems.push(`${file}:1: the first line must be [info]`);
+  if (lines[0] !== "[info]") problems.push(`${file}:1: the first line must be exactly [info]`);
   const found = new Map<string, { value: string; line: number }>();
   lines.forEach((line, i) => {
     const at = `${file}:${i + 1}`;
-    if (i === 0 || line.trim() === "") return;
-    if (/^\s*[;#]/.test(line)) return void problems.push(`${at}: comment lines are not allowed`);
-    if (/^\s*\[/.test(line)) return void problems.push(`${at}: unexpected section ${line.trim()}, only [info] is read`);
-    const eq = line.indexOf("=");
-    if (eq < 0) return void problems.push(`${at}: not a key=value line`);
-    const key = line.slice(0, eq).trim();
+    if (i === 0 || line.trim() === "" || line.startsWith(";")) return;
+    if (line.startsWith("#")) return void problems.push(`${at}: only ; starts a comment`);
+    if (line.startsWith("[")) return void problems.push(`${at}: unexpected section ${line}, only [info] is read`);
+    const m = /^([A-Za-z]+)=(.*)$/.exec(line);
+    if (!m) return void problems.push(`${at}: not key=value (no space before the key or around =)`);
+    const [, key = "", value = ""] = m;
     if (!INI_KEYS.has(key)) return void problems.push(`${at}: unknown key "${key}"`);
-    found.set(key, { value: line.slice(eq + 1).trim(), line: i + 1 });
+    if (value !== value.trim()) return void problems.push(`${at}: the value of ${key} has leading or trailing space`);
+    const first = found.get(key);
+    if (first && key !== "input" && key !== "output") {
+      return void problems.push(`${at}: duplicate key ${key} (first at line ${first.line})`);
+    }
+    found.set(key, { value, line: i + 1 });
   });
   for (const key of ["device", "manufacturer", "script", "scriptVersion", "checksum"]) {
     if (!found.has(key)) problems.push(`${file}: missing ${key}=`);
@@ -106,13 +123,13 @@ export function readSalt(env: Record<string, string | undefined>, saltFile?: str
   let raw: string;
   if (saltFile !== undefined) {
     raw = readSaltFile(saltFile);
-  } else if (env.MPC_SALT !== undefined) {
+  } else if (env.MPC_SALT) {
     raw = env.MPC_SALT;
   } else {
     const file = join(dirname(configFile(env)), "salt");
     if (!existsSync(file)) {
       throw new ScriptError(
-        `No salt found. Read it from your MPC (tools/find_salt.py of spec 005 writes ${file}), or set MPC_SALT, or pass --salt-file.`,
+        `No salt found (looked for ${file}). Read it from your MPC with specs/005-script-signing/tools/find_salt.py, or set MPC_SALT, or pass --salt-file.`,
       );
     }
     raw = readSaltFile(file);
@@ -120,18 +137,38 @@ export function readSalt(env: Record<string, string | undefined>, saltFile?: str
   const salt = raw.replace(/\r?\n$/, "");
   if (salt.length !== SALT_LENGTH)
     throw new ScriptError(`The salt has ${salt.length} characters, expected ${SALT_LENGTH}.`);
-  if (!/^[\x20-\x7e]+$/.test(salt)) throw new ScriptError("The salt must be plain ASCII.");
+  if (!/^[\x20-\x7e]+$/.test(salt)) throw new ScriptError("The salt must be printable ASCII.");
   return Buffer.from(salt, "ascii");
 }
 
 function readSaltFile(file: string): string {
-  const mode = statSync(file).mode;
+  const mode = readable(file, () => statSync(file).mode);
   if (mode & 0o077) {
     throw new ScriptError(
       `Salt file ${file} is accessible by others (mode ${(mode & 0o777).toString(8)}); chmod 600 it.`,
     );
   }
-  return readFileSync(file, "latin1");
+  return readable(file, () => readFileSync(file)).toString("latin1");
+}
+
+/** A failed file operation as a `ScriptError` with the path, so it ends the run as an error of the input. */
+function readable<T>(path: string, read: () => T): T {
+  try {
+    return read();
+  } catch (err) {
+    const e = localError(err);
+    throw new ScriptError(`${path}: ${e?.kind === "local" ? e.problem : "cannot be read"}.`);
+  }
+}
+
+/** The file as UTF-8 text; invalid bytes are an error, since decoding would replace them without a word. */
+function readUtf8(path: string): string {
+  const bytes = readable(path, () => readFileSync(path));
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new ScriptError(`${path}: not valid UTF-8.`);
+  }
 }
 
 /** `luac -p` when a Lua compiler is installed; without one the check is skipped. */
@@ -153,26 +190,35 @@ export function buildScript(opts: BuildOptions): BuildResult {
   if (!existsSync(templatePath))
     throw new ScriptError(`${templatePath}: not found; the .ini template sits next to the source.`);
 
-  const template = readFileSync(templatePath, "utf8");
+  const template = readUtf8(templatePath);
   const problems = checkIni(template, templatePath, "template", luaName);
   if (problems.length) throw new ScriptError(problems.join("\n"));
 
-  const sourceText = readFileSync(opts.source, "utf8");
-  const lua = minifyLua(sourceText, opts.source);
+  const sourceText = readUtf8(opts.source);
+  const { text: lua, lines } = minify(sourceText, opts.source);
+  const luaPath = join(opts.outDir, luaName);
+  if (resolve(luaPath) === resolve(opts.source)) {
+    throw new ScriptError(`${luaPath} would overwrite the source: choose another --out folder.`);
+  }
   const warnings: string[] = [];
   const syntax = (opts.syntaxCheck ?? luacCheck)(lua);
   if ("skipped" in syntax) warnings.push("No Lua compiler (luac) found: the syntax was not checked.");
-  else if (!syntax.ok) throw new ScriptError(`${opts.source}: syntax error: ${syntax.message}`);
+  else if (!syntax.ok) {
+    const where = syntax.message.replace(
+      /stdin:(\d+):/g,
+      (_, n: string) => `${opts.source}:${lines[Number(n) - 1] ?? n}:`,
+    );
+    throw new ScriptError(`syntax error: ${where}`);
+  }
 
   const luaBytes = Buffer.from(lua, "utf8");
   const checksum = createHash("sha256").update(luaBytes).update(readSalt(opts.env, opts.saltFile)).digest("hex");
   const iniPath = join(opts.outDir, `${name}.ini`);
-  const ini = template.replace(/^(\s*checksum\s*=).*$/m, `$1${checksum}`);
+  const ini = template.replace(/^checksum=.*$/m, `checksum=${checksum}`);
   const artifact = checkIni(ini, iniPath, "artifact", luaName);
   if (artifact.length) throw new ScriptError(artifact.join("\n"));
 
   mkdirSync(opts.outDir, { recursive: true });
-  const luaPath = join(opts.outDir, luaName);
   writeFileSync(luaPath, luaBytes);
   writeFileSync(iniPath, ini);
   return {

@@ -42,7 +42,7 @@ function saltFile(content = SALT, mode = 0o600): string {
 const throwsScript = (fn: () => unknown, pattern: RegExp) =>
   assert.throws(fn, (e) => e instanceof ScriptError && pattern.test(e.message));
 
-test("minify: comments, blank lines, indentation and trailing whitespace go, code stays", () => {
+test("025/D3: minify: comments, blank lines, indentation and trailing whitespace go, code stays", () => {
   assert.equal(minifyLua(LUA, "hello.lua"), MINIFIED);
   assert.equal(
     minifyLua("a = 1 -- trailing comment stays\r\nb = 2\r\n", "x.lua"),
@@ -50,24 +50,24 @@ test("minify: comments, blank lines, indentation and trailing whitespace go, cod
   );
 });
 
-test("minify: long strings and long comments are refused with file and line", () => {
-  throwsScript(() => minifyLua("a = 1\nb = [[text]]\n", "x.lua"), /^x\.lua:2: long strings/);
+test("025/Q3: minify: long strings and long comments are refused with file and line", () => {
+  throwsScript(() => minifyLua("a = 1\nb = [[text]]\n", "x.lua"), /^x\.lua:2: \[\[ is not supported: long strings/);
   throwsScript(() => minifyLua("--[==[\nnote\n]==]\n", "x.lua"), /^x\.lua:1: long comments/);
   throwsScript(() => minifyLua("-- only\n\n", "x.lua"), /no code/);
 });
 
-test("ini check: a good template and a good artifact pass", () => {
+test("025/D4: ini check: a good template and a good artifact pass", () => {
   assert.deepEqual(checkIni(INI, "t.ini.in", "template", "hello.lua"), []);
   const artifact = INI.replace("PLACEHOLDER", "a".repeat(64));
   assert.deepEqual(checkIni(artifact, "t.ini", "artifact", "hello.lua"), []);
 });
 
-test("ini check: each silent refusal of the loader is named with file and line", () => {
+test("025/D4: ini check: each silent refusal of the loader is named with file and line", () => {
   const bad = (change: (ini: string) => string, mode: "template" | "artifact" = "template") =>
     checkIni(change(INI), "t.ini", mode, "hello.lua")[0] ?? "";
   assert.match(
     bad((s) => s.replace("[info]", "; note\n[info]")),
-    /^t\.ini:1: the first line must be \[info\]/,
+    /^t\.ini:1: the first line must be exactly \[info\]/,
   );
   assert.match(
     bad((s) => s.replace("1.0", "1.2.0")),
@@ -86,8 +86,8 @@ test("ini check: each silent refusal of the loader is named with file and line",
     /^t\.ini:4: script must be hello\.lua/,
   );
   assert.match(
-    bad((s) => s.replace("scriptVersion", "; hi\nscriptVersion")),
-    /^t\.ini:5: comment lines/,
+    bad((s) => s.replace("scriptVersion", "# hi\nscriptVersion")),
+    /^t\.ini:5: only ; starts a comment/,
   );
   assert.match(
     bad((s) => s.replace("device=Test", "devce=Test")),
@@ -107,7 +107,7 @@ test("ini check: each silent refusal of the loader is named with file and line",
   );
 });
 
-test("salt: from a file, from MPC_SALT, the flag first, a trailing newline ignored", () => {
+test("025/D5: salt: from a file, from MPC_SALT, the flag first, a trailing newline ignored", () => {
   assert.equal(readSalt({}, saltFile()).toString(), SALT);
   assert.equal(readSalt({}, saltFile(SALT + "\n")).toString(), SALT);
   assert.equal(readSalt({ MPC_SALT: SALT }).toString(), SALT);
@@ -119,21 +119,21 @@ test("salt: from a file, from MPC_SALT, the flag first, a trailing newline ignor
   assert.equal(readSalt(env).toString(), SALT);
 });
 
-test("salt: missing, wrong length, non-ASCII and open permissions are errors without the value", () => {
+test("025/D5: salt: missing, wrong length, non-ASCII and open permissions are errors without the value", () => {
   throwsScript(() => readSalt(tempEnv()), /No salt found.*MPC_SALT.*--salt-file/s);
   const short = SALT.slice(1);
   assert.throws(
     () => readSalt({ MPC_SALT: short }),
     (e) => e instanceof ScriptError && /35 characters, expected 36/.test(e.message) && !e.message.includes(short),
   );
-  throwsScript(() => readSalt({ MPC_SALT: "ä".repeat(36) }), /plain ASCII/);
+  throwsScript(() => readSalt({ MPC_SALT: "ä".repeat(36) }), /printable ASCII/);
   assert.throws(
     () => readSalt({}, saltFile(SALT, 0o644)),
     (e) => e instanceof ScriptError && /mode 644\); chmod 600/.test(e.message) && !e.message.includes(SALT),
   );
 });
 
-test("build: signs the minified script, leaves source and template alone, byte-identical on repeat", () => {
+test("025/D2, D6: build: signs the minified script, leaves source and template alone, byte-identical on repeat", () => {
   const { source, dir, out } = folder();
   const run = () => buildScript({ source, outDir: out, env: { MPC_SALT: SALT }, syntaxCheck: ok });
   const first = run();
@@ -148,7 +148,7 @@ test("build: signs the minified script, leaves source and template alone, byte-i
   assert.deepEqual([readFileSync(second.luaPath), readFileSync(second.iniPath)], bytes);
 });
 
-test("build: a second run with another script overwrites the pair", () => {
+test("025/D6: build: a second run with another script overwrites the pair", () => {
   const { source, out } = folder();
   buildScript({ source, outDir: out, env: { MPC_SALT: SALT }, syntaxCheck: ok });
   writeFileSync(source, "print('two')\n");
@@ -157,7 +157,7 @@ test("build: a second run with another script overwrites the pair", () => {
   assert.equal(r.checksum, sum("print('two')\n"));
 });
 
-test("build: every failure leaves the output folder untouched", () => {
+test("025/D2: build: every failure leaves the output folder untouched", () => {
   const env = { MPC_SALT: SALT };
   const cases: [string, () => ReturnType<typeof folder>, Partial<Parameters<typeof buildScript>[0]>, RegExp][] = [
     ["bad ini", () => folder(LUA, INI.replace("1.0", "1.2.0")), {}, /scriptVersion "1\.2\.0"/],
@@ -165,8 +165,8 @@ test("build: every failure leaves the output folder untouched", () => {
     [
       "syntax error",
       () => folder(),
-      { syntaxCheck: () => ({ ok: false, message: "-:1: boom" }) },
-      /syntax error: -:1: boom/,
+      { syntaxCheck: () => ({ ok: false, message: "luac5.4: stdin:2: boom" }) },
+      /syntax error: luac5\.4: .*hello\.lua:4: boom/,
     ],
     ["no salt", () => folder(), { env: tempEnv() }, /No salt found/],
     [
@@ -191,7 +191,7 @@ test("build: every failure leaves the output folder untouched", () => {
   }
 });
 
-test("build: a source that is not .lua and a missing template are named", () => {
+test("025/D2: build: a source that is not .lua and a missing template are named", () => {
   const f = folder();
   throwsScript(
     () => buildScript({ source: join(f.dir, "hello.txt"), outDir: f.out, env: { MPC_SALT: SALT } }),
@@ -204,10 +204,91 @@ test("build: a source that is not .lua and a missing template are named", () => 
   );
 });
 
-test("build: without a Lua compiler the build goes on and warns", () => {
+test("025/Q2: build: without a Lua compiler the build goes on and warns", () => {
   const { source, out } = folder();
   const r = buildScript({ source, outDir: out, env: { MPC_SALT: SALT }, syntaxCheck: () => ({ skipped: true }) });
   assert.match(r.warnings[0] ?? "", /syntax was not checked/);
+});
+
+test("025/D4: ini check: a ; comment line like Akai's own scripts is fine, a duplicate or a spaced line is not", () => {
+  const check = (ini: string) => checkIni(ini, "t.ini", "template", "hello.lua");
+  assert.deepEqual(check(INI.replace("device=", "; Info about this file\ndevice=")), []);
+  assert.match(
+    check(INI + "scriptVersion=1.0\n")[0] ?? "",
+    /^t\.ini:7: duplicate key scriptVersion \(first at line 5\)/,
+  );
+  assert.match(check(INI.replace("scriptVersion=1.0", "scriptVersion = 1.0"))[0] ?? "", /^t\.ini:5: not key=value/);
+  assert.match(
+    check(INI.replace("script=hello.lua", "script=hello.lua "))[0] ?? "",
+    /^t\.ini:4: the value of script has leading/,
+  );
+  assert.match(check("\ufeff" + INI)[0] ?? "", /^t\.ini:1: the first line must be exactly \[info\]/);
+  assert.match(check(" " + INI)[0] ?? "", /exactly \[info\]/);
+  assert.deepEqual(check(INI.replace("checksum=", "input=A\ninput=B\nchecksum=")), []);
+});
+
+test("025/D3: minify: a backslash at the end of a line is refused, an even number is not", () => {
+  throwsScript(() => minifyLua('s = "abc\\\n  def"\n', "x.lua"), /^x\.lua:1: a backslash at the end of a line/);
+  assert.equal(minifyLua('s = "C:\\\\"\n', "x.lua"), 's = "C:\\\\"\n');
+});
+
+test("025/D2: build: the output may not overwrite the source", () => {
+  const { source, dir } = folder();
+  throwsScript(
+    () => buildScript({ source, outDir: dir, env: { MPC_SALT: SALT }, syntaxCheck: ok }),
+    /would overwrite the source/,
+  );
+  assert.equal(readFileSync(source, "utf8"), LUA);
+});
+
+test("025/D2: build: a syntax error is reported with the line of the source, not of the minified text", () => {
+  const { source, out } = folder(["-- one", "", "", "local a = 1", "", "oops oops"].join("\n"));
+  const luac: SyntaxCheck = () => ({ ok: false, message: "luac5.4: stdin:2: syntax error near 'oops'" });
+  throwsScript(
+    () => buildScript({ source, outDir: out, env: { MPC_SALT: SALT }, syntaxCheck: luac }),
+    /syntax error: luac5\.4: .*hello\.lua:6: syntax error near 'oops'/,
+  );
+  assert.equal(existsSync(out), false);
+});
+
+test("025/D2: build: input that is not valid UTF-8 or not a file is an error naming the path", () => {
+  const bytes = folder();
+  writeFileSync(bytes.source, Buffer.from([0x70, 0x72, 0x69, 0x6e, 0x74, 0x28, 0x22, 0xe9, 0x22, 0x29]));
+  throwsScript(
+    () => buildScript({ source: bytes.source, outDir: bytes.out, env: { MPC_SALT: SALT }, syntaxCheck: ok }),
+    /hello\.lua: not valid UTF-8/,
+  );
+  const asDir = folder();
+  mkdirSync(join(asDir.dir, "dir.lua"));
+  writeFileSync(join(asDir.dir, "dir.ini.in"), INI.replace("hello.lua", "dir.lua"));
+  throwsScript(
+    () =>
+      buildScript({ source: join(asDir.dir, "dir.lua"), outDir: asDir.out, env: { MPC_SALT: SALT }, syntaxCheck: ok }),
+    /dir\.lua: is a folder, not a file/,
+  );
+  assert.equal(existsSync(bytes.out), false);
+});
+
+test("025/D5: salt: MPC_SALT beats the config folder, an empty MPC_SALT counts as unset, a missing flag file is a ScriptError", () => {
+  const env = tempEnv({ MPC_SALT: "y".repeat(36) });
+  const home = join(env.XDG_CONFIG_HOME!, "mpc-bridge");
+  mkdirSync(home, { recursive: true });
+  writeFileSync(join(home, "salt"), SALT, { mode: 0o600 });
+  assert.equal(readSalt(env).toString(), "y".repeat(36));
+  assert.equal(readSalt({ ...env, MPC_SALT: "" }).toString(), SALT);
+  throwsScript(() => readSalt(env, join(home, "missing")), /missing: not found/);
+});
+
+test("025/D5: build: the salt is in no written file and in no error message", () => {
+  const { source, out } = folder();
+  const r = buildScript({ source, outDir: out, env: { MPC_SALT: SALT }, syntaxCheck: ok });
+  assert.ok(!readFileSync(r.luaPath, "latin1").includes(SALT));
+  assert.ok(!readFileSync(r.iniPath, "latin1").includes(SALT));
+  const odd = "é".repeat(36);
+  assert.throws(
+    () => readSalt({ MPC_SALT: odd }),
+    (e) => e instanceof ScriptError && !e.message.includes(odd),
+  );
 });
 
 async function cli(args: string[], env: Record<string, string | undefined>, syntaxCheck: SyntaxCheck = ok) {
@@ -224,7 +305,7 @@ async function cli(args: string[], env: Record<string, string | undefined>, synt
   return { code, stdout, stderr };
 }
 
-test("cli: script build prints the result, never the salt, and needs no device", async () => {
+test("025/D1, D5: cli: script build prints the result, never the salt, and needs no device", async () => {
   const { source, out } = folder();
   const r = await cli(["script", "build", source, "--out", out], { MPC_SALT: SALT });
   assert.equal(r.code, 0);
@@ -233,7 +314,7 @@ test("cli: script build prints the result, never the salt, and needs no device",
   assert.ok(!(r.stdout + r.stderr).includes(SALT));
 });
 
-test("cli: errors exit 1 with the message, the salt stays out of every output", async () => {
+test("025/D4, D5: cli: errors exit 1 with the message, the salt stays out of every output", async () => {
   const bad = folder(LUA, INI.replace("1.0", "1.2.0"));
   const r = await cli(["script", "build", bad.source, "--out", bad.out], { MPC_SALT: SALT });
   assert.equal(r.code, 1);
@@ -247,7 +328,7 @@ test("cli: errors exit 1 with the message, the salt stays out of every output", 
   assert.ok(!(r.stdout + r.stderr + n.stdout + n.stderr).includes(SALT));
 });
 
-test("cli: a missing syntax compiler warns on stderr and still builds", async () => {
+test("025/Q2: cli: a missing syntax compiler warns on stderr and still builds", async () => {
   const { source, out } = folder();
   const r = await cli(["script", "build", source, "--out", out], { MPC_SALT: SALT }, () => ({ skipped: true }));
   assert.equal(r.code, 0);
