@@ -16,7 +16,7 @@ Split off from [015](../015-sounding-pitch/) on 2026-12-05.
 
 ## Open questions
 
-- Two device checks, see "Device checks" below: a mute group saved to the file, one shot with sample loop on.
+- Reading the saved file of the 2026-12-11 checks: the stored mute group and which loop field was set.
 
 ## Requirements
 
@@ -89,8 +89,10 @@ firmware 3.4–3.10; the Bible projects come with their WAVs)
   pad hit with the sequence stopped: the loop played about 8 bars, pitch unchanged. Warp with BPM Sync stretches to
   the sequence tempo (as User Guide p. 221 and Bible p. 847 say). The manual places these fields per layer; the file
   stores them per pad.
-- Open: mute group again: does group 7 on A15 and A16 reach the file, and does A16 stop A15?
-- Open: one shot with sample loop on: does the pad play once or loop?
+- 2026-12-11, mute group again: A15 and A16 set to group 7; A15 playing, hitting A16 stops A15. Saved; the stored
+  value is not read yet.
+- 2026-12-11, one shot with sample loop: A03 (One Shot) with the loop switched on in Samples/Oscs loops while the pad
+  is held and stops at once on release, like note on. Saved; which loop field changed is not read yet.
 
 **Decisions**
 
@@ -138,7 +140,7 @@ firmware 3.4–3.10; the Bible projects come with their WAVs)
   and differs between samples; a fixed rate would be 9 % off for the samples that matter most (loops). The Lua API has
   `mpc.samples.GetSampleMetadata`; what it returns is not known (to check in [006](../006-probe-exporter-save/)).
 - **D5** How long one note sounds, by trigger mode:
-  - **one shot**: the length; with sample loop on, see the open device check (until then `loops, length unknown`).
+  - **one shot**: the length; with sample loop on, the note length (device check 2026-12-11).
   - **note on**: the note length, at most the length; with sample loop on, the note length.
   - **note off**: the sound starts at the note's end and plays the length (`starts at note end`).
   - **toggle**: from the note to the next note on the pad, at most the length; with sample loop on, until the next
