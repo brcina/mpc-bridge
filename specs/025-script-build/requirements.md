@@ -34,19 +34,26 @@ _Outcome of the grill phase (user, 2026-12-11). What and why, no implementation.
   026 plans `mpc-bridge script deploy` / `remove` next to it.
 - **D2 Source, template, artifact.** The source is `<name>.lua`; the `.ini` template `<name>.ini.in` sits next to it with
   `checksum=PLACEHOLDER`. The build writes `<name>.lua` (minified) and `<name>.ini` (template with the real checksum)
-  into `build/` of the current folder, or the folder of `--out`, and leaves the source and the template untouched. The checksum is
+  into `build/` of the current folder, or the folder of `--out`, and leaves the source and the template untouched; an output folder that would overwrite the source is refused. Source
+  and template must be valid UTF-8, since decoding would otherwise replace bytes without a word.
+  A syntax error from `luac` is reported with the line of the source, not of the minified text. Every problem with an
+  input (a file missing, a folder, unreadable) is an error with the path and exit code 1. The checksum is
   `sha256(artifact bytes ‖ salt)`, over the minified `.lua`, not the source. — _because_ the loader checks the `.lua` it
   actually reads (005 Facts), and a placeholder makes an unsigned template impossible to deploy by accident.
 - **D3 Minify like the community build.** Strip full-line comments, blank lines, leading indentation and trailing
-  whitespace; nothing else. — _because_ the MPC loads the whole script at startup and comments are dead weight, and
+  whitespace; nothing else. Where that would change the meaning, the build refuses instead: `[[` (long strings and long
+  comments, also inside a string or comment) and a backslash at the end of a line (string continuation, where
+  indentation and `--` belong to the string). — _because_ the MPC loads the whole script at startup and comments are dead weight, and
   doing nothing smarter keeps the artifact easy to compare with the source.
 - **D4 `.ini` guard.** The build refuses a template or artifact the loader would skip **silently**: first line `[info]`,
   `scriptVersion` single-dot `MAJOR.MINOR` and only `1.0` until another version is device-verified, `script=` names the
   `.lua`, `checksum` is `PLACEHOLDER` in the template and 64 lowercase hex in the artifact, `script=` names
-  the `<name>.lua` the build writes, no comment lines, no unknown keys, no other section. — _because_ the loader gives
+  the `<name>.lua` the build writes, no duplicate key (except `input=`/`output=`), no unknown key, no other section.
+  Strict where the loader is unknown: no BOM, no space before a key, around `=` or after a value. A line starting with
+  `;` is a comment and allowed (Akai's own `mpkMiniMkIV.ini` has one and loads); any other comment style is refused. — _because_ the loader gives
   no diagnostic (005 Facts, COMMUNITY C5), so the only place such a mistake can be caught is the build.
 - **D5 Salt from a local file.** The salt comes from `--salt-file`, else the `MPC_SALT` environment variable, else the file
-  `~/.config/mpc-bridge/salt` (a salt file must not be accessible by others, mode 0600); exactly 36 ASCII characters. It is never printed, logged, written to
+  `~/.config/mpc-bridge/salt` (a salt file must not be accessible by others, mode 0600); exactly 36 printable ASCII characters; an empty `MPC_SALT` counts as unset. It is never printed, logged, written to
   `build/` or put in an error message (ADR 0005). Without a salt: an error that names the way to get one
   (`specs/005-script-signing/tools/find_salt.py`). — _because_ finding the salt needs the device (005 D2, 026 D2);
   `build` only consumes it, and so stays device-free and testable without an MPC.
