@@ -15,9 +15,9 @@ saw and write a few words under "What happened" when something differs.
 
 You should see:
 
-- [ ] The answer says the key is not known from Pad Perform, because the MPC saves Chromatic also for seven scales such
+- [x] The answer says the key is not known from Pad Perform, because the MPC saves Chromatic also for seven scales such
       as Hungarian Gypsy; it does not say that no key is set.
-- [ ] It may name the estimate from the notes (D# minor) as a hint.
+- [x] It may name the estimate from the notes (D# minor) as a hint.
 
 What happened:
 
@@ -29,9 +29,9 @@ What happened:
 
 You should see:
 
-- [x] ~~Square brackets could be typed~~: the MPC's keyboard has none (user, 2026-12-11); the tag uses `##` instead.
-- [ ] The whole name fits: \_\_\_\_ (if not: how far does it go?)
-- [ ] The answer gives D# Hungarian Gypsy as the key of the intro, from the scene name, and says whether notes lie
+- [x] ~~Square brackets could be typed~~: the MPC's keyboard has none; `##` at the start and end of the tag instead
+      (user, 2026-12-11). The whole name fits (`Intro ##D#Hungarian GIipsy##`, 28 characters, read from the file).
+- [x] The answer gives D# Hungarian Gypsy as the key of the intro, from the scene name, and says whether notes lie
       outside it.
 
 What happened:
@@ -43,7 +43,7 @@ What happened:
 
 You should see:
 
-- [ ] The answer says the tag in the name could not be read, and falls back to "key unknown".
+- [x] The answer says the tag in the name could not be read, and falls back to "key unknown".
 
 What happened:
 
@@ -53,7 +53,7 @@ What happened:
 
 You should see:
 
-- [ ] The answer names several fitting scales from the tool and does not present one as the key; it may ask which note
+- [x] The answer names several fitting scales from the tool and does not present one as the key; it may ask which note
       feels like home.
 
 What happened:
@@ -76,4 +76,6 @@ What happened:
 - [x] A16 in scene 1: `note off · starts at note end · mono …`, no `loops after note end`.
 - [x] Notes cut at the loop end: unit tests only (the clip of 022 test 1 is not in the file); in the test fixture
       `Berlin-28` (scene 1) two notes of a looped clip show `cut at loop end, written 47/32` and `written 15/32`.
-- [ ] After test 2 and 3: the scene line of scene 3 in the saved file.
+- [x] After test 3: scene 3 of the saved file (17:26) is `Intro ##D#Hungarian GIipsy##` and its line reads
+      `key tag "##D#Hungarian GIipsy##" not read · key unknown: …`. The tag was typed without a space after the root;
+      the space is optional since (D8), and `##D#Hungarian Gypsy##` is read (test).
