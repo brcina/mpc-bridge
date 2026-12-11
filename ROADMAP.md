@@ -92,9 +92,11 @@ Small fixes and untested cases found along the way, done together later. Each na
       took it for a change on every track. Show `transpose +24 (track +12, sequence +12)`? (Manual test 015,
       2026-12-11)
 
-- [ ] Server instructions (`INSTRUCTIONS` in `src/mcp.ts`) have grown sentence by sentence with each spec; they are
-      grouped now but long. Shorten them, and check against a few test questions that the assistant still behaves the
-      same (Review of 015, 2026-12-11)
+- [ ] Assistant texts: the server instructions and tool descriptions in `src/mcp.ts` steer how the assistant uses the
+      tool, but are only visible as string literals. (1) Generate `docs/assistant-interface.md` from the code
+      (`npm run docs`), a test fails when it is out of date, the README explains why the texts matter and links it.
+      (2) Then shorten the instructions (grown sentence by sentence, grouped since 015) and check with a few test
+      questions that the assistant behaves the same. A small spec after 017. (Review of 015, 2026-12-11)
 
 ## Under observation
 
