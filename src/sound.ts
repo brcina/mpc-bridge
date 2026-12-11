@@ -37,6 +37,9 @@ function layerLength(pad: Pad, l: Layer, files: SampleFiles, bpm: number): Layer
   if (l.sliceIndex < SLICE_ALL) return `slice ${l.sliceIndex + 1}`;
   if (l.sliceIndex > SLICE_PAD) return `slice setting ${l.sliceIndex}`;
   if (l.sampleTrim) return "sample start/end";
+  // reasons that do not need the file come first: they keep their text when the sample folder is missing
+  if (pad.warp && !pad.bpmSync) return "stretch";
+  if (pad.warp && pad.bpmSync && pad.tempo <= 0) return "pad tempo 0";
   const file = l.sampleFile === undefined ? "missing" : files.get(l.sampleFile);
   if (file === "missing" || file === "unreadable") return "sample file not found";
   let frames: number;
@@ -49,8 +52,6 @@ function layerLength(pad: Pad, l: Layer, files: SampleFiles, bpm: number): Layer
   else return "sample file not found";
   const sample = frames / file.rate;
   if (!pad.warp) return { pulses: ((sample * bpm) / 60) * PPQ, seconds: sample };
-  if (!pad.bpmSync) return "stretch";
-  if (pad.tempo <= 0) return "pad tempo 0";
   const beats = (sample * pad.tempo) / 60;
   return { pulses: beats * PPQ, seconds: (beats * 60) / bpm };
 }
@@ -58,7 +59,8 @@ function layerLength(pad: Pad, l: Layer, files: SampleFiles, bpm: number): Layer
 /** Length of what the pad plays (D3): the layers' lengths as a range, or why it is not known. */
 export function padLength(pad: Pad, files: SampleFiles, bpm: number): Length {
   const each = pad.layers.map((l) => layerLength(pad, l, files, bpm));
-  const unknown = each.find((r): r is string => typeof r === "string");
+  const isReason = (r: LayerLength | string): r is string => typeof r === "string";
+  const unknown = each.find((r): r is string => isReason(r) && r !== NOT_FOUND) ?? each.find(isReason);
   if (unknown !== undefined) return { notes: [unknown] };
   const known = each as LayerLength[];
   if (known.length === 0) return { notes: ["sample file not found"] };
@@ -250,7 +252,9 @@ export function soundLine(pad: Pad, track: Track, hs: readonly Hit[], length: Le
   } else {
     parts.push(`length unknown (${length.notes[0] ?? NOT_FOUND})`);
   }
-  const timing = timingText(pad, hs, length, w);
+  // folder missing: hits whose end is unknown only because of the sample say nothing; the others keep their text
+  const timed = folderMissing ? hs.filter((h) => h.end !== "unknown" || h.unknown !== undefined) : hs;
+  const timing = timingText(pad, timed, length, w);
   if (timing) parts.push(timing);
   if (pad.warp) parts.push(`warp ${bpmText(pad.tempo)} BPM${pad.bpmSync ? "" : ", no BPM Sync"}`);
 
@@ -326,12 +330,12 @@ export function soundBlock(i: SoundInput): string[] {
   const lines: string[] = [];
   for (const pad of i.focus ?? i.track.pads) {
     const length = padLength(pad, i.files, i.bpm);
-    let hs = hits(pad, i.notes, length, i.offset ?? 0);
+    const hs = hits(pad, i.notes, length, i.offset ?? 0);
     cutByGroup(i.track, pad, i.notes, hs, i.offset ?? 0);
     // Folder missing: a hit whose end is unknown only for that reason is not carried over (every pad would qualify).
     const folderMissing = i.files.unavailable !== undefined && !length.pulses && (length.notes[0] ?? NOT_FOUND) === NOT_FOUND;
-    if (folderMissing) hs = hs.filter((h) => h.unknown !== undefined);
-    if (!i.focus && !shownNotes.has(pad.note) && !soundsIntoWindow(hs, i.window)) continue;
+    const timed = folderMissing ? hs.filter((h) => h.end !== "unknown" || h.unknown !== undefined) : hs;
+    if (!i.focus && !shownNotes.has(pad.note) && !soundsIntoWindow(timed, i.window)) continue;
     lines.push(soundLine(pad, i.track, hs, length, i.window, folderMissing));
   }
   return lines.length ? ["Pad sound:", ...lines] : [];
