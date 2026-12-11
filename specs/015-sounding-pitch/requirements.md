@@ -102,26 +102,26 @@ Sample length, pad settings and the key of samples moved to
 
 ## Acceptance criteria
 
-- [ ] Berlin-34 (saved 2026-12-04): the Pad header shows `transpose +24`; its notes stay
+- [x] Berlin-34 (saved 2026-12-04): the Pad header shows `transpose +24`; its notes stay
       D#0–A#0 and its range line reads `Range D#0–A#0, sounds D#2–A#2`. The Keys header shows `transpose +12`.
-- [ ] Berlin-34: the overview's track tags show `transpose +24` for Pad and `transpose +12` for Keys.
-- [ ] Berlin-35: the headers of Bass, Sub and Lead show −13, −12 and +12; the Sub line reads
+- [x] Berlin-34: the overview's track tags show `transpose +24` for Pad and `transpose +12` for Keys.
+- [x] Berlin-35: the headers of Bass, Sub and Lead show −13, −12 and +12; the Sub line reads
       `same notes as Bass, but transpose -12 vs -13`.
-- [ ] A track with no shift, velocity 100 % and no plugin has the same header and range line as today.
-- [ ] A track at +12 in a sequence at +16 shows `transpose +28` (as in the device check); a keygroup track at +3
+- [x] A track with no shift, velocity 100 % and no plugin has the same header and range line as today.
+- [x] A track at +12 in a sequence at +16 shows `transpose +28` (as in the device check); a keygroup track at +3
       with Global transpose +12 shows `transpose +15` (as in the device check).
-- [ ] A clip with C E G on a track at transpose +2 is named D major in `get_sequence`; the key estimate and the
+- [x] A clip with C E G on a track at transpose +2 is named D major in `get_sequence`; the key estimate and the
       "outside the scale" line are the same in the overview, `get_sequence` and `get_material`.
-- [ ] Every header with a shift says that chords and key include the transpose.
-- [ ] Pad Perform D# minor, a track at +1 playing D# F# A#: the shifted notes are reported outside the scale, and the
+- [x] Every header with a shift says that chords and key include the transpose.
+- [x] Pad Perform D# minor, a track at +1 playing D# F# A#: the shifted notes are reported outside the scale, and the
       header warns that in-scale pads sound outside the key. A track at +12 gets no warning.
-- [ ] A track with `velocityScale` 0.7 shows `velocity 70%`; `midiMonitorable` appears nowhere.
-- [ ] One line per result lists the shown tracks whose pitch is not read, by kind: `shifts inside plugins`,
+- [x] A track with `velocityScale` 0.7 shows `velocity 70%`; `midiMonitorable` appears nowhere.
+- [x] One line per result lists the shown tracks whose pitch is not read, by kind: `shifts inside plugins`,
       `keygroup tuning`, `external gear` (MIDI, CV); no track header carries it. Plugin tracks still count for the key
       estimate; audio and drum tracks are not listed; with none to list, the line is absent.
-- [ ] In a sequence at +16, a drum kit and a drum plugin track show no transpose; their pads, notes and the key
+- [x] In a sequence at +16, a drum kit and a drum plugin track show no transpose; their pads, notes and the key
       estimate are unchanged.
-- [ ] The server instructions tell the assistant to take the register from the "sounds" range and to ask about plugin
+- [x] The server instructions tell the assistant to take the register from the "sounds" range and to ask about plugin
       or external octave shifts before register advice.
-- [ ] `docs/xpj-format.md` describes `sequences[].transposition`, `velocityScale` and
+- [x] `docs/xpj-format.md` describes `sequences[].transposition`, `velocityScale` and
       `program.keygroup.transpose` as found here (`transposition` is already there).
