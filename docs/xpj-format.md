@@ -279,7 +279,9 @@ Notes past the clip end are inaudible leftovers (ADR 0003).
 - Song mode item format (`songs[].items`), arranger (`track.arrangementClipMap`)
 - `mixer`, sends, insert effects, routing (`program.mixable.audioRoute`)
 - Q-Link assignments
-- Keygroup zones, audio tracks (audio events), MIDI and CV tracks
+- Keygroup zones (the keygroup Global transpose is read), audio tracks (audio events)
+- MIDI and CV tracks: notes and track transpose are read (the Transpose field acts on the whole track, User Guide
+  3.10.1 pp. 120–121); what the receiving gear does with the notes is not
 - Meaning of the automation parameters
 
 ---
