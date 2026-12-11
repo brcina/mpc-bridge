@@ -5,7 +5,7 @@
 import { Command, CommanderError, InvalidArgumentError, Option } from "commander";
 import { hostName } from "./config.ts";
 import { spawnSsh } from "./device.ts";
-import { FetchFailure, type FetchError } from "./errors.ts";
+import { FetchFailure, localError, type FetchError } from "./errors.ts";
 import { startMcpServer } from "./mcp.ts";
 import { loadSourceProject } from "./current.ts";
 import { loadSampleFiles } from "./samples.ts";
@@ -232,12 +232,15 @@ export async function runCli(argv: string[], deps: Deps, io: Io): Promise<number
       io.stderr(err.message + "\n");
       return err.code;
     }
-    if (err instanceof FetchFailure) {
-      const e = describe(err.error);
+    const known = err instanceof FetchFailure ? err.error : localError(err);
+    if (known) {
+      const e = describe(known);
       io.stderr(e.message + "\n");
       return e.code;
     }
-    throw err;
+    // one line instead of a stack trace; exit 1 would read as "not found" (020/D5)
+    io.stderr(`Unexpected error: ${err instanceof Error ? err.message : String(err)}\n`);
+    return 5;
   }
 }
 

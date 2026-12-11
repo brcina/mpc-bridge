@@ -82,6 +82,13 @@ export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
       };
     case "fileNotFound":
       return { code: 1, message: `File not found: ${e.path}` };
+    case "local":
+      return {
+        code: 5,
+        message: cli
+          ? `Local error: ${e.path ? `${e.path}: ` : ""}${e.problem}`
+          : `A file on this computer cannot be read or written (${e.problem}). The user should check disk space and file permissions.`,
+      };
     case "invalidFile":
       return { code: 4, message: cli ? `${e.path}: ${e.problem}` : `Project file is not valid: ${e.problem}` };
   }

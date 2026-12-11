@@ -27,6 +27,8 @@ None (settled with the user, 2026-12-11).
 - `runCli` catches only its own errors; anything else ends in a Node stack trace with exit 1, which means "not found".
   `loadSourceProject` turns every error, also a read error, into `invalidFile` (exit 4). `decodeXmlEntities` throws
   on a character reference that is no code point (`String.fromCodePoint`).
+- A local path through a file (`notes.txt/x.xpj`) is already "File not found" (exit 1): `statSync` with
+  `throwIfNoEntry: false` treats ENOTDIR like a missing file (checked 2026-12-11, Node 24).
 - The discovery script prints a `MOUNT` line for every folder under `/media`, mounted or not; `driveInfo` numbers
   unlabelled drives by their position among all of them. `/proc/mounts` writes a space in a path as `\040`, so the
   script never matches such a mount point and finds no label.
@@ -48,9 +50,9 @@ ssh <user@host>` / `Otherwise do not connect: another device may pose as the MPC
   one sentence and addresses the user. — _because_ a changed key can also mean another device posing as the MPC;
   recommending `ssh-keygen -R` without the condition would undo the protection the check gives.
 - **D5** New exit code 5, "local error": a file or folder on this computer cannot be read or written (cache not
-  writable or full, local `.xpj` not readable, a path through a file). One line with the path and the system's reason,
+  writable or full, local `.xpj` not readable). One line with the path and the system's reason,
   no stack trace. Any other unexpected error also exits 5 with one line `Unexpected error: <message>`. A local `.xpj`
-  that cannot be read is no longer exit 4 (4 stays "invalid `.xpj`"). README and help name code 5. — _because_ exit 1
+  that cannot be read is no longer exit 4 (4 stays "invalid `.xpj`"). The README lists code 5 (the help lists no exit codes). — _because_ exit 1
   and 4 have a meaning a script may rely on.
 - **D6** A character reference in `CurrentProject` that is no valid code point stays as written. The path then matches
   no file and the existing message "Open project … not found on the drives" follows. — _because_ the file is the
@@ -74,7 +76,8 @@ ssh <user@host>` / `Otherwise do not connect: another device may pose as the MPC
 - [ ] D3: `overview ""` and `fetch " "` exit 2 with `Project name is empty.` (test).
 - [ ] D4: ssh output with "REMOTE HOST IDENTIFICATION HAS CHANGED" gives the changed-key message, exit 3; an unknown
       key keeps its message (test).
-- [ ] D5: unwritable cache, unreadable local file and a path through a file exit 5 with one line; any other thrown
+- [ ] D5: unwritable cache and unreadable local file exit 5 with one line; a path through a file is "File not found"
+      (exit 1); any other thrown
       error exits 5 with `Unexpected error: …` (test). README lists exit 5.
 - [ ] D6: a bad character reference in `CurrentProject` gives "Open project … not found" instead of a crash (test).
 - [ ] D7: the discovery script, run locally on fake folders, skips a folder that is no mount point and finds the label
