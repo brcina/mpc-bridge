@@ -69,8 +69,8 @@ Signed numbers use ASCII: `+24`, `-13`.
 - When `semitones % 12 ≠ 0` and Pad Perform has a key, one line under the header (D9):
   `Transpose +1 is not whole octaves: pads in the Pad Perform scale sound outside it.`
 
-**Pitch not read** (D5, D7): one line per result, after the key line of `get_sequence` / `get_material` and after the
-project line of the overview. It groups the tracks of the result by `unread` (`plugin` → shifts inside plugins,
+**Pitch not read** (D5, D7): one line per result, after the key line of `get_sequence` / `get_material`; in the
+overview after the project line and its indented sub-lines (sample keys), before the sequences. It groups the tracks of the result by `unread` (`plugin` → shifts inside plugins,
 `keygroup` → keygroup tuning, `external` → external gear), in track order; kinds without tracks are left out, and so
 is the whole line when nothing is unread. No track header carries it.
 
@@ -104,8 +104,11 @@ The 004 test that MCP messages name no CLI commands stays green.
 
 ## Clarifications from the spec check (2026-12-11)
 
-- **Which sequence**: `get_sequence` the shown one; `get_material` and the overview (key line, track tags, same-notes
-  suffix) the sequence selected on the MPC, `resolveSequence(p)` without an argument (D1).
+- **Which sequence**: `get_sequence` the shown one. In the overview each sequence block uses its own sequence for
+  the key line, the track tags and the same-notes suffix (so the tags explain the key line next to them and match
+  `get_sequence` for that sequence); the scene lines, `get_material` and the project-level "Pitch not read" line use
+  the sequence selected on the MPC, `resolveSequence(p)` without an argument (D1). Corrected after the build review
+  (2026-12-11): the first clarification used the selected sequence for the tags of every block.
 - **Passing the shift**: the caller computes `pitchShift(track, seq)` and passes it in; `renderEntry` gets it through
   `RenderOptions` (as `seq?: Sequence`), `trackTag` becomes `trackTag(t, seq?)`. The overview calls it with the
   selected sequence.
