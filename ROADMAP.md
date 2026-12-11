@@ -140,6 +140,9 @@ with Pad Loop.
 - [ ] Changed host key hint (020/D4) names `ssh-keygen -R <host name>`. With an SSH config alias or a port other than
       22, `known_hosts` holds the real host name or `[host]:port`, so the hint removes nothing. Resolve the target with
       `ssh -G <host>` or mention the cases. (Code review of 020, 2026-12-11)
+- [ ] A Chop slice with `End` not after `Start` in the WAV's `atem` chunk ends the slice list (021): valid slices
+      after it are then reported as "not in the sample file". Length stays unknown either way, only the reason is
+      wrong. Keep holes instead (`slices[i]` undefined). Not seen in any Bible WAV. (Code review of 021, 2026-12-11)
 
 ## Under observation
 
