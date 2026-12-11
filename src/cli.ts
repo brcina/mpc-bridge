@@ -207,7 +207,7 @@ function buildProgram(deps: Deps, io: Io): Command {
   const script = program.command("script").description("build and sign Lua device scripts for the MPC");
   script
     .command("build")
-    .description("minify a Lua script and sign it with the salt of your MPC; writes <name>.lua and <name>.ini")
+    .description("sign a Lua script with the salt of your MPC; writes <name>.lua and <name>.ini")
     .argument("<source.lua>", "the script; <name>.ini.in with checksum=PLACEHOLDER sits next to it")
     .option("--out <folder>", "where the signed pair is written", "build")
     .option("--salt-file <file>", "file with the salt (default: MPC_SALT, else the salt file in the config folder)")
@@ -221,9 +221,7 @@ function buildProgram(deps: Deps, io: Io): Command {
           syntaxCheck: deps.syntaxCheck,
         });
         r.warnings.forEach((w) => io.stderr(`${w}\n`));
-        io.stdout(
-          `Built ${r.luaPath} (${r.artifactBytes} bytes, source ${r.sourceBytes}) and ${r.iniPath}\nchecksum ${r.checksum}\n`,
-        );
+        io.stdout(`Built ${r.luaPath} (${r.bytes} bytes) and ${r.iniPath}\nchecksum ${r.checksum}\n`);
       } catch (err) {
         if (err instanceof ScriptError) throw new Exit(1, err.message);
         throw err;

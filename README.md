@@ -169,9 +169,9 @@ Each project has one local copy under `~/.cache/mpc-bridge/`; it is transferred 
 changed (size or time). Every command needs the MPC: when it is unreachable there is no song, only a message (exit 3);
 a copy from before is never used instead.
 
-`script build` is the one command that does not touch the MPC. It minifies a Lua script and signs it, so the MPC app
+`script build` is the one command that does not touch the MPC. It signs a Lua script, so the MPC app
 accepts it as a device script: `<name>.lua` and a template `<name>.ini.in` (with `checksum=PLACEHOLDER`) go in,
-`build/<name>.lua` and `build/<name>.ini` come out. The signature needs the script-signing salt of your own MPC, read
+`build/<name>.lua` (a copy of the source) and `build/<name>.ini` come out. The signature needs the script-signing salt of your own MPC, read
 from `--salt-file`, else the environment variable `MPC_SALT`, else the file `~/.config/mpc-bridge/salt` (mode 0600).
 The salt belongs to Akai and is never printed or committed ([ADR 0005](docs/adr/0005-signing-salt-stays-local.md)).
 The build refuses what the loader would skip silently (a wrong `scriptVersion`, a missing `[info]` line) and checks the

@@ -5,13 +5,12 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runCli } from "../src/cli.ts";
-import { buildScript, checkIni, minifyLua, readSalt, ScriptError, type SyntaxCheck } from "../src/script.ts";
+import { buildScript, checkIni, readSalt, ScriptError, type SyntaxCheck } from "../src/script.ts";
 import { tempEnv } from "./helpers.ts";
 
 // 36 plain ASCII characters, made up for the tests
 const SALT = "test-salt-0123456789-abcdefghijklmno";
 const LUA = ["-- a comment", "", "local x = 1", "  if x then", "    print('hi')   ", "  end", ""].join("\n");
-const MINIFIED = "local x = 1\nif x then\nprint('hi')\nend\n";
 const INI = [
   "[info]",
   "device=Test",
@@ -41,20 +40,6 @@ function saltFile(content = SALT, mode = 0o600): string {
 
 const throwsScript = (fn: () => unknown, pattern: RegExp) =>
   assert.throws(fn, (e) => e instanceof ScriptError && pattern.test(e.message));
-
-test("025/D3: minify: comments, blank lines, indentation and trailing whitespace go, code stays", () => {
-  assert.equal(minifyLua(LUA, "hello.lua"), MINIFIED);
-  assert.equal(
-    minifyLua("a = 1 -- trailing comment stays\r\nb = 2\r\n", "x.lua"),
-    "a = 1 -- trailing comment stays\nb = 2\n",
-  );
-});
-
-test("025/Q3: minify: long strings and long comments are refused with file and line", () => {
-  throwsScript(() => minifyLua("a = 1\nb = [[text]]\n", "x.lua"), /^x\.lua:2: \[\[ is not supported: long strings/);
-  throwsScript(() => minifyLua("--[==[\nnote\n]==]\n", "x.lua"), /^x\.lua:1: long comments/);
-  throwsScript(() => minifyLua("-- only\n\n", "x.lua"), /no code/);
-});
 
 test("025/D4: ini check: a good template and a good artifact pass", () => {
   assert.deepEqual(checkIni(INI, "t.ini.in", "template", "hello.lua"), []);
@@ -133,14 +118,14 @@ test("025/D5: salt: missing, wrong length, non-ASCII and open permissions are er
   );
 });
 
-test("025/D2, D6: build: signs the minified script, leaves source and template alone, byte-identical on repeat", () => {
+test("025/D2, D3, D6: build: signs the source as it is, leaves source and template alone, byte-identical on repeat", () => {
   const { source, dir, out } = folder();
   const run = () => buildScript({ source, outDir: out, env: { MPC_SALT: SALT }, syntaxCheck: ok });
   const first = run();
-  assert.equal(readFileSync(first.luaPath, "utf8"), MINIFIED);
-  assert.equal(first.checksum, sum(MINIFIED));
+  assert.equal(readFileSync(first.luaPath, "utf8"), LUA);
+  assert.equal(first.checksum, sum(LUA));
   assert.equal(readFileSync(first.iniPath, "utf8"), INI.replace("PLACEHOLDER", first.checksum));
-  assert.deepEqual([first.sourceBytes, first.artifactBytes], [LUA.length, MINIFIED.length]);
+  assert.equal(first.bytes, LUA.length);
   assert.equal(readFileSync(source, "utf8"), LUA);
   assert.equal(readFileSync(join(dir, "hello.ini.in"), "utf8"), INI);
   const bytes = [readFileSync(first.luaPath), readFileSync(first.iniPath)];
@@ -161,11 +146,11 @@ test("025/D2: build: every failure leaves the output folder untouched", () => {
   const env = { MPC_SALT: SALT };
   const cases: [string, () => ReturnType<typeof folder>, Partial<Parameters<typeof buildScript>[0]>, RegExp][] = [
     ["bad ini", () => folder(LUA, INI.replace("1.0", "1.2.0")), {}, /scriptVersion "1\.2\.0"/],
-    ["long string", () => folder("a = [[x]]\n"), {}, /long strings/],
+    ["empty source", () => folder(""), {}, /hello\.lua: is empty/],
     [
       "syntax error",
       () => folder(),
-      { syntaxCheck: () => ({ ok: false, message: "luac5.4: stdin:2: boom" }) },
+      { syntaxCheck: () => ({ ok: false, message: "luac5.4: stdin:4: boom" }) },
       /syntax error: luac5\.4: .*hello\.lua:4: boom/,
     ],
     ["no salt", () => folder(), { env: tempEnv() }, /No salt found/],
@@ -227,11 +212,6 @@ test("025/D4: ini check: a ; comment line like Akai's own scripts is fine, a dup
   assert.deepEqual(check(INI.replace("checksum=", "input=A\ninput=B\nchecksum=")), []);
 });
 
-test("025/D3: minify: a backslash at the end of a line is refused, an even number is not", () => {
-  throwsScript(() => minifyLua('s = "abc\\\n  def"\n', "x.lua"), /^x\.lua:1: a backslash or \\z at the end of a line/);
-  assert.equal(minifyLua('s = "C:\\\\"\n', "x.lua"), 's = "C:\\\\"\n');
-});
-
 test("025/D2: build: the output may not overwrite the source", () => {
   const { source, dir } = folder();
   throwsScript(
@@ -241,22 +221,21 @@ test("025/D2: build: the output may not overwrite the source", () => {
   assert.equal(readFileSync(source, "utf8"), LUA);
 });
 
-test("025/D2: build: a syntax error is reported with the line of the source, not of the minified text", () => {
-  const { source, out } = folder(["-- one", "", "", "local a = 1", "", "oops oops"].join("\n"));
-  const luac: SyntaxCheck = () => ({ ok: false, message: "luac5.4: stdin:2: syntax error near 'oops'" });
-  throwsScript(
-    () => buildScript({ source, outDir: out, env: { MPC_SALT: SALT }, syntaxCheck: luac }),
-    /syntax error: luac5\.4: .*hello\.lua:6: syntax error near 'oops'/,
-  );
-  assert.equal(existsSync(out), false);
+test("025/D2, D3: build: the source is signed byte for byte, even when it is not UTF-8", () => {
+  const latin1 = Buffer.from([0x70, 0x72, 0x69, 0x6e, 0x74, 0x28, 0x22, 0xe9, 0x22, 0x29, 0x0d, 0x0a]);
+  const { source, out } = folder();
+  writeFileSync(source, latin1);
+  const r = buildScript({ source, outDir: out, env: { MPC_SALT: SALT }, syntaxCheck: ok });
+  assert.deepEqual(readFileSync(r.luaPath), latin1);
+  assert.equal(r.checksum, createHash("sha256").update(latin1).update(SALT).digest("hex"));
 });
 
-test("025/D2: build: input that is not valid UTF-8 or not a file is an error naming the path", () => {
-  const bytes = folder();
-  writeFileSync(bytes.source, Buffer.from([0x70, 0x72, 0x69, 0x6e, 0x74, 0x28, 0x22, 0xe9, 0x22, 0x29]));
+test("025/D2: build: a template that is not valid UTF-8, or a source that is a folder, is an error naming the path", () => {
+  const bad = folder();
+  writeFileSync(join(bad.dir, "hello.ini.in"), Buffer.from([0x5b, 0x69, 0x6e, 0x66, 0x6f, 0x5d, 0x0a, 0xe9]));
   throwsScript(
-    () => buildScript({ source: bytes.source, outDir: bytes.out, env: { MPC_SALT: SALT }, syntaxCheck: ok }),
-    /hello\.lua: not valid UTF-8/,
+    () => buildScript({ source: bad.source, outDir: bad.out, env: { MPC_SALT: SALT }, syntaxCheck: ok }),
+    /hello\.ini\.in: not valid UTF-8/,
   );
   const asDir = folder();
   mkdirSync(join(asDir.dir, "dir.lua"));
@@ -266,7 +245,22 @@ test("025/D2: build: input that is not valid UTF-8 or not a file is an error nam
       buildScript({ source: join(asDir.dir, "dir.lua"), outDir: asDir.out, env: { MPC_SALT: SALT }, syntaxCheck: ok }),
     /dir\.lua: is a folder, not a file/,
   );
-  assert.equal(existsSync(bytes.out), false);
+  assert.equal(existsSync(bad.out) || existsSync(asDir.out), false);
+});
+
+test("025/D2: build: a syntax error names the source file, and luac sees the bytes of the source", () => {
+  const { source, out } = folder(["-- one", "", "local a = 1", "oops oops"].join("\n"));
+  let seen: Buffer = Buffer.alloc(0);
+  const luac: SyntaxCheck = (code) => {
+    seen = code;
+    return { ok: false, message: "luac5.4: stdin:4: syntax error near 'oops'" };
+  };
+  throwsScript(
+    () => buildScript({ source, outDir: out, env: { MPC_SALT: SALT }, syntaxCheck: luac }),
+    /^syntax error: luac5\.4: .*hello\.lua:4: syntax error near 'oops'/,
+  );
+  assert.deepEqual(seen, readFileSync(source));
+  assert.equal(existsSync(out), false);
 });
 
 test("025/D5: salt: MPC_SALT beats the config folder, an empty MPC_SALT counts as unset, a missing flag file is a ScriptError", () => {
@@ -288,30 +282,6 @@ test("025/D5: build: the salt is in no written file and in no error message", ()
   assert.throws(
     () => readSalt({ MPC_SALT: odd }),
     (e) => e instanceof ScriptError && !e.message.includes(odd),
-  );
-});
-
-test("025/D2: build: an unclosed block is reported at the source lines, also inside 'to close at line N'", () => {
-  const luac =
-    (message: string): SyntaxCheck =>
-    () => ({ ok: false, message });
-  const run = (lua: string, message: string) => {
-    const { source, out } = folder(lua);
-    return () => buildScript({ source, outDir: out, env: { MPC_SALT: SALT }, syntaxCheck: luac(message) });
-  };
-  throwsScript(
-    run(
-      "-- a\n-- b\n-- c\nfunction f()\n",
-      "luac5.4: stdin:2: 'end' expected (to close 'function' at line 1) near <eof>",
-    ),
-    /hello\.lua:5: 'end' expected \(to close 'function' at line 4\) near <eof>/,
-  );
-  throwsScript(
-    run(
-      "-- a\n-- b\n-- c\nx = 1\nif x then\n",
-      "luac5.4: stdin:3: 'end' expected (to close 'if' at line 2) near <eof>",
-    ),
-    /hello\.lua:6: 'end' expected \(to close 'if' at line 5\) near <eof>/,
   );
 });
 
@@ -340,11 +310,6 @@ test("025/D2: build: an output folder that is a link to the source folder is ref
   assert.equal(readFileSync(source, "utf8"), LUA);
 });
 
-test("025/D3: minify: a \\z at the end of a line continues a string too", () => {
-  throwsScript(() => minifyLua('s = "a\\z\n  -- b"\n', "x.lua"), /^x\.lua:1: a backslash or \\z at the end of a line/);
-  assert.equal(minifyLua('s = "a\\\\z"\n', "x.lua"), 's = "a\\\\z"\n');
-});
-
 test("025/D4: ini check: an unknown key with digits is named as such; 025/D5: a folder as salt file is not a salt file", () => {
   assert.match(
     checkIni(INI.replace("device=", "dev2="), "t.ini", "template", "hello.lua")[0] ?? "",
@@ -371,8 +336,8 @@ test("025/D1, D5: cli: script build prints the result, never the salt, and needs
   const { source, out } = folder();
   const r = await cli(["script", "build", source, "--out", out], { MPC_SALT: SALT });
   assert.equal(r.code, 0);
-  assert.match(r.stdout, /^Built .*hello\.lua \(\d+ bytes, source \d+\) and .*hello\.ini\nchecksum [0-9a-f]{64}\n$/);
-  assert.ok(r.stdout.includes(sum(MINIFIED)));
+  assert.match(r.stdout, /^Built .*hello\.lua \(\d+ bytes\) and .*hello\.ini\nchecksum [0-9a-f]{64}\n$/);
+  assert.ok(r.stdout.includes(sum(LUA)));
   assert.ok(!(r.stdout + r.stderr).includes(SALT));
 });
 
