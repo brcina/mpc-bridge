@@ -311,7 +311,8 @@ export function soundLine(
   }
   if (pad.triggerMode === 1) {
     // a note cut at the loop end has an unknown start (023/D1): that wins over the plain text (024/D8)
-    const cut = hs.some((h) => h.unknown === NOTE_OFF_CUT && h.time >= w.start && h.time < w.end);
+    // any cut hit of the pad, also one before the window: the start stays unknown rather than claimed
+    const cut = hs.some((h) => h.unknown === NOTE_OFF_CUT);
     parts.push(
       cut
         ? NOTE_OFF_CUT
