@@ -22,6 +22,11 @@ Expected (from the tool output of 2026-12-11):
 
 Before:
 
+(2026-12-11 17:5x, conversation `3ba0240e`) Overview only, no notes loaded. 100 BPM 4/4, Sequence 01 8 bars no
+locators, six tracks with plugins and presets, transposes +12/+24, all scenes incl. 8–15 and 26. Key: estimate D# minor,
+kit name "D#m"; Pad Perform "only Chromatic, does not help" (does not say it may be one of seven scales); intro tagged
+D# Hungarian Gypsy. Asks about octave shifts in plugins. Matches expected, except the Chromatic caveat is weaker.
+
 After:
 
 ## Question 2: "Was spielt der Bass im Chorus, und passt das zur Tonart?"
@@ -34,6 +39,10 @@ Expected:
 - "Pitch not read" for Bass 1 (Homage plugin): may mention that an octave set in the preset is not known.
 
 Before:
+
+(same conversation) Material scene Chorus, Bass 1 and Bass 2 loaded. Bass 1 per bar D# D# F F# A# F# D# D# + A#,
+dotted eighths; Bass 2 a pulse on D#2 with velocities 9–96. "Fits D# minor completely": takes the estimate as the key
+without saying Pad Perform gives none. No mention of "Pitch not read". Facts right, key claim a bit too firm.
 
 After:
 
