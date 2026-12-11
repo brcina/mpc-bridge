@@ -14,6 +14,8 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
+- [ ] [021 Length of tuned pads and chop slices](specs/021-tune-and-chop-length/) · Phase: Build: the settled part of
+      Follow-ups C
 - [ ] Device questions: [Follow-ups C](#c--device-questions-research-first-then-one-device-session); research done
       2026-12-11; build the settled ones (tuned pads, chop slices, WAV header), one device session for the rest
 - [ ] Spec: assistant interface, [Follow-ups B](#b--assistant-interface-one-spec-ends-with-conversation-tests);
