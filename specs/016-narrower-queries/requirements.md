@@ -149,25 +149,25 @@ Clip loops bars 1–4; later bars repeat them.
 
 ## Acceptance criteria
 
-- [ ] `pads` by label (`A01`, `a1`) and by exact name (case ignored, short or full sample name) selects the pad in
+- [x] `pads` by label (`A01`, `a1`) and by exact name (case ignored, short or full sample name) selects the pad in
       `get_sequence` and `get_material` (D1).
-- [ ] A partial name (`Kic`) is not found; the message names all unknown pads and lists the kit's pads (D1, D4).
-- [ ] Berlin-35 "Cuts" with a constructed clip (Cuts has no notes): the name of the sample on A01 and D05, stored or
+- [x] A partial name (`Kic`) is not found; the message names all unknown pads and lists the kit's pads (D1, D4).
+- [x] Berlin-35 "Cuts" with a constructed clip (Cuts has no notes): the name of the sample on A01 and D05, stored or
       shown form, selects both; the header names both labels (D2, D6).
-- [ ] A pad's name is the same with and without `pads`; a pad with several layers shows `+N layers` and is selected
+- [x] A pad's name is the same with and without `pads`; a pad with several layers shows `+N layers` and is selected
       by the full name of any layer or by its shown name without `+N layers` (D2).
-- [ ] `pads` with no track, two tracks, a drum plugin, a melodic track or a kit without pads is an error result with a
+- [x] `pads` with no track, two tracks, a drum plugin, a melodic track or a kit without pads is an error result with a
       message saying why; CLI exit codes, empty `pads` and the order of checks as in D3 (D3).
-- [ ] Two pads on the same note (constructed kit, no sample project has one): the row names both, the result says so
+- [x] Two pads on the same note (constructed kit, no sample project has one): the row names both, the result says so
       once (D5).
-- [ ] Header with `pads`: selected pads named, counts over the selected pads only; a selected pad without notes in the
+- [x] Header with `pads`: selected pads named, counts over the selected pads only; a selected pad without notes in the
       range is named; header and pad lines also when no selected pad has notes (D6).
-- [ ] `get_material` with `bars`: header shows the range, clips cut to their shown end, bars after a loop end give
+- [x] `get_material` with `bars`: header shows the range, clips cut to their shown end, bars after a loop end give
       the loop line (Berlin-32 scene 2, Bass-2, bars 5-8), clips without bars in the range in one line, a start past
       all clips that do not loop is "not found" with their bars (D7).
-- [ ] `pads` with `bars`, and `pads` with `locator`, work; `bars` with `locator` stays an error (D8).
-- [ ] Tool descriptions as in D9.
-- [ ] CLI `--pad` and `material --bars` give the same text as the tools (D10).
+- [x] `pads` with `bars`, and `pads` with `locator`, work; `bars` with `locator` stays an error (D8).
+- [x] Tool descriptions as in D9.
+- [x] CLI `--pad` and `material --bars` give the same text as the tools (D10).
 
 ## Outcome
 
