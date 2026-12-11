@@ -41,12 +41,13 @@ What happened:
 
 You should see:
 
-- [ ] By ear: the pad sounds as the plain sample did (same pitch and length as with both at 0).
-- [ ] The answer gives the sample's own length, without a tune part.
+- [x] By ear: the pad sounds as the plain sample did (same pitch and length as with both at 0).
+- [x] The answer gives the sample's own length, without a tune part.
 
 What happened: first run (15:57) failed: the kit tune +12 is stored at the program level, which the tool did not read,
-so the answer said 2.4 s and "tune -12". Fixed on the branch; the same saved file now gives 1.2 s and no tune part. The
-by-ear result and the answer are to be checked again.
+so the answer said 2.4 s and "tune -12". Fixed on the branch; the same saved file now gives 1.2 s and no tune part. By ear
+(user, 2026-12-11): sounds as with both at 0, so the levels add up. The tool output for that file with the fix, read by
+the assistant: `A05 Ride · 2 beats (1.2 s) · one shot · mono`; the conversation was not repeated.
 
 ## Test 3: A chopped loop
 
