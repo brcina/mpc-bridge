@@ -14,8 +14,8 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] Device questions: [Follow-ups C](#c--device-questions-research-first-then-one-device-session); manual and
-      file research first (chop slices need no device), then one device session for the rest
+- [ ] Device questions: [Follow-ups C](#c--device-questions-research-first-then-one-device-session); research done
+      2026-12-11; build the settled ones (tuned pads, chop slices, WAV header), one device session for the rest
 - [ ] Spec: assistant interface, [Follow-ups B](#b--assistant-interface-one-spec-ends-with-conversation-tests);
       output format changes and assistant texts, checked together by conversation tests
 
@@ -85,29 +85,53 @@ Done in [020](specs/020-cleanup-v1.1/).
 
 ### C · Device questions (research first, then one device session)
 
+Research done 2026-12-11 (User Guide 3.10.1, MPC Bible 3 rev 7, web, Bible project files). Settled without the
+device: tuned pads, chop slices, polyphony 1. Still for the device: range boundary, scales, 16 Levels values, Note Off
+with Pad Loop.
+
+**Settled, to build**
+
+- [ ] Tuned pads: with Warp off, Semi (±36) and Fine (±99 cents) change speed and length like tape (UG p. 220; Bible
+      p. 251); with Warp on, length stays. The factor 2^(−semitones/12) follows from that, not stated as such. Work it
+      into the length instead of `tuned, length not adjusted` (017/D11). (Spec 017 review, 2026-12-09)
+- [ ] Chop slices: the slice bounds are in the WAV file, not the project: chunk `atem` (JSON, `"Num slices"`,
+      `"Slice N": {Start, End, …}`) and the same in binary in chunk `slic`. A layer's `sliceIndex` N points to
+      `"Slice N"` (from 0); its own `sliceInfo` covers the whole file. All 214 chop layers in the Bible projects resolve
+      this way. `End` seems exclusive (equals the next slice's `Start` in 163 of 199 pairs); one frame, not checked.
+      Replaces `length unknown` (017/D9). (Spec 017, 2026-12-06)
+- [ ] WAV header read: 017 reads the first 4096 bytes. `atem` is up to 11.9 KB; in 27 of 2317 Bible WAVs the `data`
+      chunk starts after byte 4096, so their length is unknown today. 16 KB covers all of them. Needed for chop slices.
+      (Research for C, 2026-12-11)
+
+**For the device session**
+
 - [ ] Notes across a range boundary: whether the MPC cuts a note at the loop end, and whether a note that starts
       before the played range and reaches into it sounds. 019 counts notes by their start and does not cut lengths
-      (019/D4). Device check needed. (Spec 019, 2026-12-11)
-- [ ] Polyphony 1: does one voice cut like mono? A pad with `polyphony` 1 and `monophonic` false prints `poly 1` and
-      never cuts; 897 pads in the Bible projects have it. Device check needed. (Build review of 017, 2026-12-11)
-- [ ] Scale names: the MPC (firmware 3.10.1.12) offers 19 scales; `SCALES` in `src/theory.ts` lacks Aeolian,
-      Flamenco, Gypsy, Hungarian Gypsy, Persian, Major Bebop and Whole Tone (notes then go unchecked: "scale … is not
-      known"). For each, save once on the device to see the stored `scaleType` and read the intervals from the pad
-      layout, since names like "Gypsy" have several definitions. "Melodic Minor" is in the table but not offered.
-      (Device test of #2, 2026-11-29)
-- [ ] 16 Levels (one pad spread over 16 pads with stepped tune, velocity, filter, decay …): the output shows such notes
-      as plain notes of the source pad. Known from the MPC Bible 3 (pp. 479–485) and its 76 projects: notes stay on
-      the source pad and note; the change is in the note itself, `selectedModifierType` ("Tuning (coarse)",
-      "Tuning (fine)", "Env Decay", "Cutoff" seen), `modifierActiveStateN` and `modifierValueN` (coarse tune: 0.5 = none,
-      steps of 0.0125 seen). Not known: the scale of each value, the other types. A tune step changes the sounding
-      pitch, so this matters for 015 (sounding pitch) more than for 017. Check on the device: one note per step for
-      tune and velocity, save, read. (Daily use F4, 2026-12-05; file facts 2026-12-06)
-- [ ] Note off with Pad Loop: what a looping note-off pad does after the note ends; 017 shows
-      `loops after note end, length unknown` (017/D5). Check on the device. (Spec 017 review, 2026-12-11)
-- [ ] Tuned pads: a layer with tune not 0 and warp off plays longer or shorter; 017 shows
-      `tuned, length not adjusted` (017/D11). Work the tune into the length. (Spec 017 review, 2026-12-09)
-- [ ] Chop slices: a pad that plays a slice from Chop Mode (`sliceIndex` below 128, 207 layers in the Bible
-      projects) shows `length unknown` (017/D9). Find where the slice bounds are stored. (Spec 017, 2026-12-06)
+      (019/D4). Manuals say nothing; forum posts say notes are cut at the loop end (not read in full). Device check:
+      one long note over the loop end, one clip start inside a long note. (Spec 019, 2026-12-11)
+- [ ] Scale names: the MPC offers 19 scales (UG p. 82): Major, Natural Minor, Harmonic Minor, Pentatonic Major,
+      Pentatonic Minor, Blues, Flamenco, Gypsy, Hungarian Gypsy, Persian, Major Bebop, Whole Tone, Chromatic, Dorian,
+      Phrygian, Lydian, Mixolydian, Aeolian, Locrian. `SCALES` in `src/theory.ts` lacks Aeolian, Flamenco, Gypsy,
+      Hungarian Gypsy, Persian, Major Bebop and Whole Tone; "Melodic Minor" is in the table but not offered. No manual
+      gives intervals. Device check: Pad Perform root C, each missing scale, read the pad notes and the stored
+      `scaleType`. (Device test of #2, 2026-11-29)
+- [ ] 16 Levels: types Velocity, Tune, Filter, Layer, Slice, Articulation, Attack, Decay, Probability, Ratchet (UG
+      p. 80); pad 1 is the minimum, pad 16 the maximum; Tune has an "Original Pad" and semitone steps. Each note keeps
+      a "Mod Type" and a "Value" (UG p. 209; Bible pp. 481–491). In the file: `selectedModifierType`,
+      `modifierActiveStateN`, `modifierValueN` (coarse tune 0.5 = none, steps of 0.0125 seen). Not known: the scale of
+      each value in the file. A tune step changes the sounding pitch (015). Device check: record one note per step for
+      Tune and Velocity, save, read. (Daily use F4, 2026-12-05)
+- [ ] Note Off with Pad Loop: the UG says Pad Loop works only with Note On (p. 220), and with Note On the loop goes on
+      through the amp release (Bible p. 1025). What a Note Off pad with Pad Loop on does is not said; 017 shows
+      `loops after note end, length unknown` (017/D5). Device check: such a pad, press and release. (Spec 017 review,
+      2026-12-11)
+
+**Dropped**
+
+- [x] ~~Polyphony 1: does one voice cut like mono?~~ Not a real case: the pad has one field, Mono, Poly or 2–32 voices
+      (UG pp. 215–216). In 88 Bible, sample and cached projects, Mono is stored as `polyphony` 1 with `monophonic`
+      true, Poly as 0, 2–4 as such; `polyphony` 1 with `monophonic` false does not occur. (Build review of 017,
+      2026-12-11)
 
 ### Unsorted
 
