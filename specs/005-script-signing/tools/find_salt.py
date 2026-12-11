@@ -179,8 +179,15 @@ def main() -> None:
     salt = find_salt(mems, pairs)
 
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
-    fd = os.open(args.out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    os.fchmod(fd, 0o600)  # the mode of os.open applies to a new file only; tighten an old one before writing
+    # The mode of os.open applies to a new file only: tighten an old one before it is emptied and written, and
+    # keep the old content if that fails.
+    fd = os.open(args.out, os.O_WRONLY | os.O_CREAT, 0o600)
+    try:
+        os.fchmod(fd, 0o600)
+        os.ftruncate(fd, 0)
+    except OSError as err:
+        os.close(fd)
+        sys.exit(f"cannot set mode 0600 on {args.out}: {err.strerror}")
     with os.fdopen(fd, "wb") as fh:
         fh.write(salt)
     print(f"salt ({len(salt)} chars) written to {args.out} (value not printed).",
