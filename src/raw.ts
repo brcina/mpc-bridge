@@ -41,7 +41,8 @@ export interface RawProgram {
   type?: number;
   keygroup?: { transpose?: number };
   padNoteMap?: { noteForPad?: Record<string, number> };
-  drum?: { instruments?: RawInstrument[] };
+  /** `coarseTune`, `fineTune`: the program's tune (Program Edit), for all its pads. */
+  drum?: { instruments?: RawInstrument[]; coarseTune?: number; fineTune?: number };
   plugin?: { plugin?: { description?: RawPluginDescription; presetName?: string } };
   samples?: RawSampleEntry[];
 }

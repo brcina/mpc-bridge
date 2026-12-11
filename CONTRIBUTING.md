@@ -94,8 +94,11 @@ artificially small).
    standards. Findings are fixed on the branch or answered. Each finding is marked real (fixed) or noise (dropped) in
    the commit message, so the value of the review stays visible; deferred ones go into "Follow-ups" in `ROADMAP.md`.
 3. Manual test along `specs/NNN-title/manual-test.md` (see [below](#manual-test)).
-4. The AI review (step 2) runs again after the fixes and after every larger change; the assistant starts it on its
-   own. Small findings that do not block the merge go into "Follow-ups" in `ROADMAP.md`.
+4. No second full AI review after the review fixes. A fix that only tidies up (comments, messages, a table entry, tests)
+   needs none. A fix that adds or changes logic gets a short review of that commit alone, by a separate agent as in
+   step 2; the commit message says which kind it was. The full review (step 2) runs again only after a larger change
+   that is not a review fix. The assistant starts these on its own. Small findings that do not block the merge go
+   into "Follow-ups" in `ROADMAP.md`.
 5. The user reviews the code locally with [difit](https://github.com/yoshiko-pg/difit) and hands the comments to the
    AI assistant, which fixes them on the branch. The assistant can start difit itself in the background: closing the
    browser tab ends difit, which then prints all comments for the assistant. Started by hand, "Copy All Prompt"

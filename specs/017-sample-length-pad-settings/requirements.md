@@ -200,11 +200,12 @@ their WAVs)
   sound.
 - **D11** A pad or layer with tune not 0 and warp off shows `tuned, length not adjusted`; a follow-up in
   `ROADMAP.md`. — _because_ a sample tuned down an octave plays twice as long, and 015 defers pad and layer tune.
+  Replaced by [021/D1, D2](../021-tune-and-chop-length/requirements.md): the tune is worked into the length.
 
 **Non-goals**
 
 - Envelope, filter, level, pan, pad tune as pitch; automation (follow-up).
-- Length of chop slices (follow-up, D9).
+- Length of chop slices (follow-up, D9; done in [021/D3](../021-tune-and-chop-length/requirements.md)).
 - Keygroup and plugin tracks: no pads.
 
 **User-visible behaviour** (Berlin-34, Sequence 1 "Sequence 01", A16 triggered in bar 5)
