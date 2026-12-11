@@ -252,4 +252,11 @@ and WAVs, which are not in the repo, _(device)_ the MPC.
 
 ## Outcome
 
-_After the build: findings, deviations._
+- Built as designed. Spec check: 29 findings, 27 real. Build review (Opus, fresh context): two rounds, 13 findings, all
+  real (among them: pads with an unknown end missing from the block, beat ranges like `0–2 beats`, a damaged header
+  stream cached until the next save, hits shifted twice by the clip start).
+- Decision after the build review (user): a missing sample folder is stated once; pad lines then show only what is
+  known, without a carry-over line for every pad.
+- Manual test passed on 2026-12-11 (second run; the first used the old code). Device: Berlin-34 keys loop
+  `8 bars (14.3 s)`, A08 4 bars at 100 and 134 BPM; local: Bible B02 shaker 0.29 s (12629 frames).
+- Follow-ups: polyphony 1 (does one voice cut like mono?), chop slices, automation, tuned pads, note off with Pad Loop.
