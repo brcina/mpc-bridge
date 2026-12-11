@@ -44,7 +44,7 @@ a tag in a sequence or scene name (D8), plus a line of fitting scales (D9).
   MPC cuts them (022 test 1).
 - **D2** The note list shows the played length and marks a cut note: `3 D3 1/2 v127 cut at loop end, written 1/1`
   (lengths as today, in whole notes). In a chord the cut length stands in the chord's length list and the mark
-  follows it with the written lengths in the same form: `[C3 G3] chord 1/2,1/2 v100 cut at loop end, written 1/1,1/2`
+  follows it with the written lengths in the same form: `[C3 G3] 1/2 v100 cut at loop end, written 1/1,1/2`
   (here only C3 was cut). — _because_ the user enters notes by hand and needs the written length, while
   advice needs the sounding one.
 - **D3** Clips with loop off, Arrange clips and sequence loops keep today's lengths. — _because_ only a scene clip with

@@ -678,6 +678,13 @@ function beatPos(pulses: number, sig: TimeSignature): string {
   return pos[2] === "000" ? pos[1]! : `${pos[1]}.${pos[2]}`;
 }
 
+/** " cut at loop end, written 1/1" when a note of the group was cut; the written lengths as the length list shows them. */
+function cutText(group: readonly Note[]): string {
+  if (!group.some((n) => n.writtenLength !== undefined)) return "";
+  const written = [...new Set(group.map((n) => lengthName(n.writtenLength ?? n.length)))];
+  return ` cut at loop end, written ${written.join(",")}`;
+}
+
 function noteFlags(n: Note): string {
   return [n.probability < 100 ? `p${n.probability}%` : "", n.ratchet > 1 ? `r${n.ratchet}` : "", n.muted ? "muted" : ""]
     .filter(Boolean)
@@ -708,7 +715,7 @@ export function renderMelodic(notes: readonly Note[], sig: TimeSignature, shift 
     let item: string;
     if (group.length === 1) {
       const n = group[0]!;
-      item = `${beatPos(time, sig)} ${noteName(n.note)} ${lengthName(n.length)} v${n.velocity}${noteFlags(n)}`;
+      item = `${beatPos(time, sig)} ${noteName(n.note)} ${lengthName(n.length)} v${n.velocity}${noteFlags(n)}${cutText([n])}`;
     } else {
       const sorted = [...group].sort((a, b) => a.note - b.note);
       const heard = sorted.filter((n) => !n.muted);
@@ -717,7 +724,7 @@ export function renderMelodic(notes: readonly Note[], sig: TimeSignature, shift 
       const vel = Math.round(
         (heard.length ? heard : sorted).reduce((s, n) => s + n.velocity, 0) / (heard.length || sorted.length),
       );
-      item = `${beatPos(time, sig)} [${sorted.map((n) => noteName(n.note) + (noteFlags(n) ? `(${noteFlags(n).trim()})` : "")).join(" ")}]${chord ? " " + chord : ""} ${lens.join(",")} v${vel}`;
+      item = `${beatPos(time, sig)} [${sorted.map((n) => noteName(n.note) + (noteFlags(n) ? `(${noteFlags(n).trim()})` : "")).join(" ")}]${chord ? " " + chord : ""} ${lens.join(",")} v${vel}${cutText(heard.length ? heard : sorted)}`;
     }
     byBar.set(bar, [...(byBar.get(bar) ?? []), item]);
   }

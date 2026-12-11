@@ -122,6 +122,9 @@ export interface Hit {
  * One hit per sounding note on the pad, in time order (D5). `notes` are all audible notes of the clip; `offset` moves
  * the note times onto the timeline of the window.
  */
+/** A Note Off hit of a note cut at the loop end: whether the MPC starts it at the loop end is not known. */
+const NOTE_OFF_CUT = "starts at note end, unknown when the note is cut at the loop end";
+
 export function hits(pad: Pad, notes: readonly Note[], length: Length, offset = 0): Hit[] {
   const own = notes.filter((n) => n.note === pad.note && !n.muted).sort((a, b) => a.time - b.time);
   const len = length.pulses?.max;
@@ -138,8 +141,9 @@ export function hits(pad: Pad, notes: readonly Note[], length: Length, offset = 
         else if (len !== undefined) hit.end = time + Math.min(n.length, len);
         break;
       case 1:
+        // Pad Loop does not loop a Note Off pad: it plays once from the note end (heard on the MPC)
         hit.start = time + n.length;
-        if (looping) hit.unknown = "loops after note end, length unknown";
+        if (n.writtenLength !== undefined) hit.unknown = NOTE_OFF_CUT;
         else if (len !== undefined) hit.end = hit.start + len;
         break;
       case 3:
@@ -305,9 +309,7 @@ export function soundLine(
       parts.push(`notes ${lo === hi ? lo : `${lo}–${hi}`} long`);
     }
   }
-  if (pad.triggerMode === 1) {
-    parts.push(looping ? "loops after note end, length unknown" : "starts at note end");
-  }
+  if (pad.triggerMode === 1) parts.push("starts at note end");
   if (looping && (pad.triggerMode === 2 || pad.triggerMode === 3)) {
     parts.push(looping.loopRepeats > 0 ? `loops ${looping.loopRepeats}×` : "loops");
   }
