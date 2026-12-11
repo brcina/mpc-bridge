@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { runCli } from "../src/cli.ts";
 import { configFile } from "../src/config.ts";
 import type { SshRunner } from "../src/device.ts";
+import { fixture } from "./fixture.ts";
 import { fail, fakeMpc, listingText, local, makeXpj, ok, tempEnv } from "./helpers.ts";
 
 const A = "/media/disk-a/Projects";
@@ -227,3 +228,25 @@ test("003/D8: a second fetch of an unchanged project prints the same path withou
   assert.equal(mpc.calls.filter((c) => !c.args.includes("sh")).length, 0);
 });
 
+
+test("016/D10, AC5, AC11: --pad and material --bars give the views' text; --pad needs one --track", async () => {
+  const file = fixture("Berlin-35");
+  const mpc = online(b35.path);
+  const ok = await cli(["sequence", file, "--bars", "1-2", "--track", "TrapSoul", "--pad", "Kick,A03"], mpc.run);
+  assert.equal(ok.code, 0);
+  assert.match(ok.stdout, /pads A01 Kick, A03 Hat · 3 notes/);
+  const noTrack = await cli(["sequence", file, "--pad", "Kick"], mpc.run);
+  assert.equal(noTrack.code, 2);
+  assert.equal(noTrack.stderr, "pads needs the drum kit in tracks.\n");
+  assert.equal((await cli(["sequence", file, "--track", "TrapSoul,Bass", "--pad", "Kick"], mpc.run)).code, 2);
+  const unknown = await cli(["sequence", file, "--track", "TrapSoul", "--pad", "Clap"], mpc.run);
+  assert.equal(unknown.code, 1);
+  assert.match(unknown.stderr, /^Pad "Clap" not found in TrapSoul-Kit-JS Pure Love 90 F#m\. Pads: A01 Kick, /);
+  assert.equal((await cli(["sequence", file, "--track", "Bass", "--pad", "A01"], mpc.run)).code, 1);
+  const material = await cli(["material", fixture("Berlin-32"), "2", "--track", "Bass-2", "--bars", "5-8"], mpc.run);
+  assert.equal(material.code, 0);
+  assert.match(material.stdout, /bars 5–8 · 130 BPM · material/);
+  assert.match(material.stdout, /Clip loops bars 1–4; later bars repeat them\./);
+  assert.equal((await cli(["material", fixture("Berlin-32"), "2", "--bars", "x"], mpc.run)).code, 1);
+  assert.equal(mpc.calls.length, 0);
+});

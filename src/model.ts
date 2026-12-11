@@ -249,6 +249,19 @@ export function pulsesPerBar(ts: TimeSignature): number {
   return ts.beatsPerBar * ts.beatLength;
 }
 
+/** A range of bars, 1-based and inclusive (e.g. bars 17–32 of a sequence). */
+export interface BarRange {
+  fromBar: number;
+  toBar: number;
+}
+
+/** The bars a clip plays, as the output shows them. */
+export function clipBars(c: Pick<Clip, "startPulses" | "endPulses" | "loop">, sig: TimeSignature): BarRange {
+  const ppb = pulsesPerBar(sig);
+  const r = playRange(c);
+  return { fromBar: Math.floor(r.start / ppb) + 1, toBar: Math.max(Math.floor(r.start / ppb) + 1, Math.ceil(r.end / ppb)) };
+}
+
 /** 1-based "bar.beat.tick" position, like the MPC shows it (single time signature assumed). */
 export function formatPosition(pulses: number, ts: TimeSignature = DEFAULT_TIME_SIGNATURE): string {
   const bar = Math.floor(pulses / pulsesPerBar(ts));

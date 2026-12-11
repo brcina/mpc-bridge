@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { INSTRUCTIONS, toolHandlers } from "../src/mcp.ts";
 import { loadCurrentProject } from "../src/current.ts";
 import { runCli } from "../src/cli.ts";
@@ -208,4 +209,44 @@ test("004/D6: stdio smoke test: initialize and tools/list, only protocol on stdo
   assert.ok(bad.error || bad.result?.isError === true, JSON.stringify(bad));
   // a misspelled argument is named, not dropped
   assert.match(JSON.stringify(messages.find((m) => m.id === 4)), /nrecognized key.*track/);
+});
+
+test("016/D9, D10: the tools take pads and material bars, with the descriptions of D9", async () => {
+  const { deps } = online();
+  const h = handlers(deps);
+  // accepted by the handlers and the same text as the CLI
+  const bad = await h.get_sequence({ pads: ["A01"] });
+  assert.equal(bad.isError, true);
+  assert.match(text(bad), /^pads needs the drum kit in tracks\.$/);
+  assert.doesNotMatch(text(bad), /mpc-bridge|--/);
+  const bars = await h.get_material({ scene: 1, bars: "1" });
+  assert.match(text(bars), /· bar 1 ·/);
+  const source = readFileSync(new URL("../src/mcp.ts", import.meta.url), "utf8");
+  assert.match(source, /With one track in tracks, that track's clip in the scene alone\./);
+  assert.match(source, /numbered as the result shows them/);
+  assert.match(source, /label like A01, or the exact pad or sample name from an earlier result; no partial match, unlike tracks\./);
+});
+
+test("016/D9: the schemas accept pads and, for get_material, bars", async () => {
+  const env = { ...process.env, ...tempEnv({ MPC_HOST: "nobody@invalid.invalid" }) };
+  const child = spawn(process.execPath, ["src/cli.ts", "mcp"], { cwd: new URL("..", import.meta.url).pathname, env });
+  let stdout = "";
+  child.stdout.on("data", (c: Buffer) => (stdout += c));
+  const send = (m: object) => child.stdin.write(JSON.stringify(m) + "\n");
+  const exited = new Promise<number | null>((resolve) => child.on("close", resolve));
+  send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } } });
+  send({ jsonrpc: "2.0", method: "notifications/initialized" });
+  send({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
+  const deadline = Date.now() + 15_000;
+  while (!/"id":2/.test(stdout) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
+  child.stdin.end();
+  await exited;
+  const messages = stdout.trim().split("\n").map((l) => JSON.parse(l) as { id?: number; result?: any });
+  const tools = messages.find((m) => m.id === 2)!.result.tools as { name: string; description: string; inputSchema: { properties: Record<string, { description?: string }> } }[];
+  const props = (name: string) => tools.find((t) => t.name === name)!.inputSchema.properties;
+  assert.ok(props("get_sequence").pads && props("get_material").pads && props("get_material").bars);
+  assert.match(props("get_material").pads!.description!, /no partial match, unlike tracks/);
+  assert.match(props("get_material").bars!.description!, /numbered as the result shows them/);
+  assert.match(props("get_sequence").bars!.description!, /as the result shows them/);
+  assert.match(tools.find((t) => t.name === "get_material")!.description, /With one track in tracks, that track's clip in the scene alone\./);
 });
