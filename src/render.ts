@@ -37,6 +37,7 @@ import {
   describeKey,
   describeKeyOfClips,
   keyTag,
+  scaleNotes,
   estimateKey,
   lengthName,
   usedPitchClasses,
@@ -235,8 +236,14 @@ function keyLine(facts: KeyFacts): string {
 
 const LOST_SCALES = "Blues, Flamenco, Gypsy, Hungarian Gypsy, Persian, Major Bebop and Whole Tone";
 
+/** `key D# Hungarian Gypsy (scene name: D# F F# A A# B D)`: the source, and the scale's notes when it is known. */
+function keyText(key: PadPerform, source: string): string {
+  const notes = scaleNotes(key);
+  return `key ${key.root} ${key.scale} (${source}${notes ? `: ${notes}` : ""})`;
+}
+
 function padPerformKey(p: Project): string {
-  if (p.padPerform) return `key ${p.padPerform.root} ${p.padPerform.scale} (Pad Perform)`;
+  if (p.padPerform) return keyText(p.padPerform, "Pad Perform");
   if (p.padPerformMissing) return "key unknown: Pad Perform settings missing in the file";
   // the parser leaves only Chromatic here: the MPC writes it for seven scales it does not save
   return `key unknown: Pad Perform saved as Chromatic, which the MPC also stores for ${LOST_SCALES}`;
@@ -248,7 +255,7 @@ function declaredKey(
   tagged?: { name: string; kind: "scene" | "sequence" },
 ): { key?: PadPerform; text: string } {
   const tag = tagged ? keyTag(tagged.name) : undefined;
-  if (tag && "key" in tag) return { key: tag.key, text: `key ${tag.key.root} ${tag.key.scale} (${tagged!.kind} name)` };
+  if (tag && "key" in tag) return { key: tag.key, text: keyText(tag.key, `${tagged!.kind} name`) };
   const text = padPerformKey(p);
   return { key: p.padPerform, text: tag ? `${tag.error} · ${text}` : text };
 }
@@ -296,11 +303,7 @@ export function renderOverview(p: Project): string {
     if (same.size) out.push(`     ${sameNotesText(p, seq, same)}`);
     // a tag in the sequence's name sets its key here as in its own result; Pad Perform is named in the project line
     const tag = keyTag(seq.name);
-    const tagText = !tag
-      ? ""
-      : "key" in tag
-        ? `key ${tag.key.root} ${tag.key.scale} (sequence name) · `
-        : `${tag.error} · `;
+    const tagText = !tag ? "" : "key" in tag ? `${keyText(tag.key, "sequence name")} · ` : `${tag.error} · `;
     const declared = tag && "key" in tag ? tag.key : p.padPerform;
     out.push(`     ${tagText}${keyLine(describeKey(p, seq, declared))}`);
     for (const n of seq.locatorNotices) out.push(`     notice: ${n}`);
