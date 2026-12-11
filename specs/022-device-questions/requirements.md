@@ -66,9 +66,11 @@ _Facts from the session on 2026-12-11 (test copy `Berlin-34-t6`, saved 16:24); d
   the 4th note has 0.5: so 0.5 is the original and the pads cover −3 to +12, one step of 1/240 per pad. That one step
   is one semitone is assumed (16 Levels Tune steps by semitones); a value far from the test range is not checked.
   Velocity not recorded yet.
-- **Test 5, Note Off with Pad Loop:** heard: nothing while held, then the sample once after release, no loop. The
-  file has A16 ("Keys Lp") on Note Off with Pad Loop off. Open: whether Pad Loop was on when heard (then the MPC turns
-  it off for Note Off, or ignores it) or was never on.
+- **Test 5, Note Off with Pad Loop:** first try (file 16:24: Note Off, Pad Loop off): nothing while held, the sample
+  once after release. Second try with both stored (A16 Note Off, `sliceInfo.LoopMode` 1, file 16:59): again the sample
+  once after release, no loop. So Pad Loop does not loop a Note Off pad; the tool's "loops after note end, length
+  unknown" (017/D5) is wrong, it plays like Pad Loop off: from note end for the sample length. Side note: A16's
+  sample end changed from 687760 to 625822 between the two files (not asked for in the test).
 - **Test 6:** postponed (follow-up).
 
 ## Acceptance criteria
