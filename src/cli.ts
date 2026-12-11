@@ -63,7 +63,8 @@ function parseSteps(value: string): 16 | 32 {
   throw new InvalidArgumentError("Must be 16 or 32.");
 }
 
-interface SongOptions {
+/** Command-line flags shared by `sequence` and `material`; flat because flags are (`--track Kit --pad A01`). */
+interface NoteViewFlags {
   track?: string;
   pad?: string;
   steps?: 16 | 32;
@@ -142,7 +143,7 @@ function buildProgram(deps: Deps, io: Io): Command {
     .addOption(trackOption())
     .addOption(padOption())
     .addOption(stepsOption())
-    .action(async (sourceArg: string | undefined, o: SongOptions & { seq?: string; locator?: string; bars?: string }) => {
+    .action(async (sourceArg: string | undefined, o: NoteViewFlags & { seq?: string; locator?: string; bars?: string }) => {
       const { source, project } = await loadSong(sourceArg, deps);
       const tracks = o.track?.split(",");
       printView(io, source, sequenceText(project, { sequence: o.seq, locator: o.locator, bars: o.bars, tracks, pads: o.pad?.split(","), steps: o.steps }));
@@ -159,7 +160,7 @@ function buildProgram(deps: Deps, io: Io): Command {
     .addOption(trackOption())
     .addOption(padOption())
     .addOption(stepsOption())
-    .action(async (first: string, second: string | undefined, o: SongOptions & { bars?: string }) => {
+    .action(async (first: string, second: string | undefined, o: NoteViewFlags & { bars?: string }) => {
       const [sourceArg, scene] = second === undefined ? [undefined, first] : [first, second];
       const { source, project } = await loadSong(sourceArg, deps);
       printView(io, source, materialText(project, { scene, bars: o.bars, tracks: o.track?.split(","), pads: o.pad?.split(","), steps: o.steps }));
