@@ -1,5 +1,7 @@
 # 023 Device findings
 
+**Status:** requirements approved 2026-12-11
+
 **Area:** code · **Version:** v1.1 · **Depends on:** 015, 017, 019, 022 · **Design:** –
 
 ## Goal
