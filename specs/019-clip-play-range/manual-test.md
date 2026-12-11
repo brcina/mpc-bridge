@@ -23,8 +23,8 @@ nothing is changed on the device.
 
 You should see:
 
-- [ ] The answer says the bass plays bars 3–8 once, then bars 1–8 in a loop.
-- [ ] It names the notes of bars 1–2 and does not call them "not played".
+- [x] The answer says the bass plays bars 3–8 once, then bars 1–8 in a loop.
+- [x] It names the notes of bars 1–2 and does not call them "not played".
 
 Checked by the assistant (branch code on the saved device files, 2026-12-11):
 
@@ -40,7 +40,7 @@ What happened:
 
 You should see:
 
-- [ ] The answer says 16 bars and describes drums after bar 4, as you hear them.
+- [x] The answer says 16 bars and describes drums after bar 4, as you hear them.
 
 Checked by the assistant (branch code on the saved device files, 2026-12-11):
 
@@ -56,7 +56,7 @@ What happened:
 
 You should see:
 
-- [ ] The answer says no: bars 3–8 once, then silence; the notes of bars 1–2 do not play.
+- [x] The answer says no: bars 3–8 once, then silence; the notes of bars 1–2 do not play.
 
 Checked by the assistant (branch code on the saved device files, 2026-12-11):
 
@@ -71,7 +71,7 @@ What happened:
 
 You should see:
 
-- [ ] The answer names the bass notes of bars 5–8 (not "no notes") and mentions that the sequence loop is bars 1–4.
+- [x] The answer names the bass notes of bars 5–8 (not "no notes") and mentions that the sequence loop is bars 1–4.
 
 Checked by the assistant (branch code on the saved device files, 2026-12-11):
 

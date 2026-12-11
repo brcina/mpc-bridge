@@ -94,27 +94,33 @@ after loop end bar 2)`, the notes are shown in full with a note that the played 
 
 ## Acceptance criteria
 
-- Berlin-34 clip-start fixture, scene 2, "Bass 1": the clip line reads `bars 3–8 once, then 1–8 looped`; the notes of
-  bars 1–2 are shown and counted, not reported as not played. (D1)
-- Berlin-35 scene 5, "TrapSoul-Kit-JS Hearts 120 F#m": the clip line reads `bars 1–16 looped`, and all 18 notes in
-  bars 1–16 are shown (6 today). Berlin-35 scene 1: clip "DrmSynth 1" (track DrmSynth) reads `bars 1–8 looped` with 45
-  notes (13 today), clip "Lead 1" (track Lead) `bars 1–8 looped` with 13 notes (6 today). Berlin-32 scene 4: the four
-  clips read `bars 1–10 looped`. (D1)
-- Loop off, derived from the clip-start fixture (`loop` false): `bars 3–8 once`, notes before bar 3 count as not
-  played. Derived from Berlin-35 scene 5 TrapSoul (`loop` false): `bars 1–4 once`, the notes of bars 5–16 count as not
-  played. (D2)
-- Berlin-35 Sequence 01: `get_sequence` with bars 5–8 shows the notes stored there, and they are not counted as not
-  played; the sequence header shows `sequence loop bars 1–4`. (D3)
-- A derived clip with start after loop end shows `bars unknown (…)` and all its notes. (D4a)
-- The line for notes outside the played range reads `N more notes outside the played bars (not played)`. (D4)
-- Two clips with the same notes and loop but different starts, and two clips with the same notes shifted by two bars,
-  are not reported as "same notes as"; each shows its own notes. (D5)
-- Clip-start fixture, `get_material` scene 2 with `bars 1–2`: shows the bass notes of clip bars 1–2 and the line
-  `Clip loops bars 1–8`. (D5a)
-- Key estimate for Berlin-35 scene 1 includes the "Lead 1" notes of bars 5–8. Overview: Berlin-35 scene 1 reads
-  `longest clip 8 bars` (`4 bars` today), scene 5 `longest clip 16 bars` (`8 bars` today). (D6)
-- ADR 0003, `GLOSSARY.md` and `docs/xpj-format.md` §7.1 state the new range. (D7)
+- [x] Berlin-34 clip-start fixture, scene 2, "Bass 1": the clip line reads `bars 3–8 once, then 1–8 looped`; the notes of
+      bars 1–2 are shown and counted, not reported as not played. (D1)
+- [x] Berlin-35 scene 5, "TrapSoul-Kit-JS Hearts 120 F#m": the clip line reads `bars 1–16 looped`, and all 18 notes in
+      bars 1–16 are shown (6 today). Berlin-35 scene 1: clip "DrmSynth 1" (track DrmSynth) reads `bars 1–8 looped` with 45
+      notes (13 today), clip "Lead 1" (track Lead) `bars 1–8 looped` with 13 notes (6 today). Berlin-32 scene 4: the four
+      clips read `bars 1–10 looped`. (D1)
+- [x] Loop off, derived from the clip-start fixture (`loop` false): `bars 3–8 once`, notes before bar 3 count as not
+      played. Derived from Berlin-35 scene 5 TrapSoul (`loop` false): `bars 1–4 once`, the notes of bars 5–16 count as not
+      played. (D2)
+- [x] Berlin-35 Sequence 01: `get_sequence` with bars 5–8 shows the notes stored there, and they are not counted as not
+      played; the sequence header shows `sequence loop bars 1–4`. (D3)
+- [x] A derived clip with start after loop end shows `bars unknown (…)` and all its notes. (D4a)
+- [x] The line for notes outside the played range reads `N more notes outside the played bars (not played)`. (D4)
+- [x] Two clips with the same notes and loop but different starts, and two clips with the same notes shifted by two bars,
+      are not reported as "same notes as"; each shows its own notes. (D5)
+- [x] Clip-start fixture, `get_material` scene 2 with `bars 1–2`: shows the bass notes of clip bars 1–2 and the line
+      `Clip loops bars 1–8`. (D5a)
+- [x] Key estimate for Berlin-35 scene 1 includes the "Lead 1" notes of bars 5–8. Overview: Berlin-35 scene 1 reads
+      `longest clip 8 bars` (`4 bars` today), scene 5 `longest clip 16 bars` (`8 bars` today). (D6)
+- [x] ADR 0003, `GLOSSARY.md` and `docs/xpj-format.md` §7.1 state the new range. (D7)
 
 ## Outcome
 
-_After the build: findings, deviations._
+- Built as designed, with one clarification from the build: no sequence loop part when the loop covers the whole
+  sequence. Spec check by the build agent itself (no separate agent). Build review (Sonnet, one round to save tokens):
+  7 findings, all real (among them: the loop line missing for `bars 1–2`, an unknown Arrange range without a hint in
+  `get_sequence`, unknown ranges with the same rounded bars hashed alike).
+- Manual test passed on 2026-12-11 on the device files `Berlin-34-test`, `Berlin-35` and `Berlin-34-t3`.
+- Follow-ups: notes across range boundaries (cut at the loop end?), each unknown range of D4a, Arrange clip with start
+  after 0.
