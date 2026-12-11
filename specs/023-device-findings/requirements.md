@@ -75,6 +75,10 @@ Persian, Major Bebop and Whole Tone`. The estimate from the notes stays as today
   fitting: `notes fit no scale in the table`. — _because_ with "Chromatic" in the file this is the only hint from the
   notes beyond major and minor, and several fits stay visible instead of one guess.
 
+- **D10** The README explains the key sources, the seven scales the MPC does not save, the tag format with examples and
+  the scale names with their notes; its "What is not read" list loses the chop and tune entry that 021 resolved. —
+  _because_ the tag is a convention the user types on the MPC and must be able to look up (user request, 2026-12-11).
+
 **Non-goals**
 
 - 16 Levels values (Velocity not recorded yet; follow-up in `ROADMAP.md`).
@@ -122,6 +126,7 @@ A16 Keys Lp · <sample length> · note off · starts at note end · mono
 - [ ] D8: a tag in a scene name and in a sequence name sets that key and names the source; it goes before Pad
       Perform; an unreadable tag is shown and falls back; a title without brackets is not read (tests).
 - [ ] D9: the fit line lists every fitting scale and root, at most five plus a count, and says when none fits (tests).
+- [ ] D10: README section "Key and scales" as described; "What is not read" up to date.
 - [ ] D7: 019's and 017's requirements point to 022 and 023; glossary checked.
 - [ ] `npm test` and `npm run typecheck` pass.
 - [ ] Manual test in `manual-test.md` passed (reading `Berlin-34-t6` on the device for D4–D6; D1 and D2 by unit test
