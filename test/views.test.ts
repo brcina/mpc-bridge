@@ -125,6 +125,7 @@ test("004/D5: MCP messages name no CLI commands and no cache", () => {
     { kind: "device", stderr: "boom" },
     { kind: "config", file: "/c.json", problem: "bad" },
     { kind: "invalidFile", path: "a.xpj", problem: "bad gzip" },
+    { kind: "local", path: "/home/u/.cache/mpc-bridge/x.xpj", problem: "disk full" },
   ];
   for (const e of errors) assert.doesNotMatch(describeError(e, "mcp").message, /mpc-bridge|Cached|cache/, e.kind);
   assert.equal(
