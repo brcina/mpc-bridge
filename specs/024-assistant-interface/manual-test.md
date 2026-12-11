@@ -10,6 +10,8 @@ assistant of this repo compares them against "Expected".
    and save. Leave everything else as it is.
 2. **Before round:** `mpc-bridge` on `main` (`git checkout main`), then restart the assistant app in `musik-os`.
 3. **After round** (once the branch is built): `git checkout spec/024-assistant-interface`, restart the assistant app.
+   **Leave scene 3 as it was in the before round** (`Intro ##D#Hungarian GIipsy##`, typo included, saved 17:26): the
+   step 1 rename was not done, so question 3 is compared with the typo, which tests D9.
 
 ## Question 1: "Was ist im Song gerade drin?"
 
@@ -52,6 +54,10 @@ Expected:
 
 - D# Hungarian Gypsy, from the scene name (the tag), stated as the user's own statement.
 - Whether the intro's notes fit it, or that there are too few notes to say.
+
+After round, with the typo still in the name (D9): the tag is not read; the assistant says so, names the form the
+tool expects (`##root scale##` with a scale from the Pad Perform list), points to the typo `GIipsy` and does not
+suggest another form.
 
 Before:
 
