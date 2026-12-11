@@ -1,6 +1,6 @@
 # 019 Clip play range
 
-**Area:** code · **Version:** v1.1 · **Depends on:** 012 · **Design:** –
+**Area:** code · **Version:** v1.1 · **Depends on:** 012 · **Design:** [design.md](design.md)
 
 ## Goal
 
