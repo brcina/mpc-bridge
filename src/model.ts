@@ -30,6 +30,8 @@ export interface Project {
   scenes: Scene[];
   /** Declared key, a hint (notes outside it are allowed). Absent if none is set (Chromatic) or the setting is missing. */
   padPerform?: PadPerform;
+  /** True if the Pad Perform settings are missing or incomplete in the file, so the key is unknown (020/D1). */
+  padPerformMissing: boolean;
   /** Where the sample files (WAV headers) are looked up; every file is `missing` until the loader sets it. */
   sampleFiles: SampleFiles;
 }

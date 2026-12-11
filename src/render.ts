@@ -223,7 +223,8 @@ function keyLine(facts: KeyFacts): string {
 }
 
 function declaredKey(p: Project): string {
-  return p.padPerform ? `key ${p.padPerform.root} ${p.padPerform.scale} (Pad Perform)` : "no key set in Pad Perform";
+  if (p.padPerform) return `key ${p.padPerform.root} ${p.padPerform.scale} (Pad Perform)`;
+  return p.padPerformMissing ? "key unknown: Pad Perform settings missing in the file" : "no key set in Pad Perform";
 }
 
 export function renderOverview(p: Project): string {
