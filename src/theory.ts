@@ -281,15 +281,18 @@ export function fittingScales(notes: readonly Note[]): string[] {
 export function keyTag(name: string): { key: PadPerform } | { error: string } | undefined {
   const m = /##(.*?)##|\[([^\]]*)\]/.exec(name);
   if (!m) return undefined;
-  const error = { error: `key tag "${m[0]}" not read` };
-  const t = /^\s*([A-Ga-g])([#b]?)\s+(.+?)\s*$/.exec(m[1] ?? m[2]!);
-  if (!t) return error;
-  const written = t[1]!.toUpperCase() + t[2]!;
-  const root = FLATS[written] ?? written;
-  if (!(PITCH_CLASSES as readonly string[]).includes(root)) return error;
-  const wanted = t[3]!.replace(/\s+/g, " ").toLowerCase();
-  const scale = Object.keys(SCALES).find((s) => s.toLowerCase() === wanted);
-  return scale ? { key: { root: written, scale } } : error;
+  const tag = (m[1] ?? m[2]!).trim();
+  // the space after the root is optional; "Eblues" is tried as Eb + "lues", then as E + "blues"
+  for (const accidental of [1, 0]) {
+    const t = new RegExp(`^([A-Ga-g])(${accidental ? "[#b]" : ""})\\s*(.+)$`).exec(tag);
+    if (!t) continue;
+    const written = t[1]!.toUpperCase() + t[2]!;
+    if (!(PITCH_CLASSES as readonly string[]).includes(FLATS[written] ?? written)) continue;
+    const wanted = t[3]!.replace(/\s+/g, " ").toLowerCase();
+    const scale = Object.keys(SCALES).find((s) => s.toLowerCase() === wanted);
+    if (scale) return { key: { root: written, scale } };
+  }
+  return { error: `key tag "${m[0]}" not read` };
 }
 
 function mergeBars(sorted: number[]): [number, number][] {
