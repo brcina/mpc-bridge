@@ -100,6 +100,19 @@ or the SSH setup is missing, the tool returns that message as an error; a song f
 
 Example question: "What is in the song right now, and what could the bass do in the chorus?"
 
+**What is not read** (the assistant is told where this matters):
+
+- Settings inside plugins and outside gear: an octave or tuning set in a preset or on a synth. Results name these
+  tracks in a "Pitch not read" line, and the assistant asks before giving register advice.
+- Keygroup zones and per-keygroup tuning; only the keygroup's Global transpose counts.
+- How long a drum sample sounds, and pad settings such as mute groups.
+- Mixer, effects, routing and automation (automation events are only counted).
+- Song mode and audio tracks.
+- Anything not saved: the tools read the project file as last saved on the MPC.
+
+Details: [file format, not evaluated yet](docs/xpj-format.md#8-not-evaluated-yet); known gaps with a plan:
+[Follow-ups](ROADMAP.md#follow-ups).
+
 **Privacy:** what the tools return is sent to the provider of the AI assistant in use, as part of the conversation: the
 notes of the open song, all its names (project, sequences, scenes, locators, clips, tracks, samples, plugins, presets)
 and the drive label; error messages can contain the SSH host or the path of the config file.

@@ -100,6 +100,8 @@ function parseTrack(raw: RawTrack, index: number): Track {
     volume: raw.volume ?? 1,
     pan: raw.pan ?? 0.5,
     transposition: raw.transposition ?? 0,
+    keygroupTranspose: kind === "keygroup" ? (program.keygroup?.transpose ?? 0) : 0,
+    velocityScale: raw.velocityScale ?? 1,
     plugin: desc?.name
       ? { name: desc.name, preset: program.plugin?.plugin?.presetName || undefined }
       : undefined,
@@ -132,6 +134,7 @@ function parseSequence(index: number, raw: RawSequence, indexByName: Map<string,
   return {
     index,
     name: raw.name ?? `Sequence ${index + 1}`,
+    transposition: raw.transposition ?? 0,
     bpm: raw.bpm ?? 120,
     tempoEnabled: raw.tempoEnable ?? true,
     lengthBars,

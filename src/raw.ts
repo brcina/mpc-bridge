@@ -29,6 +29,7 @@ export interface RawTrack {
   pan?: number;
   mute?: boolean;
   transposition?: number;
+  velocityScale?: number;
   colour?: number;
   program?: RawProgram;
 }
@@ -36,6 +37,7 @@ export interface RawTrack {
 export interface RawProgram {
   name?: string;
   type?: number;
+  keygroup?: { transpose?: number };
   padNoteMap?: { noteForPad?: Record<string, number> };
   drum?: { instruments?: RawInstrument[] };
   plugin?: { plugin?: { description?: RawPluginDescription; presetName?: string } };
@@ -57,6 +59,7 @@ export interface RawSequence {
   tempoEnable?: boolean;
   lengthBars?: number;
   lengthPulses?: number;
+  transposition?: number;
   loop?: boolean;
   loopStartPulses?: number;
   loopEndPulses?: number;

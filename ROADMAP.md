@@ -11,7 +11,7 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] [015 Sounding pitch](specs/015-sounding-pitch/) · Phase: Idea
+- [ ] [015 Sounding pitch](specs/015-sounding-pitch/) · Phase: Review
 - [ ] [017 Sample length and pad settings](specs/017-sample-length-pad-settings/) · Phase: Idea
 - [ ] [016 Narrower queries](specs/016-narrower-queries/) · Phase: Idea
 - [ ] Go through the [Follow-ups](#follow-ups) with the user: fix, move into a spec or drop, before v2 starts
@@ -88,6 +88,15 @@ Small fixes and untested cases found along the way, done together later. Each na
 - [ ] "Same notes as Bass" compares notes relative to the clip start. Two clips that start in different bars count as the
       same, and the notes of the second are left out, so they appear in the wrong bar. Not reproduced yet. (Code review
       of #3, 2026-11-30; since 012)
+- [ ] Transpose split: the track header shows only the sum (`transpose +24`); with a sequence transpose the assistant
+      took it for a change on every track. Show `transpose +24 (track +12, sequence +12)`? (Manual test 015,
+      2026-12-11)
+
+- [ ] Assistant texts: the server instructions and tool descriptions in `src/mcp.ts` steer how the assistant uses the
+      tool, but are only visible as string literals. (1) Generate `docs/assistant-interface.md` from the code
+      (`npm run docs`), a test fails when it is out of date, the README explains why the texts matter and links it.
+      (2) Then shorten the instructions (grown sentence by sentence, grouped since 015) and check with a few test
+      questions that the assistant behaves the same. A small spec after 017. (Review of 015, 2026-12-11)
 
 ## Under observation
 
