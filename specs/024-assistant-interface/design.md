@@ -91,11 +91,11 @@ keeps `starts at note end, unknown when the note is cut at the loop end`.
 
 ## Tasks
 
-- [ ] `mcp.ts`: `TOOL_TEXTS`, instructions moved and merged; tests (D3)
-- [ ] `scripts/docs.ts`, `npm run docs`, `docs/assistant-interface.md`, `test/docs.test.ts`, README link (D2)
-- [ ] `render.ts`: legends in the header, `Grid:` per kit; tests (D4)
-- [ ] `theory.ts`/`render.ts`: scale notes in key lines, tag error text; tests (D7, D9)
-- [ ] `sound.ts`: note off text, tuned length; tests (D8, D10)
-- [ ] Measure sizes before and after (D5)
+- [x] `mcp.ts`: `TOOL_TEXTS`, instructions moved and merged; tests (D3)
+- [x] `scripts/docs.ts`, `npm run docs`, `docs/assistant-interface.md`, `test/docs.test.ts`, README link (D2)
+- [x] `render.ts`: legends in the header, `Grid:` per kit; tests (D4)
+- [x] `theory.ts`/`render.ts`: scale notes in key lines, tag error text; tests (D7, D9)
+- [x] `sound.ts`: note off text, tuned length; tests (D8, D10)
+- [x] Measure sizes before and after (D5)
 - [ ] After round of the conversation tests by the user, compared in `manual-test.md` (D6)
-- [ ] `npm test`, `npm run typecheck`, `npm run format:check`
+- [x] `npm test`, `npm run typecheck`, `npm run format:check`

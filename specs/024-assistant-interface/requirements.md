@@ -98,23 +98,56 @@ that showed it.
 
 ## Acceptance criteria
 
-- [ ] D2: `npm run docs` writes the document, Prettier-formatted, with instructions, descriptions and parameter
+- [x] D2: `npm run docs` writes the document, Prettier-formatted, with instructions, descriptions and parameter
       tables; a test fails when it is stale; the README links it.
-- [ ] D3: every sentence of today's instructions is in the instructions, in a tool description, or merged; a list of
+- [x] D3: every sentence of today's instructions is in the instructions, in a tool description, or merged; a list of
       where each went in the outcome; the tests of 004/D16 and 023/D11 check the generated document.
-- [ ] D4: a result with melodic tracks and kits has one `Format:` line and one grid legend in its header; a result
+- [x] D4: a result with melodic tracks and kits has one `Format:` line and one grid legend in its header; a result
       with only kits has no `Format:` line, with only melodic tracks no grid legend; a kit keeps its `Grid:` step line;
       "Pitch not read" unchanged; CLI and MCP text equal (tests).
-- [ ] D5: sizes before and after in the outcome.
+- [x] D5: sizes before and after in the outcome.
 - [ ] D6: expected content per question written before the first round; answers before and after recorded in
       `manual-test.md`, none worse.
-- [ ] D7: key lines from Pad Perform, a tag and the overview name the scale's notes (tests).
-- [ ] D8: a Note Off pad says `starts when the note ends, plays once`, with Pad Loop the added note; a cut note
+- [x] D7: key lines from Pad Perform, a tag and the overview name the scale's notes (tests).
+- [x] D8: a Note Off pad says `starts when the note ends, plays once`, with Pad Loop the added note; a cut note
       unchanged (tests).
-- [ ] D9: an unreadable tag names the expected form (tests).
-- [ ] D10: a tuned length says `(with tune …)`; an untuned one is unchanged (tests).
-- [ ] `npm test`, `npm run typecheck`, `npm run format:check` pass.
+- [x] D9: an unreadable tag names the expected form (tests).
+- [x] D10: a tuned length says `(with tune …)`; an untuned one is unchanged (tests).
+- [x] `npm test`, `npm run typecheck`, `npm run format:check` pass.
 
 ## Outcome
 
-_After the build._
+**Where the instructions went (D3).** Each sentence of the instructions before 024:
+
+| Sentence                                                                        | Now                                         |
+| ------------------------------------------------------------------------------- | ------------------------------------------- |
+| You can read the song … Call get_overview first, then load only the part needed | instructions                                |
+| For a general question the overview is enough; do not load all notes            | `get_overview` description                  |
+| Answer each new question from a fresh tool call … any tool will do              | instructions                                |
+| Source line changed → get_overview again                                        | instructions                                |
+| Pad Perform and estimate are hints; if they disagree, ask                       | instructions                                |
+| Key tag is the user's statement; "notes fit" is no choice                       | instructions (example now `scene name: …`)  |
+| Notes outside the key may be intended                                           | instructions                                |
+| Register from "sounds"; "Pitch not read" → ask                                  | instructions                                |
+| "velocity N%" in a track header                                                 | `get_sequence`, `get_material` descriptions |
+| A preset name hints at a role                                                   | instructions                                |
+| Source line and age; plain words, entered by hand                               | instructions                                |
+
+Merged: none. Added: "Note off: the sound starts when the note ends and plays once." in the Pad sound part of the
+note tools (D8).
+
+**Sizes (D5),** characters, fixture `Berlin-34`, before (main) → after:
+
+| What                                   | Before | After | Change |
+| -------------------------------------- | -----: | ----: | -----: |
+| Instructions                           |   1805 |  1525 |   −280 |
+| Tool descriptions (overview, seq, mat) |   1041 |  1644 |   +603 |
+| Instructions + descriptions            |   2846 |  3169 |   +323 |
+| Overview                               |   1620 |  1639 |    +19 |
+| Material scene 1                       |   5694 |  5550 |   −144 |
+| Material scene 2                       |   5505 |  5281 |   −224 |
+| Sequence bars 1–8                      |   6839 |  6527 |   −312 |
+
+The texts sent once per conversation grew: the velocity sentence is now in two descriptions, and D8 adds a sentence.
+The results shrink by the repeated legends (D4) more than the scale notes (D7) and the longer Note Off and tune texts
+(D8, D10) add.
