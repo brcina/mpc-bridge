@@ -9,7 +9,13 @@ result is read over SSH.
 
 ## Open questions
 
-- …
+- **Can a script read notes?** `selectedClip.events` has only create, change and delete functions; no way to list
+  events is known (mpc-controllers docs, 3.10.1.8; the list is reverse-engineered and may miss properties). If events
+  can be read, notes could come live from the script instead of from the saved project file. Probe the properties of
+  `selectedClip.events` and of a single event. (Question of the user, 2026-12-11)
+- **Can `project.Save` save without overwriting the user's project?** Saving over the open project on every request
+  would change the user's state without being asked. Is there a "save as" path, a parameter for the target, or only
+  the export (`mpc.exporter`)? (2026-12-11)
 
 ## Requirements
 
