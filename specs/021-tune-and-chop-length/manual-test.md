@@ -33,23 +33,24 @@ You should see:
 
 What happened:
 
-## Test 2: Pad tune and layer tune together
+## Test 2: Kit tune and layer tune together
 
-1. Leave layer 1 at Semi −12. Set the pad's own **Tune** (the pad-wide tune in Program Edit, not the layer's Semi) to
-   +12. If you cannot find a pad-wide tune, skip this test and write that down. Save.
+1. Leave layer 1 at Semi −12. In Program Edit, set the program's **Tune** (for the whole kit) to +12. Save.
 2. Play the pad.
 3. Ask: "Und wie lange klingt A05 jetzt?"
 
 You should see:
 
 - [ ] By ear: the pad sounds as the plain sample did (same pitch and length as with both at 0).
-- [ ] The answer gives the sample's own length, without a tune, or with tune 0.
+- [ ] The answer gives the sample's own length, without a tune part.
 
-What happened:
+What happened: first run (15:57) failed: the kit tune +12 is stored at the program level, which the tool did not read,
+so the answer said 2.4 s and "tune -12". Fixed on the branch; the same saved file now gives 1.2 s and no tune part. The
+by-ear result and the answer are to be checked again.
 
 ## Test 3: A chopped loop
 
-1. Put both tunes back to 0.
+1. Put the kit tune and the layer tune back to 0.
 2. In Chop Mode, chop a loop or longer sample into 4 slices (Threshold or Regions), and assign them to pads
    **non-destructively** (Slice setting per pad, not converted to new samples). Note the pads, e.g. A13–A16.
 3. Save the project.

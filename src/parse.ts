@@ -180,6 +180,7 @@ function parseLayer(l: NonNullable<RawInstrument["layersv"]>[number]): Layer {
 function parsePads(program: RawProgram): Pad[] {
   const notes = program.padNoteMap?.noteForPad ?? {};
   const instruments = program.drum?.instruments ?? [];
+  const programTune = (program.drum?.coarseTune ?? 0) + (program.drum?.fineTune ?? 0) / 100;
   const pads: Pad[] = [];
   instruments.forEach((inst, index) => {
     const layers = (inst.layersv ?? []).filter((l) => l.active !== false && l.sampleName?.trim()).map(parseLayer);
@@ -198,7 +199,7 @@ function parsePads(program: RawProgram): Pad[] {
       warp: inst.warpEnable ?? false,
       bpmSync: inst.bpmLock ?? false,
       tempo: inst.tempo ?? 0,
-      tune: (inst.coarseTune ?? 0) + (inst.fineTune ?? 0) / 100,
+      tune: programTune + (inst.coarseTune ?? 0) + (inst.fineTune ?? 0) / 100,
       layers,
     });
   });

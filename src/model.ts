@@ -113,7 +113,7 @@ export interface Pad {
   bpmSync: boolean;
   /** Pad BPM */
   tempo: number;
-  /** Pad tune in semitones: coarse + fine / 100. */
+  /** Tune in semitones of the program (Program Edit) plus the pad's own: coarse + fine / 100 each. */
   tune: number;
   /** Active layers with a sample, in order. */
   layers: Layer[];
