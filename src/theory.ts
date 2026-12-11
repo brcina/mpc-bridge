@@ -153,7 +153,37 @@ export const SCALES: Readonly<Record<string, readonly number[]>> = {
   "Pentatonic Major": [0, 2, 4, 7, 9],
   "Pentatonic Minor": [0, 3, 5, 7, 10],
   Blues: [0, 3, 5, 6, 7, 10],
+  Aeolian: [0, 2, 3, 5, 7, 8, 10],
+  // recorded from the MPC's pads (Pad Perform type Notes, root C); the MPC saves these as "Chromatic"
+  Flamenco: [0, 1, 4, 5, 7, 8, 11],
+  Gypsy: [0, 2, 3, 6, 7, 8, 10],
+  "Hungarian Gypsy": [0, 2, 3, 6, 7, 8, 11],
+  Persian: [0, 1, 4, 5, 6, 8, 11],
+  "Major Bebop": [0, 2, 4, 5, 7, 8, 9, 11],
+  "Whole Tone": [0, 2, 4, 6, 8, 10],
 };
+
+/** Order of the "notes fit" list: the common ones first, then the MPC's list; Aeolian left out (= Natural Minor). */
+export const SCALE_ORDER: readonly string[] = [
+  "Major",
+  "Natural Minor",
+  "Harmonic Minor",
+  "Pentatonic Major",
+  "Pentatonic Minor",
+  "Blues",
+  "Flamenco",
+  "Gypsy",
+  "Hungarian Gypsy",
+  "Persian",
+  "Major Bebop",
+  "Whole Tone",
+  "Dorian",
+  "Phrygian",
+  "Lydian",
+  "Mixolydian",
+  "Locrian",
+  "Melodic Minor",
+];
 
 const FLATS: Record<string, string> = { Db: "C#", Eb: "D#", Gb: "F#", Ab: "G#", Bb: "A#" };
 
@@ -175,11 +205,13 @@ export interface KeyFacts {
   outside: OutsideNote[];
   /** Undefined if there are too few notes. */
   estimate?: KeyEstimate;
+  /** Scales from `SCALE_ORDER` × roots that hold every sounding pitch class; only with an estimate. */
+  fits?: string[];
 }
 
 /** Facts about the key of a sequence's arrangement; no verdict. */
-export function describeKey(project: Project, seq: Sequence): KeyFacts {
-  return describeKeyOfClips(project, seq.arrangement, seq.timeSignatures[0] ?? DEFAULT_TIME_SIGNATURE, seq);
+export function describeKey(project: Project, seq: Sequence, declared = project.padPerform): KeyFacts {
+  return describeKeyOfClips(project, seq.arrangement, seq.timeSignatures[0] ?? DEFAULT_TIME_SIGNATURE, seq, declared);
 }
 
 /** The same facts for any clips, e.g. of a scene. */
@@ -188,8 +220,8 @@ export function describeKeyOfClips(
   clips: readonly Clip[],
   sig: TimeSignature,
   seq?: Sequence,
+  declared = project.padPerform,
 ): KeyFacts {
-  const declared = project.padPerform;
   const entries: { note: Note; track: string; trackIndex: number }[] = [];
   for (const clip of clips) {
     const track = project.tracks[clip.trackIndex];
@@ -198,13 +230,14 @@ export function describeKeyOfClips(
       if (!note.muted) entries.push({ note, track: track.name, trackIndex: track.index });
   }
   const estimate = estimateKey(entries.map((e) => e.note));
+  const fits = estimate ? fittingScales(entries.map((e) => e.note)) : undefined;
 
   const root = declared
     ? PITCH_CLASSES.indexOf((FLATS[declared.root] ?? declared.root) as (typeof PITCH_CLASSES)[number])
     : -1;
   const scale = declared ? SCALES[declared.scale] : undefined;
   if (!declared || root < 0 || !scale)
-    return { declared, scaleKnown: !!scale, rootKnown: root >= 0 || !declared, outside: [], estimate };
+    return { declared, scaleKnown: !!scale, rootKnown: root >= 0 || !declared, outside: [], estimate, fits };
 
   const ppb = pulsesPerBar(sig);
   const total = entries.reduce((s, e) => s + e.note.length, 0);
@@ -226,7 +259,37 @@ export function describeKeyOfClips(
       tracks: [...g.tracks].sort((a, b) => a[0] - b[0]).map((t) => t[1]),
     }))
     .sort((a, b) => b.share - a.share);
-  return { declared, scaleKnown: true, rootKnown: true, outside, estimate };
+  return { declared, scaleKnown: true, rootKnown: true, outside, estimate, fits };
+}
+
+/** Every scale of `SCALE_ORDER` on every root that holds all pitch classes of the notes, e.g. "C Hungarian Gypsy". */
+export function fittingScales(notes: readonly Note[]): string[] {
+  const pcs = new Set(notes.map((n) => ((n.note % 12) + 12) % 12));
+  const out: string[] = [];
+  for (const name of SCALE_ORDER) {
+    const steps = SCALES[name]!;
+    for (let root = 0; root < 12; root++)
+      if ([...pcs].every((pc) => steps.includes((pc - root + 12) % 12))) out.push(`${PITCH_CLASSES[root]} ${name}`);
+  }
+  return out;
+}
+
+/**
+ * A key tag in a sequence or scene name: the first `[...]`, e.g. `Verse [C# Hungarian Gypsy]`. undefined without
+ * brackets; `error` when the brackets hold no root and scale from the table.
+ */
+export function keyTag(name: string): { key: PadPerform } | { error: string } | undefined {
+  const m = /\[([^\]]*)\]/.exec(name);
+  if (!m) return undefined;
+  const error = { error: `key tag "${m[0]}" not read` };
+  const t = /^\s*([A-Ga-g])([#b]?)\s+(.+?)\s*$/.exec(m[1]!);
+  if (!t) return error;
+  const written = t[1]!.toUpperCase() + t[2]!;
+  const root = FLATS[written] ?? written;
+  if (!(PITCH_CLASSES as readonly string[]).includes(root)) return error;
+  const wanted = t[3]!.replace(/\s+/g, " ").toLowerCase();
+  const scale = Object.keys(SCALES).find((s) => s.toLowerCase() === wanted);
+  return scale ? { key: { root: written, scale } } : error;
 }
 
 function mergeBars(sorted: number[]): [number, number][] {

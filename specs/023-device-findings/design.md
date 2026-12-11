@@ -1,6 +1,6 @@
 # 023 Design
 
-How [requirements.md](requirements.md) is built. **Status:** draft
+How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-11
 
 ## Overview
 
@@ -41,8 +41,7 @@ Sequence notes (Arrange clips, `once`) are never cut (D3).
 
 ## Note list (`src/render.ts`)
 
-`noteFlags(n)` gains `cut at loop end, written <lengthName(writtenLength)>` as the last flag. For a chord the flag is
-shown once after the length list when any note in it was cut (D2). Example outputs from the requirements become tests.
+`noteFlags(n)` gains `cut at loop end, written <lengthName(writtenLength)>` as the last flag. For a chord the flag is shown once after the length list when any note in it was cut, with the written lengths of all its notes (D2). Example outputs from the requirements become tests.
 
 ## Pad hits (`src/sound.ts`)
 
@@ -106,8 +105,8 @@ estimate (enough notes). `keyLine` appends `notes fit: <first five> (+N more)` o
   seven scales and their notes.
 - `specs/019-clip-play-range/requirements.md` D4 and `specs/017-*/requirements.md` D5: pointers to 022 and 023 (D7).
 - `GLOSSARY.md`: entries on note length checked against D1.
-- MCP server instructions in `src/mcp.ts`: one sentence that a tagged key in a name is the user's own statement (if the
-  instructions name key sources).
+- MCP server instructions in `src/mcp.ts` (D11): the key sentence names the tag as the user's own statement; `get_overview`'s
+  description unchanged (the project line has no tag).
 
 ## Testing
 
@@ -130,5 +129,5 @@ estimate (enough notes). `keyLine` appends `notes fit: <first five> (+N more)` o
 - [ ] `theory.ts`: `SCALES`, `SCALE_ORDER`, `keyTag`, `fittingScales`; `describeKeyOfClips` takes the declared key; tests
       (D5, D8, D9)
 - [ ] `render.ts`: declared key per line, fit line; tests (D4, D8, D9)
-- [ ] Docs: `docs/xpj-format.md`, 017/019 pointers, `GLOSSARY.md`, MCP instructions if needed (D5, D7)
+- [ ] Docs: `docs/xpj-format.md`, 017/019 pointers, `GLOSSARY.md`, MCP instructions (D5, D7, D11)
 - [ ] `npm test`, `npm run typecheck`, `npm run format:check`
