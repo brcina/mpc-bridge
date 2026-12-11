@@ -1,6 +1,6 @@
 import type { Pad, Track } from "../src/model.ts";
 import type { SampleFiles } from "../src/samples.ts";
-import type { WavInfo } from "../src/wav.ts";
+import { HEADER_BYTES, type WavInfo } from "../src/wav.ts";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -137,6 +137,9 @@ export function wavHeader(o: {
   channels?: number;
   extra?: string[];
   withData?: boolean;
+  /** Chop slices `[start, end]` in an `atem` chunk as the MPC writes it; `atemPad` pads its JSON to that many bytes. */
+  slices?: [number, number][];
+  atemPad?: number;
 }): Buffer {
   const channels = o.channels ?? 2;
   const bits = o.bits ?? 16;
@@ -156,6 +159,22 @@ export function wavHeader(o: {
     b.writeUInt32LE(100, 4);
     return b;
   });
+  if (o.slices) {
+    const value0: Record<string, unknown> = {
+      defaultSlice: { Start: 0, End: o.frames, LoopStart: 0, LoopMode: 1 },
+      numBars: 2,
+      "Num slices": o.slices.length,
+    };
+    o.slices.forEach(([s, e], i) => (value0[`Slice ${i}`] = { Start: s, End: e, LoopStart: s, LoopMode: 0 }));
+    let json = JSON.stringify({ version: 1, value0 }, null, 4);
+    if (o.atemPad) json = json.padEnd(o.atemPad, " ");
+    const body = Buffer.from(json + "\0", "utf8");
+    const b = Buffer.alloc(8 + body.length + (body.length % 2));
+    b.write("atem", 0, "latin1");
+    b.writeUInt32LE(body.length, 4);
+    body.copy(b, 8);
+    extra.unshift(b);
+  }
   const data = Buffer.alloc(8);
   data.write("data", 0, "latin1");
   data.writeUInt32LE(o.frames * blockAlign, 4);
@@ -222,11 +241,11 @@ export function sampleFilesOf(table: Record<string, WavInfo | "unreadable">, una
   return { get: (file) => table[file] ?? "missing", ...(unavailable && { unavailable }) };
 }
 
-/** What `sampleHeadersScript` prints on the MPC for these files: size, name and at most 4096 bytes each. */
+/** What `sampleHeadersScript` prints on the MPC for these files: size, name and at most `HEADER_BYTES` bytes each. */
 export function sampleStream(files: { name: string; bytes: Buffer }[]): Buffer {
   return Buffer.concat(
     files
-      .flatMap((f) => [Buffer.from(`WAV\t${f.bytes.length}\t${f.name}\n`), f.bytes.subarray(0, 4096)])
+      .flatMap((f) => [Buffer.from(`WAV\t${f.bytes.length}\t${f.name}\n`), f.bytes.subarray(0, HEADER_BYTES)])
       .concat(Buffer.from("END\n")),
   );
 }

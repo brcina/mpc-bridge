@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { cachedSampleFiles, loadSampleFiles, localSampleFiles, wantedFiles, type SampleCache } from "../src/samples.ts";
 import type { ResolvedSource } from "../src/source.ts";
 import { fail, fakeMpc, makeKit, makePad, ok, sampleStream, tempEnv, wavHeader } from "./helpers.ts";
@@ -104,6 +104,19 @@ test("017/D4: on the MPC the headers are read once per project file, then served
   const saved: ResolvedSource = { ...source, samples: { ...source.samples, xpj: { mtime: 200, size: 5000 } } };
   await loadSampleFiles(saved, deps(mpc.run), project);
   assert.equal(mpc.calls.length, 2);
+});
+
+test("021/D5: a cache written before 021 (no version) is read again once", async () => {
+  const source = deviceSource(tempEnv());
+  if (source.samples.kind !== "device") throw new Error("device source expected");
+  mkdirSync(dirname(source.samples.cacheFile), { recursive: true });
+  const old = { xpj: source.samples.xpj, files: { "Kick.wav": { rate: 48000, frames: 1 } } };
+  writeFileSync(source.samples.cacheFile, JSON.stringify(old));
+  const mpc = fakeMpc(ok(""), {}, ok(stream));
+  assert.deepEqual((await loadSampleFiles(source, deps(mpc.run), project)).get("Kick.wav"), { rate: 48000, frames: 100 });
+  assert.equal(mpc.calls.length, 1);
+  await loadSampleFiles(source, deps(mpc.run), project);
+  assert.equal(mpc.calls.length, 1);
 });
 
 test("017/D4: a failed read gives the reason, writes no cache and is tried again", async () => {
