@@ -201,7 +201,7 @@ export function makePad(index: number, note: number, sampleNames: string[], over
     warp: false,
     bpmSync: true,
     tempo: 0,
-    tuned: false,
+    tune: 0,
     layers: sampleNames.map((sampleName) => ({
       sampleName,
       sampleFile: `${sampleName}.wav`,
@@ -211,7 +211,7 @@ export function makePad(index: number, note: number, sampleNames: string[], over
       sampleTrim: false,
       loopMode: 0,
       loopRepeats: 0,
-      tuned: false,
+      tune: 0,
     })),
     ...over,
   };

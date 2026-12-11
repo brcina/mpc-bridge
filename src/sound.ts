@@ -33,17 +33,19 @@ export interface Length {
   /** At the sequence tempo, over the layers; undefined = unknown. */
   pulses?: { min: number; max: number };
   seconds?: { min: number; max: number };
-  /** Why unknown (`stretch`, `slice 3`, …), or notes on a known length (`tuned, length not adjusted`). */
+  /** Why unknown (`stretch`, `slice 3 not in the sample file`, …); empty when the length is known. */
   notes: string[];
+  /** Tune in semitones over the layers, when it changes the length (Warp off, not 0). */
+  tune?: { min: number; max: number };
 }
 
 interface LayerLength {
   pulses: number;
   seconds: number;
+  tune: number;
 }
 
 function layerLength(pad: Pad, l: Layer, files: SampleFiles, bpm: number): LayerLength | string {
-  if (l.sliceIndex < SLICE_ALL) return `slice ${l.sliceIndex + 1}`;
   if (l.sliceIndex > SLICE_PAD) return `slice setting ${l.sliceIndex}`;
   if (l.sampleTrim) return "sample start/end";
   // reasons that do not need the file come first: they keep their text when the sample folder is missing
@@ -52,7 +54,12 @@ function layerLength(pad: Pad, l: Layer, files: SampleFiles, bpm: number): Layer
   const file = l.sampleFile === undefined ? "missing" : files.get(l.sampleFile);
   if (file === "missing" || file === "unreadable") return "sample file not found";
   let frames: number;
-  if (l.sliceIndex === SLICE_ALL) {
+  if (l.sliceIndex < SLICE_ALL) {
+    // Chop slice: its bounds are in the sample file
+    const slice = file.slices?.[l.sliceIndex];
+    if (!slice) return `slice ${l.sliceIndex + 1} not in the sample file`;
+    frames = slice[1] - slice[0];
+  } else if (l.sliceIndex === SLICE_ALL) {
     if (l.end > 0) frames = l.end + 1;
     else if (file.frames !== undefined) frames = file.frames;
     else return "sample file not found";
@@ -60,9 +67,14 @@ function layerLength(pad: Pad, l: Layer, files: SampleFiles, bpm: number): Layer
   else if (file.frames !== undefined) frames = file.frames - l.start;
   else return "sample file not found";
   const sample = frames / file.rate;
-  if (!pad.warp) return { pulses: ((sample * bpm) / 60) * PPQ, seconds: sample };
+  if (!pad.warp) {
+    // without Warp, tune plays the sample faster or slower, like tape
+    const tune = pad.tune + l.tune;
+    const seconds = sample * 2 ** (-tune / 12);
+    return { pulses: ((seconds * bpm) / 60) * PPQ, seconds, tune };
+  }
   const beats = (sample * pad.tempo) / 60;
-  return { pulses: beats * PPQ, seconds: (beats * 60) / bpm };
+  return { pulses: beats * PPQ, seconds: (beats * 60) / bpm, tune: 0 };
 }
 
 /** Length of what the pad plays (D3): the layers' lengths as a range, or why it is not known. */
@@ -74,11 +86,12 @@ export function padLength(pad: Pad, files: SampleFiles, bpm: number): Length {
   const known = each as LayerLength[];
   if (known.length === 0) return { notes: ["sample file not found"] };
   const span = (f: (l: LayerLength) => number) => ({ min: Math.min(...known.map(f)), max: Math.max(...known.map(f)) });
-  const tuned = !pad.warp && (pad.tuned || pad.layers.some((l) => l.tuned));
+  const tune = span((l) => l.tune);
   return {
     pulses: span((l) => l.pulses),
     seconds: span((l) => l.seconds),
-    notes: tuned ? ["tuned, length not adjusted"] : [],
+    notes: [],
+    ...((tune.min !== 0 || tune.max !== 0) && { tune }),
   };
 }
 
@@ -270,6 +283,7 @@ export function soundLine(
     // the "Sample lengths unknown" line states it once; the pad shows only what is known
   } else if (length.pulses) {
     parts.push(lengthText(length, w.ts), ...length.notes);
+    if (length.tune) parts.push(tuneText(length.tune));
   } else {
     parts.push(`length unknown (${length.notes[0] ?? NOT_FOUND})`);
   }
@@ -368,4 +382,13 @@ export function soundBlock(i: SoundInput): string[] {
     lines.push(soundLine(pad, i.track, hs, length, i.window, folderMissing));
   }
   return lines.length ? ["Pad sound:", ...lines] : [];
+}
+
+/** `tune -3`, `tune +0.7`, `tune -3 to +2`: semitones, at most two decimals. */
+function tuneText(t: { min: number; max: number }): string {
+  const one = (n: number) => {
+    const r = Math.round(n * 100) / 100;
+    return r > 0 ? `+${r}` : String(r);
+  };
+  return t.min === t.max ? `tune ${one(t.min)}` : `tune ${one(t.min)} to ${one(t.max)}`;
 }
