@@ -31,24 +31,36 @@ None left; settled with the user on 2026-12-11.
   into a later spec 025. — _because_ conversation tests before and after only show what helped when little changes at
   once.
 - **D2 Generated document.** `npm run docs` writes `docs/assistant-interface.md` from `src/mcp.ts`: the server
-  instructions, each tool's description and its input schema (parameter names, types, descriptions), as sent. A test
-  fails when the file differs from what the code would write. The README says why these texts matter and links the
-  file. — _because_ the texts live as string literals in the code, where nobody reads them as a whole.
+  instructions, then per tool its description and a table of its parameters (name, type, optional or not, description)
+  taken from the input schema; the file is run through Prettier as part of writing it, so `format:check` and the
+  up-to-date test agree. A test fails when the file differs from what the code would write. The README says why these
+  texts matter and links the file. — _because_ the texts live as string literals in the code, where nobody reads them
+  as a whole.
 - **D3 Instructions vs. descriptions.** What concerns one tool moves from the server instructions into that tool's
   description (e.g. "for a general question the overview is enough; do not load all notes" → `get_overview`); what
-  concerns all tools stays. Sentences that say the same twice are merged. — _because_ some clients drop the server
-  instructions, the tool descriptions always arrive.
-- **D4 Repeats in the output.** The `Format:` line of the note list is printed once per result, before the first track
-  that uses it, not once per track; the same for the drum grid's `Grid:` line. The "Pitch not read" line stays only in
-  the overview. Labels inside the lines stay. — _because_ these are the largest pure repeats (the `Format:` line four
+  concerns all tools stays. Sentences that say the same twice are merged. Earlier decisions that fix sentences in the
+  instructions (004/D16, 023/D11) then hold for the instructions and descriptions together; their tests check the
+  generated document. — _because_ the tool descriptions reach the assistant with every tool list, while the server
+  instructions depend on the client passing them on. That some clients drop them is assumed, not checked for the ones
+  used here.
+- **D4 Repeats in the output.** The explanations of the note list (`Format: …`) and of the drum grid symbols
+  (`X = loud …`) are printed once per result, in the result's header under the key and "Pitch not read" lines, each
+  only when the result holds a track of that kind (a melodic track with notes, a drum kit). Inside a track the lines
+  that differ per track stay: a drum kit keeps a short `Grid: 16th notes` (or 32nd) and its `m = muted` part when it has
+  muted notes. A track with only "same notes as" or only muted notes gets no explanation of its own. "Pitch not read"
+  stays as today, once per result for the tracks shown (015/D5, 016): it is not a repeat. Labels inside the lines stay.
+  CLI and MCP keep the same text (004/D11). — _because_ these are the largest pure repeats (the `Format:` line four
   times in scene 1 of `Berlin-34`), and the assistant reads a result as a whole. Whether it still applies a format
   explained once to the third track is checked by the conversation tests.
-- **D5 Measured.** Characters of the server instructions and of four typical results (`Berlin-34`: overview,
-  material scenes 1 and 2, sequence bars 1–8) before and after are recorded in the outcome.
-- **D6 Conversation tests.** Five fixed questions on `Berlin-34-t6`, asked by the user in `musik-os` with the code of
+- **D5 Measured.** Characters of the server instructions plus tool descriptions and of four typical results
+  (`Berlin-34` fixture: overview, material scenes 1 and 2, sequence bars 1–8) before and after are recorded in the
+  outcome. Characters stand in for tokens (roughly four per token); the roadmap's token count is dropped.
+- **D6 Conversation tests.** Five fixed questions on `Berlin-34-t6` (the test copy on the MPC from 022 and 023, with a
+  key tag in scene 3; not a fixture), asked by the user in `musik-os` with the code of
   `main` and again with the branch, each in a new conversation; the assistant of this repo compares the answers. The
   same or better means: the same facts, no claim the tools do not support, asking where the instructions say to ask,
-  and the overview first without loading all notes.
+  and the overview first without loading all notes. What each answer must contain is written into `manual-test.md`
+  before the first round.
 
   1. "Was ist im Song gerade drin?"
   2. "Was spielt der Bass im Chorus, und passt das zur Tonart?"
@@ -66,13 +78,16 @@ None left; settled with the user on 2026-12-11.
 
 ## Acceptance criteria
 
-- [ ] D2: `npm run docs` writes the document; a test fails when it is stale; the README links it.
+- [ ] D2: `npm run docs` writes the document, Prettier-formatted, with instructions, descriptions and parameter
+      tables; a test fails when it is stale; the README links it.
 - [ ] D3: every sentence of today's instructions is in the instructions, in a tool description, or merged; a list of
-      where each went in the outcome.
-- [ ] D4: a material and a sequence result have one `Format:` line and at most one `Grid:` line; "Pitch not read" only
-      in the overview (tests).
+      where each went in the outcome; the tests of 004/D16 and 023/D11 check the generated document.
+- [ ] D4: a result with melodic tracks and kits has one `Format:` line and one grid legend in its header; a result
+      with only kits has no `Format:` line, with only melodic tracks no grid legend; a kit keeps its `Grid:` step line;
+      "Pitch not read" unchanged; CLI and MCP text equal (tests).
 - [ ] D5: sizes before and after in the outcome.
-- [ ] D6: answers to the five questions before and after recorded in `manual-test.md`, none worse.
+- [ ] D6: expected content per question written before the first round; answers before and after recorded in
+      `manual-test.md`, none worse.
 - [ ] `npm test`, `npm run typecheck`, `npm run format:check` pass.
 
 ## Outcome
