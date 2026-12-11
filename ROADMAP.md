@@ -15,7 +15,7 @@ Done. Open points: [Follow-ups](#follow-ups).
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
 - [ ] [016 Narrower queries](specs/016-narrower-queries/) · Phase: Review
-- [ ] [017 Sample length and pad settings](specs/017-sample-length-pad-settings/) · Phase: Idea
+- [ ] [017 Sample length and pad settings](specs/017-sample-length-pad-settings/) · Phase: Review
 - [ ] [019 Clip play range](specs/019-clip-play-range/) · Phase: Idea
 - [ ] Go through the [Follow-ups](#follow-ups) with the user: fix, move into a spec or drop, before v2 starts
 
