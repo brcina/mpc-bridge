@@ -5,8 +5,8 @@ happened; a few words are enough.
 
 What cannot be judged by looking, the AI assistant checks and ticks itself.
 
-Tests 1 to 6 need no device and no judgement, so the assistant ran them itself on 2026-12-11 at commit `1f5ea22`
-(19 checks, all passed) and ticked them. The steps stay as they are, to replay after a change. Only test 7 is for you.
+Tests 1 to 6 need no device and no judgement, so the assistant ran them itself on 2026-12-11 at commit `065cc9b`
+(20 checks, all passed) and ticked them. The steps stay as they are, to replay after a change. Only test 7 is for you.
 
 ## Before you start
 
@@ -35,10 +35,10 @@ Tests 1 to 6 need no device and no judgement, so the assistant ran them itself o
 
 You should see:
 
-- [x] A line `Built build/demo.lua (… bytes, source …) and build/demo.ini` and a line `checksum` with 64 hex digits.
-- [x] `build/demo.lua` holds only the two code lines, without the comment, the blank line and the indentation.
+- [x] A line `Built build/demo.lua (… bytes) and build/demo.ini` and a line `checksum` with 64 hex digits.
+- [x] `build/demo.lua` is an exact copy of `demo.lua`, with its comment and indentation (`cmp build/demo.lua demo.lua`).
 - [x] `build/demo.ini` has the same checksum on its `checksum=` line instead of `PLACEHOLDER`, and nothing else changed.
-- [x] `demo.lua` still has its comment and indentation.
+- [x] `demo.lua` itself is unchanged.
 
 What happened:
 
@@ -71,8 +71,7 @@ What happened:
 
 You should see:
 
-- [x] An error `syntax error: …` that names `demo.lua:5`, the line in the file you wrote, not a smaller number from the
-      minified text.
+- [x] An error `syntax error: …` that names `demo.lua:5`, the line in the file you wrote.
 - [x] `build/` was not changed (delete it first with `rm -rf build` to see that it is not created).
 
 Remove the line again with `sed -i '$ d' demo.lua`.
@@ -102,10 +101,11 @@ What happened:
 
 Checked by the assistant:
 
-- [x] The checksum equals the one of the independent community `sign_script.py` for the same minified script
-      (2026-12-11, hello world).
-- [x] The signed hello world loaded on the Live III and printed its line in the journal (spec 005, device check
-      2026-12-11).
+- [x] The checksum equals the one of the independent community `sign_script.py` for the same file
+      (2026-12-11, at `065cc9b`).
+- [x] A signed hello world loaded on the Live III and printed its line in the journal (spec 005, device check
+      2026-12-11). It was built by an earlier version of this command that still minified; the signing rule is the same,
+      but the unminified artifact itself has not been loaded on the device yet.
 - [x] `npm test`, `npm run typecheck` and `npm run format:check` pass.
 
 ## Test 7: do the messages read well?
