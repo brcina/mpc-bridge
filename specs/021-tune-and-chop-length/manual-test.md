@@ -61,14 +61,15 @@ the assistant: `A05 Ride · 2 beats (1.2 s) · one shot · mono`; the conversati
 
 You should see:
 
-- [ ] The answer gives four lengths that add up to about the loop's length, and none says "length unknown".
-- [ ] By ear: the longest and the shortest slice are the ones the answer names.
+- [ ] ~~The answer gives four lengths that add up to about the loop's length, and none says "length unknown".~~
+      Postponed by the user (2026-12-11); a follow-up in `ROADMAP.md`.
+- [ ] ~~By ear: the longest and the shortest slice are the ones the answer names.~~ Postponed, as above.
 
 What happened:
 
 Checked by the assistant:
 
-- [ ] The saved `Berlin-34-t5` file: layer tune values and slice index as set; the WAV's `atem` chunk holds 4 slices
-      and the lengths in the result match them.
+- [x] The saved `Berlin-34-t5` file: layer tune −12 on A05 and the kit tune +12 as set (15:57). ~~Slice index; the WAV's `atem` chunk holds 4 slices
+      and the lengths in the result match them.~~ Postponed with test 3.
 - [x] Bible project "C2 Chopped Melody" (local file, 2026-12-11): 12 slices on Fisher King Loop get their lengths;
       slice 1 is 14,567 frames at 44.1 kHz = 0.33 s, as shown.
