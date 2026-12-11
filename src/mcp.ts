@@ -23,7 +23,9 @@ export const INSTRUCTIONS = [
     "call get_overview again and reload what you still rely on.",
   // How to read the data
   "The key set in Pad Perform and the estimate from the notes are both hints, and neither decides: the setting may be " +
-    "left over, the estimate is weak with few notes. If they disagree, ask. Notes outside the key may be intended " +
+    "left over, the estimate is weak with few notes. If they disagree, ask. A key tag in a sequence or scene name " +
+    '("key … (scene name)") is the user\'s own statement for that part and goes before Pad Perform; "notes fit" lists ' +
+    "every scale that holds all notes played, not a choice. Notes outside the key may be intended " +
     '(passing tones, blue notes), so ask when they look unintended. Take the register of a track from the "sounds" ' +
     'part of its range line (the range itself when there is none); where the "Pitch not read" line lists a track, ' +
     'ask whether the instrument shifts octaves before advising on register. A track header shows "velocity N%" when ' +

@@ -141,7 +141,7 @@ test("004/D16: the instructions do not take the changing age for a change of the
 test("004/D20: sequence and scene results name the key for the whole sequence or scene", async () => {
   const h = handlers(online().deps);
   const overview = text(await h.get_overview());
-  const declared = /(key \S+ [^·\n]+ \(Pad Perform\)|no key set in Pad Perform)/.exec(overview)![1]!;
+  const declared = /(key \S+ [^·\n]+ \(Pad Perform\)|key unknown: [^\n]+?)(?= · |\n)/.exec(overview)![1]!;
   const seq = text(await h.get_sequence({ sequence: 2, locator: "Chorus", tracks: ["bass"] }));
   assert.ok(seq.includes(`Whole sequence: ${declared} · `), seq);
   assert.ok(text(await h.get_material({ scene: 1 })).includes(`Whole scene: ${declared} · `));
@@ -320,4 +320,10 @@ test("016/D9: the schemas accept pads and, for get_material, bars", async () => 
     assert.match(d, /sample key is detected by the MPC and unreliable for percussion one-shots/);
   }
   assert.doesNotMatch(tools.find((t) => t.name === "get_overview")!.description, /Pad sound/);
+});
+
+test("023/D11: the instructions name the key tag as the user's own statement and the fit line as no choice", () => {
+  assert.match(INSTRUCTIONS, /key tag in a sequence or scene name/);
+  assert.match(INSTRUCTIONS, /goes before Pad Perform/);
+  assert.match(INSTRUCTIONS, /"notes fit" lists every scale that holds all notes played, not a choice/);
 });

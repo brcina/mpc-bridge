@@ -139,13 +139,13 @@ test("017/D5: note on is the note length at most the length; with a loop the not
   assert.equal(hits(loop, [note(0, 36, 9999)], len(loop))[0]!.end, 9999);
 });
 
-test("017/D5: note off starts at the note's end; with a loop nothing is known", () => {
+test("017/D5, 023/D6: note off starts at the note's end; Pad Loop does not loop it", () => {
   const off = padOf({ triggerMode: 1 });
   const h = hits(off, [note(960, 36, 480)], len(off))[0]!;
   assert.deepEqual([h.time, h.start, h.end], [960, 1440, 1440 + BAR]);
   const loop = padOf({ triggerMode: 1 }, { loopMode: 2 });
-  const l = hits(loop, [note(0)], len(loop))[0]!;
-  assert.deepEqual([l.end, l.unknown], ["unknown", "loops after note end, length unknown"]);
+  const l = hits(loop, [note(0, 36, 480)], len(loop))[0]!;
+  assert.deepEqual([l.start, l.end, l.unknown], [480, 480 + BAR, undefined]);
 });
 
 test("017/D5, D9: toggle and unseen trigger modes are unknown", () => {
@@ -316,7 +316,7 @@ test("017/D3, D5: trigger mode parts: note on lengths, note off, toggle, unknown
   assert.match(lineOf(padOf({ triggerMode: 1 }), [note(0)]), / · note off · starts at note end · poly$/);
   assert.match(
     lineOf(padOf({ triggerMode: 1 }, { loopMode: 1 }), [note(0)]),
-    / · note off · loops after note end, length unknown · poly$/,
+    / · note off · starts at note end · poly$/,
   );
   assert.match(
     lineOf(padOf({ triggerMode: 3 }), [note(0)]),
@@ -486,4 +486,11 @@ test("017/D3, D4: a reason other than 'sample file not found' wins across layers
   const pad = padOf({ layers: [layer(), layer({ sampleTrim: true })] });
   assert.deepEqual(padLength(pad, noFolder, BPM).notes, ["sample start/end"]);
   assert.match(blockNoFolder(pad, [note(0)])[1]!, /length unknown \(sample start\/end\)/);
+});
+
+test("023/D1: a Note Off note cut at the loop end gives an unknown start", () => {
+  const off = padOf({ triggerMode: 1 });
+  const cut = { ...note(0, 36, 480), length: 240, writtenLength: 480 };
+  const h = hits(off, [cut], len(off))[0]!;
+  assert.deepEqual([h.end, h.unknown], ["unknown", "starts at note end, unknown when the note is cut at the loop end"]);
 });

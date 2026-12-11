@@ -172,7 +172,8 @@ their WAVs)
   - **note on**: the note length, at most the length; with sample loop on, the note length (with Repeats set, at
     most that many passes; how a pass is counted is not checked, so the line names `loops 4×` and leaves it there).
   - **note off**: the sound starts at the note's end and plays the length (`starts at note end`). With sample loop on
-    nothing is known: `loops after note end, length unknown` (D9).
+    nothing was known: `loops after note end, length unknown` (D9). Superseded by 023/D6: the MPC plays it once
+    (device session 022), so the line says `starts at note end` either way.
   - **toggle**: every second note stops the pad, so whether it plays at a given point depends on the notes since the
     start. This is not worked out: `sounds into: unknown (toggle)`.
   - **mono** cuts at the next note on the same pad; with poly, every earlier note still sounding counts.
