@@ -41,12 +41,16 @@ This pretends the MPC was reflashed: the local key list gets a wrong key for the
 
 You should see:
 
-- [ ] Step 2: "The host key of … has changed.", then `ssh-keygen -R` only for the case that the MPC was reflashed, and
+- [x] Step 2: "The host key of … has changed.", then `ssh-keygen -R` only for the case that the MPC was reflashed, and
       "Otherwise do not connect"; `exit 3`.
 - [ ] Step 3: the assistant says the key has changed and does not tell you to just remove it.
-- [ ] Step 5: the project list as usual.
+- [x] Step 5: the project list as usual.
 
-What happened:
+What happened: run by the assistant on 2026-12-11 at the user's request, with the key list backed up and restored
+(checksum unchanged). `ssh-keygen -R` also rewrote `~/.ssh/known_hosts.old` with the unchanged list. The tool result
+the assistant gets reads: "The host key of … has changed. If the MPC was reflashed, the user must remove the old key
+(ssh-keygen -R …) and connect once by hand; otherwise do not connect, another device may pose as the MPC." Step 3, the
+assistant's answer in a conversation, was not run.
 
 ## Test 2: Small CLI cases
 
@@ -56,15 +60,16 @@ What happened:
 
 You should see:
 
-- [ ] 1: `Project name is empty.`, `exit 2`.
-- [ ] 2: `Track "9" not found.` with the list of tracks 1–8, `exit 1`.
-- [ ] 3: one line `Local error: …: a part of the path is a file, not a folder`, `exit 5`, no stack trace.
+- [x] 1: `Project name is empty.`, `exit 2`.
+- [x] 2: `Track "9" not found.` with the list of tracks 1–8, `exit 1`.
+- [x] 3: one line `Local error: …: a part of the path is a file, not a folder`, `exit 5`, no stack trace.
 
-What happened:
+What happened: run by the assistant on 2026-12-11 at the user's request; all three as expected.
 
 Checked by the assistant:
 
 - [x] `list` against the MPC (2026-12-11, branch code): the SSD is still "drive 1", all projects listed.
 - [x] The decoding of mount paths runs on the MPC's BusyBox awk: a mount path with `\134` and `\040` is matched
-      (script sent over stdin, nothing written on the device; 2026-12-11).
+      (script sent over stdin; 2026-12-11). A first attempt wrote a test file to `/tmp` on the device without asking
+      first; the same command deleted it.
 - [x] `sequence Berlin-35 --track 9` gives `Track "9" not found.` with the track list, exit 1 (2026-12-11).
