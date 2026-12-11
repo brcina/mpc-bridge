@@ -40,7 +40,8 @@ interface Build {
   lengthBars?: number;
   arrange?: Record<string, unknown[]>;
   scenes?: { name: string; clips: Record<string, unknown[]> }[];
-  pad?: Record<string, unknown>;
+  /** `null` leaves the Pad Perform block out of the file. */
+  pad?: Record<string, unknown> | null;
 }
 
 function build(b: Build = {}): Project {
@@ -48,7 +49,7 @@ function build(b: Build = {}): Project {
   const slots = Array.from({ length: 6 }, (_, i) => b.locators?.[i]);
   const data = {
     tracks: [track("Kit", 0), track("Bass"), track("Sub")],
-    padPerformSettings: b.pad ?? { baseNote: "C", scaleType: "Major", startOctave: 2 },
+    padPerformSettings: b.pad === null ? undefined : (b.pad ?? { baseNote: "C", scaleType: "Major", startOctave: 2 }),
     sequences: [
       {
         key: 0,
@@ -238,6 +239,18 @@ test("padPerform: mapped as is, absent for Chromatic or missing", () => {
   });
   assert.equal(build({ pad: { baseNote: "C#", scaleType: "Chromatic", startOctave: 2 } }).padPerform, undefined);
   assert.equal(build({ pad: {} }).padPerform, undefined);
+});
+
+test("020/D1: a missing Pad Perform block is reported as unknown, Chromatic as no key", () => {
+  const missing = build({ pad: null });
+  assert.equal(missing.padPerform, undefined);
+  assert.equal(missing.padPerformMissing, true);
+  assert.match(renderOverview(missing), /key unknown: Pad Perform settings missing in the file/);
+  assert.doesNotMatch(renderOverview(missing), /no key set/);
+  assert.equal(build({ pad: { baseNote: "C#" } }).padPerformMissing, true);
+  const chromatic = build({ pad: { baseNote: "C", scaleType: "Chromatic", startOctave: 2 } });
+  assert.equal(chromatic.padPerformMissing, false);
+  assert.match(renderOverview(chromatic), /no key set in Pad Perform/);
 });
 
 test("scale table covers the usual scales", () => {
