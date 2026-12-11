@@ -5,6 +5,8 @@ import { dirname, join } from "node:path";
 import { runCli } from "../src/cli.ts";
 import { configFile } from "../src/config.ts";
 import type { SshRunner } from "../src/device.ts";
+import { loadProject } from "../src/parse.ts";
+import { materialText, sequenceText } from "../src/views.ts";
 import { fixture } from "./fixture.ts";
 import { fail, fakeMpc, listingText, local, makeXpj, ok, tempEnv } from "./helpers.ts";
 
@@ -234,7 +236,10 @@ test("016/D10, AC5, AC11: --pad and material --bars give the views' text; --pad 
   const mpc = online(b35.path);
   const ok = await cli(["sequence", file, "--bars", "1-2", "--track", "TrapSoul", "--pad", "Kick,A03"], mpc.run);
   assert.equal(ok.code, 0);
-  assert.match(ok.stdout, /pads A01 Kick, A03 Hat · 3 notes/);
+  const viewText = (r: object) => ("text" in r ? (r.text as string) : assert.fail(JSON.stringify(r)));
+  const [line] = ok.stdout.split("\n");
+  assert.match(line!, /Berlin-35/);
+  assert.equal(ok.stdout, `${line}\n${viewText(sequenceText(loadProject(file), { bars: "1-2", tracks: ["TrapSoul"], pads: ["Kick", "A03"] }))}\n`);
   const noTrack = await cli(["sequence", file, "--pad", "Kick"], mpc.run);
   assert.equal(noTrack.code, 2);
   assert.equal(noTrack.stderr, "pads needs the drum kit in tracks.\n");
@@ -245,7 +250,9 @@ test("016/D10, AC5, AC11: --pad and material --bars give the views' text; --pad 
   assert.equal((await cli(["sequence", file, "--track", "Bass", "--pad", "A01"], mpc.run)).code, 1);
   const material = await cli(["material", fixture("Berlin-32"), "2", "--track", "Bass-2", "--bars", "5-8"], mpc.run);
   assert.equal(material.code, 0);
-  assert.match(material.stdout, /bars 5–8 · 130 BPM · material/);
+  const [mline] = material.stdout.split("\n");
+  assert.match(mline!, /Berlin-32/);
+  assert.equal(material.stdout, `${mline}\n${viewText(materialText(loadProject(fixture("Berlin-32")), { scene: "2", tracks: ["Bass-2"], bars: "5-8" }))}\n`);
   assert.match(material.stdout, /Clip loops bars 1–4; later bars repeat them\./);
   assert.equal((await cli(["material", fixture("Berlin-32"), "2", "--bars", "x"], mpc.run)).code, 1);
   assert.equal(mpc.calls.length, 0);

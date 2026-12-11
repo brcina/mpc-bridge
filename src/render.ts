@@ -23,6 +23,7 @@ import {
   type Scene,
   type Sequence,
   type TimeSignature,
+  type Pad,
   type Track,
 } from "./model.ts";
 import { sameNotes } from "./content.ts";
@@ -65,12 +66,12 @@ export function resolveSequence(p: Project, ref?: string | number): Sequence | u
   return p.sequences.find((s) => s.name.toLowerCase() === q) ?? p.sequences.find((s) => s.name.toLowerCase().includes(q));
 }
 
-/** Find a scene by number (1-based) or by name, case-insensitive. */
 /** The time signature the material views use: the one of the selected sequence. */
 export function materialSignature(p: Project): TimeSignature {
   return ts(resolveSequence(p));
 }
 
+/** Find a scene by number (1-based) or by name, case-insensitive. */
 export function resolveScene(p: Project, ref: string | number): Scene | undefined {
   const text = String(ref).trim();
   if (!text) return undefined;
@@ -303,24 +304,42 @@ function renderEntry(
   const shiftText = shift !== 0 ? ` · transpose ${signed(shift)} (chords and key include it)` : "";
   const velocityText = e.track && Math.round(e.track.velocityScale * 100) !== 100 ? ` · velocity ${Math.round(e.track.velocityScale * 100)}%` : "";
   const mutedCount = notes.filter((n) => n.muted).length;
-  const out = [`### ${e.name} · ${head}${shiftText}${velocityText}${padsText} · ${plural(notes.length, "note")}${mutedCount ? ` (${mutedCount} muted)` : ""}`];
+  // past a loop end (header only) a count would read as silence
+  const countText = headerOnly ? "" : ` · ${plural(notes.length, "note")}${mutedCount ? ` (${mutedCount} muted)` : ""}`;
+  const out = [`### ${e.name} · ${head}${shiftText}${velocityText}${padsText}${countText}`];
   out.push(...extra);
   if (sameAs) out.push(sameAs);
   if (headerOnly) return out;
   if (focus && !sameAs) out.push(...focusLines(focus, notes, w));
+  else if (!focus && !sameAs && e.track?.kind === "drum") out.push(...sharedNoteLines(e.track, notes));
   if (notes.length === 0 || sameAs) return out;
   out.push(e.track && isDrumTrack(e.track) ? renderDrumGrid(e.track, notes, sig, w, opts, basis) : renderMelodic(notes, sig, shift));
   return out;
 }
 
+/** One line per note that several pads play: they cannot be told apart. */
+function sharedLine(track: Track, shared: ReadonlyMap<number, readonly Pad[]>): string[] {
+  return [...shared].map(([note, pads]) => {
+    const titles = pads.map((p) => padTitle(track, p));
+    const last = titles.pop()!;
+    return `${titles.join(", ")} and ${last} are on the same note (${noteName(note)}) and cannot be told apart.`;
+  });
+}
+
+/** Without a selection of pads: the shared-note lines of the notes that are shown. */
+function sharedNoteLines(track: Track, notes: readonly Note[]): string[] {
+  const shown = new Set(notes.map((n) => n.note));
+  const shared = new Map<number, Pad[]>();
+  for (const note of [...shown].sort((a, b) => a - b)) {
+    const onNote = track.pads.filter((p) => p.note === note);
+    if (onNote.length > 1) shared.set(note, onNote);
+  }
+  return sharedLine(track, shared);
+}
+
 /** Lines for a selection of pads: notes shared by several pads, then pads without notes in the window. */
 function focusLines(focus: PadFocus, notes: readonly Note[], w: BarRange): string[] {
-  const out: string[] = [];
-  for (const [note, pads] of focus.shared) {
-    const titles = pads.map((p) => padTitle(focus.track, p));
-    const last = titles.pop()!;
-    out.push(`${titles.join(", ")} and ${last} are on the same note (${noteName(note)}) and cannot be told apart.`);
-  }
+  const out = sharedLine(focus.track, focus.shared);
   const played = new Set(notes.map((n) => n.note));
   for (const p of focus.pads) {
     if (!played.has(p.note)) out.push(`${padTitle(focus.track, p)}: no notes in ${barsText(w.fromBar, w.toBar)}`);
@@ -430,12 +449,11 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
   ];
   const same = sameNotes(scene.clips);
   const entries = entriesFor(p, scene.clips, tracks);
-  const unread = pitchNotRead(entries.flatMap((e) => (e.track ? [e.track] : [])), seq);
-  if (unread) out.push(unread);
   if (entries.length === 0) out.push("No clips for the selected tracks.");
   const o: RenderOptions = { ...opts, seq };
   const shown = new Set<string>();
   const silent: string[] = [];
+  const shownTracks: Track[] = [];
   let blocks = 0;
   for (const e of entries) {
     const w = clipBars(e.clip, sig);
@@ -451,6 +469,7 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
       }
       out.push("", ...renderEntry(e, [], win, sig, o, [clipLine, loopLine], undefined, undefined, true));
       blocks++;
+      if (e.track) shownTracks.push(e.track);
       continue;
     }
     const notes = inBars(focusedNotes(e.clip, e, o), win, sig);
@@ -466,8 +485,11 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
     if (e.clip.automationEventCount) extra.push(`${e.clip.automationEventCount} automation events`);
     out.push("", ...renderEntry(e, notes, win, sig, o, extra, sameAs, inBars(audibleNotes(e.clip), win, sig)));
     blocks++;
+    if (e.track) shownTracks.push(e.track);
     shown.add(e.clip.trackName);
   }
+  const unread = pitchNotRead(shownTracks, seq);
+  if (unread) out.splice(2, 0, unread);
   if (silent.length) out.push("", blocks === 0 ? "No notes in this range." : `No notes in this range: ${silent.join(", ")}`);
   return out.join("\n");
 }
