@@ -14,8 +14,6 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] [020 Cleanup v1.1](specs/020-cleanup-v1.1/) · Phase: Review: [Follow-ups A](#a--cleanup-fixes-no-device), small
-      fixes without the device
 - [ ] Device questions: [Follow-ups C](#c--device-questions-research-first-then-one-device-session); manual and
       file research first (chop slices need no device), then one device session for the rest
 - [ ] Spec: assistant interface, [Follow-ups B](#b--assistant-interface-one-spec-ends-with-conversation-tests);
@@ -57,26 +55,7 @@ Sorted on 2026-12-11 into the three v1.1 groups; new entries go under "Unsorted"
 
 ### A · Cleanup fixes (no device)
 
-- [ ] Pad Perform settings missing from the file are reported as "no key set in Pad Perform", which is a wrong
-      statement, not an error. The block is in all 8 known files; if it goes missing, a format change in a newer
-      firmware is the likely cause (block `version` 6). Report "key unknown: Pad Perform settings missing in the
-      file" instead; Chromatic stays "no key set". Not fatal: the rest of the song is still readable. Changes
-      012/D11; test in `test/model.test.ts`. (Device test of #2, 2026-11-29)
-- [ ] A track number that belongs to a bus or an output gives "No notes in this range." instead of "not found" with the
-      track list. (Code review of #3, 2026-11-30; since 012)
-- [ ] `overview ""` (an empty variable in a script) lists every project as "similar"; an empty name should be a
-      usage error. (Code review of #2, 2026-11-30)
-- [ ] A changed host key (MPC reflashed) gets the hint for an unknown key ("connect once by hand"), which ssh then
-      refuses too; check for "IDENTIFICATION HAS CHANGED" and point to `ssh-keygen -R <host>`. (Code review of #2,
-      2026-11-30)
-- [ ] Errors outside the known cases end in a Node stack trace with exit 1 (which means "not found"): an unwritable
-      or full `~/.cache` (every read writes the local copy), a path like `notes.txt/x.xpj` (ENOTDIR), a bad character
-      reference in `CurrentProject`. A local file without read permission gets exit 4 ("invalid .xpj"). Wanted: one
-      line, a fitting exit code. (Code review of #2, 2026-11-30)
-- [ ] `list`: two known gaps in drive naming, testable without a second drive (the real test with two drives is
-      under observation): an unlabelled drive is numbered among all folders under `/media` (labelled ones and
-      non-mounts too), so the only unlabelled drive can show as "drive 2"; a mount path with a space (`\040` in
-      `/proc/mounts`) never gets its label. (Device test and code review of #2, 2026-11-29/30)
+Done in [020](specs/020-cleanup-v1.1/).
 
 ### B · Assistant interface (one spec, ends with conversation tests)
 
@@ -166,6 +145,8 @@ not, and how to check. An entry leaves the list with a finding (→ Follow-ups o
 
 ## Done
 
+- [x] [020 Cleanup v1.1](specs/020-cleanup-v1.1/) (2026-12-11, PR #13): follow-ups A; correct messages and exit codes,
+      exit 5 for local errors, drives in `list`
 - [x] [019 Clip play range](specs/019-clip-play-range/) (2026-12-11, PR #10): clips play from start to loop end, then
       the loop; loop off to the clip end; Arrange to the clip end
 - [x] [017 Sample length and pad settings](specs/017-sample-length-pad-settings/) (2026-12-11, PR #8): "Pad sound"
