@@ -14,12 +14,12 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] 025 Output formats: the rest of [Follow-ups B](#b--assistant-interface-one-spec-ends-with-conversation-tests)
-      (scene names, chord name, transpose split), checked by the conversation tests of 024
+- Nothing planned: the rest of [Follow-ups B](#b--assistant-interface-one-spec-ends-with-conversation-tests) waits
+  (no error from it in the conversation tests of 024); v2 comes first (2026-12-11).
 
 ## Then (v2: Lua script on the MPC)
 
-- [ ] [005 Sign and install a Lua script](specs/005-script-signing/) · Phase: Idea
+- [ ] [005 Sign and install a Lua script](specs/005-script-signing/) · Phase: Idea (grill phase started 2026-12-11)
 - [ ] [006 Probe: `mpc.exporter` and `project.Save`](specs/006-probe-exporter-save/) · Phase: Idea
 - [ ] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Idea
 - [ ] [008 Write notes into clips](specs/008-write-notes/) · Phase: Idea
@@ -57,7 +57,8 @@ Done in [020](specs/020-cleanup-v1.1/).
 
 ### B · Assistant interface (one spec, ends with conversation tests)
 
-Texts and repeats done in [024](specs/024-assistant-interface/); the format changes below go to 025.
+Texts and repeats done in [024](specs/024-assistant-interface/). The format changes below wait: none caused a wrong
+answer in the conversation tests of 024.
 
 - [ ] Show all scene and clip names in `overview`, nothing filtered: the user refers to parts by name, and the
       assistant sees name and notes side by side and can judge a misleading name better than a rule in the code.
