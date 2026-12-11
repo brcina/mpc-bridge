@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { parseProject, loadProject } from "../src/parse.ts";
 import { pitchShift, shiftNotes } from "../src/model.ts";
 import { fingerprint, sameNotes } from "../src/content.ts";
-import { describeKey, SCALES } from "../src/theory.ts";
+import { describeKey, fittingScales, keyTag, SCALES } from "../src/theory.ts";
 import { selectRange, type ChosenRange } from "../src/range.ts";
 import { renderMaterial, renderOverview, renderSequence, resolveScene } from "../src/render.ts";
 import type { Clip, Note, PlayRange, Project } from "../src/model.ts";
@@ -42,6 +42,7 @@ interface Build {
   scenes?: { name: string; clips: Record<string, unknown[]> }[];
   /** `null` leaves the Pad Perform block out of the file. */
   pad?: Record<string, unknown> | null;
+  seqName?: string;
 }
 
 function build(b: Build = {}): Project {
@@ -54,7 +55,7 @@ function build(b: Build = {}): Project {
       {
         key: 0,
         value: {
-          name: "Seq",
+          name: b.seqName ?? "Seq",
           lengthBars: b.lengthBars ?? 4,
           lengthPulses: (b.lengthBars ?? 4) * 3840,
           locators: {
@@ -241,7 +242,7 @@ test("padPerform: mapped as is, absent for Chromatic or missing", () => {
   assert.equal(build({ pad: {} }).padPerform, undefined);
 });
 
-test("020/D1: a missing Pad Perform block is reported as unknown, Chromatic as no key", () => {
+test("020/D1, 023/D4: a missing Pad Perform block is reported as unknown, Chromatic as unknown too", () => {
   const missing = build({ pad: null });
   assert.equal(missing.padPerform, undefined);
   assert.equal(missing.padPerformMissing, true);
@@ -250,11 +251,18 @@ test("020/D1: a missing Pad Perform block is reported as unknown, Chromatic as n
   assert.equal(build({ pad: { baseNote: "C#" } }).padPerformMissing, true);
   const chromatic = build({ pad: { baseNote: "C", scaleType: "Chromatic", startOctave: 2 } });
   assert.equal(chromatic.padPerformMissing, false);
-  assert.match(renderOverview(chromatic), /no key set in Pad Perform/);
+  assert.equal(chromatic.padPerformChromatic, true);
+  assert.match(
+    renderOverview(chromatic),
+    /key unknown: Pad Perform saved as Chromatic, which the MPC also stores for Blues, Flamenco, Gypsy, Hungarian Gypsy, Persian, Major Bebop and Whole Tone\n/,
+  );
 });
 
-test("scale table covers the usual scales", () => {
-  assert.equal(Object.keys(SCALES).length, 12);
+test("023/D5: the scale table holds the MPC's saved scales and the six recorded from its pads", () => {
+  assert.equal(Object.keys(SCALES).length, 19);
+  assert.deepEqual(SCALES["Aeolian"], SCALES["Natural Minor"]);
+  assert.deepEqual(SCALES["Hungarian Gypsy"], [0, 2, 3, 6, 7, 8, 11]);
+  assert.deepEqual(SCALES["Major Bebop"], [0, 2, 4, 5, 7, 8, 9, 11]);
 });
 
 test("key: notes outside the scale with share, bars and tracks", () => {
@@ -297,7 +305,7 @@ test("key: unknown scale, and no Pad Perform", () => {
   assert.deepEqual(f.outside, []);
   const none = build({ pad: { baseNote: "C", scaleType: "Chromatic" } });
   assert.equal(describeKey(none, seqOf(none)).declared, undefined);
-  assert.match(renderOverview(none), /no key set in Pad Perform/);
+  assert.match(renderOverview(none), /key unknown: Pad Perform saved as Chromatic/);
   assert.match(renderOverview(none), /too few notes for an estimate/);
 });
 
@@ -837,4 +845,85 @@ test("real 015: Berlin-35 Bass, Sub, Lead and the shifted estimate", () => {
   assert.match(renderOverview(p), /Sub: same notes as Bass, but transpose -12 vs -13/);
   // bars 5–8 of the Arrange play too (019/D3): 0.62 with bars 1–4 only
   assert.match(text, /estimate from notes: C# minor \(.*fit 0\.63\)/);
+});
+
+test("023/D8: keyTag reads [root scale] from a name, case and spaces aside", () => {
+  assert.deepEqual(keyTag("Verse [C# Hungarian Gypsy]"), { key: { root: "C#", scale: "Hungarian Gypsy" } });
+  assert.deepEqual(keyTag("Bridge [a  dorian]"), { key: { root: "A", scale: "Dorian" } });
+  assert.deepEqual(keyTag("Chorus [Eb Major]"), { key: { root: "Eb", scale: "Major" } });
+  assert.equal(keyTag("Late Night Blues"), undefined);
+  assert.deepEqual(keyTag("Bridge [A Dorien]"), { error: 'key tag "[A Dorien]" not read' });
+  assert.deepEqual(keyTag("Take [2]"), { error: 'key tag "[2]" not read' });
+  assert.deepEqual(keyTag("X [H Major]"), { error: 'key tag "[H Major]" not read' });
+});
+
+test("023/D8: a tag in a scene or sequence name sets that line's key before Pad Perform", () => {
+  const notes = [noteEvent(0, 60), noteEvent(960, 62), noteEvent(1920, 63)];
+  const p = build({
+    seqName: "Verse [D Dorian]",
+    pad: { baseNote: "C", scaleType: "Chromatic", startOctave: 2 },
+    arrange: { Bass: notes },
+    scenes: [
+      { name: "Bridge [C Natural Minor]", clips: { Bass: notes } },
+      { name: "Intro [C Dorien]", clips: { Bass: notes } },
+      { name: "Late Night Blues", clips: { Bass: notes } },
+    ],
+  });
+  const scene = (i: number) => renderMaterial(p, p.scenes[i]!).split("\n")[1]!;
+  assert.match(scene(0), /^Whole scene: key C Natural Minor \(scene name\) · no notes outside the scale/);
+  assert.match(scene(1), /^Whole scene: key tag "\[C Dorien\]" not read · key unknown: Pad Perform saved as Chromatic/);
+  assert.match(scene(2), /^Whole scene: key unknown: Pad Perform saved as Chromatic/);
+  const seq = renderSequence(p, seqOf(p), selectRange(seqOf(p)) as ChosenRange);
+  // D Dorian has no D#: the note 63 is outside
+  assert.match(seq, /Whole sequence: key D Dorian \(sequence name\) · outside the scale: D# /);
+  // the project line keeps Pad Perform
+  assert.match(renderOverview(p).split("\n")[0]!, /key unknown: Pad Perform saved as Chromatic/);
+});
+
+test("023/D9: fittingScales lists every scale and root holding all notes, common scales first", () => {
+  const n = (...pcs: number[]) =>
+    pcs.map((pc) => ({
+      time: 0,
+      note: 60 + pc,
+      velocity: 100,
+      length: 240,
+      probability: 100,
+      ratchet: 1,
+      muted: false,
+    }));
+  const fits = fittingScales(n(0, 2, 4, 5, 7, 9, 11));
+  assert.deepEqual(fits.slice(0, 2), ["C Major", "A Natural Minor"]);
+  assert.ok(!fits.some((f) => f.includes("Aeolian")));
+  assert.ok(fits.includes("D Dorian"));
+  // the same seven notes: G Flamenco is a mode of C Hungarian Gypsy, so both fit
+  assert.deepEqual(fittingScales(n(0, 2, 3, 6, 7, 8, 11)), ["G Flamenco", "C Hungarian Gypsy"]);
+  assert.deepEqual(fittingScales(n(0, 1, 2, 3, 4)), []);
+});
+
+test("023/D9: the key line names the fitting scales, at most five, or none", () => {
+  const notes = (pcs: number[]) => pcs.map((pc, i) => noteEvent(i * 480, 60 + pc));
+  const line = (pcs: number[]) => {
+    const p = build({ scenes: [{ name: "S", clips: { Bass: notes(pcs) } }] });
+    return renderMaterial(p, p.scenes[0]!).split("\n")[1]!;
+  };
+  assert.match(line([0, 2, 3, 6, 7, 8, 11]), / · notes fit: G Flamenco, C Hungarian Gypsy$/);
+  assert.match(
+    line([0, 4, 7]),
+    / · notes fit: C Major, F Major, G Major, D Natural Minor, E Natural Minor \(\+\d+ more\)$/,
+  );
+  assert.match(line([0, 1, 2, 3, 4]), / · notes fit no scale in the table$/);
+  assert.doesNotMatch(line([0, 4]), /notes fit/);
+});
+
+test("023/D5: Aeolian set in Pad Perform is checked like Natural Minor", () => {
+  const p = build({
+    pad: { baseNote: "A", scaleType: "Aeolian", startOctave: 2 },
+    arrange: { Bass: [noteEvent(0, 57), noteEvent(960, 61)] },
+  });
+  const f = describeKey(p, seqOf(p));
+  assert.equal(f.scaleKnown, true);
+  assert.deepEqual(
+    f.outside.map((o) => o.pitchClass),
+    ["C#"],
+  );
 });

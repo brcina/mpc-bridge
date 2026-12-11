@@ -20,6 +20,7 @@ import {
   type BarRange,
   type Clip,
   type Note,
+  type PadPerform,
   type Project,
   type Scene,
   type Sequence,
@@ -35,6 +36,7 @@ import {
   chordName,
   describeKey,
   describeKeyOfClips,
+  keyTag,
   estimateKey,
   lengthName,
   usedPitchClasses,
@@ -201,6 +203,8 @@ function percent(share: number): string {
   return v === 0 ? "<1%" : `${v}%`;
 }
 
+const FITS_SHOWN = 5;
+
 function keyLine(facts: KeyFacts): string {
   const parts: string[] = [];
   if (facts.declared && !facts.rootKnown)
@@ -220,19 +224,40 @@ function keyLine(facts: KeyFacts): string {
       ? `estimate from notes: ${facts.estimate.name} (alternative ${facts.estimate.alternative}, fit ${facts.estimate.score.toFixed(2)})`
       : "too few notes for an estimate",
   );
+  if (facts.fits)
+    parts.push(
+      facts.fits.length === 0
+        ? "notes fit no scale in the table"
+        : `notes fit: ${facts.fits.slice(0, FITS_SHOWN).join(", ")}${facts.fits.length > FITS_SHOWN ? ` (+${facts.fits.length - FITS_SHOWN} more)` : ""}`,
+    );
   return parts.join(" · ");
 }
 
-function declaredKey(p: Project): string {
+const LOST_SCALES = "Blues, Flamenco, Gypsy, Hungarian Gypsy, Persian, Major Bebop and Whole Tone";
+
+function padPerformKey(p: Project): string {
   if (p.padPerform) return `key ${p.padPerform.root} ${p.padPerform.scale} (Pad Perform)`;
-  return p.padPerformMissing ? "key unknown: Pad Perform settings missing in the file" : "no key set in Pad Perform";
+  if (p.padPerformMissing) return "key unknown: Pad Perform settings missing in the file";
+  // the parser leaves only Chromatic here: the MPC writes it for seven scales it does not save
+  return `key unknown: Pad Perform saved as Chromatic, which the MPC also stores for ${LOST_SCALES}`;
+}
+
+/** The key a sequence or scene line uses and its text: a tag in its name, else Pad Perform. */
+function declaredKey(
+  p: Project,
+  tagged?: { name: string; kind: "scene" | "sequence" },
+): { key?: PadPerform; text: string } {
+  const tag = tagged ? keyTag(tagged.name) : undefined;
+  if (tag && "key" in tag) return { key: tag.key, text: `key ${tag.key.root} ${tag.key.scale} (${tagged!.kind} name)` };
+  const text = padPerformKey(p);
+  return { key: p.padPerform, text: tag ? `${tag.error} · ${text}` : text };
 }
 
 export function renderOverview(p: Project): string {
   const selected = resolveSequence(p);
   const out: string[] = [];
   const sig = ts(selected);
-  const key = declaredKey(p);
+  const key = padPerformKey(p);
   out.push(
     `Project ${p.name ?? "(unnamed)"} · ${p.bpm} BPM · ${sig.beatsPerBar}/${(4 * PPQ) / sig.beatLength} · ${key}`,
   );
@@ -520,7 +545,8 @@ export function renderSequence(
   out.push(
     `${title} · ${label}${barsText(w.fromBar, w.toBar)}${sequenceLoopText(seq, sig)} · ${effectiveBpm(p, seq)} BPM`,
   );
-  out.push(`Whole sequence: ${declaredKey(p)} · ${keyLine(describeKey(p, seq))}`);
+  const seqKey = declaredKey(p, { name: seq.name, kind: "sequence" });
+  out.push(`Whole sequence: ${seqKey.text} · ${keyLine(describeKey(p, seq, seqKey.key))}`);
   if (sel.notice) out.push(`notice: ${sel.notice}`);
   const entries = entriesFor(p, seq.arrangement, tracks);
   const same = sameNotes(seq.arrangement);
@@ -567,9 +593,10 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
   const sig = ts(seq);
   const bars = opts.bars;
   const length = bars ? barsText(bars.startBar, bars.endBar) : `longest clip ${scene.lengthBars} bars`;
+  const sceneKey = declaredKey(p, { name: scene.name, kind: "scene" });
   const out: string[] = [
     `## Scene ${scene.number} "${scene.name}" · ${plural(scene.clips.length, "clip")} · ${length} · ${effectiveBpm(p, seq)} BPM · material`,
-    `Whole scene: ${declaredKey(p)} · ${keyLine(describeKeyOfClips(p, scene.clips, sig, seq))}`,
+    `Whole scene: ${sceneKey.text} · ${keyLine(describeKeyOfClips(p, scene.clips, sig, seq, sceneKey.key))}`,
   ];
   const same = sameNotes(scene.clips);
   const entries = entriesFor(p, scene.clips, tracks);
