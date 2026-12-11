@@ -7,7 +7,7 @@ import { materialText, overviewText, sequenceText } from "../src/views.ts";
 import { describeError } from "../src/messages.ts";
 import type { FetchError } from "../src/errors.ts";
 import { loadProject } from "../src/parse.ts";
-import { makeXpj, songData } from "./helpers.ts";
+import { makePad, makeXpj, songData } from "./helpers.ts";
 import { fixture } from "./fixture.ts";
 
 const project = parseProject(decodeXpj(makeXpj(songData())));
@@ -95,10 +95,10 @@ test("004/D5: MCP messages name no CLI commands and no cache", () => {
 function padProject() {
   const p = parseProject(decodeXpj(makeXpj(songData())));
   p.tracks[0]!.pads = [
-    { index: 0, label: "A01", note: 36, sampleNames: ["Kick"] },
-    { index: 1, label: "A02", note: 38, sampleNames: ["Snare"] },
-    { index: 2, label: "A03", note: 40, sampleNames: ["Hat"] },
-    { index: 4, label: "A05", note: 36, sampleNames: ["Kick 2"] },
+    makePad(0, 36, ["Kick"]),
+    makePad(1, 38, ["Snare"]),
+    makePad(2, 40, ["Hat"]),
+    makePad(4, 36, ["Kick 2"]),
   ];
   return p;
 }
@@ -162,7 +162,7 @@ test("016/D6: header names the selected pads, counts cover them only, silent pad
 
 test("016/D6: with pads the entry is shown even when no selected pad has notes", () => {
   const r = text(sequenceText(padProject(), { pads: ["A03"], ...kit }));
-  assert.match(r, /pads A03 Hat · 0 notes\nA03 Hat: no notes in bars 1–4$/);
+  assert.match(r, /pads A03 Hat · 0 notes\nA03 Hat: no notes in bars 1–4\nPad sound:\nA03 Hat · /);
   assert.doesNotMatch(r, /No notes in this range/);
 });
 
@@ -259,7 +259,8 @@ test("016/AC1, AC7: Berlin-35 TrapSoul, bars 1-2, Kick and A03: the example of t
   const example = /```\nget_sequence \{ "bars": "1-2", "tracks": \["TrapSoul"\], "pads": \["Kick", "A03"\] \}\n\n([^`]*)```/.exec(spec)![1]!.trimEnd().split("\n");
   assert.equal(example[1], "...");
   // the example leaves out the "more notes past the clip end" and the Grid line between header and ruler
-  assert.deepEqual([lines[0], lines[3], ...lines.slice(-4)], [example[0], example[2], ...example.slice(3)], r);
+  const shown = lines.slice(0, lines.indexOf("Pad sound:")); // 017 adds the block after the grid
+  assert.deepEqual([shown[0], shown[3], ...shown.slice(-4)], [example[0], example[2], ...example.slice(3)], r);
   assert.doesNotMatch(r, /Snare/);
 });
 

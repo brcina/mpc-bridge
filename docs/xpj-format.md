@@ -149,7 +149,33 @@ Notes in drum clips are **MIDI notes** (36, 37, …), not pad numbers. `padNoteM
 and so on. `mpc-bridge` only returns pads with at least one active sample layer.
 
 Sample metadata may contain key and tempo, e.g. `"key": "F# Natural Minor", "tempo": 90.0`.
-That is a good hint at the song's key.
+That is a good hint at the song's key. Many drum programs have no `program.samples[]`; the project's own list
+`data.samples` has every sample (same fields), found by the sample name.
+
+**Pad settings** (`instruments[i]`, one pad):
+
+| Field                              | Meaning                                                                                             |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `triggerMode`                      | 0 one shot, 1 note off, 2 note on, 3 toggle (device checks 2026-12-06)                              |
+| `monophonic`, `polyphony`          | Mono (the next note on the pad cuts it); with `monophonic` false, `polyphony` 0 is "Poly", N voices |
+| `whichMuteGroup`                   | Mute group number, 0 = off                                                                          |
+| `muteTargets`, `simultPlayTargets` | `{ value0 … value3 }`: pads counted from 1 (A01 = 1), 0 = none                                      |
+| `warpEnable`, `bpmLock`, `tempo`   | Warp, BPM Sync (`bpmLock`) and the pad BPM; stored per pad, the manual places them per layer        |
+| `stretchPercentage`                | Stretch without BPM Sync (not evaluated)                                                            |
+| `coarseTune`, `fineTune`           | Pad tune                                                                                            |
+
+**Layer** (`layersv[j]`): `sampleName`, `sampleFile` (the WAV in `<project>_[ProjectData]/`), `sliceIndex` (129 =
+Slice "Pad", 128 = "All", below 128 a Chop slice), `sampleStart`/`sampleEnd` (0 everywhere seen), `coarseTune`,
+`fineTune`, `pitch`, and `sliceInfo`:
+
+| Field                      | Meaning                                                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `sliceInfo.Start`, `End`   | Played part of the sample, in frames. **`End` is the last frame**: frames = `End` − `Start` + 1; `End` 0 on some layers = to the end of the file |
+| `sliceInfo.LoopMode`       | Pad Loop: 0 off, 1–3 a direction (by the manual's order Forward, Reverse, Alternating)                                                           |
+| `sliceInfo.NumLoopRepeats` | Repeats, 0 = endless                                                                                                                             |
+
+The sample rate is **not** in the project: it is in the WAV header (44.1 and 48 kHz are mixed in one project; 32-bit
+float files exist). `mpc-bridge` reads the first 4096 bytes of each file (`src/wav.ts`).
 
 ---
 
@@ -297,6 +323,9 @@ Notes past the clip end are inaudible leftovers (ADR 0003).
 | `src/content.ts` | Clip fingerprints, tracks with the same notes                                                                                                                 |
 | `src/range.ts`   | Range selection by locator or bars                                                                                                                            |
 | `src/theory.ts`  | Key estimate (Krumhansl), declared key facts, chord names, note lengths                                                                                       |
+| `src/wav.ts`     | WAV header: sample rate and frames                                                                                                                            |
+| `src/samples.ts` | Sample files of a project: local lookup, cache file for a project on the MPC                                                                                  |
+| `src/sound.ts`   | Pad length, hits per note, "Pad sound" lines                                                                                                                  |
 | `src/render.ts`  | Text output for assistants and the terminal: overview, sequence, material, drum grid                                                                          |
 | `src/cli.ts`     | CLI: `overview`, `sequence`, `material`                                                                                                                       |
 | `test/*.test.ts` | Tests: synthetic + against the sample projects                                                                                                                |

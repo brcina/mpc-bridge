@@ -3,6 +3,8 @@
  * Times are in MPC pulses (ticks): 960 per quarter note.
  */
 
+import type { SampleFiles } from "./samples.ts";
+
 export const PPQ = 960;
 
 export type TrackKind =
@@ -37,6 +39,8 @@ export interface Project {
   scenes: Scene[];
   /** Declared key, a hint (notes outside it are allowed). Absent if none is set (Chromatic) or the setting is missing. */
   padPerform?: PadPerform;
+  /** Where the sample files (WAV headers) are looked up; every file is `missing` until the loader sets it. */
+  sampleFiles: SampleFiles;
 }
 
 export interface PadPerform {
@@ -101,6 +105,43 @@ export interface Pad {
   /** MIDI note that triggers this pad */
   note: number;
   sampleNames: string[];
+  /** 0 one shot, 1 note off, 2 note on, 3 toggle; other values kept as read. */
+  triggerMode: number;
+  monophonic: boolean;
+  polyphony: number;
+  /** 0 = off */
+  muteGroup: number;
+  /** Pad indexes (value − 1), zeros dropped. */
+  muteTargets: number[];
+  /** Same, for Simultaneous Play. */
+  simultTargets: number[];
+  warp: boolean;
+  /** `bpmLock` */
+  bpmSync: boolean;
+  /** Pad BPM */
+  tempo: number;
+  /** Pad coarse or fine tune not 0. */
+  tuned: boolean;
+  /** Active layers with a sample, in order. */
+  layers: Layer[];
+}
+
+export interface Layer {
+  sampleName: string;
+  sampleFile?: string;
+  sliceIndex: number;
+  /** `sliceInfo.Start`, in frames */
+  start: number;
+  /** `sliceInfo.End`, the last frame; 0 = to the end of the file */
+  end: number;
+  /** `sampleStart` or `sampleEnd` not 0 (never seen) */
+  sampleTrim: boolean;
+  /** `sliceInfo.LoopMode`, 0 = off */
+  loopMode: number;
+  /** `sliceInfo.NumLoopRepeats`, 0 = endless */
+  loopRepeats: number;
+  /** Layer coarse tune, fine tune or pitch not 0. */
+  tuned: boolean;
 }
 
 export interface SampleInfo {

@@ -28,6 +28,7 @@ import {
 } from "./model.ts";
 import { sameNotes } from "./content.ts";
 import { padTitle, rowLabels, type PadFocus } from "./pads.ts";
+import { soundBlock } from "./sound.ts";
 import { WHOLE_SEQUENCE_MAX_BARS, barsText, type ChosenRange } from "./range.ts";
 import { chordName, describeKey, describeKeyOfClips, estimateKey, lengthName, usedPitchClasses, type KeyFacts } from "./theory.ts";
 
@@ -296,6 +297,8 @@ function renderEntry(
   basis?: readonly Note[],
   /** Only the header and `extra`: no pad lines and no notes. */
   headerOnly = false,
+  /** The "Pad sound" block of a drum kit (empty: none). */
+  sound: readonly string[] = [],
 ): string[] {
   const focus = opts.focus && e.track === opts.focus.track ? opts.focus : undefined;
   const padsText = focus ? ` · pads ${focus.pads.map((p) => padTitle(focus.track, p)).join(", ")}` : "";
@@ -312,9 +315,39 @@ function renderEntry(
   if (headerOnly) return out;
   if (focus && !sameAs) out.push(...focusLines(focus, notes, w));
   else if (!focus && !sameAs && e.track?.kind === "drum") out.push(...sharedNoteLines(e.track, notes));
-  if (notes.length === 0 || sameAs) return out;
-  out.push(e.track && isDrumTrack(e.track) ? renderDrumGrid(e.track, notes, sig, w, opts, basis) : renderMelodic(notes, sig, shift));
+  if (notes.length > 0 && !sameAs) {
+    out.push(e.track && isDrumTrack(e.track) ? renderDrumGrid(e.track, notes, sig, w, opts, basis) : renderMelodic(notes, sig, shift));
+  }
+  out.push(...sound);
   return out;
+}
+
+/**
+ * The "Pad sound" block of a drum kit for the bars shown (D2). `timelineEnd` is where the sequence or the clip's
+ * played part ends; `offset` moves the clip's note times onto the sequence.
+ */
+function soundFor(
+  p: Project,
+  e: Entry,
+  shown: readonly Note[],
+  w: BarRange,
+  sig: TimeSignature,
+  opts: RenderOptions,
+  timelineEnd: number,
+  offset: number,
+): string[] {
+  if (e.track?.kind !== "drum" || e.track.pads.length === 0) return [];
+  const ppb = pulsesPerBar(sig);
+  return soundBlock({
+    track: e.track,
+    notes: audibleNotes(e.clip),
+    shown,
+    ...(opts.focus && e.track === opts.focus.track && { focus: opts.focus.pads }),
+    files: p.sampleFiles,
+    bpm: effectiveBpm(p, opts.seq),
+    window: { start: (w.fromBar - 1) * ppb, end: w.toBar * ppb, timelineEnd, ts: sig },
+    offset,
+  });
 }
 
 /** One line per note that several pads play: they cannot be told apart. */
@@ -411,15 +444,18 @@ export function renderSequence(
   const blocks: string[][] = [];
   const shown = new Set<string>();
   const shownTracks: Track[] = [];
+  let soundBlocks = 0;
   const o: RenderOptions = { ...opts, seq };
   for (const e of entries) {
     const inWindow = inBars(audibleNotes(e.clip), w, sig);
     const notes = inBars(focusedNotes(e.clip, e, o), w, sig);
     const focused = o.focus !== undefined && e.track === o.focus.track;
-    if (notes.length === 0 && !focused) {
+    const sound = soundFor(p, e, notes, w, sig, o, seq.lengthPulses, e.clip.startPulses);
+    if (notes.length === 0 && !focused && sound.length === 0) {
       silent.push(e.name);
       continue;
     }
+    if (sound.length) soundBlocks++;
     if (e.track) shownTracks.push(e.track);
     const first = same.get(e.clip.trackName);
     const sameAs = first !== undefined && shown.has(first) ? sameAsText(p, seq, e, first, "shown above") : undefined;
@@ -428,11 +464,12 @@ export function renderSequence(
       ...hiddenText(e.clip, e, o),
       ...(first !== undefined && !sameAs ? [sameAsText(p, seq, e, first, "not selected")] : []),
     ];
-    blocks.push(renderEntry(e, notes, w, sig, o, extra, sameAs, inWindow));
+    blocks.push(renderEntry(e, notes, w, sig, o, extra, sameAs, inWindow, false, sound));
     shown.add(e.clip.trackName);
   }
   const unread = pitchNotRead(shownTracks, seq);
   if (unread) out.splice(2, 0, unread);
+  if (p.sampleFiles.unavailable && soundBlocks > 0) out.splice(1, 0, p.sampleFiles.unavailable);
   for (const b of blocks) out.push("", ...b);
   if (blocks.length === 0) out.push("No notes in this range.");
   else if (silent.length) out.push("", `No notes in this range: ${silent.join(", ")}`);
@@ -456,6 +493,7 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
   const silent: string[] = [];
   const shownTracks: Track[] = [];
   let blocks = 0;
+  let soundBlocks = 0;
   for (const e of entries) {
     const w = clipBars(e.clip, sig);
     // the bars the entry shows: the clip's, cut to the asked range
@@ -475,22 +513,25 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
     }
     const notes = inBars(focusedNotes(e.clip, e, o), win, sig);
     const focused = o.focus !== undefined && e.track === o.focus.track;
-    if (bars && notes.length === 0 && !focused && !loopLine) {
+    const sound = soundFor(p, e, notes, win, sig, o, playRange(e.clip).end, 0);
+    if (bars && notes.length === 0 && !focused && !loopLine && sound.length === 0) {
       silent.push(e.name);
       continue;
     }
+    if (sound.length) soundBlocks++;
     const first = same.get(e.clip.trackName);
     const sameAs = first !== undefined && shown.has(first) ? sameAsText(p, seq, e, first, "shown above") : undefined;
     const extra = [...octaveWarning(p, e, seq), clipLine, ...(loopLine ? [loopLine] : []), ...hiddenText(e.clip, e, o, bars ? { win, sig } : undefined)];
     if (first !== undefined && !sameAs) extra.push(sameAsText(p, seq, e, first, "not selected"));
     if (e.clip.automationEventCount) extra.push(`${e.clip.automationEventCount} automation events`);
-    out.push("", ...renderEntry(e, notes, win, sig, o, extra, sameAs, inBars(audibleNotes(e.clip), win, sig)));
+    out.push("", ...renderEntry(e, notes, win, sig, o, extra, sameAs, inBars(audibleNotes(e.clip), win, sig), false, sound));
     blocks++;
     if (e.track) shownTracks.push(e.track);
     shown.add(e.clip.trackName);
   }
   const unread = pitchNotRead(shownTracks, seq);
   if (unread) out.splice(2, 0, unread);
+  if (p.sampleFiles.unavailable && soundBlocks > 0) out.splice(1, 0, p.sampleFiles.unavailable);
   if (blocks === 0 && silent.length) out.push("No notes in this range.");
   else if (silent.length) out.push("", `No notes in this range: ${silent.join(", ")}`);
   return out.join("\n");

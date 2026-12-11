@@ -5,10 +5,10 @@ import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildProjects, parseListing } from "../src/projects.ts";
-import { classify, discover, discoveryScript, shellQuote, transfer } from "../src/device.ts";
+import { classify, discover, discoveryScript, parseSampleHeaders, readSampleHeaders, sampleHeadersScript, shellQuote, transfer, type SshRunner } from "../src/device.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { FetchFailure } from "../src/errors.ts";
-import { fail, fakeMpc, listingText, ok } from "./helpers.ts";
+import { fail, fakeMpc, listingText, ok, sampleStream, wavHeader } from "./helpers.ts";
 
 const host = "root@mpc.example";
 
@@ -122,4 +122,46 @@ test("003/D18: the discovery script run with local sh lists the right files and 
   } finally {
     chmodSync(join(base, "media/disk-a/Projects/locked"), 0o755);
   }
+});
+
+// ---- 017: WAV headers over SSH ----
+
+test("017/D4: the header script quotes the folder and is valid sh", () => {
+  const script = sampleHeadersScript("/media/a/Projects/Tom's [x]_[ProjectData]");
+  assert.match(script, /^d='\/media\/a\/Projects\/Tom'\\''s \[x\]_\[ProjectData\]'\n/);
+  execFileSync("sh", ["-n"], { input: script });
+});
+
+test("017/D4: the script run with local sh gives each header, shorter and longer than 4096 bytes", async () => {
+  const dir = join(mkdtempSync(join(tmpdir(), "mpc-bridge-wav-")), "Tom's [x]_[ProjectData]");
+  mkdirSync(dir);
+  const small = wavHeader({ rate: 44100, frames: 7327 });
+  const big = Buffer.concat([wavHeader({ rate: 48000, frames: 687761, extra: ["atem", "smpl", "meta"] }), Buffer.alloc(9000, 7)]);
+  writeFileSync(join(dir, "Kick one.wav"), small);
+  writeFileSync(join(dir, "Keys $1.WAV"), big);
+  writeFileSync(join(dir, "Garbage.wav"), Buffer.from("this is not a wav"));
+  writeFileSync(join(dir, "notes.txt"), "ignored");
+  const run: SshRunner = async (_args, { input }) => ({ stdout: execFileSync("sh", ["-s"], { input }), stderr: "", code: 0 });
+  const files = await readSampleHeaders(run, { ...DEFAULT_CONFIG, host }, dir);
+  assert.deepEqual(files, {
+    "Kick one.wav": { rate: 44100, frames: 7327 },
+    "Keys $1.WAV": { rate: 48000, frames: 687761 },
+    "Garbage.wav": "unreadable",
+  });
+});
+
+test("017/D4: no folder is undefined; the headers are read in one ssh call", async () => {
+  const mpc = fakeMpc(ok(""), {}, ok("NODIR\n"));
+  assert.equal(await readSampleHeaders(mpc.run, { ...DEFAULT_CONFIG, host }, "/media/a/Projects/x_[ProjectData]"), undefined);
+  assert.equal(mpc.calls.length, 1);
+  assert.deepEqual(mpc.calls[0]!.args.slice(-2), ["sh", "-s"]);
+});
+
+test("017/D4: a stream is split by the announced lengths, a cut-off file is unreadable", () => {
+  const a = wavHeader({ rate: 48000, frames: 10 });
+  const b = wavHeader({ rate: 44100, frames: 20 });
+  const stream = sampleStream([{ name: "a.wav", bytes: a }, { name: "b.wav", bytes: b }]);
+  assert.deepEqual(parseSampleHeaders(stream), { "a.wav": { rate: 48000, frames: 10 }, "b.wav": { rate: 44100, frames: 20 } });
+  assert.deepEqual(parseSampleHeaders(stream.subarray(0, stream.length - 5)), { "a.wav": { rate: 48000, frames: 10 }, "b.wav": "unreadable" });
+  assert.deepEqual(parseSampleHeaders(Buffer.alloc(0)), {});
 });

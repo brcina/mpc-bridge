@@ -1,3 +1,6 @@
+import type { Pad, Track } from "../src/model.ts";
+import type { SampleFiles } from "../src/samples.ts";
+import type { WavInfo } from "../src/wav.ts";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -39,11 +42,15 @@ export interface FakeMpc {
   calls: { args: string[]; input?: string }[];
 }
 
-/** Fake `ssh`: discovery (`sh -s`) returns `discovery`, `cat '<path>'` returns `files[path]`. */
-export function fakeMpc(discovery: SshResult, files: Record<string, Buffer> = {}): FakeMpc {
+/** The call that reads the WAV headers of a sample folder (017). */
+export const isSamplesCall = (input?: string) => input?.startsWith("d='") ?? false;
+
+/** Fake `ssh`: discovery (`sh -s`) returns `discovery`, `cat '<path>'` returns `files[path]`, the sample header script returns `samples` (default: no folder). */
+export function fakeMpc(discovery: SshResult, files: Record<string, Buffer> = {}, samples: SshResult = ok("NODIR\n")): FakeMpc {
   const calls: FakeMpc["calls"] = [];
   const run: SshRunner = async (args, options) => {
     calls.push({ args, ...(options.input !== undefined && { input: options.input }) });
+    if (isSamplesCall(options.input)) return samples;
     if (args.includes("sh")) return discovery;
     const cmd = args[args.length - 1]!;
     const m = /^cat '(.*)'$/.exec(cmd);
@@ -98,4 +105,78 @@ export function songData(): unknown {
       ],
     })),
   };
+}
+
+/** A made-up WAV header: `chunks` before `data`, then a data chunk header (no sample bytes). */
+export function wavHeader(o: { rate: number; frames: number; format?: number; bits?: number; channels?: number; extra?: string[]; withData?: boolean }): Buffer {
+  const channels = o.channels ?? 2;
+  const bits = o.bits ?? 16;
+  const blockAlign = (channels * bits) / 8;
+  const fmt = Buffer.alloc(24);
+  fmt.write("fmt ", 0, "latin1");
+  fmt.writeUInt32LE(16, 4);
+  fmt.writeUInt16LE(o.format ?? 1, 8);
+  fmt.writeUInt16LE(channels, 10);
+  fmt.writeUInt32LE(o.rate, 12);
+  fmt.writeUInt32LE(o.rate * blockAlign, 16);
+  fmt.writeUInt16LE(blockAlign, 20);
+  fmt.writeUInt16LE(bits, 22);
+  const extra = (o.extra ?? []).map((id) => {
+    const b = Buffer.alloc(8 + 100);
+    b.write(id, 0, "latin1");
+    b.writeUInt32LE(100, 4);
+    return b;
+  });
+  const data = Buffer.alloc(8);
+  data.write("data", 0, "latin1");
+  data.writeUInt32LE(o.frames * blockAlign, 4);
+  const head = Buffer.alloc(12);
+  head.write("RIFF", 0, "latin1");
+  head.writeUInt32LE(4 + 24 + extra.reduce((s, b) => s + b.length, 0) + 8 + o.frames * blockAlign, 4);
+  head.write("WAVE", 8, "latin1");
+  return Buffer.concat([head, fmt, ...extra, ...(o.withData === false ? [] : [data])]);
+}
+
+/** A pad with the settings of an untouched one (one shot, poly, no groups, no warp) and one layer per sample name. */
+export function makePad(index: number, note: number, sampleNames: string[], over: Partial<Pad> = {}): Pad {
+  return {
+    index,
+    label: `${String.fromCharCode(65 + Math.floor(index / 16))}${String((index % 16) + 1).padStart(2, "0")}`,
+    note,
+    sampleNames,
+    triggerMode: 0,
+    monophonic: false,
+    polyphony: 0,
+    muteGroup: 0,
+    muteTargets: [],
+    simultTargets: [],
+    warp: false,
+    bpmSync: true,
+    tempo: 0,
+    tuned: false,
+    layers: sampleNames.map((sampleName) => ({
+      sampleName, sampleFile: `${sampleName}.wav`, sliceIndex: 129, start: 0, end: 0, sampleTrim: false, loopMode: 0, loopRepeats: 0, tuned: false,
+    })),
+    ...over,
+  };
+}
+
+/** A drum kit track around `pads`. */
+export function makeKit(pads: Pad[], samples: Track["samples"] = []): Track {
+  return {
+    index: 0, name: "Kit", kind: "drum", programType: 0, programName: "Kit", mute: false, volume: 1, pan: 0.5, transposition: 0,
+    keygroupTranspose: 0, velocityScale: 1, pads, samples,
+  };
+}
+
+/** `SampleFiles` from a table by file name; a name not in it is missing. */
+export function sampleFilesOf(table: Record<string, WavInfo | "unreadable">, unavailable?: string): SampleFiles {
+  return { get: (file) => table[file] ?? "missing", ...(unavailable && { unavailable }) };
+}
+
+/** What `sampleHeadersScript` prints on the MPC for these files: size, name and at most 4096 bytes each. */
+export function sampleStream(files: { name: string; bytes: Buffer }[]): Buffer {
+  return Buffer.concat(
+    files.flatMap((f) => [Buffer.from(`WAV\t${f.bytes.length}\t${f.name}\n`), f.bytes.subarray(0, 4096)]),
+  );
 }

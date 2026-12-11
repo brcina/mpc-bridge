@@ -182,3 +182,25 @@ test("003/D11: on a tie the saved file wins without the newer-than note", async 
   const { deps } = setup("", [saved, { ...auto, mtime: saved.mtime }]);
   assert.equal((await resolveSource("berlin-35", deps, "song")).line, "Source: MPC · Berlin-35 · saved 2026-11-28 11:21 (2 days ago) · drive 1");
 });
+
+test("017/D4: the source says where the sample files are: on the MPC next to the .xpj, also for an AutoSave", async () => {
+  const older = { ...auto, mtime: local(2026, 11, 28, 10, 0) };
+  const viaSaved = await resolveSource("berlin-35", setup(saved.path, [saved, older]).deps, "song");
+  assert.deepEqual(viaSaved.samples, {
+    kind: "device",
+    cacheFile: `${viaSaved.path}.samples.json`,
+    dir: `${A}/Berlin-35_[ProjectData]`,
+    xpj: { mtime: saved.mtime, size: xpj.length },
+  });
+  // an AutoSave folder has its own sample folder next to its .xpj
+  const viaAuto = await resolveSource("berlin-35", setup(saved.path, [saved, auto]).deps, "song");
+  assert.equal(viaAuto.samples.kind === "device" && viaAuto.samples.dir, `${A}/Berlin-35_[AutoSave]/Berlin-35_[ProjectData]`);
+});
+
+test("017/D4: a local file's samples are looked up next to it", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "mpc-bridge-file-"));
+  const file = join(dir, "Local.xpj");
+  writeFileSync(file, xpj);
+  const { deps } = setup("", []);
+  assert.deepEqual((await resolveSource(file, deps, "song")).samples, { kind: "local", xpjPath: file });
+});

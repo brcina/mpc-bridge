@@ -1,10 +1,11 @@
 import { statSync } from "node:fs";
-import { basename } from "node:path";
+import { basename, dirname } from "node:path";
 import { decodeXpj } from "./xpj.ts";
 import { cacheDir, loadConfig } from "./config.ts";
 import { discover, transfer, type SshRunner } from "./device.ts";
 import { FetchFailure } from "./errors.ts";
 import { copyIsCurrent, copyPath, saveCopy } from "./copy.ts";
+import { samplesDirName } from "./samples.ts";
 import { buildProjects, chooseByName, projectNameOf, type DeviceProject, type Projects } from "./projects.ts";
 
 export interface Deps {
@@ -20,7 +21,13 @@ export interface ResolvedSource {
   label: string;
   /** `Source: …` */
   line: string;
+  /** Where the sample files (WAV headers) are looked up. */
+  samples: SamplesSource;
 }
+
+export type SamplesSource =
+  | { kind: "local"; xpjPath: string }
+  | { kind: "device"; cacheFile: string; dir: string; xpj: { mtime: number; size: number } };
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
@@ -63,7 +70,7 @@ function localFile(arg: string, now: Date): ResolvedSource | undefined {
     if (/\.xpj$/i.test(arg)) throw new FetchFailure({ kind: "fileNotFound", path: arg });
     return undefined;
   }
-  return { path: arg, name: projectNameOf(arg), label: arg, line: `Source: file · ${arg} · modified ${stamped(st.mtimeMs / 1000, now)}` };
+  return { path: arg, name: projectNameOf(arg), label: arg, line: `Source: file · ${arg} · modified ${stamped(st.mtimeMs / 1000, now)}`, samples: { kind: "local", xpjPath: arg } };
 }
 
 /** Resolves a source argument to a local file: the given file, or the project read from the MPC. */
@@ -91,7 +98,14 @@ export async function resolveSource(arg: string | undefined, deps: Deps, mode: "
   const dev = project.state.file;
   const line = deviceLine(project, deps.now());
   const path = copyPath(cacheDir(deps.env), project.driveKey, project.name);
-  const result = { path, name: project.name, label: basename(dev.path), line };
+  const samples: SamplesSource = {
+    kind: "device",
+    cacheFile: `${path}.samples.json`,
+    // an AutoSave folder has its own sample folder next to its .xpj, as a saved project has
+    dir: `${dirname(dev.path)}/${samplesDirName(project.name)}`,
+    xpj: { mtime: dev.mtime, size: dev.size },
+  };
+  const result = { path, name: project.name, label: basename(dev.path), line, samples };
   if (copyIsCurrent(path, dev)) return result;
 
   const bytes = await transfer(deps.run, config, dev.path);
