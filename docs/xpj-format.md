@@ -162,7 +162,7 @@ That is a good hint at the song's key. Many drum programs have no `program.sampl
 | `muteTargets`, `simultPlayTargets` | `{ value0 … value3 }`: pads counted from 1 (A01 = 1), 0 = none                                      |
 | `warpEnable`, `bpmLock`, `tempo`   | Warp, BPM Sync (`bpmLock`) and the pad BPM; stored per pad, the manual places them per layer        |
 | `stretchPercentage`                | Stretch without BPM Sync (not evaluated)                                                            |
-| `coarseTune`, `fineTune`           | Pad tune: semitones and cents; adds to the layer's tune (assumed, see spec 021)                     |
+| `coarseTune`, `fineTune`           | Pad tune: semitones and cents; adds to the program's and the layer's tune (assumed, spec 021)       |
 
 **Layer** (`layersv[j]`): `sampleName`, `sampleFile` (the WAV in `<project>_[ProjectData]/`), `sliceIndex` (129 =
 Slice "Pad", 128 = "All", below 128 a Chop slice; a layer without it is treated as 129), `sampleStart`/`sampleEnd` (0 everywhere seen), `coarseTune`

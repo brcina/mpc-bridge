@@ -397,6 +397,21 @@ test("021/D1: layer tune is pitch, or coarse + fine / 100 without it; pad tune i
   );
 });
 
+test("021/D1: the program's tune (Program Edit, the whole kit) adds to every pad's tune", () => {
+  const p = kitProject([], {
+    drum: {
+      coarseTune: 12,
+      fineTune: 0,
+      pitch: 12,
+      instruments: [instrument({ coarseTune: 1, fineTune: 0 }), instrument({ coarseTune: 0, fineTune: 0 })],
+    },
+  });
+  assert.deepEqual(
+    p.tracks[0]!.pads.map((pad) => pad.tune),
+    [13, 12],
+  );
+});
+
 test("017/D7: metadata comes from the program, then from the project's sample list; names are trimmed", () => {
   const meta = (key: string, tempo: number) => ({ tempo, rootNote: 60, tune: 0, key });
   const p = kitProject(

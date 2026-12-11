@@ -35,10 +35,13 @@ None. One assumption is checked by ear in the manual test (D1: pad tune and laye
 
 **Decisions**
 
-- **D1** Tune with Warp off: a layer plays `semitones = pad coarseTune + pad fineTune/100 + layer pitch`, and its length
-  is the sample length × 2^(−semitones/12). With Warp on, tune does not change the length. Pad and layer tune are
-  assumed to add up; the manual test checks it by ear. — _because_ the manuals say tune changes speed and length with
-  Warp off.
+- **D1** Tune with Warp off: a layer plays
+  `semitones = program tune + pad tune + layer pitch`, where program tune is the drum program's
+  `coarseTune + fineTune/100` (Program Edit, for the whole kit) and pad tune the instrument's; its length is the sample
+  length × 2^(−semitones/12). With Warp on, tune does not change the length. The three levels are assumed to add up;
+  the manual test checks it by ear. — _because_ the manuals say tune changes speed and length with Warp off. The
+  program level was found in the manual test (2026-12-11): a kit tune of +12 is stored as `program.drum.coarseTune`
+  and was ignored at first.
 - **D2** The "Pad sound" line shows the tune as a part after the length: `tune -3`, `tune +0.7` (semitones, up to two
   decimals, no trailing zeros; the same signs as `transpose`); layers with different tune show the range,
   `tune -3 to +2`. With Warp on the part is
@@ -69,8 +72,8 @@ Pad sound:
 
 ## Acceptance criteria
 
-- [ ] D1: a layer tuned −12 with Warp off is twice as long as its sample; pad and layer tune add up; with Warp on the
-      length is unchanged (test).
+- [ ] D1: a layer tuned −12 with Warp off is twice as long as its sample; program, pad and layer tune add up; with
+      Warp on the length is unchanged (test).
 - [ ] D2: the tune part with one value and with a range; no part with Warp on; no `tuned, length not adjusted` (test).
 - [ ] D3: a chop layer gets the length of its slice from the `atem` chunk; a file without the slice gives
       `length unknown (slice N not in the sample file)` (test, also with a Bible-like WAV header).
