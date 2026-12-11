@@ -119,7 +119,7 @@ export interface Hit {
 }
 
 /** A Note Off hit of a note cut at the loop end: whether the MPC starts it at the loop end is not known. */
-const NOTE_OFF_CUT = "starts at note end, unknown when the note is cut at the loop end";
+const NOTE_OFF_CUT = "starts when the note ends, unknown when the note is cut at the loop end";
 
 /**
  * One hit per sounding note on the pad, in time order (D5). `notes` are all audible notes of the clip; `offset` moves
@@ -309,8 +309,15 @@ export function soundLine(
       parts.push(`notes ${lo === hi ? lo : `${lo}–${hi}`} long`);
     }
   }
-  if (pad.triggerMode === 1)
-    parts.push(`starts when the note ends, plays once${looping ? " (Pad Loop does not loop note off)" : ""}`);
+  if (pad.triggerMode === 1) {
+    // a note cut at the loop end has an unknown start (023/D1): that wins over the plain text (024/D8)
+    const cut = hs.some((h) => h.unknown === NOTE_OFF_CUT && h.time >= w.start && h.time < w.end);
+    parts.push(
+      cut
+        ? NOTE_OFF_CUT
+        : `starts when the note ends, plays once${looping ? " (Pad Loop does not loop note off)" : ""}`,
+    );
+  }
   if (looping && (pad.triggerMode === 2 || pad.triggerMode === 3)) {
     parts.push(looping.loopRepeats > 0 ? `loops ${looping.loopRepeats}×` : "loops");
   }

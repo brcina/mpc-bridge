@@ -49,7 +49,7 @@ None left; settled with the user on 2026-12-11.
 - **D4 Repeats in the output.** The explanations of the note list (`Format: …`) and of the drum grid symbols
   (`X = loud …`) are printed once per result, in the result's header under the key and "Pitch not read" lines, each
   only when the result holds a track of that kind (a melodic track with notes, a drum kit). Inside a track the lines
-  that differ per track stay: a drum kit keeps a short `Grid: 16th notes` (or 32nd) and its `m = muted (not heard)` part when it has muted notes. A track with only "same notes as" or only muted notes gets no explanation of its own. "Pitch not read"
+  that differ per track stay: a drum kit keeps a short `Grid: 16th notes` (or 32nd) and its `m = muted (not heard)` part when it has muted notes. A track with only "same notes as" adds no explanation; a track with only muted notes still lists them, so it counts (corrected after the AI review). "Pitch not read"
   stays as today, once per result for the tracks shown (015/D5, 016): it is not a repeat. Labels inside the lines stay.
   CLI and MCP keep the same text (004/D11). — _because_ these are the largest pure repeats (the `Format:` line four
   times in scene 1 of `Berlin-34`), and the assistant reads a result as a whole. Whether it still applies a format

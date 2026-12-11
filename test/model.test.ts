@@ -973,3 +973,9 @@ test("024/D7: key lines name the scale's notes, from Pad Perform and from a tag"
   const odd = build({ pad: { baseNote: "C", scaleType: "Hirajoshi", startOctave: 2 } });
   assert.match(renderOverview(odd).split("\n")[0]!, /key C Hirajoshi \(Pad Perform\)$/);
 });
+
+test("024/D7: a key tag in a sequence name names the scale's notes in the overview", () => {
+  const p = build({});
+  p.sequences[0]!.name = "Verse ##Eb Major##";
+  assert.match(renderOverview(p), /key Eb Major \(sequence name: D# F G G# A# C D\)/);
+});
