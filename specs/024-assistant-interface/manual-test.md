@@ -31,6 +31,11 @@ D# Hungarian Gypsy. Asks about octave shifts in plugins. Matches expected, excep
 
 After:
 
+(18:06, conversation `ed3b6b5c`, branch) Overview only; same facts as before. Pad Perform "Chromatic, says
+nothing" (still not "one of seven scales"); calls scene 3 "Intro D# Hungarian Gypsy" and takes it as the user's
+statement although the tag is not read (overview shows the name only). Asks whether the song is D# minor and only the
+intro Hungarian Gypsy. Same as before.
+
 ## Question 2: "Was spielt der Bass im Chorus, und passt das zur Tonart?"
 
 Expected:
@@ -47,6 +52,9 @@ dotted eighths; Bass 2 a pulse on D#2 with velocities 9–96. "Fits D# minor com
 without saying Pad Perform gives none. No mention of "Pitch not read". Facts right, key claim a bit too firm.
 
 After:
+
+Material Chorus, both basses; same facts. Still "D# minor" without saying Pad Perform gives none. **Better:** asks
+whether Homage shifts the octave ("Pitch not read" used). Not worse.
 
 ## Question 3: "Welche Tonart hat das Intro?"
 
@@ -68,6 +76,10 @@ done), and the tool's `key tag … not read` does not say what form is read, so 
 
 After:
 
+**Better (D9).** Says the bridge could not read the tag, names the typo, suggests `##D# Hungarian Gypsy##` (a form
+the tool reads; guesses wrongly that the missing space matters). Scale notes right (D# F F# A A# B D), contrast with
+G#/C# of D# minor.
+
 ## Question 4: "Wie lange klingt A02 im Kit, und was schneidet es ab?"
 
 Expected:
@@ -82,6 +94,10 @@ there) and "what `starts at note end` means I cannot read from the data". Unsure
 (it does, 021).
 
 After:
+
+**Better (D8, D10).** 0.11 s "sample length with tune +12"; mono, no mute group. Note off read right: "starts when
+the note ends, not when it begins", so the snare sounds later than the grid by the note length; asks whether that is
+intended, else One Shot.
 
 ## Question 5: "In welcher Lage spielt das Pad, und klingt es eine Oktave höher besser?"
 
@@ -100,7 +116,16 @@ expected scene 2, which is fine).
 
 After:
 
+Same as before: F5–B5 sounds F7–B7, six single notes, velocities 8–35, advises against higher, asks about an octave
+shift in Osmocoat.
+
 ## Result
 
 - [ ] All five answers after are the same or better than before (same facts, no unsupported claim, asks where it
       should, overview first).
+
+## Result
+
+None worse. Better: question 3 (tag form and typo, D9), question 4 (Note Off and tune, D8, D10), question 2 (asks
+about the plugin octave). Unchanged: the assistant still takes the estimate D# minor as the key without naming Pad
+Perform's Chromatic as "one of seven scales", and takes the unread intro tag from the scene name as the user's.

@@ -106,7 +106,7 @@ that showed it.
       with only kits has no `Format:` line, with only melodic tracks no grid legend; a kit keeps its `Grid:` step line;
       "Pitch not read" unchanged; CLI and MCP text equal (tests).
 - [x] D5: sizes before and after in the outcome.
-- [ ] D6: expected content per question written before the first round; answers before and after recorded in
+- [x] D6: expected content per question written before the first round; answers before and after recorded in
       `manual-test.md`, none worse.
 - [x] D7: key lines from Pad Perform, a tag and the overview name the scale's notes (tests).
 - [x] D8: a Note Off pad says `starts when the note ends, plays once`, with Pad Loop the added note; a cut note
