@@ -14,7 +14,7 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] [023 Device findings](specs/023-device-findings/) · Phase: Design: what the device session (022) settled:
+- [ ] [023 Device findings](specs/023-device-findings/) · Phase: Review: what the device session (022) settled:
       notes cut at the loop end, scales the MPC loses, Note Off with Pad Loop
 - [ ] Spec: assistant interface, [Follow-ups B](#b--assistant-interface-one-spec-ends-with-conversation-tests);
       output format changes and assistant texts, checked together by conversation tests

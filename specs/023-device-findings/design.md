@@ -122,12 +122,12 @@ estimate (enough notes). `keyLine` appends `notes fit: <first five> (+N more)` o
 
 ## Tasks
 
-- [ ] `model.ts`: `Note.writtenLength`, `audibleNotes` cuts at the loop end; tests (D1, D3)
-- [ ] `render.ts`: cut flag in single notes and chords; tests (D2)
-- [ ] `sound.ts`: Note Off with Pad Loop, Note Off on a cut note; tests (D1, D6)
-- [ ] `parse.ts`: `padPerformChromatic`; tests (D4)
-- [ ] `theory.ts`: `SCALES`, `SCALE_ORDER`, `keyTag`, `fittingScales`; `describeKeyOfClips` takes the declared key; tests
+- [x] `model.ts`: `Note.writtenLength`, `audibleNotes` cuts at the loop end; tests (D1, D3)
+- [x] `render.ts`: cut flag in single notes and chords; tests (D2)
+- [x] `sound.ts`: Note Off with Pad Loop, Note Off on a cut note; tests (D1, D6)
+- [x] `parse.ts`: `padPerformChromatic`; tests (D4)
+- [x] `theory.ts`: `SCALES`, `SCALE_ORDER`, `keyTag`, `fittingScales`; `describeKeyOfClips` takes the declared key; tests
       (D5, D8, D9)
-- [ ] `render.ts`: declared key per line, fit line; tests (D4, D8, D9)
-- [ ] Docs: `docs/xpj-format.md`, 017/019 pointers, `GLOSSARY.md`, MCP instructions (D5, D7, D11)
-- [ ] `npm test`, `npm run typecheck`, `npm run format:check`
+- [x] `render.ts`: declared key per line, fit line; tests (D4, D8, D9)
+- [x] Docs: `docs/xpj-format.md`, 017/019 pointers, `GLOSSARY.md`, MCP instructions (D5, D7, D11)
+- [x] `npm test`, `npm run typecheck`, `npm run format:check`
