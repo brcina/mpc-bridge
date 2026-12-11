@@ -211,6 +211,8 @@ export interface Note {
   ratchet: number;
   /** Muted on the MPC, or velocity 0. */
   muted: boolean;
+  /** The written length when `length` was cut at the loop end of a looped clip (`audibleNotes`); absent otherwise. */
+  writtenLength?: number;
 }
 
 /**
@@ -266,10 +268,17 @@ export function playedSpan(r: PlayRange): { start: number; end: number } | undef
 /**
  * Notes that sound when the clip plays: inside the played span (`playedSpan`), by note start. Events outside it are
  * kept by the MPC but not played (ADR 0003). With an unknown range all notes count, as all are shown (019/D4a).
+ * In a looped clip a note sounds at most to the loop end: its `length` is cut there and `writtenLength` keeps the
+ * written one (heard on the MPC).
  */
 export function audibleNotes(clip: Clip): Note[] {
-  const span = playedSpan(playRange(clip));
-  return span ? clip.notes.filter((n) => n.time >= span.start && n.time < span.end) : [...clip.notes];
+  const range = playRange(clip);
+  const span = playedSpan(range);
+  if (!span) return [...clip.notes];
+  const inside = clip.notes.filter((n) => n.time >= span.start && n.time < span.end);
+  if (range.kind !== "looped") return inside;
+  const end = range.loopEnd;
+  return inside.map((n) => (n.time + n.length > end ? { ...n, length: end - n.time, writtenLength: n.length } : n));
 }
 
 export const DEFAULT_TIME_SIGNATURE: TimeSignature = { beatsPerBar: 4, beatLength: PPQ, barStart: 0 };
