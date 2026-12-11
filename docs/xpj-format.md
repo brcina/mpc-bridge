@@ -223,12 +223,14 @@ No structure is stored with the notes. `track.arrangementClipMap` (called the ar
 
 ### 6.1 Clip
 
-| Field                                      | Meaning                          |
-| ------------------------------------------ | -------------------------------- |
-| `name`                                     | Clip name (usually = track name) |
-| `startPulses`, `endPulses`                 | Clip range                       |
-| `loop`, `loopStartPulses`, `loopEndPulses` | Loop within the clip             |
-| `eventList.events[]`                       | All events, see 7                |
+| Field                              | Meaning                                                                                                                 |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `name`                             | Clip name (usually = track name)                                                                                        |
+| `startPulses`                      | Start (screen field "Start"); playback begins here                                                                      |
+| `endPulses`                        | Clip end; not on the screen, written by Set End; the end with loop off                                                  |
+| `loop`                             | Loop on/off (screen "Loop")                                                                                             |
+| `loopStartPulses`, `loopEndPulses` | Loop Start; Loop Start + Loop Length (written by Loop Length and Set End). In Arrange clips a copy of the sequence loop |
+| `eventList.events[]`               | All events, see 7                                                                                                       |
 
 ### 6.2 Clip matrix (`sharedClipMatrixData`)
 
@@ -288,15 +290,30 @@ velocity 0 does not sound; both count as muted.
 
 What `parameter` means is not evaluated yet. `mpc-bridge` only counts automation events.
 
-### 7.1 ✅ Notes past the clip end
+### 7.1 ✅ Which part of a clip plays
 
 In Berlin-35 most notes lie **far past the clip end**. The clip is 8 bars long with loop 1–4, but the events reach
 bar 245. Example bass: 500 notes, 11 of them in the loop. Berlin-34 does not show this.
 
 The MPC keeps these events (e.g. after shortening a clip or long recordings) but does not play them. `mpc-bridge`
-keeps all notes in the model; `audibleNotes()` returns only `startPulses ≤ time < (loop ? loopEnd : end)`.
-**Confirmed on the device (2026-11-28):** "Lead 2" in Berlin-35 (0 notes in the loop, 398 after it) plays nothing.
-Notes past the clip end are inaudible leftovers (ADR 0003).
+keeps all notes in the model; `audibleNotes()` returns only the notes whose start lies in the played range
+(`playRange()`, spec 019, ADR 0003):
+
+| Clip                 | Plays                                                                          |
+| -------------------- | ------------------------------------------------------------------------------ |
+| Scene clip, loop on  | `startPulses` → `loopEndPulses` once, then `loopStartPulses` → `loopEndPulses` |
+| Scene clip, loop off | `startPulses` → `endPulses` once                                               |
+| Arrange clip         | `startPulses` → `endPulses`; its loop fields copy the sequence loop            |
+| Anything else        | unknown (e.g. start after the loop end), shown as such                         |
+
+**Confirmed on the device:**
+
+- 2026-11-28: "Lead 2" in Berlin-35 (0 notes in the loop, 398 after it) plays nothing.
+- 2026-12-05: start moved to bar 3 with loop bars 1–8: bars 3–8 play once, then bars 1–8 loop.
+- 2026-12-11: a loop end after `endPulses` plays to the loop end (Berlin-35 scene 5, loop end bar 16, `endPulses`
+  bar 4); with loop off the same clip stops after bar 4. Loop Length writes only `loopEndPulses`; Set End writes both
+  `endPulses` and `loopEndPulses`. Changing the sequence loop changes the loop of every Arrange clip, and with the
+  sequence loop off the Arrange plays the notes past it.
 
 ---
 

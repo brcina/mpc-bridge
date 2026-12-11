@@ -2,7 +2,16 @@
  * How long a drum pad sounds and what cuts it off: sample length, hits per note, "Pad sound" lines.
  * Pure functions over the model; the sample files are looked up before (`samples.ts`).
  */
-import { PPQ, padLabel, pulsesPerBar, type Layer, type Note, type Pad, type Track, type TimeSignature } from "./model.ts";
+import {
+  PPQ,
+  padLabel,
+  pulsesPerBar,
+  type Layer,
+  type Note,
+  type Pad,
+  type Track,
+  type TimeSignature,
+} from "./model.ts";
 import { padTitle } from "./pads.ts";
 import { barsText } from "./range.ts";
 import type { SampleFiles } from "./samples.ts";
@@ -66,7 +75,11 @@ export function padLength(pad: Pad, files: SampleFiles, bpm: number): Length {
   if (known.length === 0) return { notes: ["sample file not found"] };
   const span = (f: (l: LayerLength) => number) => ({ min: Math.min(...known.map(f)), max: Math.max(...known.map(f)) });
   const tuned = !pad.warp && (pad.tuned || pad.layers.some((l) => l.tuned));
-  return { pulses: span((l) => l.pulses), seconds: span((l) => l.seconds), notes: tuned ? ["tuned, length not adjusted"] : [] };
+  return {
+    pulses: span((l) => l.pulses),
+    seconds: span((l) => l.seconds),
+    notes: tuned ? ["tuned, length not adjusted"] : [],
+  };
 }
 
 const isRange = (r: { min: number; max: number }) => r.max > RANGE_FACTOR * r.min;
@@ -184,7 +197,8 @@ function sampleMeta(pad: Pad, track: Track): string | undefined {
   if (!info) return undefined;
   const parts: string[] = [];
   if (info.key && info.key !== "C Major") parts.push(`sample key ${info.key}`);
-  if (info.tempo !== undefined && info.tempo !== 0 && info.tempo !== 20) parts.push(`sample tempo ${bpmText(info.tempo)}`);
+  if (info.tempo !== undefined && info.tempo !== 0 && info.tempo !== 20)
+    parts.push(`sample tempo ${bpmText(info.tempo)}`);
   return parts.length ? parts.join(", ") : undefined;
 }
 
@@ -243,7 +257,14 @@ function timingText(pad: Pad, hs: readonly Hit[], length: Length, w: Window): st
  * The "Pad sound" line of a pad (D3). `hs` are the pad's hits; the window is the part the result shows.
  * Parts in this order: length, timing, warp, trigger mode, sample loop, voices, mute group and targets, sample key.
  */
-export function soundLine(pad: Pad, track: Track, hs: readonly Hit[], length: Length, w: Window, folderMissing = false): string {
+export function soundLine(
+  pad: Pad,
+  track: Track,
+  hs: readonly Hit[],
+  length: Length,
+  w: Window,
+  folderMissing = false,
+): string {
   const parts = [padTitle(track, pad)];
   if (folderMissing && !length.pulses && (length.notes[0] ?? NOT_FOUND) === NOT_FOUND) {
     // the "Sample lengths unknown" line states it once; the pad shows only what is known
@@ -280,7 +301,9 @@ export function soundLine(pad: Pad, track: Track, hs: readonly Hit[], length: Le
 
   if (pad.muteGroup !== 0) {
     const others = track.pads.filter((p) => p !== pad && p.muteGroup === pad.muteGroup);
-    parts.push(`mute group ${pad.muteGroup}${others.length ? ` with ${others.map((p) => padTitle(track, p)).join(", ")}` : ""}`);
+    parts.push(
+      `mute group ${pad.muteGroup}${others.length ? ` with ${others.map((p) => padTitle(track, p)).join(", ")}` : ""}`,
+    );
   }
   if (pad.muteTargets.length) parts.push(`cuts ${padsText(track, pad.muteTargets)}`);
   const cutBy = track.pads.filter((p) => p.muteTargets.includes(pad.index)).map((p) => p.index);
@@ -313,7 +336,12 @@ export interface SoundInput {
 /** A hit of unknown end is over when another pad of its mute group, or one that cuts the pad, plays after its start. */
 function cutByGroup(track: Track, pad: Pad, notes: readonly Note[], hs: Hit[], offset: number): void {
   const cutters = new Set(
-    track.pads.filter((p) => p !== pad && ((pad.muteGroup !== 0 && p.muteGroup === pad.muteGroup) || p.muteTargets.includes(pad.index))).map((p) => p.note),
+    track.pads
+      .filter(
+        (p) =>
+          p !== pad && ((pad.muteGroup !== 0 && p.muteGroup === pad.muteGroup) || p.muteTargets.includes(pad.index)),
+      )
+      .map((p) => p.note),
   );
   if (cutters.size === 0) return;
   const times = notes.filter((n) => cutters.has(n.note) && !n.muted).map((n) => offset + n.time);
@@ -333,7 +361,8 @@ export function soundBlock(i: SoundInput): string[] {
     const hs = hits(pad, i.notes, length, i.offset ?? 0);
     cutByGroup(i.track, pad, i.notes, hs, i.offset ?? 0);
     // Folder missing: a hit whose end is unknown only for that reason is not carried over (every pad would qualify).
-    const folderMissing = i.files.unavailable !== undefined && !length.pulses && (length.notes[0] ?? NOT_FOUND) === NOT_FOUND;
+    const folderMissing =
+      i.files.unavailable !== undefined && !length.pulses && (length.notes[0] ?? NOT_FOUND) === NOT_FOUND;
     const timed = folderMissing ? hs.filter((h) => h.end !== "unknown" || h.unknown !== undefined) : hs;
     if (!i.focus && !shownNotes.has(pad.note) && !soundsIntoWindow(timed, i.window)) continue;
     lines.push(soundLine(pad, i.track, hs, length, i.window, folderMissing));

@@ -10,7 +10,10 @@ import { fail, fakeMpc, listingText, local, makeXpj, ok, tempEnv } from "./helpe
 
 const A = "/media/disk-a/Projects";
 const B = "/media/disk-b/Projects";
-const mounts: [string, string][] = [["/media/disk-a", ""], ["/media/disk-b", ""]];
+const mounts: [string, string][] = [
+  ["/media/disk-a", ""],
+  ["/media/disk-b", ""],
+];
 const now = new Date(2026, 10, 30, 14, 8);
 const xpj = makeXpj();
 
@@ -66,7 +69,10 @@ test("003/D11: source line says newer than AutoSave when the saved file wins", a
 
 test("003/D11: a saved file without AutoSave has no suffix", async () => {
   const { deps } = setup("", [saved]);
-  assert.equal((await resolveSource("berlin-35", deps, "song")).line, "Source: MPC · Berlin-35 · saved 2026-11-28 11:21 (2 days ago) · drive 1");
+  assert.equal(
+    (await resolveSource("berlin-35", deps, "song")).line,
+    "Source: MPC · Berlin-35 · saved 2026-11-28 11:21 (2 days ago) · drive 1",
+  );
 });
 
 test("003/D3: no current project is an error, not a guess", async () => {
@@ -83,7 +89,9 @@ test("003/D14: an unknown name is not found, with similar names suggested", asyn
   const { deps } = setup("", [saved, { path: `${A}/Berlin-34.xpj`, mtime: 5 }]);
   assert.deepEqual(await errorOf(resolveSource("x", deps, "song")), { kind: "notFound", name: "x", similar: [] });
   assert.deepEqual(await errorOf(resolveSource("berlin", deps, "song")), {
-    kind: "notFound", name: "berlin", similar: ["Berlin-34", "Berlin-35"],
+    kind: "notFound",
+    name: "berlin",
+    similar: ["Berlin-34", "Berlin-35"],
   });
 });
 
@@ -122,7 +130,10 @@ test("003/D9: a local file makes no SSH call and needs no config", async () => {
 
 test("003/D9: a missing .xpj file is fileNotFound, a name is a project", async () => {
   const { mpc, deps } = setup("", [saved]);
-  assert.deepEqual(await errorOf(resolveSource("/nope/Gone.xpj", deps, "song")), { kind: "fileNotFound", path: "/nope/Gone.xpj" });
+  assert.deepEqual(await errorOf(resolveSource("/nope/Gone.xpj", deps, "song")), {
+    kind: "fileNotFound",
+    path: "/nope/Gone.xpj",
+  });
   assert.equal(mpc.calls.length, 0);
 });
 
@@ -158,7 +169,10 @@ test("003/D15: listProjects returns structured data, the open project and no mou
   assert.equal(list.host, "root@mpc.example");
   assert.equal(list.open?.name, "Berlin-35");
   assert.equal(list.open?.drive, "drive 1");
-  assert.deepEqual(list.projects.map((p) => p.drive), ["drive 1", "drive 2"]);
+  assert.deepEqual(
+    list.projects.map((p) => p.drive),
+    ["drive 1", "drive 2"],
+  );
   assert.ok(list.projects.every((p) => /^drive-[0-9a-f]{8}$/.test(p.driveKey)));
 });
 
@@ -180,7 +194,10 @@ test("003/D17: the cache key of an unlabelled drive does not depend on the posit
 
 test("003/D11: on a tie the saved file wins without the newer-than note", async () => {
   const { deps } = setup("", [saved, { ...auto, mtime: saved.mtime }]);
-  assert.equal((await resolveSource("berlin-35", deps, "song")).line, "Source: MPC · Berlin-35 · saved 2026-11-28 11:21 (2 days ago) · drive 1");
+  assert.equal(
+    (await resolveSource("berlin-35", deps, "song")).line,
+    "Source: MPC · Berlin-35 · saved 2026-11-28 11:21 (2 days ago) · drive 1",
+  );
 });
 
 test("017/D4: the source says where the sample files are: on the MPC next to the .xpj, also for an AutoSave", async () => {
@@ -194,7 +211,10 @@ test("017/D4: the source says where the sample files are: on the MPC next to the
   });
   // an AutoSave folder has its own sample folder next to its .xpj
   const viaAuto = await resolveSource("berlin-35", setup(saved.path, [saved, auto]).deps, "song");
-  assert.equal(viaAuto.samples.kind === "device" && viaAuto.samples.dir, `${A}/Berlin-35_[AutoSave]/Berlin-35_[ProjectData]`);
+  assert.equal(
+    viaAuto.samples.kind === "device" && viaAuto.samples.dir,
+    `${A}/Berlin-35_[AutoSave]/Berlin-35_[ProjectData]`,
+  );
 });
 
 test("017/D4: a local file's samples are looked up next to it", async () => {

@@ -1,7 +1,21 @@
 /**
  * Small music-theory helpers for describing notes to an AI assistant. Estimates, not truth.
  */
-import { DEFAULT_TIME_SIGNATURE, audibleNotes, isDrumTrack, MUSICAL_KINDS, pitchShift, pulsesPerBar, shiftNotes, type Clip, type Note, type PadPerform, type Project, type Sequence, type TimeSignature } from "./model.ts";
+import {
+  DEFAULT_TIME_SIGNATURE,
+  audibleNotes,
+  isDrumTrack,
+  MUSICAL_KINDS,
+  pitchShift,
+  pulsesPerBar,
+  shiftNotes,
+  type Clip,
+  type Note,
+  type PadPerform,
+  type Project,
+  type Sequence,
+  type TimeSignature,
+} from "./model.ts";
 
 export const PITCH_CLASSES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"] as const;
 
@@ -18,11 +32,17 @@ export function pitchClassWeights(notes: readonly Note[]): number[] {
 
 function correlation(a: readonly number[], b: readonly number[]): number {
   const mean = (x: readonly number[]) => x.reduce((s, v) => s + v, 0) / x.length;
-  const ma = mean(a), mb = mean(b);
-  let num = 0, da = 0, db = 0;
+  const ma = mean(a),
+    mb = mean(b);
+  let num = 0,
+    da = 0,
+    db = 0;
   for (let i = 0; i < a.length; i++) {
-    const x = a[i]! - ma, y = b[i]! - mb;
-    num += x * y; da += x * x; db += y * y;
+    const x = a[i]! - ma,
+      y = b[i]! - mb;
+    num += x * y;
+    da += x * x;
+    db += y * y;
   }
   return da === 0 || db === 0 ? 0 : num / Math.sqrt(da * db);
 }
@@ -106,8 +126,12 @@ export function lengthName(pulses: number): string {
   const n32 = Math.round(pulses / 120); // 120 pulses = 1/32
   if (n32 <= 0) return "<1/32";
   const approx = Math.abs(n32 * 120 - pulses) > 40 ? "≈" : "";
-  let num = n32, den = 32;
-  while (num % 2 === 0 && den > 1) { num /= 2; den /= 2; }
+  let num = n32,
+    den = 32;
+  while (num % 2 === 0 && den > 1) {
+    num /= 2;
+    den /= 2;
+  }
   return approx + (den === 1 ? `${num}/1` : `${num}/${den}`);
 }
 
@@ -117,18 +141,18 @@ export function lengthName(pulses: number): string {
 
 /** Semitones from the root, by MPC scale name. */
 export const SCALES: Readonly<Record<string, readonly number[]>> = {
-  "Major": [0, 2, 4, 5, 7, 9, 11],
+  Major: [0, 2, 4, 5, 7, 9, 11],
   "Natural Minor": [0, 2, 3, 5, 7, 8, 10],
   "Harmonic Minor": [0, 2, 3, 5, 7, 8, 11],
   "Melodic Minor": [0, 2, 3, 5, 7, 9, 11],
-  "Dorian": [0, 2, 3, 5, 7, 9, 10],
-  "Phrygian": [0, 1, 3, 5, 7, 8, 10],
-  "Lydian": [0, 2, 4, 6, 7, 9, 11],
-  "Mixolydian": [0, 2, 4, 5, 7, 9, 10],
-  "Locrian": [0, 1, 3, 5, 6, 8, 10],
+  Dorian: [0, 2, 3, 5, 7, 9, 10],
+  Phrygian: [0, 1, 3, 5, 7, 8, 10],
+  Lydian: [0, 2, 4, 6, 7, 9, 11],
+  Mixolydian: [0, 2, 4, 5, 7, 9, 10],
+  Locrian: [0, 1, 3, 5, 6, 8, 10],
   "Pentatonic Major": [0, 2, 4, 7, 9],
   "Pentatonic Minor": [0, 3, 5, 7, 10],
-  "Blues": [0, 3, 5, 6, 7, 10],
+  Blues: [0, 3, 5, 6, 7, 10],
 };
 
 const FLATS: Record<string, string> = { Db: "C#", Eb: "D#", Gb: "F#", Ab: "G#", Bb: "A#" };
@@ -159,19 +183,28 @@ export function describeKey(project: Project, seq: Sequence): KeyFacts {
 }
 
 /** The same facts for any clips, e.g. of a scene. */
-export function describeKeyOfClips(project: Project, clips: readonly Clip[], sig: TimeSignature, seq?: Sequence): KeyFacts {
+export function describeKeyOfClips(
+  project: Project,
+  clips: readonly Clip[],
+  sig: TimeSignature,
+  seq?: Sequence,
+): KeyFacts {
   const declared = project.padPerform;
   const entries: { note: Note; track: string; trackIndex: number }[] = [];
   for (const clip of clips) {
     const track = project.tracks[clip.trackIndex];
     if (!track || !MUSICAL_KINDS.has(track.kind) || isDrumTrack(track) || track.mute) continue;
-    for (const note of shiftNotes(audibleNotes(clip), pitchShift(track, seq).semitones)) if (!note.muted) entries.push({ note, track: track.name, trackIndex: track.index });
+    for (const note of shiftNotes(audibleNotes(clip), pitchShift(track, seq).semitones))
+      if (!note.muted) entries.push({ note, track: track.name, trackIndex: track.index });
   }
   const estimate = estimateKey(entries.map((e) => e.note));
 
-  const root = declared ? PITCH_CLASSES.indexOf((FLATS[declared.root] ?? declared.root) as (typeof PITCH_CLASSES)[number]) : -1;
+  const root = declared
+    ? PITCH_CLASSES.indexOf((FLATS[declared.root] ?? declared.root) as (typeof PITCH_CLASSES)[number])
+    : -1;
   const scale = declared ? SCALES[declared.scale] : undefined;
-  if (!declared || root < 0 || !scale) return { declared, scaleKnown: !!scale, rootKnown: root >= 0 || !declared, outside: [], estimate };
+  if (!declared || root < 0 || !scale)
+    return { declared, scaleKnown: !!scale, rootKnown: root >= 0 || !declared, outside: [], estimate };
 
   const ppb = pulsesPerBar(sig);
   const total = entries.reduce((s, e) => s + e.note.length, 0);

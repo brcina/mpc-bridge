@@ -21,7 +21,12 @@ export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
     case "config":
       return { code: 2, message: cli ? `${e.file}: ${e.problem}` : `Invalid config file ${e.file}: ${e.problem}` };
     case "notFound": {
-      const hint = e.similar.length > 0 ? ` Similar: ${similarList(e.similar)}` : cli ? " mpc-bridge list shows all projects." : "";
+      const hint =
+        e.similar.length > 0
+          ? ` Similar: ${similarList(e.similar)}`
+          : cli
+            ? " mpc-bridge list shows all projects."
+            : "";
       return { code: 1, message: `Project "${e.name}" not found.${hint}` };
     }
     case "noCurrentProject":
@@ -37,7 +42,9 @@ export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
       const host = hostName(e.host);
       return {
         code: 3,
-        message: cli ? `Offline: ${host} not reachable.\n${WIFI_HINT}` : `Offline: ${host} not reachable. ${MCP_WIFI_HINT}`,
+        message: cli
+          ? `Offline: ${host} not reachable.\n${WIFI_HINT}`
+          : `Offline: ${host} not reachable. ${MCP_WIFI_HINT}`,
       };
     }
     case "hostKey":
@@ -57,7 +64,12 @@ export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
     case "connectionRefused":
       return { code: 3, message: `${hostName(e.host)} refuses SSH connections. Is developer mode enabled?` };
     case "device":
-      return { code: 3, message: cli ? e.stderr || "Command on the MPC failed." : `Command on the MPC failed${e.stderr ? `: ${e.stderr}` : "."}` };
+      return {
+        code: 3,
+        message: cli
+          ? e.stderr || "Command on the MPC failed."
+          : `Command on the MPC failed${e.stderr ? `: ${e.stderr}` : "."}`,
+      };
     case "fileNotFound":
       return { code: 1, message: `File not found: ${e.path}` };
     case "invalidFile":

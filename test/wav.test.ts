@@ -10,8 +10,14 @@ test("017/D4: PCM 16 and 24 bit at 48 and 44.1 kHz", () => {
 });
 
 test("017/D4: 32-bit float and the extensible format", () => {
-  assert.deepEqual(parseWavHeader(wavHeader({ rate: 48000, frames: 500, format: 3, bits: 32 })), { rate: 48000, frames: 500 });
-  assert.deepEqual(parseWavHeader(wavHeader({ rate: 48000, frames: 500, format: 0xfffe, bits: 32 })), { rate: 48000, frames: 500 });
+  assert.deepEqual(parseWavHeader(wavHeader({ rate: 48000, frames: 500, format: 3, bits: 32 })), {
+    rate: 48000,
+    frames: 500,
+  });
+  assert.deepEqual(parseWavHeader(wavHeader({ rate: 48000, frames: 500, format: 0xfffe, bits: 32 })), {
+    rate: 48000,
+    frames: 500,
+  });
 });
 
 test("017/D4: MPC chunk order (fmt, atem, smpl, meta, data)", () => {

@@ -7,13 +7,30 @@ import { makeKit, makePad, sampleFilesOf } from "./helpers.ts";
 const BAR = 3840;
 const sig = { beatsPerBar: 4, beatLength: 960, barStart: 0 };
 const note = (time: number, n = 36, length = 480, extra: Partial<Note> = {}): Note => ({
-  time, note: n, length, velocity: 100, probability: 100, ratchet: 1, muted: false, ...extra,
+  time,
+  note: n,
+  length,
+  velocity: 100,
+  probability: 100,
+  ratchet: 1,
+  muted: false,
+  ...extra,
 });
 const layer = (over: Partial<Layer> = {}): Layer => ({
-  sampleName: "S", sampleFile: "s.wav", sliceIndex: 129, start: 0, end: 0, sampleTrim: false, loopMode: 0, loopRepeats: 0, tuned: false, ...over,
+  sampleName: "S",
+  sampleFile: "s.wav",
+  sliceIndex: 129,
+  start: 0,
+  end: 0,
+  sampleTrim: false,
+  loopMode: 0,
+  loopRepeats: 0,
+  tuned: false,
+  ...over,
 });
 /** A pad with one layer; the sample `s.wav` is 48 kHz, 96000 frames = 2 s unless `files` says otherwise. */
-const padOf = (over: Partial<Pad> = {}, l: Partial<Layer> = {}): Pad => makePad(0, 36, ["S"], { layers: [layer(l)], ...over });
+const padOf = (over: Partial<Pad> = {}, l: Partial<Layer> = {}): Pad =>
+  makePad(0, 36, ["S"], { layers: [layer(l)], ...over });
 const files = sampleFilesOf({ "s.wav": { rate: 48000, frames: 96000 } });
 /** At 120 BPM 2 s are one bar. */
 const BPM = 120;
@@ -63,7 +80,9 @@ test("017/D3, D9, D11: every reason a length is unknown, and the tuned note", ()
   assert.deepEqual(reason(padOf({}, { sampleTrim: true })), { notes: ["sample start/end"] });
   assert.deepEqual(reason(padOf({}, { sampleFile: "gone.wav" })), { notes: ["sample file not found"] });
   assert.deepEqual(reason(padOf({}), sampleFilesOf({ "s.wav": "unreadable" })), { notes: ["sample file not found"] });
-  assert.deepEqual(reason(padOf({}, { end: 0 }), sampleFilesOf({ "s.wav": { rate: 48000 } })), { notes: ["sample file not found"] });
+  assert.deepEqual(reason(padOf({}, { end: 0 }), sampleFilesOf({ "s.wav": { rate: 48000 } })), {
+    notes: ["sample file not found"],
+  });
   assert.deepEqual(reason(padOf({ warp: true, bpmSync: false })), { notes: ["stretch"] });
   assert.deepEqual(reason(padOf({ tuned: true })).notes, ["tuned, length not adjusted"]);
   assert.deepEqual(reason(padOf({}, { tuned: true })).notes, ["tuned, length not adjusted"]);
@@ -75,7 +94,10 @@ const len = (pad: Pad) => padLength(pad, files, BPM); // 2 s = 1 bar = 3840 puls
 
 test("017/D5: one shot plays the length, also with a sample loop", () => {
   const pad = padOf({}, { loopMode: 1 });
-  assert.deepEqual(hits(pad, [note(0)], len(pad)).map((h) => [h.time, h.start, h.end]), [[0, 0, BAR]]);
+  assert.deepEqual(
+    hits(pad, [note(0)], len(pad)).map((h) => [h.time, h.start, h.end]),
+    [[0, 0, BAR]],
+  );
 });
 
 test("017/D5: note on is the note length at most the length; with a loop the note length", () => {
@@ -97,7 +119,10 @@ test("017/D5: note off starts at the note's end; with a loop nothing is known", 
 
 test("017/D5, D9: toggle and unseen trigger modes are unknown", () => {
   const t = padOf({ triggerMode: 3 });
-  assert.deepEqual([hits(t, [note(0)], len(t))[0]!.end, hits(t, [note(0)], len(t))[0]!.unknown], ["unknown", "sounds into: unknown (toggle)"]);
+  assert.deepEqual(
+    [hits(t, [note(0)], len(t))[0]!.end, hits(t, [note(0)], len(t))[0]!.unknown],
+    ["unknown", "sounds into: unknown (toggle)"],
+  );
   const x = padOf({ triggerMode: 5 });
   assert.equal(hits(x, [note(0)], len(x))[0]!.unknown, "trigger mode 5 unknown");
 });
@@ -105,9 +130,15 @@ test("017/D5, D9: toggle and unseen trigger modes are unknown", () => {
 test("017/D5: mono cuts at the next note on the pad, poly does not; other pads and muted notes are ignored", () => {
   const notes = [note(0), note(960), note(500, 38), note(1500, 36, 480, { muted: true })];
   const mono = padOf({ monophonic: true });
-  assert.deepEqual(hits(mono, notes, len(mono)).map((h) => h.end), [960, BAR + 960]);
+  assert.deepEqual(
+    hits(mono, notes, len(mono)).map((h) => h.end),
+    [960, BAR + 960],
+  );
   const poly = padOf({ monophonic: false });
-  assert.deepEqual(hits(poly, notes, len(poly)).map((h) => h.end), [BAR, BAR + 960]);
+  assert.deepEqual(
+    hits(poly, notes, len(poly)).map((h) => h.end),
+    [BAR, BAR + 960],
+  );
   // the offset moves times onto the timeline
   assert.equal(hits(poly, [note(0)], len(poly), 7680)[0]!.start, 7680);
 });
@@ -118,14 +149,22 @@ test("017/D5: an unknown length gives an unknown end", () => {
 });
 
 const win = (fromBar: number, toBar: number, timelineBars: number): Window => ({
-  start: (fromBar - 1) * BAR, end: toBar * BAR, timelineEnd: timelineBars * BAR, ts: sig,
+  start: (fromBar - 1) * BAR,
+  end: toBar * BAR,
+  timelineEnd: timelineBars * BAR,
+  ts: sig,
 });
 
 /** Berlin-34 keys loop: 8 bars at the pad tempo whatever the sequence runs at. */
 const keys = (over: Partial<Pad> = {}) =>
   makePad(15, 51, ["Music Keys Lp 134 D#"], {
-    warp: true, bpmSync: true, tempo: 134, monophonic: true, polyphony: 1,
-    layers: [layer({ sampleName: "Music Keys Lp 134 D#", sampleFile: "keys.wav", end: 687760 })], ...over,
+    warp: true,
+    bpmSync: true,
+    tempo: 134,
+    monophonic: true,
+    polyphony: 1,
+    layers: [layer({ sampleName: "Music Keys Lp 134 D#", sampleFile: "keys.wav", end: 687760 })],
+    ...over,
   });
 const keysFiles = sampleFilesOf({ "keys.wav": { rate: 48000, frames: 687761 } });
 const keysKit = (pad = keys()) =>
@@ -153,12 +192,18 @@ test("017/D3: sounds into bars 8–9 inside the window, may sound into with laye
   const f = sampleFilesOf({ "a.wav": { rate: 48000, frames: 48000 }, "b.wav": { rate: 48000, frames: 192000 } });
   const two = padOf({ layers: [layer({ sampleFile: "a.wav" }), layer({ sampleFile: "b.wav" })] });
   const l = padLength(two, f, BPM);
-  assert.match(soundLine(two, makeKit([two]), hits(two, [note(0)], l), l, win(2, 2, 8)), /A01 S · 2 beats–2 bars \(1\.0–4\.0 s\) · from bar 1, may sound into bar 2 · /);
+  assert.match(
+    soundLine(two, makeKit([two]), hits(two, [note(0)], l), l, win(2, 2, 8)),
+    /A01 S · 2 beats–2 bars \(1\.0–4\.0 s\) · from bar 1, may sound into bar 2 · /,
+  );
 });
 
 test("017/D3: ranges: one value when both ends round alike, up to when the shortest is under a beat, never 0 beats", () => {
   const f = sampleFilesOf({
-    a: { rate: 48000, frames: 24480 }, b: { rate: 48000, frames: 32640 }, c: { rate: 48000, frames: 21600 }, d: { rate: 48000, frames: 46560 },
+    a: { rate: 48000, frames: 24480 },
+    b: { rate: 48000, frames: 32640 },
+    c: { rate: 48000, frames: 21600 },
+    d: { rate: 48000, frames: 46560 },
   });
   const line = (...names: string[]) => {
     const p = padOf({ layers: names.map((n) => layer({ sampleFile: n })) });
@@ -181,7 +226,10 @@ test("017/D3: no sounds-into text for a hit that starts in the window; runs 1 ba
   const short = padOf();
   const l = len(short);
   assert.match(soundLine(short, makeKit([short]), hits(short, [note(0)], l), l, win(1, 1, 1)), /1 bar \(2\.0 s\)/);
-  assert.match(soundLine(short, makeKit([short]), hits(short, [note(BAR / 2)], l), l, win(1, 1, 1)), /runs 1 bar past the end/);
+  assert.match(
+    soundLine(short, makeKit([short]), hits(short, [note(BAR / 2)], l), l, win(1, 1, 1)),
+    /runs 1 bar past the end/,
+  );
 });
 
 test("017/D3: number formats", () => {
@@ -205,9 +253,15 @@ test("017/D3, D9: unknown lengths keep the rest of the line", () => {
   const line = soundLine(pad, track, [], padLength(pad, files, BPM), win(1, 1, 1));
   assert.equal(line, "A01 S · length unknown (stretch) · warp 134 BPM, no BPM Sync · one shot · poly");
   const chop = padOf({}, { sliceIndex: 2 });
-  assert.match(soundLine(chop, makeKit([chop]), [], padLength(chop, files, BPM), win(1, 1, 1)), /length unknown \(slice 3\)/);
+  assert.match(
+    soundLine(chop, makeKit([chop]), [], padLength(chop, files, BPM), win(1, 1, 1)),
+    /length unknown \(slice 3\)/,
+  );
   const tuned = padOf({ tuned: true });
-  assert.match(soundLine(tuned, makeKit([tuned]), [], len(tuned), win(1, 1, 1)), /A01 S · 1 bar \(2\.0 s\) · tuned, length not adjusted · one shot/);
+  assert.match(
+    soundLine(tuned, makeKit([tuned]), [], len(tuned), win(1, 1, 1)),
+    /A01 S · 1 bar \(2\.0 s\) · tuned, length not adjusted · one shot/,
+  );
 });
 
 test("017/D3, D5: trigger mode parts: note on lengths, note off, toggle, unknown value, loops", () => {
@@ -215,13 +269,25 @@ test("017/D3, D5: trigger mode parts: note on lengths, note off, toggle, unknown
     const l = len(pad);
     return soundLine(pad, makeKit([pad]), hits(pad, notes, l), l, w);
   };
-  assert.match(lineOf(padOf({ triggerMode: 2 }), [note(0, 36, 120), note(960, 36, 960)]), / · note on · notes 1\/32–1\/4 long · poly$/);
+  assert.match(
+    lineOf(padOf({ triggerMode: 2 }), [note(0, 36, 120), note(960, 36, 960)]),
+    / · note on · notes 1\/32–1\/4 long · poly$/,
+  );
   assert.match(lineOf(padOf({ triggerMode: 2 }), [note(0, 36, 960)]), / · note on · notes 1\/4 long · poly$/);
   assert.match(lineOf(padOf({ triggerMode: 1 }), [note(0)]), / · note off · starts at note end · poly$/);
-  assert.match(lineOf(padOf({ triggerMode: 1 }, { loopMode: 1 }), [note(0)]), / · note off · loops after note end, length unknown · poly$/);
-  assert.match(lineOf(padOf({ triggerMode: 3 }), [note(0)]), /1 bar \(2\.0 s\) · sounds into: unknown \(toggle\) · toggle · poly$/);
+  assert.match(
+    lineOf(padOf({ triggerMode: 1 }, { loopMode: 1 }), [note(0)]),
+    / · note off · loops after note end, length unknown · poly$/,
+  );
+  assert.match(
+    lineOf(padOf({ triggerMode: 3 }), [note(0)]),
+    /1 bar \(2\.0 s\) · sounds into: unknown \(toggle\) · toggle · poly$/,
+  );
   assert.match(lineOf(padOf({ triggerMode: 5 }), [note(0)]), / · trigger mode 5 unknown · poly$/);
-  assert.match(lineOf(padOf({ triggerMode: 2 }, { loopMode: 2, loopRepeats: 4 }), [note(0, 36, 960)]), / · note on · notes 1\/4 long · loops 4× · poly$/);
+  assert.match(
+    lineOf(padOf({ triggerMode: 2 }, { loopMode: 2, loopRepeats: 4 }), [note(0, 36, 960)]),
+    / · note on · notes 1\/4 long · loops 4× · poly$/,
+  );
   assert.match(lineOf(padOf({ triggerMode: 3 }, { loopMode: 1 }), [note(0)]), / · toggle · loops · poly$/);
   // a loop with Slice All, or on a one shot pad, is not shown
   assert.doesNotMatch(lineOf(padOf({ triggerMode: 2 }, { loopMode: 1, sliceIndex: 128 }), [note(0)]), /loops/);
@@ -231,7 +297,9 @@ test("017/D3, D5: trigger mode parts: note on lengths, note off, toggle, unknown
 test("017/D3: voices", () => {
   const voices = (over: Partial<Pad>) => {
     const p = padOf(over);
-    return soundLine(p, makeKit([p]), [], len(p), win(1, 1, 8)).split(" · ").at(-1);
+    return soundLine(p, makeKit([p]), [], len(p), win(1, 1, 8))
+      .split(" · ")
+      .at(-1);
   };
   assert.equal(voices({ monophonic: true, polyphony: 1 }), "mono");
   assert.equal(voices({ monophonic: true, polyphony: 0 }), "mono");
@@ -245,7 +313,10 @@ test("017/D3: mute group with members, mute targets and simultaneous play in bot
   const hat2 = makePad(3, 39, ["Pack-Hat-XY Hat 2"], { muteGroup: 1 });
   const bass = makePad(15, 51, ["Pack-Bass-XY Bass"], { simultTargets: [20] });
   const kit = makeKit([kick, hat, hat2, bass]);
-  const line = (p: Pad) => soundLine(p, kit, [], len(p), win(1, 1, 8)).split(" · ").slice(3);
+  const line = (p: Pad) =>
+    soundLine(p, kit, [], len(p), win(1, 1, 8))
+      .split(" · ")
+      .slice(3);
   assert.deepEqual(line(kick), ["poly", "cuts A16 Bass", "also plays A03 Hat (not counted)"]);
   assert.deepEqual(line(hat), ["poly", "mute group 1 with A04 Hat 2", "played by A01 Kick"]);
   assert.deepEqual(line(bass), ["poly", "cut by A01 Kick", "also plays B05 (not counted)"]);
@@ -257,10 +328,14 @@ test("017/D3, D7: sample key and tempo of the first layer, defaults left out", (
     const p = padOf();
     return soundLine(p, makeKit([p], [{ name: "S", ...info }]), [], len(p), win(1, 1, 8));
   };
-  assert.match(lineFor({ key: "D# Natural Minor", tempo: 154.063 }), / · poly · sample key D# Natural Minor, sample tempo 154$/);
+  assert.match(
+    lineFor({ key: "D# Natural Minor", tempo: 154.063 }),
+    / · poly · sample key D# Natural Minor, sample tempo 154$/,
+  );
   assert.match(lineFor({ key: "F# Natural Minor", tempo: 20 }), / · poly · sample key F# Natural Minor$/);
   assert.match(lineFor({ key: "C Major", tempo: 134 }), / · poly · sample tempo 134$/);
-  for (const info of [{ key: "C Major", tempo: 20 }, { key: "", tempo: 0 }, {}]) assert.match(lineFor(info), / · poly$/);
+  for (const info of [{ key: "C Major", tempo: 20 }, { key: "", tempo: 0 }, {}])
+    assert.match(lineFor(info), / · poly$/);
   const p = padOf();
   assert.match(soundLine(p, makeKit([p]), [], len(p), win(1, 1, 8)), / · poly$/);
 });
@@ -277,7 +352,10 @@ test("017/D2: the block lists pads with a shown note or sounding into the window
   const long = { ...input, files: sampleFilesOf({ "s.wav": { rate: 48000, frames: 144000 } }) }; // 3 s = 1.5 bars
   const block = soundBlock({ ...long, shown: [] });
   assert.equal(block[0], "Pad sound:");
-  assert.deepEqual(block.slice(1).map((l) => l.slice(0, 3)), ["A02", "A03"]); // the 3 s pads sound into bar 2, the kick (0.1 s) does not
+  assert.deepEqual(
+    block.slice(1).map((l) => l.slice(0, 3)),
+    ["A02", "A03"],
+  ); // the 3 s pads sound into bar 2, the kick (0.1 s) does not
   const heads = (lines: string[]) => lines.map((l) => l.slice(0, 3));
   assert.deepEqual(heads(soundBlock({ ...input, shown: [note(BAR, 38)], notes: [note(BAR, 38)] })), ["Pad", "A03"]);
   assert.deepEqual(heads(soundBlock({ ...input, shown: [], focus: [b] })), ["Pad", "A02"]);
@@ -287,11 +365,20 @@ test("017/D2, D5: a hit of unknown end that started before the window sounds int
   const block = (pad: Pad, notes: Note[], over: Partial<Parameters<typeof soundBlock>[0]> = {}, kit = makeKit([pad])) =>
     soundBlock({ track: kit, notes, shown: [], files, bpm: BPM, window: win(3, 3, 8), ...over });
   const toggle = padOf({ triggerMode: 3 });
-  assert.match(block(toggle, [note(0)])[1]!, /^A01 S · 1 bar \(2\.0 s\) · from bar 1, sounds into: unknown \(toggle\) · toggle · poly$/);
+  assert.match(
+    block(toggle, [note(0)])[1]!,
+    /^A01 S · 1 bar \(2\.0 s\) · from bar 1, sounds into: unknown \(toggle\) · toggle · poly$/,
+  );
   const gone = padOf({}, { sampleFile: "gone.wav" });
-  assert.match(block(gone, [note(BAR)])[1]!, /length unknown \(sample file not found\) · from bar 2, sounds into: unknown · one shot/);
+  assert.match(
+    block(gone, [note(BAR)])[1]!,
+    /length unknown \(sample file not found\) · from bar 2, sounds into: unknown · one shot/,
+  );
   // a toggle hit in the window has no "from bar"
-  assert.match(block(toggle, [note(2 * BAR)], { shown: [note(2 * BAR)] })[1]!, /1 bar \(2\.0 s\) · sounds into: unknown \(toggle\) · toggle/);
+  assert.match(
+    block(toggle, [note(2 * BAR)], { shown: [note(2 * BAR)] })[1]!,
+    /1 bar \(2\.0 s\) · sounds into: unknown \(toggle\) · toggle/,
+  );
   // mono: a later note before the window cuts it; at the window start it is over too
   const mono = padOf({ monophonic: true }, { sampleFile: "gone.wav" });
   assert.deepEqual(block(mono, [note(0), note(BAR)]).slice(1).length, 1); // the second note is the one that is unknown
@@ -320,12 +407,18 @@ test("017/D3: sounds into has the slack of past the end: a frame past a bar line
   const l = padLength(pad, f, BPM);
   const hs = hits(pad, [note(0)], l);
   assert.doesNotMatch(soundLine(pad, makeKit([pad]), hs, l, win(2, 2, 8)), /sounds into/);
-  assert.equal(soundBlock({ track: makeKit([pad]), notes: [note(0)], shown: [], files: f, bpm: BPM, window: win(2, 2, 8) }).length, 0);
+  assert.equal(
+    soundBlock({ track: makeKit([pad]), notes: [note(0)], shown: [], files: f, bpm: BPM, window: win(2, 2, 8) }).length,
+    0,
+  );
 });
 
 test("017/D3: warp with BPM Sync and pad tempo 0 is length unknown (pad tempo 0)", () => {
   const pad = padOf({ warp: true, bpmSync: true, tempo: 0 });
-  assert.match(soundLine(pad, makeKit([pad]), [], len(pad), win(1, 1, 1)), /length unknown \(pad tempo 0\) · warp 0 BPM/);
+  assert.match(
+    soundLine(pad, makeKit([pad]), [], len(pad), win(1, 1, 1)),
+    /length unknown \(pad tempo 0\) · warp 0 BPM/,
+  );
 });
 
 const noFolder = { ...sampleFilesOf({}), unavailable: "Sample lengths unknown: no folder." };
@@ -334,14 +427,20 @@ const blockNoFolder = (pad: Pad, notes: Note[], w = win(1, 1, 8)) =>
 
 test("017/D4: sample folder missing: hits whose end never needed the sample keep their text", () => {
   const on = padOf({ triggerMode: 2 });
-  assert.match(blockNoFolder(on, [note(0, 36, 240), note(960, 36, 960)])[1]!, / · note on · notes 1\/16–1\/4 long · poly$/);
+  assert.match(
+    blockNoFolder(on, [note(0, 36, 240), note(960, 36, 960)])[1]!,
+    / · note on · notes 1\/16–1\/4 long · poly$/,
+  );
   const loop = padOf({ triggerMode: 2 }, { loopMode: 1 });
   assert.match(blockNoFolder(loop, [note(0, 36, 1.5 * BAR)], win(2, 2, 8))[1]!, /from bar 1, sounds into bar 2/);
 });
 
 test("017/D4: sample folder missing: stretch and pad tempo 0 keep their text", () => {
   assert.match(blockNoFolder(padOf({ warp: true, bpmSync: false }), [note(0)])[1]!, /length unknown \(stretch\)/);
-  assert.match(blockNoFolder(padOf({ warp: true, bpmSync: true, tempo: 0 }), [note(0)])[1]!, /length unknown \(pad tempo 0\)/);
+  assert.match(
+    blockNoFolder(padOf({ warp: true, bpmSync: true, tempo: 0 }), [note(0)])[1]!,
+    /length unknown \(pad tempo 0\)/,
+  );
 });
 
 test("017/D3, D4: a reason other than 'sample file not found' wins across layers", () => {

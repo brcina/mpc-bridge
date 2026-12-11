@@ -28,8 +28,14 @@ const KEYS =
 
 test("017/AC3: Berlin-34, A16 note in bar 5, bar 8: the example of the requirements, with and without pads", () => {
   const withPads = text(sequenceText(berlin34(), { tracks: ["TrapSoul"], pads: ["A16"], bars: "8" }));
-  const spec = readFileSync(new URL("../specs/017-sample-length-pad-settings/requirements.md", import.meta.url), "utf8");
-  const example = /```\nget_sequence \{ "tracks": \["TrapSoul"\], "pads": \["A16"\], "bars": "8" \}\n\n([^`]*)```/.exec(spec)![1]!.trimEnd().split("\n");
+  const spec = readFileSync(
+    new URL("../specs/017-sample-length-pad-settings/requirements.md", import.meta.url),
+    "utf8",
+  );
+  const example = /```\nget_sequence \{ "tracks": \["TrapSoul"\], "pads": \["A16"\], "bars": "8" \}\n\n([^`]*)```/
+    .exec(spec)![1]!
+    .trimEnd()
+    .split("\n");
   const lines = withPads.split("\n");
   assert.equal(example.length, 4);
   assert.deepEqual(lines.slice(-example.length), example);
@@ -73,7 +79,12 @@ test("017/D4: unavailable sample files are said once under the title, only when 
 test("017/D3: material: the sound runs past the end of the clip's played part", () => {
   const p = berlin34();
   const r = text(materialText(p, { scene: "1", tracks: ["TrapSoul"], pads: ["A16"] }));
-  assert.match(r, new RegExp(`Pad sound:\\nA16 Music Keys Lp 134 D# · 8 bars \\(14\\.3 s\\) · runs 4 bars past the end · warp 134 BPM`));
+  assert.match(
+    r,
+    new RegExp(
+      `Pad sound:\\nA16 Music Keys Lp 134 D# · 8 bars \\(14\\.3 s\\) · runs 4 bars past the end · warp 134 BPM`,
+    ),
+  );
   // with bars the window moves; the sound that started in bar 5 sounds into bar 8
   const late = text(materialText(p, { scene: "1", tracks: ["TrapSoul"], pads: ["A16"], bars: "8" }));
   assert.match(late, /· from bar 5, sounds into bar 8, runs 4 bars past the end · warp/);
@@ -87,10 +98,15 @@ test("017/D4: through the MCP tools, the headers are read once with the project 
   const mpc = fakeMpc(
     ok(listingText(path, [["/media/disk-a", ""]], [{ path, mtime: 1_700_000_000, size: bytes.length }])),
     { [path]: bytes },
-    ok(sampleStream([
-      { name: "TrapSoul-Music-JS Surreal Keys Lp 134 D#.wav", bytes: wavHeader({ rate: 48000, frames: 687761, extra: ["atem", "smpl", "meta"] }) },
-      { name: "TrapSoul-Kick-JS Surreal Kick.wav", bytes: wavHeader({ rate: 44100, frames: 7327 }) },
-    ])),
+    ok(
+      sampleStream([
+        {
+          name: "TrapSoul-Music-JS Surreal Keys Lp 134 D#.wav",
+          bytes: wavHeader({ rate: 48000, frames: 687761, extra: ["atem", "smpl", "meta"] }),
+        },
+        { name: "TrapSoul-Kick-JS Surreal Kick.wav", bytes: wavHeader({ rate: 44100, frames: 7327 }) },
+      ]),
+    ),
   );
   const deps: Deps = { run: mpc.run, now: () => new Date(1_700_000_600_000), env: tempEnv() };
   const h = toolHandlers(() => loadCurrentProject(deps));

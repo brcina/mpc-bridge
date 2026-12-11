@@ -66,9 +66,11 @@ function padRefs(args: TrackArgs): string[] {
 function checkPads(tracks: Track[] | undefined): { invalid: string; usage: boolean } | undefined {
   if (!tracks) return { invalid: "pads needs the drum kit in tracks.", usage: true };
   const distinct = [...new Set(tracks)];
-  if (distinct.length > 1) return { invalid: `pads works on one drum kit; tracks names ${distinct.length}.`, usage: true };
+  if (distinct.length > 1)
+    return { invalid: `pads works on one drum kit; tracks names ${distinct.length}.`, usage: true };
   const t = distinct[0]!;
-  if (isDrumTrack(t) && t.kind !== "drum") return { invalid: `${t.name} is a drum plugin and has no pads; ask for the whole track.`, usage: false };
+  if (isDrumTrack(t) && t.kind !== "drum")
+    return { invalid: `${t.name} is a drum plugin and has no pads; ask for the whole track.`, usage: false };
   if (t.kind !== "drum") return { invalid: `${t.name} is not a drum kit; pads work on drum kits only.`, usage: false };
   if (t.pads.length === 0) return { invalid: `${t.name} has no pads with samples.`, usage: false };
   return undefined;
@@ -139,7 +141,8 @@ export function materialText(project: Project, args: MaterialArgs): ViewResult {
   if (text) {
     const clips = entriesFor(project, scene.clips, tracks).map((e) => e.clip);
     const sel = selectMaterialBars(clips, materialSignature(project), text);
-    if (sel.kind === "error") return sel.invalid ? { invalid: sel.message, usage: sel.usage === true } : { notFound: sel.message };
+    if (sel.kind === "error")
+      return sel.invalid ? { invalid: sel.message, usage: sel.usage === true } : { notFound: sel.message };
     if (sel.kind === "range") bars = { startBar: sel.startBar, endBar: sel.endBar };
   }
   let focus: PadFocus | undefined;
@@ -148,5 +151,7 @@ export function materialText(project: Project, args: MaterialArgs): ViewResult {
     if ("notFound" in f) return f;
     focus = f;
   }
-  return { text: renderMaterial(project, scene, tracks, { steps: args.steps, ...(bars && { bars }), ...(focus && { focus }) }) };
+  return {
+    text: renderMaterial(project, scene, tracks, { steps: args.steps, ...(bars && { bars }), ...(focus && { focus }) }),
+  };
 }
