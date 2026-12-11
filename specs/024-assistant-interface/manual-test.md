@@ -55,6 +55,11 @@ Expected:
 
 Before:
 
+(17:52, pasted by the user) Takes D# Hungarian Gypsy from the tag as the user's; notes neither confirm nor refute it
+(Bass 2 only D#), names the raised 4th (A). **Wrong advice:** "the bridge cannot read the tag because of the `##` and
+the typo; rename it e.g. to `Intro key D# Hungarian Gypsy`": the file still had the typo `GIipsy` (rename step not
+done), and the tool's `key tag … not read` does not say what form is read, so the assistant invented one.
+
 After:
 
 ## Question 4: "Wie lange klingt A02 im Kit, und was schneidet es ab?"
@@ -65,6 +70,10 @@ Expected:
 - Mono: the next A02 note cuts it; no mute group or other pad named as cutting it.
 
 Before:
+
+(17:53) 0.11 s, mono, no mute group: right. **Wrong:** "Note off: the sound ends as soon as the note ends" (it starts
+there) and "what `starts at note end` means I cannot read from the data". Unsure whether 0.11 s includes the tune +12
+(it does, 021).
 
 After:
 
@@ -78,6 +87,10 @@ Expected:
 - No firm advice on the octave without that caveat.
 
 Before:
+
+(17:53) Read the sequence, not scene 2: Pad F5–B5, sounds F7–B7 with +24, six single notes, velocities 8–35. Says it
+cannot see an octave shift in OPx-4, gives both cases, asks before advising: as expected (other source than the
+expected scene 2, which is fine).
 
 After:
 
