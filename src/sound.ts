@@ -16,6 +16,7 @@ const SLACK = PPQ / 16;
 const SLICE_ALL = 128;
 const SLICE_PAD = 129;
 
+const NOT_FOUND = "sample file not found";
 const TOGGLE = "sounds into: unknown (toggle)";
 const TRIGGER_NAMES: Record<number, string> = { 0: "one shot", 1: "note off", 2: "note on", 3: "toggle" };
 
@@ -240,12 +241,14 @@ function timingText(pad: Pad, hs: readonly Hit[], length: Length, w: Window): st
  * The "Pad sound" line of a pad (D3). `hs` are the pad's hits; the window is the part the result shows.
  * Parts in this order: length, timing, warp, trigger mode, sample loop, voices, mute group and targets, sample key.
  */
-export function soundLine(pad: Pad, track: Track, hs: readonly Hit[], length: Length, w: Window): string {
+export function soundLine(pad: Pad, track: Track, hs: readonly Hit[], length: Length, w: Window, folderMissing = false): string {
   const parts = [padTitle(track, pad)];
-  if (length.pulses) {
+  if (folderMissing && !length.pulses && (length.notes[0] ?? NOT_FOUND) === NOT_FOUND) {
+    // the "Sample lengths unknown" line states it once; the pad shows only what is known
+  } else if (length.pulses) {
     parts.push(lengthText(length, w.ts), ...length.notes);
   } else {
-    parts.push(`length unknown (${length.notes[0] ?? "sample file not found"})`);
+    parts.push(`length unknown (${length.notes[0] ?? NOT_FOUND})`);
   }
   const timing = timingText(pad, hs, length, w);
   if (timing) parts.push(timing);
@@ -323,10 +326,13 @@ export function soundBlock(i: SoundInput): string[] {
   const lines: string[] = [];
   for (const pad of i.focus ?? i.track.pads) {
     const length = padLength(pad, i.files, i.bpm);
-    const hs = hits(pad, i.notes, length, i.offset ?? 0);
+    let hs = hits(pad, i.notes, length, i.offset ?? 0);
     cutByGroup(i.track, pad, i.notes, hs, i.offset ?? 0);
+    // Folder missing: a hit whose end is unknown only for that reason is not carried over (every pad would qualify).
+    const folderMissing = i.files.unavailable !== undefined && !length.pulses && (length.notes[0] ?? NOT_FOUND) === NOT_FOUND;
+    if (folderMissing) hs = hs.filter((h) => h.unknown !== undefined);
     if (!i.focus && !shownNotes.has(pad.note) && !soundsIntoWindow(hs, i.window)) continue;
-    lines.push(soundLine(pad, i.track, hs, length, i.window));
+    lines.push(soundLine(pad, i.track, hs, length, i.window, folderMissing));
   }
   return lines.length ? ["Pad sound:", ...lines] : [];
 }
