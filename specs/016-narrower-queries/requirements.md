@@ -171,4 +171,11 @@ Clip loops bars 1–4; later bars repeat them.
 
 ## Outcome
 
-_After the build: findings, deviations._
+- Built as designed. Spec check: 19 findings, 13 real. Build review (Opus, fresh context): two rounds, 14 findings, all
+  real (among them: hidden-note counts not cut to the `bars` window, pads dedupe by spelling, tests weaker than their
+  names).
+- Decisions added during the build review: the shared-note line also without `pads`; no note count in the header past
+  a loop end; "Pitch not read" over the shown entries only.
+- Manual test passed on 2026-12-11 (second run; the first used the old code). In an 8-bar song the assistant loaded the
+  whole kit instead of using `pads`, which is reasonable there; it used `pads` later on its own.
+- User review: `SongOptions` in the CLI renamed to `NoteViewFlags`.
