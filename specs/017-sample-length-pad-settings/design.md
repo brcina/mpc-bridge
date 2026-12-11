@@ -1,6 +1,6 @@
 # 017 Design
 
-How [requirements.md](requirements.md) is built. **Status:** draft
+How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-11
 
 Built after 016: it uses 016's `pads.ts` (`padTitle`, `PadFocus`) and renders under 016's drum entry.
 
