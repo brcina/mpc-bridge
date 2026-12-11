@@ -1,6 +1,6 @@
 # 024 Design
 
-How [requirements.md](requirements.md) is built. **Status:** draft
+How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-11
 
 ## Overview
 
@@ -38,12 +38,12 @@ Moves (sentence by sentence; the list goes into the outcome):
 | A preset name hints at a role                                                                     | instructions                         |
 | Source line and age; plain words, entered by hand                                                 | instructions                         |
 
-`PAD_SOUND_DESCRIPTION` stays in both note tools and gains one sentence for D8: "note off: the sound starts when the
-note ends".
+`PAD_SOUND_DESCRIPTION` stays in both note tools and gains one sentence for D8: "Note off: the sound starts when the
+note ends and plays once." Merged sentences are listed in the outcome with the moves.
 
 ## Generated document (`scripts/docs.ts`, D2)
 
-`npm run docs` runs `node scripts/docs.ts`: builds the Markdown (title, a sentence on what the texts are for, the
+`npm run docs` runs `node scripts/docs.ts` (Node 24 runs TypeScript directly, as `src/cli.ts`): builds the Markdown (title, a sentence on what the texts are for, the
 instructions, then per tool `## get_…`, its description and a parameter table from `schema.shape`: name, type from the
 zod kind, optional, `.description`), formats it with Prettier's API (`prettier.format`, the repo config) and writes
 `docs/assistant-interface.md`. `test/docs.test.ts` builds the same string and compares it with the file.
@@ -97,4 +97,5 @@ keeps `starts at note end, unknown when the note is cut at the loop end`.
 - [ ] `theory.ts`/`render.ts`: scale notes in key lines, tag error text; tests (D7, D9)
 - [ ] `sound.ts`: note off text, tuned length; tests (D8, D10)
 - [ ] Measure sizes before and after (D5)
+- [ ] After round of the conversation tests by the user, compared in `manual-test.md` (D6)
 - [ ] `npm test`, `npm run typecheck`, `npm run format:check`
