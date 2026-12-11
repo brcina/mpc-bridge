@@ -130,7 +130,6 @@ export async function transfer(run: SshRunner, config: Config, path: string): Pr
   return ssh(run, config, [`cat ${shellQuote(path)}`]);
 }
 
-
 /**
  * Script that prints `NODIR`, or for every WAV in the folder `WAV<TAB><size><TAB><name>` and the first
  * `min(size, HEADER_BYTES)` raw bytes, and a final `END` line. BusyBox on the MPC has no `head -c` and no `base64`, but `dd`.
