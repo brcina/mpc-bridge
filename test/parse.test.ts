@@ -401,14 +401,15 @@ test("021/D1: the program's tune (Program Edit, the whole kit) adds to every pad
   const p = kitProject([], {
     drum: {
       coarseTune: 12,
-      fineTune: 0,
-      pitch: 12,
+      fineTune: 50,
+      // stored as coarse + fine / 100 in real files; set apart here to show it is not read
+      pitch: 7,
       instruments: [instrument({ coarseTune: 1, fineTune: 0 }), instrument({ coarseTune: 0, fineTune: 0 })],
     },
   });
   assert.deepEqual(
     p.tracks[0]!.pads.map((pad) => pad.tune),
-    [13, 12],
+    [13.5, 12.5],
   );
 });
 
