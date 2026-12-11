@@ -4,7 +4,10 @@ import { spawn } from "node:child_process";
 import { loadProject } from "../src/parse.ts";
 import { sequenceText } from "../src/views.ts";
 import { fixture } from "./fixture.ts";
-import { INSTRUCTIONS, toolHandlers } from "../src/mcp.ts";
+import { INSTRUCTIONS, TOOL_TEXTS, toolHandlers } from "../src/mcp.ts";
+
+/** What the assistant is told: the instructions and every tool description (024/D3). */
+const ALL_TEXTS = [INSTRUCTIONS, ...Object.values(TOOL_TEXTS).map((t) => t.description)].join("\n\n");
 import { loadCurrentProject } from "../src/current.ts";
 import { runCli } from "../src/cli.ts";
 import { FetchFailure } from "../src/errors.ts";
@@ -196,7 +199,7 @@ test("004/D16: the instructions say what to do", () => {
   assert.match(INSTRUCTIONS, /"sounds" part of its range line/);
   assert.match(INSTRUCTIONS, /"Pitch not read"/);
   assert.match(INSTRUCTIONS, /how old/);
-  assert.match(INSTRUCTIONS, /do not load all notes/);
+  assert.match(TOOL_TEXTS.get_overview.description, /do not load all notes/);
   assert.match(INSTRUCTIONS, /Answer each new question .* from a fresh tool call/);
 });
 
@@ -326,4 +329,16 @@ test("023/D11: the instructions name the key tag as the user's own statement and
   assert.match(INSTRUCTIONS, /key tag in a sequence or scene name/);
   assert.match(INSTRUCTIONS, /goes before Pad Perform/);
   assert.match(INSTRUCTIONS, /"notes fit" lists every scale that holds all notes played, not a choice/);
+});
+
+test("024/D3: what belongs to one tool is in its description; the server sends the texts of TOOL_TEXTS", () => {
+  assert.match(TOOL_TEXTS.get_overview.description, /overview is enough; do not load all notes/);
+  for (const t of [TOOL_TEXTS.get_sequence, TOOL_TEXTS.get_material]) {
+    assert.match(t.description, /"velocity N%"/);
+    assert.match(t.description, /Note off: the sound starts when the note ends and plays once\./);
+  }
+  assert.doesNotMatch(INSTRUCTIONS, /velocity N%|do not load all notes/);
+  // nothing lost: the sentences of 004/D16 and 023/D11 are still said somewhere
+  for (const re of [/Call get_overview first/, /"Pitch not read"/, /goes before Pad Perform/, /not a choice/])
+    assert.match(ALL_TEXTS, re);
 });
