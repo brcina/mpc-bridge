@@ -1,7 +1,7 @@
 # 017 Sample length and pad settings
 
 **Area:** code (+ one read on the device for sample rates) · **Version:** v1.1 · **Depends on:** 012, 004 (built
-after 016: same drum output) · **Design:** –
+after 016: same drum output) · **Design:** [design.md](design.md)
 
 ## Goal
 
@@ -24,11 +24,13 @@ Split off from [015](../015-sounding-pitch/) on 2026-12-05.
 that decode, firmware 3.4–3.10; the 4 projects in D03 are MPC2 files and do not decode; the Bible projects come with
 their WAVs)
 
-- Every layer stores the played part of its sample in `sliceInfo.Start` and `sliceInfo.End`, in frames. Untrimmed,
-  `End` is the sample's length (Berlin-34: all 80 samples, file size = `End` × bytes per frame + a header of 684–712
-  bytes, checked on the device 2026-12-06). Trimmed, `End` is the trimmed end: Bible B02 Final, "Shaker-DKV shk 008"
-  `Start` 0, `End` 12628, WAV 24974 frames; "Hat-DKV closed 026" `Start` 421, `End` 28777. In 1050 of 1546 Bible
-  layers `End` equals the WAV length (requirements review 2026-12-09).
+- Every layer stores the played part of its sample in `sliceInfo.Start` and `sliceInfo.End`, in frames. `End` is the
+  index of the last frame, so the played part has `End` − `Start` + 1 frames: keys loop `End` 687760, WAV 687761 frames;
+  Bible B02 Final: 10 of 12 layers `End` = frames − 1, one `End` = frames (one frame off, too small to matter), one
+  trimmed (found while designing, 2026-12-11). Berlin-34, all 80 samples: file size = (`End` + 1) × bytes per frame + a
+  header of 684–712 bytes (checked on the device 2026-12-06). Trimmed, `End` is the trimmed end: B02 Final, "Shaker-DKV
+  shk 008" `Start` 0, `End` 12628, WAV 24974 frames; "Hat-DKV closed 026" `Start` 421, `End` 28777. The first review
+  counted 1050 of 1546 Bible layers untrimmed.
 - `End` is 0 on some layers with `sliceIndex` 128 (Section A projects, e.g. "Acoustic-Kick-dd2 dk k_f1"); the length
   then has to come from the WAV.
 - `sampleStart` and `sampleEnd` are 0 on every layer of all these projects. Whether the MPC stores a trim there in any
@@ -133,7 +135,7 @@ their WAVs)
 
   The separator `·` keeps it apart from 016's `A01 Kick: no notes in bars 4–8`, which stays as it is. Pad names as
   in the grid.
-  - **Length** of the played part (`End` − `Start`; `End` 0 → the WAV's length) and the sample rate, in seconds;
+  - **Length** of the played part (`End` − `Start` + 1; `End` 0 → the WAV's length) and the sample rate, in seconds;
     from one beat on also in bars and beats at the tempo of the sequence. With warp and BPM Sync on, the bars come
     from the pad tempo (`8 bars` for the keys loop at any sequence tempo) and the seconds from the sequence tempo.
     Warp on with BPM Sync off (stretch by `stretchPercentage`) is not checked: `length unknown (stretch)`. With
@@ -226,10 +228,10 @@ and WAVs, which are not in the repo, _(device)_ the MPC.
       not on the "no notes" line (D2).
 - [ ] Berlin-34, A16 note in bar 5, `bars: "8"`: `sounds into bar 8, runs 4 bars past the end`, with and without
       `pads` (D2, D3, D5).
-- [ ] Length from made-up headers: 48 kHz, 44.1 kHz, 32-bit float (extensible format); `End` − `Start`; `End` 0 from
-      the WAV; layers that differ as a range; warp with BPM Sync in bars from the pad tempo, without BPM Sync
+- [ ] Length from made-up headers: 48 kHz, 44.1 kHz, 32-bit float (extensible format); `End` − `Start` + 1; `End` 0
+      from the WAV; layers that differ as a range; warp with BPM Sync in bars from the pad tempo, without BPM Sync
       `length unknown (stretch)` (D3, D4).
-- [ ] _(local)_ Bible B02 Final: shaker 12628 frames, hat `End` − `Start`; metadata found in the project list (D3,
+- [ ] _(local)_ Bible B02 Final: shaker 12629 frames, hat `End` − `Start` + 1; metadata found in the project list (D3,
       D7).
 - [ ] _(device)_ Berlin-34 keys loop `8 bars (14.3 s)` at 134 BPM, rate read on the MPC (D3, D4).
 - [ ] A missing or broken WAV shows `length unknown (sample file not found)` and the rest; a fetched `.xpj` says why
