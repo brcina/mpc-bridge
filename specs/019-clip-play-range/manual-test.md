@@ -26,9 +26,9 @@ You should see:
 - [ ] The answer says the bass plays bars 3–8 once, then bars 1–8 in a loop.
 - [ ] It names the notes of bars 1–2 and does not call them "not played".
 
-Checked by the assistant (in the conversation log, read-only):
+Checked by the assistant (branch code on the saved device files, 2026-12-11):
 
-- [ ] The clip line reads `Clip "Bass 1" · bars 3–8 once, then 1–8 looped`; no line `outside the played bars`.
+- [x] The clip line reads `Clip "Bass 1" · bars 3–8 once, then 1–8 looped`; no line `outside the played bars`.
 
 What happened:
 
@@ -42,10 +42,10 @@ You should see:
 
 - [ ] The answer says 16 bars and describes drums after bar 4, as you hear them.
 
-Checked by the assistant (in the conversation log, read-only):
+Checked by the assistant (branch code on the saved device files, 2026-12-11):
 
-- [ ] The clip line of "TrapSoul-Kit-JS Hearts 120 F#m" reads `bars 1–16 looped`; 18 notes.
-- [ ] The overview shows scene 5 with `longest clip 16 bars` (was `8 bars`).
+- [x] The clip line of "TrapSoul-Kit-JS Hearts 120 F#m" reads `bars 1–16 looped`; 18 notes.
+- [x] The overview shows scene 5 with `longest clip 16 bars` (was `8 bars`).
 
 What happened:
 
@@ -58,9 +58,9 @@ You should see:
 
 - [ ] The answer says no: bars 3–8 once, then silence; the notes of bars 1–2 do not play.
 
-Checked by the assistant (in the conversation log, read-only):
+Checked by the assistant (branch code on the saved device files, 2026-12-11):
 
-- [ ] The clip line reads `Clip "Bass 1" · bars 3–8 once`, with `2 more notes outside the played bars (not played)`.
+- [x] The clip line reads `Clip "Bass 1" · bars 3–8 once`, with `2 more notes outside the played bars (not played)`.
 
 What happened:
 
@@ -73,9 +73,9 @@ You should see:
 
 - [ ] The answer names the bass notes of bars 5–8 (not "no notes") and mentions that the sequence loop is bars 1–4.
 
-Checked by the assistant (in the conversation log, read-only):
+Checked by the assistant (branch code on the saved device files, 2026-12-11):
 
-- [ ] The header reads `## Sequence 1 "Sequence 01" · bars 5–8 · sequence loop bars 1–4 · 180 BPM`; the Bass block has
+- [x] The header reads `## Sequence 1 "Sequence 01" · bars 5–8 · sequence loop bars 1–4 · 180 BPM`; the Bass block has
       10 notes.
 
 What happened:
