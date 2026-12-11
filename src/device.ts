@@ -33,6 +33,8 @@ const UNREACHABLE =
 export function classify(result: SshResult, host: string): FetchError | undefined {
   if (result.code === 0) return undefined;
   if (result.code === 255) {
+    // ssh prints "Host key verification failed" for a changed key too, so this comes first (020/D4)
+    if (result.stderr.includes("REMOTE HOST IDENTIFICATION HAS CHANGED")) return { kind: "hostKeyChanged", host };
     if (result.stderr.includes("Host key verification failed")) return { kind: "hostKey", host };
     if (result.stderr.includes("Permission denied")) return { kind: "loginRefused", host };
     if (result.stderr.includes("Connection refused")) return { kind: "connectionRefused", host };

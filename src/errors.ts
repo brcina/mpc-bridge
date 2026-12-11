@@ -5,6 +5,7 @@ export type FetchError =
   | { kind: "openNotFound"; name: string }
   | { kind: "offline"; host: string }
   | { kind: "hostKey"; host: string }
+  | { kind: "hostKeyChanged"; host: string }
   | { kind: "loginRefused"; host: string }
   | { kind: "connectionRefused"; host: string }
   | { kind: "device"; stderr: string }

@@ -25,6 +25,10 @@ const host = "root@mpc.example";
 test("003/D16: failure classification from exit code and stderr", () => {
   assert.deepEqual(classify(ok(""), host), undefined);
   assert.deepEqual(classify(fail(255, "Host key verification failed."), host), { kind: "hostKey", host });
+  const changed =
+    "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @\n" +
+    "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\nHost key verification failed.";
+  assert.deepEqual(classify(fail(255, changed), host), { kind: "hostKeyChanged", host }, "020/D4");
   assert.deepEqual(classify(fail(255, "root@x: Permission denied (publickey)."), host), { kind: "loginRefused", host });
   assert.deepEqual(classify(fail(255, "connect to host x port 22: Connection refused"), host), {
     kind: "connectionRefused",

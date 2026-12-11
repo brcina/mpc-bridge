@@ -42,11 +42,11 @@ None (settled with the user, 2026-12-11).
 - **D3** An empty or blank project argument in the CLI (`overview ""`, `fetch ""`, …) is a usage error, exit 2:
   `Project name is empty.` — _because_ it is almost always an empty variable in a script; treating it as "the open
   project" would hide that.
-- **D4** A changed host key gets its own message, exit 3:
-  `The host key of <host> has changed. If the MPC was reflashed, remove the old key with ssh-keygen -R <host> and
-connect once by hand; otherwise do not connect.` The MCP variant tells the user the same without the CLI hint. —
-  _because_ a changed key can also mean another device posing as the MPC; recommending `ssh-keygen -R` without the
-  condition would undo the protection the check gives.
+- **D4** A changed host key gets its own message, exit 3. CLI:
+  `The host key of <host> has changed.` / `If the MPC was reflashed: ssh-keygen -R <host>, then connect once by hand:
+ssh <user@host>` / `Otherwise do not connect: another device may pose as the MPC.` The MCP variant says the same in
+  one sentence and addresses the user. — _because_ a changed key can also mean another device posing as the MPC;
+  recommending `ssh-keygen -R` without the condition would undo the protection the check gives.
 - **D5** New exit code 5, "local error": a file or folder on this computer cannot be read or written (cache not
   writable or full, local `.xpj` not readable, a path through a file). One line with the path and the system's reason,
   no stack trace. Any other unexpected error also exits 5 with one line `Unexpected error: <message>`. A local `.xpj`
