@@ -89,7 +89,7 @@ Sorted on 2026-12-11 into the three v1.1 groups; new entries go under "Unsorted"
       2026-12-11)
 - [ ] Server `instructions`: move what concerns one tool into its description ("for a general question the overview is
       enough; do not load all notes" → `get_overview`, the last part `get_sequence`). What concerns all tools stays.
-      Changes what steers the assistant: repeat the conversation tests, together with Claude Desktop. (User review of
+      Changes what steers the assistant: repeat the conversation tests. (User review of
       #3, 2026-11-30)
 - [ ] Show all scene and clip names in `overview`, nothing filtered: the user refers to parts by name, and the
       assistant sees name and notes side by side and can judge a misleading name better than a rule in the code.
