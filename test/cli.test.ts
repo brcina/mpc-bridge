@@ -142,6 +142,12 @@ test("020/D5: any other unexpected error exits 5 with one line, no stack trace",
   assert.equal(r.stderr, "Unexpected error: boom\n");
 });
 
+test("020/D6: a bad character reference in CurrentProject means the open project is not found", async () => {
+  const r = await cli(["overview"], online(`${A}/Berlin&#99999999;.xpj`).run);
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /^Open project "Berlin&#99999999;" not found on the drives/);
+});
+
 test("003/D3: no open project", async () => {
   const r = await cli(["overview"], online("").run);
   assert.equal(r.code, 1);

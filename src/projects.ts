@@ -38,7 +38,8 @@ export function decodeXmlEntities(s: string): string {
   return s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (m, e: string) => {
     if (e[0] === "#") {
       const code = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-      return Number.isNaN(code) ? m : String.fromCodePoint(code);
+      // no valid code point: kept as written, so the path matches no file instead of throwing (020/D6)
+      return Number.isNaN(code) || code > 0x10ffff ? m : String.fromCodePoint(code);
     }
     return { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }[e.toLowerCase()] ?? m;
   });

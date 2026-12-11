@@ -122,3 +122,8 @@ test("003/D15: same name on two drives: the newest wins", () => {
   ];
   assert.deepEqual(chooseByName(items, "berlin-35"), { kind: "found", item: items[1] });
 });
+
+test("020/D6: a character reference that is no code point stays as written", () => {
+  assert.equal(decodeXmlEntities("/a/x&#99999999;y&#x110000;.xpj"), "/a/x&#99999999;y&#x110000;.xpj");
+  assert.equal(decodeXmlEntities("/a/&#x1F600;"), "/a/\u{1F600}");
+});
