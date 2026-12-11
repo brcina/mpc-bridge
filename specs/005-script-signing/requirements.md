@@ -32,8 +32,37 @@ Akai documents none of this; sources are the community notes in `../refs/mpc-con
 
 ## Open questions
 
+**Device check D5, done 2026-12-11** (b and c; a still blocked, see below):
+
+- (b) A folder `Devices/mpc-bridge-check/` with `check.lua`/`check.ini` and a deliberately wrong checksum: after
+  `systemctl restart acvs`, the journal shows no trace of the script (no print line, no error). Confirmed silent.
+- (c) The folder removed, `systemctl restart acvs` again: the app comes back active, only the usual boot noise
+  (Sentry, an unreachable IPv6 address, a USB gadget setup message), nothing tied to the change.
+- (a) not done: needs a correctly signed script, which needs the salt (see Open questions, Q6).
+
 Settled with the user on 2026-12-11 (Q1–Q4, below as D1–D4). Open: Q5, the device check of the write steps
 (D5), agreed step by step before it runs.
+
+Open since the device check (2026-12-11):
+
+- Q6 The salt. `sign_script.py` only has offsets for builds 3.10.0.23/3.10.0.49; ours is 3.10.1.12. The salt value
+  is unchanged since 3.10.0.49 (FINDINGS 30, COMMUNITY C9), but even the community's own research did not locate
+  the new offset for 3.10.1.8 ("not located") and deliberately withholds it (`docs/findings/README.md`). Two
+  home-grown scans of our binary (plain printable-run heuristic, then one adapted from the already-published,
+  device-tested `saltscan.py` algorithm for a different Akai secret) found 110-113809 candidates, none verified
+  against Akai's own shipped-script checksum. An official old firmware file (3.10.0.49) was not found on Akai's
+  current (JS-rendered) download pages; the user declined a firmware downgrade to 3.9.x, which would avoid
+  signing entirely (device-script loader is unsigned on 3.9.1, FINDINGS §8) but loses 3.10 features. A cached
+  `/data/az01-update.img` on the device postdates the running binary (pending/newer, not an old build) and would
+  not carry a known offset either. Two other community repos with their own `sign_script.py`
+  (`refs/mpc-launchpad-pro-mk3`) add an `MPC_SALT` env-var escape hatch and a `verify_salt.py`, but both still only
+  cover 3.10.0.49/3.10.1.8 from the maintainer's own locally-extracted "kit dir", not a downloadable source. No
+  already-extracted salt value was found anywhere in `refs/` either (one test fixture uses an obvious fake
+  placeholder). **Blocked** until an old firmware file, a published offset for 3.10.1.x, or a working scan turns
+  up; D2 (the device finds and caches the salt itself) is not yet proven possible. Options going forward: ask in
+  the `mpc-controllers` community (an issue, or the MPC forum) whether a newer offset has surfaced since
+  2026-11-05; keep 005 parked and work on something else meanwhile; reconsider a firmware downgrade (declined
+  2026-12-11, loses 3.10 features).
 
 ## Requirements
 
