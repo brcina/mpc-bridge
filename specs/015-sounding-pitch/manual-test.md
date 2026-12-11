@@ -42,7 +42,8 @@ You should see:
 
 - [x] Keys at **+24** (+12 track, +12 sequence), Pad at **+36** (+24 track, +12 sequence).
 - [x] The drum kit (TrapSoul) has no transpose: the MPC does not shift drum kits with the sequence transpose.
-- [ ] Put the sequence transpose back to 0 on the MPC afterwards.
+- [ ] ~~Put the sequence transpose back to 0 on the MPC afterwards.~~ Only the test copy `Berlin-34-test`; left to the
+      user.
 
 What happened:
 
@@ -58,7 +59,7 @@ raised all tracks": it sees only the sum, not that it came from the sequence. Fo
 You should see:
 
 - [x] The answer names Keys at 70 %, and no other track (they are at 100 %).
-- [ ] Put Keys back to 100 % afterwards.
+- [ ] ~~Put Keys back to 100 % afterwards.~~ Only the test copy; left to the user.
 
 What happened:
 
