@@ -54,7 +54,8 @@ test("003/D17: drive labels: label, internal, drive N", () => {
   ];
   const { projects } = buildProjects(parseListing(listingText("", withLabel, files)));
   const drives = new Set(projects.map((p) => p.drive));
-  assert.deepEqual([...drives].sort(), ["SSD Songs", "drive 2", "internal"]);
+  // 020/D7: numbered among the unlabelled drives only
+  assert.deepEqual([...drives].sort(), ["SSD Songs", "drive 1", "internal"]);
 });
 
 test("003/D2: open project by saved or AutoSave path; unknown path is openNotFound", () => {
