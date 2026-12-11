@@ -58,7 +58,10 @@ test("017: wantedFiles lists each layer file once", () => {
 });
 
 test("017/D4: cache lookup is exact first, then ignoring case; reason is kept", () => {
-  const cache: SampleCache = { xpj: { mtime: 1, size: 2 }, files: { "Kick.wav": { rate: 44100 }, "Bad.wav": "unreadable" } };
+  const cache: SampleCache = {
+    xpj: { mtime: 1, size: 2 },
+    files: { "Kick.wav": { rate: 44100 }, "Bad.wav": "unreadable" },
+  };
   const files = cachedSampleFiles(cache);
   assert.deepEqual(files.get("kick.WAV"), { rate: 44100 });
   assert.equal(files.get("Bad.wav"), "unreadable");
@@ -70,8 +73,16 @@ const song = "/media/disk-a/Projects/Song.xpj";
 function deviceSource(env: ReturnType<typeof tempEnv>, xpj = { mtime: 100, size: 5000 }): ResolvedSource {
   const base = tmp();
   return {
-    path: join(base, "Song.xpj"), name: "Song", label: "Song.xpj", line: "Source: MPC",
-    samples: { kind: "device", cacheFile: join(base, "Song.xpj.samples.json"), dir: "/media/disk-a/Projects/Song_[ProjectData]", xpj },
+    path: join(base, "Song.xpj"),
+    name: "Song",
+    label: "Song.xpj",
+    line: "Source: MPC",
+    samples: {
+      kind: "device",
+      cacheFile: join(base, "Song.xpj.samples.json"),
+      dir: "/media/disk-a/Projects/Song_[ProjectData]",
+      xpj,
+    },
   };
 }
 const project = { tracks: [makeKit([makePad(0, 36, ["Kick"])])] };
@@ -104,7 +115,10 @@ test("017/D4: a failed read gives the reason, writes no cache and is tried again
   if (source.samples.kind !== "device") throw new Error("device source expected");
   assert.equal(existsSync(source.samples.cacheFile), false);
   const good = fakeMpc(ok(""), {}, ok(stream));
-  assert.deepEqual((await loadSampleFiles(source, deps(good.run), project)).get("Kick.wav"), { rate: 48000, frames: 100 });
+  assert.deepEqual((await loadSampleFiles(source, deps(good.run), project)).get("Kick.wav"), {
+    rate: 48000,
+    frames: 100,
+  });
   assert.equal(good.calls.length, 1);
 });
 
@@ -122,10 +136,16 @@ test("017/D4: a damaged cache file is read again; a local source reads no SSH", 
   const source = deviceSource(tempEnv());
   if (source.samples.kind !== "device") throw new Error("device source expected");
   writeFileSync(source.samples.cacheFile, "{ not json");
-  assert.deepEqual((await loadSampleFiles(source, deps(mpc.run), project)).get("Kick.wav"), { rate: 48000, frames: 100 });
+  assert.deepEqual((await loadSampleFiles(source, deps(mpc.run), project)).get("Kick.wav"), {
+    rate: 48000,
+    frames: 100,
+  });
   assert.equal(JSON.parse(readFileSync(source.samples.cacheFile, "utf8")).xpj.mtime, 100);
   const calls = mpc.calls.length;
   const local: ResolvedSource = { ...source, samples: { kind: "local", xpjPath: join(tmp(), "Song.xpj") } };
-  assert.match((await loadSampleFiles(local, deps(mpc.run), project)).unavailable!, /^Sample lengths unknown: no folder "Song_\[ProjectData\]" next to the file\.$/);
+  assert.match(
+    (await loadSampleFiles(local, deps(mpc.run), project)).unavailable!,
+    /^Sample lengths unknown: no folder "Song_\[ProjectData\]" next to the file\.$/,
+  );
   assert.equal(mpc.calls.length, calls);
 });

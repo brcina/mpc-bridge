@@ -10,7 +10,8 @@ import type { Pad, Track } from "./model.ts";
 export function shortPadNames(names: readonly string[]): string[] {
   const split = (s: string) => s.split(/[\s\-_]+/).filter(Boolean);
   const counts = new Map<string, number>();
-  for (const n of names) for (const w of new Set(split(n).map((x) => x.toLowerCase()))) counts.set(w, (counts.get(w) ?? 0) + 1);
+  for (const n of names)
+    for (const w of new Set(split(n).map((x) => x.toLowerCase()))) counts.set(w, (counts.get(w) ?? 0) + 1);
   const common = (w: string) => names.length >= 3 && (counts.get(w.toLowerCase()) ?? 0) >= names.length * 0.6;
   return names.map((n) => {
     const words = split(n).filter((w) => !common(w));
@@ -71,7 +72,9 @@ export function selectPads(track: Track, refs: readonly string[]): PadSelection 
     const hits =
       index !== undefined
         ? track.pads.filter((p) => p.index === index)
-        : track.pads.filter((p) => names.get(p.index)!.toLowerCase() === q || p.sampleNames.some((s) => s.toLowerCase() === q));
+        : track.pads.filter(
+            (p) => names.get(p.index)!.toLowerCase() === q || p.sampleNames.some((s) => s.toLowerCase() === q),
+          );
     const key = index !== undefined ? `#${index}` : q;
     if (hits.length === 0 && !seen.has(key)) {
       seen.add(key);

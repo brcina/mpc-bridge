@@ -22,13 +22,23 @@ const project = makeXpj();
 async function cli(args: string[], run: SshRunner, env = tempEnv()) {
   let stdout = "";
   let stderr = "";
-  const code = await runCli(args, { run, now: () => now, env }, { stdout: (s) => (stdout += s), stderr: (s) => (stderr += s) });
+  const code = await runCli(
+    args,
+    { run, now: () => now, env },
+    { stdout: (s) => (stdout += s), stderr: (s) => (stderr += s) },
+  );
   return { code, stdout, stderr, env };
 }
 
 const online = (current: string, files = [b35, b34]) =>
   fakeMpc(
-    ok(listingText(current, mounts, files.map((f) => ({ size: project.length, ...f })))),
+    ok(
+      listingText(
+        current,
+        mounts,
+        files.map((f) => ({ size: project.length, ...f })),
+      ),
+    ),
     Object.fromEntries(files.map((f) => [f.path, project])),
   );
 const offline = () => fakeMpc(fail(255, "ssh: connect to host x port 22: Operation timed out"));
@@ -101,7 +111,10 @@ test("003/D2: open project not found on the drives", async () => {
 
 test("003/D14: not found, with similar names suggested", async () => {
   const mpc = online("");
-  assert.equal((await cli(["overview", "x"], mpc.run)).stderr, 'Project "x" not found. mpc-bridge list shows all projects.\n');
+  assert.equal(
+    (await cli(["overview", "x"], mpc.run)).stderr,
+    'Project "x" not found. mpc-bridge list shows all projects.\n',
+  );
   const partial = await cli(["overview", "berlin"], mpc.run);
   assert.equal(partial.code, 1);
   assert.equal(partial.stderr, 'Project "berlin" not found. Similar: Berlin-34, Berlin-35\n');
@@ -146,7 +159,18 @@ test("003/D15: list columns, same time rule as the source line, drives not paths
   const auto = { path: `${A}/Berlin-35_[AutoSave]/Berlin-35.xpj`, mtime: local(2026, 11, 30, 14, 2) };
   const other = { path: "/media/disk-b/Projects/Berlin-35.xpj", mtime: local(2026, 10, 2, 19, 40) };
   const files = [b35, auto, other];
-  const mpc = fakeMpc(ok(listingText(b35.path, [["/media/disk-a", ""], ["/media/disk-b", ""]], files)));
+  const mpc = fakeMpc(
+    ok(
+      listingText(
+        b35.path,
+        [
+          ["/media/disk-a", ""],
+          ["/media/disk-b", ""],
+        ],
+        files,
+      ),
+    ),
+  );
   const r = await cli(["list"], mpc.run, tempEnv({ MPC_HOST: "root@mpc.example" }));
   assert.equal(r.code, 0);
   assert.equal(
@@ -184,9 +208,21 @@ test("003/D9: the fetch argument is a project name, even if it ends in .xpj", as
 
 test("003/D16: SSH failure messages and exit codes", async () => {
   const cases: [string, number, string][] = [
-    ["Host key verification failed.", 3, "SSH does not know the host key of mpc-live-iii.local yet.\nConnect once by hand and confirm: ssh root@mpc-live-iii.local\n"],
-    ["root@x: Permission denied (publickey).", 3, "SSH login to root@mpc-live-iii.local refused: no matching key.\nCopy your key once: ssh-copy-id root@mpc-live-iii.local\n"],
-    ["connect to host x port 22: Connection refused", 3, "mpc-live-iii.local refuses SSH connections. Is developer mode enabled?\n"],
+    [
+      "Host key verification failed.",
+      3,
+      "SSH does not know the host key of mpc-live-iii.local yet.\nConnect once by hand and confirm: ssh root@mpc-live-iii.local\n",
+    ],
+    [
+      "root@x: Permission denied (publickey).",
+      3,
+      "SSH login to root@mpc-live-iii.local refused: no matching key.\nCopy your key once: ssh-copy-id root@mpc-live-iii.local\n",
+    ],
+    [
+      "connect to host x port 22: Connection refused",
+      3,
+      "mpc-live-iii.local refuses SSH connections. Is developer mode enabled?\n",
+    ],
   ];
   for (const [stderr, code, message] of cases) {
     const r = await cli(["overview"], fakeMpc(fail(255, stderr)).run);
@@ -195,7 +231,11 @@ test("003/D16: SSH failure messages and exit codes", async () => {
   }
   // an ssh setup error is shown as ssh printed it, not as offline
   const cached = await cli(["fetch"], online(b35.path).run);
-  const setup = await cli(["overview", "berlin-35"], fakeMpc(fail(255, "Bad configuration option: foo\n")).run, cached.env);
+  const setup = await cli(
+    ["overview", "berlin-35"],
+    fakeMpc(fail(255, "Bad configuration option: foo\n")).run,
+    cached.env,
+  );
   assert.equal(setup.code, 3);
   assert.equal(setup.stderr, "Bad configuration option: foo\n");
   const device = await cli(["list"], fakeMpc(fail(1, "sh: boom\n")).run);
@@ -204,7 +244,11 @@ test("003/D16: SSH failure messages and exit codes", async () => {
 });
 
 test("003/D5: the host from MPC_HOST appears in the messages", async () => {
-  const r = await cli(["fetch"], fakeMpc(fail(255, "Host key verification failed.")).run, tempEnv({ MPC_HOST: "root@mpc.example" }));
+  const r = await cli(
+    ["fetch"],
+    fakeMpc(fail(255, "Host key verification failed.")).run,
+    tempEnv({ MPC_HOST: "root@mpc.example" }),
+  );
   assert.match(r.stderr, /host key of mpc\.example yet\.\nConnect once by hand and confirm: ssh root@mpc\.example/);
 });
 
@@ -232,7 +276,6 @@ test("003/D8: a second fetch of an unchanged project prints the same path withou
   assert.equal(mpc.calls.filter((c) => !c.args.includes("sh")).length, 0);
 });
 
-
 test("016/D10, AC5, AC11: --pad and material --bars give the views' text; --pad needs one --track", async () => {
   const file = fixture("Berlin-35");
   const mpc = online(b35.path);
@@ -246,7 +289,10 @@ test("016/D10, AC5, AC11: --pad and material --bars give the views' text; --pad 
     project.sampleFiles = localSampleFiles(path, project.name!, wantedFiles(project));
     return project;
   };
-  assert.equal(ok.stdout, `${line}\n${viewText(sequenceText(withSamples(file), { bars: "1-2", tracks: ["TrapSoul"], pads: ["Kick", "A03"] }))}\n`);
+  assert.equal(
+    ok.stdout,
+    `${line}\n${viewText(sequenceText(withSamples(file), { bars: "1-2", tracks: ["TrapSoul"], pads: ["Kick", "A03"] }))}\n`,
+  );
   const noTrack = await cli(["sequence", file, "--pad", "Kick"], mpc.run);
   assert.equal(noTrack.code, 2);
   assert.equal(noTrack.stderr, "pads needs the drum kit in tracks.\n");
@@ -259,13 +305,19 @@ test("016/D10, AC5, AC11: --pad and material --bars give the views' text; --pad 
   assert.equal(material.code, 0);
   const [mline] = material.stdout.split("\n");
   assert.match(mline!, /Berlin-32/);
-  assert.equal(material.stdout, `${mline}\n${viewText(materialText(withSamples(fixture("Berlin-32")), { scene: "2", tracks: ["Bass-2"], bars: "5-8" }))}\n`);
+  assert.equal(
+    material.stdout,
+    `${mline}\n${viewText(materialText(withSamples(fixture("Berlin-32")), { scene: "2", tracks: ["Bass-2"], bars: "5-8" }))}\n`,
+  );
   assert.match(material.stdout, /Clip loops bars 1–4; later bars repeat them\./);
   const padded = await cli(["material", file, "1", "--track", "TrapSoul", "--pad", "Kick"], mpc.run);
   assert.equal(padded.code, 0);
   const [pline] = padded.stdout.split("\n");
   assert.match(pline!, /Berlin-35/);
-  assert.equal(padded.stdout, `${pline}\n${viewText(materialText(withSamples(file), { scene: "1", tracks: ["TrapSoul"], pads: ["Kick"] }))}\n`);
+  assert.equal(
+    padded.stdout,
+    `${pline}\n${viewText(materialText(withSamples(file), { scene: "1", tracks: ["TrapSoul"], pads: ["Kick"] }))}\n`,
+  );
   assert.equal((await cli(["material", fixture("Berlin-32"), "2", "--bars", "x"], mpc.run)).code, 1);
   assert.equal(mpc.calls.length, 0);
 });
@@ -286,5 +338,8 @@ test("017/D4: a project file copied alone (as fetch does) says why lengths are m
   writeFileSync(join(dir, "TrapSoul-Music-JS Surreal Keys Lp 134 D#.wav"), wavHeader({ rate: 48000, frames: 687761 }));
   const full = await cli(args, offline().run);
   assert.doesNotMatch(full.stdout, /Sample lengths unknown/);
-  assert.match(full.stdout, /A16 Music Keys Lp 134 D# · 8 bars \(14\.3 s\) · from bar 5, sounds into bar 8, runs 4 bars past the end/);
+  assert.match(
+    full.stdout,
+    /A16 Music Keys Lp 134 D# · 8 bars \(14\.3 s\) · from bar 5, sounds into bar 8, runs 4 bars past the end/,
+  );
 });

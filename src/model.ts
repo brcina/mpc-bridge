@@ -8,16 +8,7 @@ import type { SampleFiles } from "./samples.ts";
 export const PPQ = 960;
 
 export type TrackKind =
-  | "drum"
-  | "keygroup"
-  | "plugin"
-  | "midi"
-  | "cv"
-  | "audio"
-  | "return"
-  | "submix"
-  | "output"
-  | "unknown";
+  "drum" | "keygroup" | "plugin" | "midi" | "cv" | "audio" | "return" | "submix" | "output" | "unknown";
 
 /** Track kinds that carry musical content (as opposed to mixer buses and outputs). */
 export const MUSICAL_KINDS: ReadonlySet<TrackKind> = new Set(["drum", "keygroup", "plugin", "midi", "cv", "audio"]);
@@ -239,14 +230,19 @@ export function playRange(
   if (clip.scene === undefined) {
     // the loop of an Arrange clip is a copy of the sequence loop (019/D3)
     if (start > 0) return { kind: "unknown", reason: `Arrange clip starts at bar ${at(start)} (not checked)` };
-    if (start >= end) return { kind: "unknown", reason: `start bar ${at(start)} not before clip end bar ${endBar(end)}` };
+    if (start >= end)
+      return { kind: "unknown", reason: `start bar ${at(start)} not before clip end bar ${endBar(end)}` };
     return { kind: "once", start, end };
   }
   if (loop.enabled) {
     if (loop.startPulses >= loop.endPulses) {
-      return { kind: "unknown", reason: `loop start bar ${at(loop.startPulses)} not before loop end bar ${endBar(loop.endPulses)}` };
+      return {
+        kind: "unknown",
+        reason: `loop start bar ${at(loop.startPulses)} not before loop end bar ${endBar(loop.endPulses)}`,
+      };
     }
-    if (start >= loop.endPulses) return { kind: "unknown", reason: `start bar ${at(start)} not before loop end bar ${endBar(loop.endPulses)}` };
+    if (start >= loop.endPulses)
+      return { kind: "unknown", reason: `start bar ${at(start)} not before loop end bar ${endBar(loop.endPulses)}` };
     return { kind: "looped", start, loopStart: loop.startPulses, loopEnd: loop.endPulses };
   }
   if (start >= end) return { kind: "unknown", reason: `start bar ${at(start)} not before clip end bar ${endBar(end)}` };
@@ -272,7 +268,10 @@ export function audibleNotes(clip: Clip): Note[] {
 export const DEFAULT_TIME_SIGNATURE: TimeSignature = { beatsPerBar: 4, beatLength: PPQ, barStart: 0 };
 
 /** Tempo in effect for a sequence: master tempo if enabled, otherwise the sequence's own if enabled. */
-export function effectiveBpm(p: Pick<Project, "masterTempo" | "masterTempoEnabled">, seq?: Pick<Sequence, "bpm" | "tempoEnabled">): number {
+export function effectiveBpm(
+  p: Pick<Project, "masterTempo" | "masterTempoEnabled">,
+  seq?: Pick<Sequence, "bpm" | "tempoEnabled">,
+): number {
   return !p.masterTempoEnabled && seq?.tempoEnabled ? seq.bpm : p.masterTempo;
 }
 
@@ -331,7 +330,10 @@ export interface BarRange {
 }
 
 /** The bars a clip plays, as the output shows them; for an unknown range, the bars of its notes. */
-export function clipBars(c: Pick<Clip, "startPulses" | "endPulses" | "loop" | "scene" | "notes">, sig: TimeSignature): BarRange {
+export function clipBars(
+  c: Pick<Clip, "startPulses" | "endPulses" | "loop" | "scene" | "notes">,
+  sig: TimeSignature,
+): BarRange {
   const ppb = pulsesPerBar(sig);
   const span = playedSpan(playRange(c, sig)) ?? notesSpan(c.notes);
   const fromBar = Math.floor(span.start / ppb) + 1;

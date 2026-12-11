@@ -47,7 +47,10 @@ function selectLocator(seq: Sequence, ref: string): RangeSelection {
   const byName = seq.locators.filter((l) => l.name.toLowerCase() === q);
   const found = byName[0] ?? (/^[1-6]$/.test(q) ? seq.locators.find((l) => l.slot === Number(q)) : undefined);
   if (!found) {
-    return { kind: "error", message: `Locator "${ref}" not found in sequence "${seq.name}". Locators: ${locatorList(seq)}.` };
+    return {
+      kind: "error",
+      message: `Locator "${ref}" not found in sequence "${seq.name}". Locators: ${locatorList(seq)}.`,
+    };
   }
   const next = seq.locators.find((l) => l.bar > found.bar);
   return {
@@ -72,7 +75,8 @@ export function parseBars(text: string): { start: number; end: number } | RangeE
   if (!m) return { kind: "error", message: `Bars "${text}" not understood. Use 17 or 17-32.`, invalid: true };
   const start = Number(m[1]);
   const end = m[2] === undefined ? start : Number(m[2]);
-  if (start < 1 || end < start) return { kind: "error", message: `Bars "${text}" is not a valid range (1-based, from <= to).`, invalid: true };
+  if (start < 1 || end < start)
+    return { kind: "error", message: `Bars "${text}" is not a valid range (1-based, from <= to).`, invalid: true };
   return { start, end };
 }
 
@@ -80,7 +84,10 @@ function selectBars(seq: Sequence, text: string): RangeSelection {
   const r = parseBars(text);
   if ("kind" in r) return r;
   if (r.start > seq.lengthBars) {
-    return { kind: "error", message: `Bar ${r.start} is past the end: sequence "${seq.name}" has ${seq.lengthBars} bars.` };
+    return {
+      kind: "error",
+      message: `Bar ${r.start} is past the end: sequence "${seq.name}" has ${seq.lengthBars} bars.`,
+    };
   }
   return { kind: "range", startBar: r.start, endBar: Math.min(r.end, seq.lengthBars), label: "" };
 }
@@ -92,7 +99,11 @@ function selectBars(seq: Sequence, text: string): RangeSelection {
 export function selectMaterialBars(clips: readonly Clip[], sig: TimeSignature, text: string): RangeSelection {
   const r = parseBars(text);
   if ("kind" in r) return r;
-  const shown = clips.map((c) => ({ name: c.trackName, ...clipBars(c, sig), loops: playRange(c, sig).kind === "looped" }));
+  const shown = clips.map((c) => ({
+    name: c.trackName,
+    ...clipBars(c, sig),
+    loops: playRange(c, sig).kind === "looped",
+  }));
   if (shown.length && shown.every((c) => !c.loops && r.start > c.toBar)) {
     const list = shown.map((c) => `${c.name} ${barsText(c.fromBar, c.toBar)}`).join(", ");
     return { kind: "error", message: `Bar ${r.start} is past the end: ${list}.` };

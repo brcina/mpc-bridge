@@ -2,7 +2,17 @@
  * Sample files of a project: rate and length from the WAV headers, for a local project from disk, for a project on the
  * MPC from a cache file next to the local copy (read over SSH once per saved project file).
  */
-import { closeSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readSync,
+  readdirSync,
+  renameSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { readSampleHeaders } from "./device.ts";
 import { loadConfig } from "./config.ts";
@@ -31,12 +41,14 @@ const HEADER_BYTES = 4096;
 
 export const samplesDirName = (name: string) => `${name}_[ProjectData]`;
 
-const noFolderText = (name: string, where: string) => `Sample lengths unknown: no folder "${samplesDirName(name)}" ${where}.`;
+const noFolderText = (name: string, where: string) =>
+  `Sample lengths unknown: no folder "${samplesDirName(name)}" ${where}.`;
 
 /** Every sample file the layers of the project's drum pads refer to. */
 export function wantedFiles(project: Pick<Project, "tracks">): string[] {
   const files = new Set<string>();
-  for (const t of project.tracks) for (const p of t.pads) for (const l of p.layers) if (l.sampleFile) files.add(l.sampleFile);
+  for (const t of project.tracks)
+    for (const p of t.pads) for (const l of p.layers) if (l.sampleFile) files.add(l.sampleFile);
   return [...files];
 }
 
@@ -127,14 +139,22 @@ function writeCache(file: string, cache: SampleCache): void {
  * The sample files for a resolved source. Never throws: what cannot be read is `unavailable` with the reason, so the
  * song is still shown (D4). On the MPC the headers are read in one SSH call when there is no cache for this `.xpj`.
  */
-export async function loadSampleFiles(source: ResolvedSource, deps: Deps, project: Pick<Project, "tracks">): Promise<SampleFiles> {
+export async function loadSampleFiles(
+  source: ResolvedSource,
+  deps: Deps,
+  project: Pick<Project, "tracks">,
+): Promise<SampleFiles> {
   const s = source.samples;
   if (s.kind === "local") return localSampleFiles(s.xpjPath, source.name, wantedFiles(project));
   const cached = readCache(s.cacheFile, s.xpj);
   if (cached) return cachedSampleFiles(cached, cached.noFolder ? noFolderText(source.name, "on the MPC") : undefined);
   try {
     const files = await readSampleHeaders(deps.run, loadConfig(deps.env), s.dir);
-    const cache: SampleCache = { xpj: s.xpj, files: files ?? {}, ...(files === undefined && { noFolder: true as const }) };
+    const cache: SampleCache = {
+      xpj: s.xpj,
+      files: files ?? {},
+      ...(files === undefined && { noFolder: true as const }),
+    };
     try {
       writeCache(s.cacheFile, cache);
     } catch {

@@ -4,7 +4,17 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { decodeXpj, type XpjFile } from "./xpj.ts";
-import type { RawClip, RawInstrument, RawProgram, RawProject, RawSampleEntry, RawScene, RawSequence, RawTargets, RawTrack } from "./raw.ts";
+import type {
+  RawClip,
+  RawInstrument,
+  RawProgram,
+  RawProject,
+  RawSampleEntry,
+  RawScene,
+  RawSequence,
+  RawTargets,
+  RawTrack,
+} from "./raw.ts";
 import { fingerprint } from "./content.ts";
 import {
   DEFAULT_TIME_SIGNATURE,
@@ -48,7 +58,8 @@ export function loadProject(path: string): Project {
 export function parseProject(file: XpjFile): Project {
   const raw = file.data as RawProject;
   const projectSamples = new Map<string, RawSampleEntry>();
-  for (const smp of raw.samples ?? []) if (smp.name?.trim() && !projectSamples.has(smp.name.trim())) projectSamples.set(smp.name.trim(), smp);
+  for (const smp of raw.samples ?? [])
+    if (smp.name?.trim() && !projectSamples.has(smp.name.trim())) projectSamples.set(smp.name.trim(), smp);
   const tracks = (raw.tracks ?? []).map((t, i) => parseTrack(t, i, projectSamples));
   const indexByName = new Map<string, number>();
   for (const t of tracks) if (!indexByName.has(t.name)) indexByName.set(t.name, t.index);
@@ -88,7 +99,9 @@ function parseScene(raw: RawScene, number: number, indexByName: Map<string, numb
   const ppb = pulsesPerBar(first?.timeSignatures[0] ?? DEFAULT_TIME_SIGNATURE);
   // the last bar any clip plays (019/D6); an unknown range counts up to its last note
   const end = Math.max(...clips.map((c) => playedSpan(playRange(c))?.end ?? c.notes[c.notes.length - 1]!.time + 1));
-  return [{ number, name: raw.name ?? String(number), colour: raw.optionalColour, clips, lengthBars: Math.ceil(end / ppb) }];
+  return [
+    { number, name: raw.name ?? String(number), colour: raw.optionalColour, clips, lengthBars: Math.ceil(end / ppb) },
+  ];
 }
 
 function parseTrack(raw: RawTrack, index: number, projectSamples: ReadonlyMap<string, RawSampleEntry>): Track {
@@ -110,9 +123,7 @@ function parseTrack(raw: RawTrack, index: number, projectSamples: ReadonlyMap<st
     transposition: raw.transposition ?? 0,
     keygroupTranspose: kind === "keygroup" ? (program.keygroup?.transpose ?? 0) : 0,
     velocityScale: raw.velocityScale ?? 1,
-    plugin: desc?.name
-      ? { name: desc.name, preset: program.plugin?.plugin?.presetName || undefined }
-      : undefined,
+    plugin: desc?.name ? { name: desc.name, preset: program.plugin?.plugin?.presetName || undefined } : undefined,
     pads,
     samples: trackSamples(program, pads, projectSamples),
   };
@@ -126,7 +137,11 @@ const sampleInfo = (s: RawSampleEntry): SampleInfo => ({
 });
 
 /** The program's samples; a drum sample the program does not list is taken from the project's list (many programs have none). */
-function trackSamples(program: RawProgram, pads: readonly Pad[], projectSamples: ReadonlyMap<string, RawSampleEntry>): SampleInfo[] {
+function trackSamples(
+  program: RawProgram,
+  pads: readonly Pad[],
+  projectSamples: ReadonlyMap<string, RawSampleEntry>,
+): SampleInfo[] {
   const out = (program.samples ?? []).filter((s) => s.name?.trim()).map(sampleInfo);
   const known = new Set(out.map((s) => s.name));
   for (const pad of pads) {
@@ -142,7 +157,9 @@ function trackSamples(program: RawProgram, pads: readonly Pad[], projectSamples:
 }
 
 const targets = (t: RawTargets | undefined): number[] =>
-  [t?.value0, t?.value1, t?.value2, t?.value3].filter((v): v is number => typeof v === "number" && v > 0).map((v) => v - 1);
+  [t?.value0, t?.value1, t?.value2, t?.value3]
+    .filter((v): v is number => typeof v === "number" && v > 0)
+    .map((v) => v - 1);
 
 function parseLayer(l: NonNullable<RawInstrument["layersv"]>[number]): Layer {
   const file = l.sampleFile?.trim();
@@ -200,21 +217,31 @@ function parseSequence(index: number, raw: RawSequence, indexByName: Map<string,
     tempoEnabled: raw.tempoEnable ?? true,
     lengthBars,
     lengthPulses: raw.lengthPulses ?? 0,
-    loop: { enabled: raw.loop ?? true, startPulses: raw.loopStartPulses ?? 0, endPulses: raw.loopEndPulses ?? raw.lengthPulses ?? 0 },
+    loop: {
+      enabled: raw.loop ?? true,
+      startPulses: raw.loopStartPulses ?? 0,
+      endPulses: raw.loopEndPulses ?? raw.lengthPulses ?? 0,
+    },
     timeSignatures: raw.timeSignatureTrack?.timeSignatures ?? [DEFAULT_TIME_SIGNATURE],
     arrangement,
     ...parseLocators(raw.locators, lengthBars),
   };
 }
 
-function parseLocators(raw: RawSequence["locators"], lengthBars: number): { locators: Locator[]; locatorNotices: string[] } {
+function parseLocators(
+  raw: RawSequence["locators"],
+  lengthBars: number,
+): { locators: Locator[]; locatorNotices: string[] } {
   const byBar = new Map<number, Locator>();
   const locatorNotices: string[] = [];
   (raw?.positions ?? []).forEach((pos, i) => {
     if (pos.bar < 0 || pos.bar >= lengthBars) return;
     const loc: Locator = { name: raw?.names?.[i] ?? String(i + 1), bar: pos.bar + 1, slot: i + 1 };
     const kept = byBar.get(loc.bar);
-    if (kept) locatorNotices.push(`locators ${kept.slot} "${kept.name}" and ${loc.slot} "${loc.name}" are both at bar ${loc.bar}`);
+    if (kept)
+      locatorNotices.push(
+        `locators ${kept.slot} "${kept.name}" and ${loc.slot} "${loc.name}" are both at bar ${loc.bar}`,
+      );
     else byBar.set(loc.bar, loc);
   });
   return { locators: [...byBar.values()].sort((a, b) => a.bar - b.bar), locatorNotices };
@@ -252,12 +279,16 @@ function parseClip(trackName: string, raw: RawClip, indexByName: Map<string, num
     name: raw.name ?? trackName,
     startPulses,
     endPulses,
-    loop: { enabled: raw.loop ?? false, startPulses: raw.loopStartPulses ?? startPulses, endPulses: raw.loopEndPulses ?? endPulses },
+    loop: {
+      enabled: raw.loop ?? false,
+      startPulses: raw.loopStartPulses ?? startPulses,
+      endPulses: raw.loopEndPulses ?? endPulses,
+    },
     notes,
     automationEventCount,
     fingerprint: "",
     ...(scene !== undefined ? { scene } : {}),
   };
-  clip.fingerprint = fingerprint(notes, playRange(clip));
+  clip.fingerprint = fingerprint(notes, playRange(clip), clip);
   return clip;
 }
