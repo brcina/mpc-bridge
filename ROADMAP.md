@@ -11,8 +11,7 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] [015 Sounding pitch](specs/015-sounding-pitch/) · Phase: Review
-- [ ] [016 Narrower queries](specs/016-narrower-queries/) · Phase: Ready
+- [ ] [016 Narrower queries](specs/016-narrower-queries/) · Phase: Review
 - [ ] [017 Sample length and pad settings](specs/017-sample-length-pad-settings/) · Phase: Idea
 - [ ] [019 Clip play range](specs/019-clip-play-range/) · Phase: Idea
 - [ ] Go through the [Follow-ups](#follow-ups) with the user: fix, move into a spec or drop, before v2 starts
@@ -128,6 +127,8 @@ not, and how to check. An entry leaves the list with a finding (→ Follow-ups o
 
 ## Done
 
+- [x] [015 Sounding pitch](specs/015-sounding-pitch/) (2026-12-11, PR #6): sounding pitch from track, keygroup and
+      sequence transpose, track velocity, "Pitch not read" line
 - [x] [004 MCP server](specs/004-mcp-server/) (2026-11-30, PR #3): three read-only tools for the song open on the MPC;
       Claude Desktop not tested yet
 - [x] [003 CLI: `fetch` and `list` over SSH](specs/003-cli-fetch-list/) (2026-11-30, PR #2): `list`, `fetch`, project
