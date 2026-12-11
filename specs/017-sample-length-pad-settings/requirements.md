@@ -119,7 +119,8 @@ their WAVs)
   017 only marks that tune changes the length (D11). — _because_ that is the question from daily use (F1); the rest is
   a different question each.
 - **D2** Shown in `get_sequence` and `get_material` only, in a block "Pad sound" under the drum grid, one line per pad
-  that has a note in the shown range, sounds into it from an earlier note, or is selected with `pads` (016). A kit
+  that has a note in the shown range, sounds into it from an earlier note, or is selected with `pads` (016; with `pads` only the selected pads are in the result, so
+  only they get a line). A kit
   with a pad that only sounds into the range is shown with its header and the block, not put on the line
   `No notes in this range: …`. Not in `get_overview`. — _because_ the line answers a question about these notes: in
   F1 the loop starts in bar 5 and the question is about bar 8, so a pad without notes in the range must show up when
@@ -191,7 +192,7 @@ their WAVs)
   one-shots (808, stabs, chops) need the key most, and the assistant judges from the name better than a fixed rule.
 - **D8** No override of a sample's key in `mpc-bridge`. A lasting correction is made on the device in Sample Edit, in
   the sample name or in [018 Song notes](../018-song-notes/). — _because_ the MPC can change it itself.
-- **D9** What 017 does not resolve is shown as unknown, not left out: a chop slice (`slice 3, length unknown`), a
+- **D9** What 017 does not resolve is shown as unknown, not left out: a chop slice (`length unknown (slice 3)`), a
   trigger mode or `sliceIndex` value not seen before (`trigger mode 5 unknown`). Each is a follow-up in `ROADMAP.md`.
   — _because_ a missing field reads as "nothing there"; marked, the assistant can say it does not know.
 - **D10** The tool descriptions say the length is the sample's, without envelope: an amp envelope may end the sound

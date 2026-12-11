@@ -258,6 +258,88 @@ the end.
 `Drum kits end with "Pad sound": how long each pad sounds (sample length, without envelope), what cuts it, and the key
 and tempo stored with the sample. The sample key is detected by the MPC and unreliable for percussion one-shots.`
 
+## Clarifications from the spec check (2026-12-11)
+
+**Length**
+
+- `sliceIndex` 128 (Slice "All"): the whole sample, frames = `End` + 1 (`End` 0 → the WAV's frames); `Start` is not
+  used. 129 (Slice "Pad"): `End` − `Start` + 1 (`End` 0 → frames − `Start`). "Slice Pad" in the loop rule means 129.
+- The sample rate is used, not printed.
+- **Number formats**: seconds with two decimals below 1 s (`0.17 s`), one from 1 s (`14.3 s`). From one beat on also
+  bars and beats, rounded to whole beats: `3 beats`, `1 bar 2 beats`, `8 bars` (singular `1 bar`, `1 beat`), then the
+  seconds in brackets. Tempos rounded to whole BPM (`134`, `154`). `runs 1 bar past the end`, `sounds into bars 8–9`.
+- Warp with a pad tempo of 20 (the default) is computed as given; that is what the device does.
+
+**Wording of unknowns** (one pattern):
+
+| Case                                                    | Text                                     |
+| ------------------------------------------------------- | ---------------------------------------- |
+| warp without BPM Sync                                   | `length unknown (stretch)`               |
+| chop slice                                              | `length unknown (slice 3)`               |
+| `sliceIndex` above 129                                  | `length unknown (slice setting 131)`     |
+| `sampleStart`/`sampleEnd` not 0                         | `length unknown (sample start/end)`      |
+| file missing or not readable, or `End` 0 without frames | `length unknown (sample file not found)` |
+| tune, warp off (length known)                           | `tuned, length not adjusted`             |
+| trigger mode not 0–3                                    | `trigger mode 5 unknown`                 |
+| note off with loop                                      | `loops after note end, length unknown`   |
+| toggle                                                  | `sounds into: unknown (toggle)`          |
+
+**Line parts**
+
+- `loops` / `loops 4×` when `loopMode` ≠ 0, Slice Pad (129) and trigger mode note on or toggle. Note off with loop shows
+  only its unknown text; one shot with a loop shows nothing about the loop (it plays once).
+- `mono` when `monophonic` is true, whatever `polyphony` says; otherwise `poly` for polyphony 0, `poly N` for N ≥ 1.
+- `warp 134 BPM` whenever warp is on; `warp 134 BPM, no BPM Sync` when BPM Sync is off.
+- `from bar N` only for a hit that starts before the window.
+- Sample key and tempo: of the first layer's sample. Names are trimmed on both sides of every lookup (`Track.samples`
+  and layers); `Pad.sampleNames` stays for `pads.ts`, `Pad.layers` is new; `sampleFile` is trimmed.
+
+**Time and units**
+
+- `Hit` gets `start` (sound start: note time, or note time + note length for note off) and `end`.
+- All times in pulses on the timeline the grid uses: in `get_sequence` sequence pulses (clip start + note time), in
+  `get_material` clip pulses (note time); the window from `clipBars` is turned into pulses as `(bar − 1) × pulses per
+bar`.
+- `timelineEnd`: the sequence length (`lengthPulses`), whether its loop is on or not; for material the clip's play
+  range end (loop end when looped).
+- Tempo: in `get_sequence` the shown sequence's; in `get_material` the selected sequence's (`resolveSequence(p)`), as
+  `renderMaterial` uses today.
+
+**Render plumbing**
+
+- `renderEntry` gets the `Entry` (with its clip) and the project; the block uses all audible notes of the clip and
+  `p.sampleFiles`. `soundLine` takes no `files` parameter (the `Length` carries the result).
+- The block is printed after whatever the entry prints (grid, 016's pad lines, a same-notes line), except in the
+  header-only loop case (016: window past the loop end).
+- With `pads`, only the selected pads get lines (016 shows only them).
+- The `unavailable` message goes once directly under the `## Sequence …` / `## Scene …` title line.
+
+**Loading**
+
+- Local files: all `sampleFile`s of the project's layers are read at load time; `get()` only looks up. No reads while
+  rendering.
+- Samples dir name: the project name of the source (`ResolvedSource.name`), i.e. for a local file the file name without
+  `.xpj`; for an AutoSave on the MPC the folder `<name>_[ProjectData]` inside the AutoSave folder, next to its `.xpj`.
+  The fixture `Berlin-34-autosave.xpj` has no folder next to it → `unavailable`.
+- No folder on the MPC: the script prints `NODIR`; `unavailable` is
+  `Sample lengths unknown: no folder "Berlin-34_[ProjectData]" on the MPC.`
+- New async `loadSampleFiles(source, deps): Promise<SampleFiles>` in `samples.ts`, called by `loadCurrentProject` and
+  by the CLI after `resolveSource` (the CLI's load becomes async). `loadSourceProject` stays synchronous.
+- The project memo in `current.ts` keeps the parsed project only; `SampleFiles` is built on every call from the cache
+  file (cheap), so a failed read is retried on the next call (cache file missing → read again).
+- `fetch` copies the `.xpj` only and reads no headers; rendering that copy later as a local file gives the
+  `unavailable` line, as D4 asks.
+- The device cache is keyed by the `.xpj`'s mtime and size only; a WAV replaced without saving the project is not seen
+  (accepted: the MPC writes samples when it saves).
+- `data` past the first 4096 bytes and `End` 0: `length unknown (sample file not found)`.
+
+**Other**
+
+- Tool descriptions: "Drum kits get a block "Pad sound" under their grid: …" (not "end with").
+- The overview's "key in sample metadata" line may grow from the metadata fallback (D7); intended.
+- Tests: `sound.test.ts` uses synthetic pads and notes; render tests use the Berlin-34 fixture with the made-up
+  `SampleFiles` named under Testing.
+
 ## Errors
 
 - Sample reading never fails a tool call; it degrades to `length unknown (…)` per pad plus, when nothing could be
