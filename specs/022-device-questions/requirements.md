@@ -48,8 +48,9 @@ _Facts from the session on 2026-12-11 (test copy `Berlin-34-t6`, saved 16:24); d
   `Chromatic`).
 
 - **Test 4, 16 Levels Tune:** the note stores `selectedModifierType` "Tuning (coarse)", `modifierActiveState0` true and
-  `modifierValue0` rising by 1/240 per pad, 0.4875 to 0.55. If 0.5 is the original, that is −3 to +12 semitones and the
-  original is the 4th pad; the user set the original to pad 5. Open: whether 0.5 is the original (check by ear).
+  `modifierValue0` rising by 1/240 per pad, 0.4875 to 0.55. The original pad was pad 4 (user, corrected from 5), and
+  the 4th note has 0.5: so 0.5 is the original and the pads cover −3 to +12, one step of 1/240 per pad. That one step
+  is one semitone is assumed (16 Levels Tune steps by semitones); a value far from the test range is not checked.
   Velocity not recorded yet.
 - **Test 5, Note Off with Pad Loop:** heard: plays after release. The file has A16 on Note Off but Pad Loop off. Open:
   whether the MPC turns Pad Loop off for Note Off, and whether it played once or looped.

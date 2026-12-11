@@ -84,7 +84,7 @@ Drum kit "TrapSoul-Kit-JS Surreal 134 D#m", pad A05 ("Ride").
 
 You should note:
 
-- [x] Done. "Original Pad" was on pad: \_5\_\_\_
+- [x] Done. "Original Pad" was on pad: 4 (first noted as 5, corrected)
 
 ## Test 5: A Note Off pad with Pad Loop
 
