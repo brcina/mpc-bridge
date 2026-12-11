@@ -12,7 +12,8 @@
     "typecheck": "tsc",
     "cli": "node src/cli.ts",
     "format": "prettier --write \"**/*.md\"",
-    "format:check": "prettier --check \"**/*.md\""
+    "format:check": "prettier --check \"**/*.md\"",
+    "docs": "node scripts/docs.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
