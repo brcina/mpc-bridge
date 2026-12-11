@@ -16,8 +16,7 @@ Split off from [015](../015-sounding-pitch/) on 2026-12-05.
 
 ## Open questions
 
-- Three device checks, see "Device checks" below: warp at another tempo with BPM Sync on, a mute group saved to the
-  file, one shot with sample loop on.
+- Two device checks, see "Device checks" below: a mute group saved to the file, one shot with sample loop on.
 
 ## Requirements
 
@@ -77,15 +76,19 @@ firmware 3.4–3.10; the Bible projects come with their WAVs)
 - 2026-12-06, mono: with A16 (`monophonic: true`) playing, hitting A01 does not stop A16. Mono acts on the pad
   itself only.
 - 2026-12-06, warp: sequence tempo 134 → 100 with the 134 BPM keys loop (`warpEnable` and `bpmLock` on): the loop was
-  not stretched; it played about 6 bars at its own speed (14.33 s at 100 BPM = 5.97 bars). Why BPM Sync did not act is
-  not known.
+  not stretched; it played about 6 bars at its own speed (14.33 s at 100 BPM = 5.97 bars). Superseded by the check of
+  2026-12-11; why it did not stretch here is not known (perhaps the tempo was changed while the sequence ran).
 - 2026-12-09, mute target: A01 set to target A16 and saved → `muteTargets` `{ value0: 16, value1: 0, … }`. A value
   is the pad number counted from 1 (A01 = 1, A16 = 16); 0 means no target. Matches value 4 on pad A03 in the Bible
   projects (A04).
 - 2026-12-09, slice: the Slice field of A13 shows "Pad", the file has `sliceIndex` 129. So 129 = Pad and, as the only
   other value seen, 128 = All (expansion kits, Berlin-32). 128 was not read on the device; any other value above 127
   is shown as unknown (D9).
-- Open: warp again, with BPM Sync confirmed on: does the keys loop at 100 BPM play 8 bars (stretched) or 6?
+- 2026-12-11, warp again: A16 in Track Edit, tab Samples/Oscs: Warp on, BPM Sync on, BPM 134, Algorithm Default
+  (Super); in the file `warpEnable`, `bpmLock` true, pad `tempo` 134, `stretchPercentage` 100. Sequence tempo 100,
+  pad hit with the sequence stopped: the loop played about 8 bars, pitch unchanged. Warp with BPM Sync stretches to
+  the sequence tempo (as User Guide p. 221 and Bible p. 847 say). The manual places these fields per layer; the file
+  stores them per pad.
 - Open: mute group again: does group 7 on A15 and A16 reach the file, and does A16 stop A15?
 - Open: one shot with sample loop on: does the pad play once or loop?
 
@@ -111,11 +114,12 @@ firmware 3.4–3.10; the Bible projects come with their WAVs)
 
   The separator `·` keeps it apart from 016's `A01 Kick: no notes in bars 4–8`, which stays as it is.
   - **Length** of the played part (`End` − `Start`; `End` 0 → the WAV's length) and the sample rate, in seconds;
-    from one beat on also in bars and beats at the tempo of the sequence. With layers that differ by more than a tenth
+    from one beat on also in bars and beats at the tempo of the sequence. With warp and BPM Sync on, the bars come
+    from the pad tempo (`8 bars` for the keys loop at any sequence tempo) and the seconds from the sequence tempo.
+    Warp on with BPM Sync off (stretch by `stretchPercentage`) is not checked: `length unknown (stretch)`. With layers that differ by more than a tenth
     the range (`0.2–0.8 s`), otherwise one value.
   - **Sounds into** when the pad has no note in the range but sounds there from the last note before it (D5).
-  - **Warp** with the pad tempo, only when on. When the pad tempo differs from the sequence tempo:
-    `effect at 100 BPM unknown` until the warp check is done.
+  - **Warp** with the pad tempo, only when on.
   - **Trigger mode**: `one shot`, `note on`, `note off`, `toggle`.
   - **Sample loop**: `loops`, only when on.
   - **Voices**: `mono` (the next note on this pad cuts it) or `poly 4`.
@@ -197,7 +201,8 @@ A16 Keys Lp 134 D# · 8 bars (14.3 s) · from bar 5, sounds into bar 8 · warp 1
       (D3).
 - [ ] Sample key and tempo named as sample metadata; C Major, tempo 0 and 20 left out; found in the project list for
       B02 Final; key estimate unchanged (D3, D6, D7).
-- [ ] Warp with a pad tempo other than the sequence tempo marked as unknown effect (D3).
+- [ ] Warp with BPM Sync: bars from the pad tempo, seconds at the sequence tempo; warp without BPM Sync
+      `length unknown (stretch)` (D3).
 - [ ] A tuned layer without warp shows `tuned, length not adjusted` (D11).
 - [ ] Tool descriptions: sample key detected by the MPC and unreliable for percussion; length without envelope (D7,
       D10).
