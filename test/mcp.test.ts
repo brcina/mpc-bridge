@@ -141,7 +141,7 @@ test("004/D16: the instructions do not take the changing age for a change of the
 test("004/D20: sequence and scene results name the key for the whole sequence or scene", async () => {
   const h = handlers(online().deps);
   const overview = text(await h.get_overview());
-  const declared = /(key \S+ [^·\n]+ \(Pad Perform\)|key unknown: [^\n]+?)(?= · |\n)/.exec(overview)![1]!;
+  const declared = /(key \S+ [^·\n]+ \(Pad Perform[^)]*\)|key unknown: [^\n]+?)(?= · |\n)/.exec(overview)![1]!;
   const seq = text(await h.get_sequence({ sequence: 2, locator: "Chorus", tracks: ["bass"] }));
   assert.ok(seq.includes(`Whole sequence: ${declared} · `), seq);
   assert.ok(text(await h.get_material({ scene: 1 })).includes(`Whole scene: ${declared} · `));

@@ -290,20 +290,20 @@ test("017/D3, D9: unknown lengths keep the rest of the line", () => {
   );
 });
 
-test("021/D2: the tune part follows the length: one value, a range, none with Warp on", () => {
+test("021/D2, 024/D10: the tune is said in the length part: one value, a range, none with Warp on", () => {
   const lineOf = (pad: Pad) => soundLine(pad, makeKit([pad]), [], len(pad), win(1, 1, 2));
-  assert.match(lineOf(padOf({}, { tune: -12 })), /^A01 S · 2 bars \(4\.0 s\) · tune -12 · one shot/);
-  assert.match(lineOf(padOf({ tune: 1 }, { tune: -0.3 })), / · tune \+0\.7 · /);
-  assert.match(lineOf(padOf({}, { tune: 0.123 })), / · tune \+0\.12 · /);
+  assert.match(lineOf(padOf({}, { tune: -12 })), /^A01 S · 2 bars \(4\.0 s\) \(with tune -12\) · one shot/);
+  assert.match(lineOf(padOf({ tune: 1 }, { tune: -0.3 })), / \(with tune \+0\.7\) · /);
+  assert.match(lineOf(padOf({}, { tune: 0.123 })), / \(with tune \+0\.12\) · /);
   const two = padOf({ layers: [layer({ tune: -3 }), layer({ tune: 2 })] });
-  assert.match(lineOf(two), / · tune -3 to \+2 · /);
+  assert.match(lineOf(two), / \(with tune -3 to \+2\) · /);
   assert.doesNotMatch(lineOf(padOf({ warp: true, bpmSync: true, tempo: 120 }, { tune: -12 })), /tune/);
   assert.doesNotMatch(lineOf(padOf({})), /tune/);
   // a float rest near 0 is no tune
   assert.doesNotMatch(lineOf(padOf({ tune: 0.1 }, { tune: -0.104 })), /tune/);
 });
 
-test("017/D3, D5: trigger mode parts: note on lengths, note off, toggle, unknown value, loops", () => {
+test("017/D3, D5, 024/D8: trigger mode parts: note on lengths, note off, toggle, unknown value, loops", () => {
   const lineOf = (pad: Pad, notes: Note[], w = win(1, 1, 8)) => {
     const l = len(pad);
     return soundLine(pad, makeKit([pad]), hits(pad, notes, l), l, w);
@@ -313,10 +313,13 @@ test("017/D3, D5: trigger mode parts: note on lengths, note off, toggle, unknown
     / · note on · notes 1\/32–1\/4 long · poly$/,
   );
   assert.match(lineOf(padOf({ triggerMode: 2 }), [note(0, 36, 960)]), / · note on · notes 1\/4 long · poly$/);
-  assert.match(lineOf(padOf({ triggerMode: 1 }), [note(0)]), / · note off · starts at note end · poly$/);
+  assert.match(
+    lineOf(padOf({ triggerMode: 1 }), [note(0)]),
+    / · note off · starts when the note ends, plays once · poly$/,
+  );
   assert.match(
     lineOf(padOf({ triggerMode: 1 }, { loopMode: 1 }), [note(0)]),
-    / · note off · starts at note end · poly$/,
+    / · note off · starts when the note ends, plays once \(Pad Loop does not loop note off\) · poly$/,
   );
   assert.match(
     lineOf(padOf({ triggerMode: 3 }), [note(0)]),

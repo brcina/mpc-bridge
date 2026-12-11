@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { parseProject, loadProject } from "../src/parse.ts";
 import { pitchShift, shiftNotes } from "../src/model.ts";
 import { fingerprint, sameNotes } from "../src/content.ts";
-import { describeKey, fittingScales, keyTag, SCALES } from "../src/theory.ts";
+import { describeKey, fittingScales, keyTag, scaleNotes, SCALES } from "../src/theory.ts";
 import { selectRange, type ChosenRange } from "../src/range.ts";
 import { renderMaterial, renderOverview, renderSequence, resolveScene } from "../src/render.ts";
 import type { Clip, Note, PlayRange, Project } from "../src/model.ts";
@@ -852,7 +852,9 @@ test("023/D8: keyTag reads [root scale] from a name, case and spaces aside", () 
   // the MPC's keyboard has no square brackets: ## marks a tag too, a sharp root inside is fine
   assert.deepEqual(keyTag("Intro ##D# Hungarian Gypsy##"), { key: { root: "D#", scale: "Hungarian Gypsy" } });
   assert.deepEqual(keyTag("##F# major## take 2"), { key: { root: "F#", scale: "Major" } });
-  assert.deepEqual(keyTag("Intro ##D# Hungarian Gipsy##"), { error: 'key tag "##D# Hungarian Gipsy##" not read' });
+  assert.deepEqual(keyTag("Intro ##D# Hungarian Gipsy##"), {
+    error: 'key tag "##D# Hungarian Gipsy##" not read: expected ##root scale## with a scale from the Pad Perform list',
+  });
   assert.equal(keyTag("Intro ##D# Hungarian Gypsy"), undefined);
   // the space after the root is optional
   assert.deepEqual(keyTag("Intro ##D#Hungarian Gypsy##"), { key: { root: "D#", scale: "Hungarian Gypsy" } });
@@ -860,13 +862,21 @@ test("023/D8: keyTag reads [root scale] from a name, case and spaces aside", () 
   assert.deepEqual(keyTag("##EbMajor##"), { key: { root: "Eb", scale: "Major" } });
   assert.deepEqual(keyTag("##EBlues##"), { key: { root: "E", scale: "Blues" } });
   assert.deepEqual(keyTag("##Ebblues##"), { key: { root: "Eb", scale: "Blues" } });
-  assert.deepEqual(keyTag("##E#Major##"), { error: 'key tag "##E#Major##" not read' });
+  assert.deepEqual(keyTag("##E#Major##"), {
+    error: 'key tag "##E#Major##" not read: expected ##root scale## with a scale from the Pad Perform list',
+  });
   assert.deepEqual(keyTag("Bridge [a  dorian]"), { key: { root: "A", scale: "Dorian" } });
   assert.deepEqual(keyTag("Chorus [Eb Major]"), { key: { root: "Eb", scale: "Major" } });
   assert.equal(keyTag("Late Night Blues"), undefined);
-  assert.deepEqual(keyTag("Bridge [A Dorien]"), { error: 'key tag "[A Dorien]" not read' });
-  assert.deepEqual(keyTag("Take [2]"), { error: 'key tag "[2]" not read' });
-  assert.deepEqual(keyTag("X [H Major]"), { error: 'key tag "[H Major]" not read' });
+  assert.deepEqual(keyTag("Bridge [A Dorien]"), {
+    error: 'key tag "[A Dorien]" not read: expected ##root scale## with a scale from the Pad Perform list',
+  });
+  assert.deepEqual(keyTag("Take [2]"), {
+    error: 'key tag "[2]" not read: expected ##root scale## with a scale from the Pad Perform list',
+  });
+  assert.deepEqual(keyTag("X [H Major]"), {
+    error: 'key tag "[H Major]" not read: expected ##root scale## with a scale from the Pad Perform list',
+  });
 });
 
 test("023/D8: a tag in a scene or sequence name sets that line's key before Pad Perform", () => {
@@ -882,18 +892,27 @@ test("023/D8: a tag in a scene or sequence name sets that line's key before Pad 
     ],
   });
   const scene = (i: number) => renderMaterial(p, p.scenes[i]!).split("\n")[1]!;
-  assert.match(scene(0), /^Whole scene: key C Natural Minor \(scene name\) · no notes outside the scale/);
-  assert.match(scene(1), /^Whole scene: key tag "\[C Dorien\]" not read · key unknown: Pad Perform saved as Chromatic/);
+  assert.match(
+    scene(0),
+    /^Whole scene: key C Natural Minor \(scene name: C D D# F G G# A#\) · no notes outside the scale/,
+  );
+  assert.match(
+    scene(1),
+    /^Whole scene: key tag "\[C Dorien\]" not read: expected ##root scale## with a scale from the Pad Perform list · key unknown: Pad Perform saved as Chromatic/,
+  );
   assert.match(scene(2), /^Whole scene: key unknown: Pad Perform saved as Chromatic/);
   const seq = renderSequence(p, seqOf(p), selectRange(seqOf(p)) as ChosenRange);
   // D Dorian has no D#: the note 63 is outside
-  assert.match(seq, /Whole sequence: key D Dorian \(sequence name\) · outside the scale: D# /);
+  assert.match(seq, /Whole sequence: key D Dorian \(sequence name: D E F G A B C\) · outside the scale: D# /);
   // the project line keeps Pad Perform; the overview's line for the sequence uses its tag
   const overview = renderOverview(p);
   assert.match(overview.split("\n")[0]!, /key unknown: Pad Perform saved as Chromatic/);
-  assert.match(overview, /\n {5}key D Dorian \(sequence name\) · outside the scale: D# /);
+  assert.match(overview, /\n {5}key D Dorian \(sequence name: D E F G A B C\) · outside the scale: D# /);
   const bad = renderOverview(build({ seqName: "Verse [D Dorien]", arrange: { Bass: notes } }));
-  assert.match(bad, /\n {5}key tag "\[D Dorien\]" not read · /);
+  assert.match(
+    bad,
+    /\n {5}key tag "\[D Dorien\]" not read: expected ##root scale## with a scale from the Pad Perform list · /,
+  );
 });
 
 test("023/D9: fittingScales lists every scale and root holding all notes, common scales first", () => {
@@ -942,4 +961,15 @@ test("023/D5: Aeolian set in Pad Perform is checked like Natural Minor", () => {
     f.outside.map((o) => o.pitchClass),
     ["C#"],
   );
+});
+
+test("024/D7: key lines name the scale's notes, from Pad Perform and from a tag", () => {
+  assert.equal(scaleNotes({ root: "D#", scale: "Hungarian Gypsy" }), "D# F F# A A# B D");
+  assert.equal(scaleNotes({ root: "Eb", scale: "Major" }), "D# F G G# A# C D");
+  assert.equal(scaleNotes({ root: "C", scale: "Hirajoshi" }), undefined);
+  const p = build({ pad: { baseNote: "D#", scaleType: "Harmonic Minor", startOctave: 2 } });
+  assert.match(renderOverview(p).split("\n")[0]!, /key D# Harmonic Minor \(Pad Perform: D# F F# G# A# B D\)$/);
+  // an unknown scale keeps the plain source
+  const odd = build({ pad: { baseNote: "C", scaleType: "Hirajoshi", startOctave: 2 } });
+  assert.match(renderOverview(odd).split("\n")[0]!, /key C Hirajoshi \(Pad Perform\)$/);
 });
