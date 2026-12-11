@@ -92,6 +92,10 @@ Small fixes and untested cases found along the way, done together later. Each na
       took it for a change on every track. Show `transpose +24 (track +12, sequence +12)`? (Manual test 015,
       2026-12-11)
 
+- [ ] Server instructions (`INSTRUCTIONS` in `src/mcp.ts`) have grown sentence by sentence with each spec; they are
+      grouped now but long. Shorten them, and check against a few test questions that the assistant still behaves the
+      same (Review of 015, 2026-12-11)
+
 ## Under observation
 
 Not settled by a single test: watched during normal use and tested on purpose. Each entry says what is known, what is

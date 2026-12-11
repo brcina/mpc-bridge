@@ -12,19 +12,28 @@ import type { Project } from "./model.ts";
 import type { Deps } from "./source.ts";
 import { materialText, overviewText, sequenceText, type ViewResult } from "./views.ts";
 
-export const INSTRUCTIONS =
-  "You can read the song open on the user's Akai MPC. Call get_overview first in a conversation, then load only the part you need with " +
-  "get_sequence or get_material. For a general question about the song the overview is enough; do not load all notes. " +
-  "Answer each new question about the song from a fresh tool call, as the user may have saved or opened another " +
-  "project. After that first overview any of the tools will do, as each asks the MPC: call the one you need. If the " +
-  "project or its save time in the source line changed (the age in brackets always does), call get_overview again and " +
-  "reload what you still rely on. The key set in Pad Perform and the estimate from " +
-  "the notes are both hints, and neither decides: the setting may be left over, the estimate is weak with few notes. If " +
-  "they disagree, ask. Notes outside the key may be intended (passing tones, blue notes), so ask when they look " +
-  "unintended. Take the register of a track from the \"sounds\" part of its range line (the range itself when there is none); where the \"Pitch not read\" line lists a " +
-  "track, ask whether the instrument shifts octaves before advising on register. A track header shows \"velocity N%\" when the track's Velocity setting is not 100% (0–200%): the note velocities shown are scaled by it on playback, capped at 127; without it the track plays at 100%. A preset name hints at a track's role (bass, pad, lead) but does not prove it. The first line of every result says where " +
-  "the data comes from and how old it is: if it is old, say so and suggest saving on the MPC. Explain ideas in plain " +
-  "words; the user enters them by hand.";
+// Three paragraphs: which tool when, how to read the data, how to answer. Shortening them is a follow-up (ROADMAP).
+export const INSTRUCTIONS = [
+  // Which tool when
+  "You can read the song open on the user's Akai MPC. Call get_overview first in a conversation, then load only the " +
+    "part you need with get_sequence or get_material. For a general question about the song the overview is enough; " +
+    "do not load all notes. Answer each new question about the song from a fresh tool call, as the user may have " +
+    "saved or opened another project. After that first overview any of the tools will do, as each asks the MPC: call " +
+    "the one you need. If the project or its save time in the source line changed (the age in brackets always does), " +
+    "call get_overview again and reload what you still rely on.",
+  // How to read the data
+  "The key set in Pad Perform and the estimate from the notes are both hints, and neither decides: the setting may be " +
+    "left over, the estimate is weak with few notes. If they disagree, ask. Notes outside the key may be intended " +
+    "(passing tones, blue notes), so ask when they look unintended. Take the register of a track from the \"sounds\" " +
+    "part of its range line (the range itself when there is none); where the \"Pitch not read\" line lists a track, " +
+    "ask whether the instrument shifts octaves before advising on register. A track header shows \"velocity N%\" when " +
+    "the track's Velocity setting is not 100% (0–200%): the note velocities shown are scaled by it on playback, capped " +
+    "at 127; without it the track plays at 100%. A preset name hints at a track's role (bass, pad, lead) but does not " +
+    "prove it.",
+  // How to answer
+  "The first line of every result says where the data comes from and how old it is: if it is old, say so and suggest " +
+    "saving on the MPC. Explain ideas in plain words; the user enters them by hand.",
+].join("\n\n");
 
 export interface ToolResult {
   [key: string]: unknown;
