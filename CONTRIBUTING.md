@@ -153,9 +153,11 @@ and catches contradictions between stacked specs before the build.
 
 #### Merge rule
 
-GitHub ruleset on `main`: a pull request can only be merged when the check `test` (type check, tests, Markdown format)
-is green. `main` takes no direct pushes, force pushes or deletion; every change goes through a pull request. Whether
-the manual test is done is not checked by GitHub: step 6 is the safeguard.
+GitHub ruleset on `main`: no force pushes, no deletion. Direct pushes are allowed (one-person project, changed
+2026-12-11). A spec still goes through one pull request, merged only when the check `test` (type check, tests,
+Markdown format) is green. Small changes without code (roadmap, docs, typos) go straight to `main`; `test` runs on
+every push to `main` as well, so a red check shows up there. Whether the manual test is done is not checked by GitHub:
+step 6 is the safeguard.
 
 ### Where things live
 
