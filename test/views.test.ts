@@ -367,7 +367,9 @@ test("016/AC1, AC7: Berlin-35 TrapSoul, bars 1-2, Kick and A03: the example of t
   assert.equal(example[1], "...");
   // the example leaves out the "more notes outside the played bars" and the Grid line between header and ruler
   const shown = lines.slice(0, lines.indexOf("Pad sound:")); // 017 adds the block after the grid
-  assert.deepEqual([shown[0], shown[3], ...shown.slice(-4)], [example[0], example[2], ...example.slice(3)], r);
+  // 024/D4 adds the grid symbols to the header: the track line is found by its prefix
+  const header = shown.find((l) => l.startsWith("### "));
+  assert.deepEqual([shown[0], header, ...shown.slice(-4)], [example[0], example[2], ...example.slice(3)], r);
   assert.doesNotMatch(r, /Snare/);
 });
 
@@ -507,4 +509,26 @@ test("016/D6: hidden and muted counts cover the selected pads only", () => {
     text(sequenceText(p, { pads: ["A01"], ...kit })),
     /pads A01 Kick · 1 note\n(?!.*outside the played bars)/,
   );
+});
+
+test("024/D4: the note format and the grid symbols are explained once, in the header, only when used", () => {
+  const p = real("Berlin-34");
+  const count = (r: string, re: RegExp) => r.split("\n").filter((l) => re.test(l)).length;
+  const mixed = text(materialText(p, { scene: 1 }));
+  assert.equal(count(mixed, /^Format: /), 1);
+  assert.equal(count(mixed, /^Grid symbols: /), 1);
+  // both before the first track block
+  const firstTrack = mixed.indexOf("\n### ");
+  assert.ok(mixed.indexOf("Format: ") < firstTrack && mixed.indexOf("Grid symbols: ") < firstTrack, mixed);
+  // a kit keeps its own step line
+  assert.match(mixed, /\nGrid: 16th notes( · m = muted \(not heard\))?\n/);
+  const drums = text(materialText(p, { scene: 1, tracks: ["TrapSoul"] }));
+  assert.equal(count(drums, /^Format: /), 0);
+  assert.equal(count(drums, /^Grid symbols: /), 1);
+  const melodic = text(materialText(p, { scene: 1, tracks: ["Bass 1"] }));
+  assert.equal(count(melodic, /^Format: /), 1);
+  assert.equal(count(melodic, /^Grid symbols: /), 0);
+  const seq = text(sequenceText(p, { bars: "1-8" }));
+  assert.equal(count(seq, /^Format: /), 1);
+  assert.equal(count(seq, /^Grid symbols: /), 1);
 });

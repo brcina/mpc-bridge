@@ -593,7 +593,9 @@ export function renderSequence(
   const unread = pitchNotRead(shownTracks, seq);
   if (unread) out.splice(2, 0, unread);
   if (p.sampleFiles.unavailable && soundBlocks > 0) out.splice(1, 0, p.sampleFiles.unavailable);
+  const headerEnd = out.length;
   for (const b of blocks) out.push("", ...b);
+  hoistLegends(out, headerEnd);
   if (blocks.length === 0) out.push("No notes in this range.");
   else if (silent.length) out.push("", `No notes in this range: ${silent.join(", ")}`);
   return out.join("\n");
@@ -618,6 +620,7 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
   const shownTracks: Track[] = [];
   let blocks = 0;
   let soundBlocks = 0;
+  const headerEnd = out.length;
   for (const e of entries) {
     const w = clipBars(e.clip, sig);
     const range = playRange(e.clip, sig);
@@ -672,6 +675,7 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
     if (e.track) shownTracks.push(e.track);
     shown.add(e.clip.trackName);
   }
+  hoistLegends(out, headerEnd);
   const unread = pitchNotRead(shownTracks, seq);
   if (unread) out.splice(2, 0, unread);
   if (p.sampleFiles.unavailable && soundBlocks > 0) out.splice(1, 0, p.sampleFiles.unavailable);
@@ -703,6 +707,23 @@ function noteFlags(n: Note): string {
     .join("");
 }
 
+const FORMAT_LINE = "Format: beat[.tick] note(s) length vVelocity — beat 1–4, tick 0–959, C3 = MIDI 60";
+const GRID_SYMBOLS = "Grid symbols: X = loud (≥100) · x = medium (≥60) · o = soft · r = ratchet · . = rest";
+
+/**
+ * Explains the note format and the grid symbols once, at the end of the header (`out[0, headerEnd)`), when a track
+ * block after it uses them; the blocks keep only what differs per track (a kit's `Grid:` step line).
+ */
+function hoistLegends(out: string[], headerEnd: number): void {
+  // a note list arrives as one string of several lines
+  const body = out.slice(headerEnd).flatMap((l) => l.split("\n"));
+  const legends = [
+    ...(body.includes(FORMAT_LINE) ? [FORMAT_LINE] : []),
+    ...(body.some((l) => l.startsWith("Grid: ")) ? [GRID_SYMBOLS] : []),
+  ];
+  out.splice(headerEnd, out.length - headerEnd, ...legends, ...body.filter((l) => l !== FORMAT_LINE));
+}
+
 export function renderMelodic(notes: readonly Note[], sig: TimeSignature, shift = 0): string {
   const ppb = pulsesPerBar(sig);
   const sounding = notes.filter((n) => !n.muted);
@@ -716,7 +737,7 @@ export function renderMelodic(notes: readonly Note[], sig: TimeSignature, shift 
           (key ? ` · sounds like ${key.name}` : "")
       : "All notes muted.",
   );
-  out.push("Format: beat[.tick] note(s) length vVelocity — beat 1–4, tick 0–959, C3 = MIDI 60");
+  out.push(FORMAT_LINE);
 
   const byTime = new Map<number, Note[]>();
   for (const n of notes) byTime.set(n.time, [...(byTime.get(n.time) ?? []), n]);
@@ -804,9 +825,8 @@ export function renderDrumGrid(
   }
 
   const out: string[] = [];
-  out.push(
-    `Grid: ${steps}th notes, X = loud (≥100) · x = medium (≥60) · o = soft · r = ratchet${notes.some((n) => n.muted) ? " · m = muted (not heard)" : ""} · . = rest`,
-  );
+  // the symbols are explained once in the result's header (`withLegends`); the step and muted notes differ per kit
+  out.push(`Grid: ${steps}th notes${notes.some((n) => n.muted) ? " · m = muted (not heard)" : ""}`);
   const perBeat = steps / sig.beatsPerBar;
   const ruler = Array.from({ length: sig.beatsPerBar }, (_, b) => String(b + 1).padEnd(perBeat, ".")).join("");
 
