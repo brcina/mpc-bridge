@@ -486,12 +486,17 @@ test("015: drum kit and drum plugin show no transpose in a shifted sequence", ()
     };
     return { kit: block("Kit"), synth: block("Synth") };
   };
-  const keyLineOf = (seqTranspose: number) => {
-    const q = buildShifted([{ name: "Kit", type: 0, notes: [36, 40] }, { name: "Synth", plugin: "DrumSynth:Multi", notes: [38] }], { seqTranspose });
+  // the drums add nothing to the key line: with them it equals the line of the plugin track alone, at any transpose
+  const keyLineOf = (seqTranspose: number, drums: boolean) => {
+    const plug = { name: "Plug", plugin: "Hype", notes: [60, 64, 67, 69] };
+    const kit = [{ name: "Kit", type: 0, notes: [37, 42] }, { name: "Synth", plugin: "DrumSynth:Multi", notes: [39] }];
+    const q = buildShifted(drums ? [...kit, plug] : [plug], { seqTranspose });
     return full(q).split("\n").find((l) => l.startsWith("Whole sequence"));
   };
-  assert.ok(keyLineOf(0));
-  assert.equal(keyLineOf(16), keyLineOf(0));
+  for (const t of [0, 16]) {
+    assert.ok(keyLineOf(t, true));
+    assert.equal(keyLineOf(t, true), keyLineOf(t, false));
+  }
   const a = drumPart(0), b = drumPart(16);
   assert.equal(b.kit, a.kit);
   assert.equal(b.synth, a.synth);
@@ -567,7 +572,7 @@ test("015/D8: same notes with different shifts say so", () => {
   assert.match(full(equal), /Same notes as Bass \(shown above\)\./);
 });
 
-test("015: each sequence block in the overview uses its own transpose; the selected one is for scenes", () => {
+test("015: the track tags of each sequence block in the overview use that sequence's transpose", () => {
   const p = buildShifted([{ name: "Plug", plugin: "Hype", transposition: 12, notes: [60] }, { name: "Kit", type: 0, notes: [36] }]);
   const a = { ...seqOf(p), transposition: 0 };
   const b = { ...a, index: 1, name: "B", transposition: 16 };

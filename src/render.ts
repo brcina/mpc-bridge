@@ -175,9 +175,9 @@ function locatorText(l: { name: string; bar: number }): string {
 }
 
 /** ", but transpose -12 vs -13" when two tracks with the same notes are shifted differently, else "". */
-function shiftDiff(p: Project, seq: Sequence | undefined, track: string, first: string): string {
-  const shiftOf = (name: string) => {
-    const t = p.tracks.find((x) => x.name === name);
+function shiftDiff(p: Project, seq: Sequence | undefined, track: Track | string, first: string): string {
+  const shiftOf = (ref: Track | string) => {
+    const t = typeof ref === "string" ? p.tracks.find((x) => x.name === ref) : ref;
     return t ? pitchShift(t, seq).semitones : 0;
   };
   const a = shiftOf(track), b = shiftOf(first);
@@ -347,7 +347,7 @@ function octaveWarning(p: Project, e: Entry, seq?: Sequence): string[] {
 }
 
 function sameAsText(p: Project, seq: Sequence | undefined, e: Entry, first: string, where: string): string {
-  return `Same notes as ${first} (${where})${shiftDiff(p, seq, e.clip.trackName, first)}.`;
+  return `Same notes as ${first} (${where})${shiftDiff(p, seq, e.track ?? e.clip.trackName, first)}.`;
 }
 
 function hiddenText(clip: Clip): string[] {
