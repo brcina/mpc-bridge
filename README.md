@@ -186,8 +186,7 @@ Bridge ##A Dorian##
 Chorus ##Eb Major##
 ```
 
-Root as on the MPC (`C`, `C#`, …, `B`; flats like `Eb` are accepted), then the scale name as in the Pad Perform list,
-case-insensitive. The tag applies to that sequence or scene and goes before Pad Perform, so a bridge can have its own
+Root as on the MPC (`C`, `C#`, …, `B`; flats like `Eb` are accepted), then the scale name as in the Pad Perform list, case-insensitive; the space after the root may be left out. The tag applies to that sequence or scene and goes before Pad Perform, so a bridge can have its own
 scale. A tag that cannot be read is shown as such. Names without `##…##` or `[…]` are never read as a key.
 
 Scale names the tag accepts, with their notes in semitones from the root:

@@ -854,6 +854,13 @@ test("023/D8: keyTag reads [root scale] from a name, case and spaces aside", () 
   assert.deepEqual(keyTag("##F# major## take 2"), { key: { root: "F#", scale: "Major" } });
   assert.deepEqual(keyTag("Intro ##D# Hungarian Gipsy##"), { error: 'key tag "##D# Hungarian Gipsy##" not read' });
   assert.equal(keyTag("Intro ##D# Hungarian Gypsy"), undefined);
+  // the space after the root is optional
+  assert.deepEqual(keyTag("Intro ##D#Hungarian Gypsy##"), { key: { root: "D#", scale: "Hungarian Gypsy" } });
+  assert.deepEqual(keyTag("##CMajor##"), { key: { root: "C", scale: "Major" } });
+  assert.deepEqual(keyTag("##EbMajor##"), { key: { root: "Eb", scale: "Major" } });
+  assert.deepEqual(keyTag("##EBlues##"), { key: { root: "E", scale: "Blues" } });
+  assert.deepEqual(keyTag("##Ebblues##"), { key: { root: "Eb", scale: "Blues" } });
+  assert.deepEqual(keyTag("##E#Major##"), { error: 'key tag "##E#Major##" not read' });
   assert.deepEqual(keyTag("Bridge [a  dorian]"), { key: { root: "A", scale: "Dorian" } });
   assert.deepEqual(keyTag("Chorus [Eb Major]"), { key: { root: "Eb", scale: "Major" } });
   assert.equal(keyTag("Late Night Blues"), undefined);

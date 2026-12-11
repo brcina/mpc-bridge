@@ -68,8 +68,7 @@ Persian, Major Bebop and Whole Tone`. The estimate from the notes stays as today
   glossary entries on note length are checked against D1.
 
 - **D8** A key tag in a sequence or scene name, `##root scale##` or `[root scale]` (e.g. `Bridge ##A Dorian##`,
-  `Verse ##C# Hungarian Gypsy##`, `Bridge [A Dorian]`), sets the key for that sequence or scene. Root as in Pad Perform (C, C#, … B, flats accepted
-  as today), scale a name from the table, case-insensitive. It goes before Pad Perform; the line names the source:
+  `Verse ##C# Hungarian Gypsy##`, `Bridge [A Dorian]`), sets the key for that sequence or scene. Root as in Pad Perform (C, C#, … B, flats accepted as today), then a scale name from the table, case-insensitive; the space between them is optional (`##D#Hungarian Gypsy##`, typed that way on the MPC in the manual test). It goes before Pad Perform; the line names the source:
   `key A Dorian (scene name)`. A tag that cannot be read stays visible: `key tag "[A Dorien]" not read`, then the line
   falls back to Pad Perform: `key tag "[A Dorien]" not read · key unknown: Pad Perform saved as Chromatic, …`. The first
   `##...##` or `[...]` in a name counts as a tag, whatever it holds; the error quotes it as written. A scene line reads only the scene's name, a sequence line only
