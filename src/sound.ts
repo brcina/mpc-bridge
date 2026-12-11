@@ -1,0 +1,292 @@
+/**
+ * How long a drum pad sounds and what cuts it off: sample length, hits per note, "Pad sound" lines.
+ * Pure functions over the model; the sample files are looked up before (`samples.ts`).
+ */
+import { PPQ, padLabel, pulsesPerBar, type Layer, type Note, type Pad, type Track, type TimeSignature } from "./model.ts";
+import { padTitle } from "./pads.ts";
+import { barsText } from "./range.ts";
+import type { SampleFiles } from "./samples.ts";
+import { lengthName } from "./theory.ts";
+
+/** Layers whose lengths differ by more than this factor are shown as a range (D3). */
+const RANGE_FACTOR = 1.1;
+/** Slack, in pulses, for rounding in the length of a sample (1/16 beat). */
+const SLACK = PPQ / 16;
+
+const SLICE_ALL = 128;
+const SLICE_PAD = 129;
+
+const TRIGGER_NAMES: Record<number, string> = { 0: "one shot", 1: "note off", 2: "note on", 3: "toggle" };
+
+export interface Length {
+  /** At the sequence tempo, over the layers; undefined = unknown. */
+  pulses?: { min: number; max: number };
+  seconds?: { min: number; max: number };
+  /** Why unknown (`stretch`, `slice 3`, …), or notes on a known length (`tuned, length not adjusted`). */
+  notes: string[];
+}
+
+interface LayerLength {
+  pulses: number;
+  seconds: number;
+}
+
+function layerLength(pad: Pad, l: Layer, files: SampleFiles, bpm: number): LayerLength | string {
+  if (l.sliceIndex < SLICE_ALL) return `slice ${l.sliceIndex + 1}`;
+  if (l.sliceIndex > SLICE_PAD) return `slice setting ${l.sliceIndex}`;
+  if (l.sampleTrim) return "sample start/end";
+  const file = l.sampleFile === undefined ? "missing" : files.get(l.sampleFile);
+  if (file === "missing" || file === "unreadable") return "sample file not found";
+  let frames: number;
+  if (l.sliceIndex === SLICE_ALL) {
+    if (l.end > 0) frames = l.end + 1;
+    else if (file.frames !== undefined) frames = file.frames;
+    else return "sample file not found";
+  } else if (l.end > 0) frames = l.end - l.start + 1;
+  else if (file.frames !== undefined) frames = file.frames - l.start;
+  else return "sample file not found";
+  const sample = frames / file.rate;
+  if (!pad.warp) return { pulses: ((sample * bpm) / 60) * PPQ, seconds: sample };
+  if (!pad.bpmSync || pad.tempo <= 0) return "stretch";
+  const beats = (sample * pad.tempo) / 60;
+  return { pulses: beats * PPQ, seconds: (beats * 60) / bpm };
+}
+
+/** Length of what the pad plays (D3): the layers' lengths as a range, or why it is not known. */
+export function padLength(pad: Pad, files: SampleFiles, bpm: number): Length {
+  const each = pad.layers.map((l) => layerLength(pad, l, files, bpm));
+  const unknown = each.find((r): r is string => typeof r === "string");
+  if (unknown !== undefined) return { notes: [unknown] };
+  const known = each as LayerLength[];
+  if (known.length === 0) return { notes: ["sample file not found"] };
+  const span = (f: (l: LayerLength) => number) => ({ min: Math.min(...known.map(f)), max: Math.max(...known.map(f)) });
+  const tuned = !pad.warp && (pad.tuned || pad.layers.some((l) => l.tuned));
+  return { pulses: span((l) => l.pulses), seconds: span((l) => l.seconds), notes: tuned ? ["tuned, length not adjusted"] : [] };
+}
+
+const isRange = (r: { min: number; max: number }) => r.max > RANGE_FACTOR * r.min;
+
+/** A sample loop that plays: Pad Loop on and Slice Pad. */
+function loops(pad: Pad): Layer | undefined {
+  return pad.layers.find((l) => l.loopMode !== 0 && l.sliceIndex === SLICE_PAD);
+}
+
+export interface Hit {
+  pad: Pad;
+  /** The note's time. */
+  time: number;
+  /** When the sound starts: the note, or its end with trigger mode note off. */
+  start: number;
+  /** When it ends, or why that is not known. */
+  end: number | "unknown";
+  noteLength: number;
+  /** Text for the line when the end is not known for a reason other than the sample length. */
+  unknown?: string;
+}
+
+/**
+ * One hit per sounding note on the pad, in time order (D5). `notes` are all audible notes of the clip; `offset` moves
+ * the note times onto the timeline of the window.
+ */
+export function hits(pad: Pad, notes: readonly Note[], length: Length, offset = 0): Hit[] {
+  const own = notes.filter((n) => n.note === pad.note && !n.muted).sort((a, b) => a.time - b.time);
+  const len = length.pulses?.max;
+  const looping = loops(pad) !== undefined;
+  const out: Hit[] = own.map((n, i) => {
+    const time = offset + n.time;
+    const hit: Hit = { pad, time, start: time, end: "unknown", noteLength: n.length };
+    switch (pad.triggerMode) {
+      case 0:
+        if (len !== undefined) hit.end = time + len;
+        break;
+      case 2:
+        if (looping) hit.end = time + n.length;
+        else if (len !== undefined) hit.end = time + Math.min(n.length, len);
+        break;
+      case 1:
+        hit.start = time + n.length;
+        if (looping) hit.unknown = "loops after note end, length unknown";
+        else if (len !== undefined) hit.end = hit.start + len;
+        break;
+      case 3:
+        hit.unknown = "sounds into: unknown (toggle)";
+        break;
+      default:
+        hit.unknown = `trigger mode ${pad.triggerMode} unknown`;
+    }
+    // mono: the next note on the pad cuts it
+    const next = own[i + 1];
+    if (pad.monophonic && next && typeof hit.end === "number") hit.end = Math.max(hit.start, Math.min(hit.end, offset + next.time));
+    return hit;
+  });
+  return out;
+}
+
+export interface Window {
+  /** Pulses on the timeline the hits are on. */
+  start: number;
+  end: number;
+  /** Where the sequence, or the clip's played part, ends. */
+  timelineEnd: number;
+  ts: TimeSignature;
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function seconds(s: number): string {
+  return s < 1 ? s.toFixed(2) : s.toFixed(1);
+}
+
+/** `3 beats`, `1 bar 2 beats`, `8 bars`; undefined below one beat. */
+function beatsText(pulses: number, ts: TimeSignature): string | undefined {
+  if (pulses < ts.beatLength - 1) return undefined;
+  const beats = Math.round(pulses / ts.beatLength);
+  const bars = Math.floor(beats / ts.beatsPerBar);
+  const rest = beats % ts.beatsPerBar;
+  return [bars ? plural(bars, "bar") : "", rest ? plural(rest, "beat") : ""].filter(Boolean).join(" ");
+}
+
+function lengthText(length: Length, ts: TimeSignature): string {
+  const p = length.pulses!;
+  const s = length.seconds!;
+  const secs = isRange(p) ? `${seconds(s.min)}–${seconds(s.max)} s` : `${seconds(s.max)} s`;
+  const hi = beatsText(p.max, ts);
+  if (!hi) return secs;
+  let beats = hi;
+  if (isRange(p)) {
+    const lo = beatsText(p.min, ts) ?? "0 beats";
+    const unit = (t: string) => /^\d+ (bar|beat)s?$/.exec(t)?.[1];
+    beats = unit(lo) !== undefined && unit(lo) === unit(hi) ? `${lo.split(" ")[0]}–${hi}` : `${lo}–${hi}`;
+  }
+  return `${beats} (${secs})`;
+}
+
+const bpmText = (bpm: number) => String(Math.round(bpm));
+
+function sampleMeta(pad: Pad, track: Track): string | undefined {
+  const first = pad.layers[0]?.sampleName;
+  const info = first === undefined ? undefined : track.samples.find((s) => s.name === first);
+  if (!info) return undefined;
+  const parts: string[] = [];
+  if (info.key && info.key !== "C Major") parts.push(`sample key ${info.key}`);
+  if (info.tempo !== undefined && info.tempo !== 0 && info.tempo !== 20) parts.push(`sample tempo ${bpmText(info.tempo)}`);
+  return parts.length ? parts.join(", ") : undefined;
+}
+
+function padsText(track: Track, indexes: readonly number[]): string {
+  return indexes
+    .map((i) => {
+      const pad = track.pads.find((p) => p.index === i);
+      return pad ? padTitle(track, pad) : padLabel(i);
+    })
+    .join(", ");
+}
+
+/** The latest hit that starts before the window and still sounds at its start. */
+function soundingInto(hs: readonly Hit[], w: Window): Hit | undefined {
+  return hs.filter((h) => h.start < w.start && typeof h.end === "number" && h.end > w.start).at(-1);
+}
+
+/** Whether a pad has a hit that starts before the window and sounds into it (D2). */
+export function soundsIntoWindow(hs: readonly Hit[], w: Window): boolean {
+  return soundingInto(hs, w) !== undefined;
+}
+
+/** "from bar 5, sounds into bar 8, runs 4 bars past the end" (D3, D5), or what is unknown. */
+function timingText(pad: Pad, hs: readonly Hit[], length: Length, w: Window): string | undefined {
+  const ppb = pulsesPerBar(w.ts);
+  const bar = (pulses: number) => Math.floor(pulses / ppb) + 1;
+  const relevant = hs.filter((h) => h.start < w.end);
+  const unknown = relevant.find((h) => h.unknown === "sounds into: unknown (toggle)");
+  if (unknown) return unknown.unknown;
+  const parts: string[] = [];
+  const into = soundingInto(relevant, w);
+  if (into) {
+    const may = length.pulses && isRange(length.pulses) ? "may sound into" : "sounds into";
+    const last = Math.max(bar(w.start), bar(Math.min(into.end as number, w.end) - 1));
+    parts.push(`from bar ${bar(into.start)}`, `${may} ${barsText(bar(w.start), last)}`);
+  }
+  const over = Math.max(0, ...relevant.map((h) => (typeof h.end === "number" ? h.end - w.timelineEnd : 0)));
+  if (over > SLACK) parts.push(`runs ${plural(Math.ceil((over - SLACK) / ppb), "bar")} past the end`);
+  return parts.length ? parts.join(", ") : undefined;
+}
+
+/**
+ * The "Pad sound" line of a pad (D3). `hs` are the pad's hits; the window is the part the result shows.
+ * Parts in this order: length, timing, warp, trigger mode, sample loop, voices, mute group and targets, sample key.
+ */
+export function soundLine(pad: Pad, track: Track, hs: readonly Hit[], length: Length, w: Window): string {
+  const parts = [padTitle(track, pad)];
+  if (length.pulses) {
+    parts.push(lengthText(length, w.ts), ...length.notes);
+  } else {
+    parts.push(`length unknown (${length.notes[0] ?? "sample file not found"})`);
+  }
+  const timing = timingText(pad, hs, length, w);
+  if (timing) parts.push(timing);
+  if (pad.warp) parts.push(`warp ${bpmText(pad.tempo)} BPM${pad.bpmSync ? "" : ", no BPM Sync"}`);
+
+  const mode = TRIGGER_NAMES[pad.triggerMode];
+  parts.push(mode ?? `trigger mode ${pad.triggerMode} unknown`);
+  const looping = loops(pad);
+  if (pad.triggerMode === 2) {
+    const lens = hs.filter((h) => h.time >= w.start && h.time < w.end).map((h) => h.noteLength);
+    if (lens.length) {
+      const lo = lengthName(Math.min(...lens));
+      const hi = lengthName(Math.max(...lens));
+      parts.push(`notes ${lo === hi ? lo : `${lo}–${hi}`} long`);
+    }
+  }
+  if (pad.triggerMode === 1) {
+    parts.push(looping ? "loops after note end, length unknown" : "starts at note end");
+  }
+  if (looping && (pad.triggerMode === 2 || pad.triggerMode === 3)) {
+    parts.push(looping.loopRepeats > 0 ? `loops ${looping.loopRepeats}×` : "loops");
+  }
+
+  parts.push(pad.monophonic ? "mono" : pad.polyphony > 0 ? `poly ${pad.polyphony}` : "poly");
+
+  if (pad.muteGroup !== 0) {
+    const others = track.pads.filter((p) => p !== pad && p.muteGroup === pad.muteGroup);
+    parts.push(`mute group ${pad.muteGroup}${others.length ? ` with ${others.map((p) => padTitle(track, p)).join(", ")}` : ""}`);
+  }
+  if (pad.muteTargets.length) parts.push(`cuts ${padsText(track, pad.muteTargets)}`);
+  const cutBy = track.pads.filter((p) => p.muteTargets.includes(pad.index)).map((p) => p.index);
+  if (cutBy.length) parts.push(`cut by ${padsText(track, cutBy)}`);
+  if (pad.simultTargets.length) parts.push(`also plays ${padsText(track, pad.simultTargets)} (not counted)`);
+  const playedBy = track.pads.filter((p) => p.simultTargets.includes(pad.index)).map((p) => p.index);
+  if (playedBy.length) parts.push(`played by ${padsText(track, playedBy)}`);
+
+  const meta = sampleMeta(pad, track);
+  if (meta) parts.push(meta);
+  return parts.join(" · ");
+}
+
+export interface SoundInput {
+  track: Track;
+  /** All audible notes of the clip, not only the shown ones. */
+  notes: readonly Note[];
+  /** The notes the result shows for this track (start inside the window). */
+  shown: readonly Note[];
+  /** The selected pads; without, every pad with a shown note or a hit sounding into the window. */
+  focus?: readonly Pad[];
+  files: SampleFiles;
+  /** Tempo of the sequence the result is shown at. */
+  bpm: number;
+  window: Window;
+  /** Added to the notes' times (clip start in a sequence). */
+  offset?: number;
+}
+
+/** The lines of the "Pad sound" block, `Pad sound:` first; empty when no pad has a line (D2). */
+export function soundBlock(i: SoundInput): string[] {
+  const shownNotes = new Set(i.shown.map((n) => n.note));
+  const lines: string[] = [];
+  for (const pad of i.focus ?? i.track.pads) {
+    const length = padLength(pad, i.files, i.bpm);
+    const hs = hits(pad, i.notes, length, i.offset ?? 0);
+    if (!i.focus && !shownNotes.has(pad.note) && !soundsIntoWindow(hs, i.window)) continue;
+    lines.push(soundLine(pad, i.track, hs, length, i.window));
+  }
+  return lines.length ? ["Pad sound:", ...lines] : [];
+}

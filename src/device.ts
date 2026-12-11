@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import type { Config } from "./config.ts";
 import { FetchFailure, type FetchError } from "./errors.ts";
 import { parseListing, type Listing } from "./projects.ts";
+import { parseWavHeader, type WavInfo } from "./wav.ts";
 
 export interface SshResult {
   stdout: Buffer;
@@ -102,4 +103,51 @@ export async function discover(run: SshRunner, config: Config): Promise<Listing>
 
 export async function transfer(run: SshRunner, config: Config, path: string): Promise<Buffer> {
   return ssh(run, config, [`cat ${shellQuote(path)}`]);
+}
+
+/** How many bytes of every WAV file are read: the header chunks of an MPC file end well before this. */
+const HEADER_BYTES = 4096;
+
+/**
+ * Script that prints `NODIR`, or for every WAV in the folder `WAV<TAB><size><TAB><name>` and the first
+ * `min(size, 4096)` raw bytes. BusyBox on the MPC has no `head -c` and no `base64`, but `dd`.
+ */
+export function sampleHeadersScript(dir: string): string {
+  return String.raw`d=${shellQuote(dir)}
+[ -d "$d" ] || { echo NODIR; exit 0; }
+for f in "$d"/*.wav "$d"/*.WAV; do
+  [ -f "$f" ] || continue
+  size=$(stat -c %s "$f")
+  printf 'WAV\t%s\t%s\n' "$size" "$(basename "$f")"
+  dd if="$f" bs=${HEADER_BYTES} count=1 2>/dev/null
+done
+exit 0
+`;
+}
+
+/** Splits the output of `sampleHeadersScript` by the announced lengths; undefined when the folder is not there. */
+export function parseSampleHeaders(out: Buffer): Record<string, WavInfo | "unreadable"> | undefined {
+  if (out.subarray(0, 6).toString("latin1") === "NODIR\n") return undefined;
+  const files: Record<string, WavInfo | "unreadable"> = {};
+  let pos = 0;
+  while (pos < out.length) {
+    const eol = out.indexOf(10, pos);
+    if (eol < 0) break;
+    const m = /^WAV\t(\d+)\t(.*)$/s.exec(out.subarray(pos, eol).toString("utf8"));
+    if (!m) break;
+    const n = Math.min(Number(m[1]), HEADER_BYTES);
+    const bytes = out.subarray(eol + 1, eol + 1 + n);
+    files[m[2]!] = bytes.length === n ? (parseWavHeader(bytes) ?? "unreadable") : "unreadable";
+    pos = eol + 1 + n;
+  }
+  return files;
+}
+
+/** The headers of every WAV in a sample folder on the MPC, in one SSH call; undefined when there is no such folder. */
+export async function readSampleHeaders(
+  run: SshRunner,
+  config: Config,
+  dir: string,
+): Promise<Record<string, WavInfo | "unreadable"> | undefined> {
+  return parseSampleHeaders(await ssh(run, config, ["sh", "-s"], sampleHeadersScript(dir)));
 }

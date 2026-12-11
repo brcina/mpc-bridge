@@ -374,14 +374,14 @@ bar`.
 
 ## Tasks
 
-- [ ] `wav.ts` + tests
-- [ ] `raw.ts`, `model.ts`, `parse.ts`: pad settings, layers, metadata fallback + tests
-- [ ] `samples.ts`: local lookup, cache type + tests
-- [ ] `device.ts`: `sampleHeadersScript`, `readSampleHeaders` + tests
-- [ ] `source.ts`, `current.ts`, CLI load: samples source, cache file, `Project.sampleFiles` + tests
-- [ ] `sound.ts`: `padLength`, `hits`, `soundLine` + tests
-- [ ] `render.ts`: block in drum entries, entries kept when only sounding into, unavailable line + tests
-- [ ] `mcp.ts`: descriptions + test
-- [ ] `ROADMAP.md`: follow-ups named in the requirements are there (chop slices, automation, tune, note off with loop)
-- [ ] `docs/xpj-format.md`: pad and layer fields, `End` as last frame
-- [ ] Check against the acceptance criteria
+- [x] `wav.ts` + tests
+- [x] `raw.ts`, `model.ts`, `parse.ts`: pad settings, layers, metadata fallback + tests
+- [x] `samples.ts`: local lookup, cache type + tests
+- [x] `device.ts`: `sampleHeadersScript`, `readSampleHeaders` + tests
+- [x] `source.ts`, `current.ts`, CLI load: samples source, cache file, `Project.sampleFiles` + tests
+- [x] `sound.ts`: `padLength`, `hits`, `soundLine` + tests
+- [x] `render.ts`: block in drum entries, entries kept when only sounding into, unavailable line + tests
+- [x] `mcp.ts`: descriptions + test
+- [x] `ROADMAP.md`: follow-ups named in the requirements are there (chop slices, automation, tune, note off with loop)
+- [x] `docs/xpj-format.md`: pad and layer fields, `End` as last frame
+- [x] Check against the acceptance criteria

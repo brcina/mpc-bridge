@@ -111,9 +111,9 @@ test("parseProject: tracks, kinds, plugin, pads", () => {
   assert.deepEqual(p.tracks.map((t) => t.kind), ["drum", "plugin", "return"]);
 
   const kit = p.tracks[0]!;
-  assert.deepEqual(kit.pads, [
-    { index: 0, label: "A01", note: 36, sampleNames: ["Kick"] },
-    { index: 2, label: "A03", note: 38, sampleNames: ["Snare"] },
+  assert.deepEqual(kit.pads.map((p) => [p.index, p.label, p.note, p.sampleNames]), [
+    [0, "A01", 36, ["Kick"]],
+    [2, "A03", 38, ["Snare"]],
   ]);
   assert.deepEqual(kit.samples, [{ name: "Kick", tempo: 90, rootNote: 60, key: undefined }]);
 
@@ -186,7 +186,8 @@ test("real: Berlin-35", () => {
   const kit = p.tracks[0]!;
   assert.equal(kit.kind, "drum");
   assert.equal(kit.pads.length, 16);
-  assert.deepEqual(kit.pads[0], { index: 0, label: "A01", note: 36, sampleNames: ["TrapSoul-Kick-JS Pure Love Kick"] });
+  assert.equal(kit.pads[0]!.label, "A01");
+  assert.deepEqual(kit.pads[0]!.sampleNames, ["TrapSoul-Kick-JS Pure Love Kick"]);
 
   const seq = p.sequences[0]!;
   assert.equal(seq.lengthBars, 8);
@@ -206,4 +207,79 @@ test("real: Berlin-34 autosave", () => {
   });
   // every note of this project lies inside the clip
   for (const c of seq.arrangement) assert.equal(audibleNotes(c).length, c.notes.length, c.trackName);
+});
+
+// ---- 017: pad settings, layers, metadata ----
+
+const instrument = (over: object = {}, layers: object[] = [{ sampleName: " Hit ", sampleFile: " hit.wav " }]) => ({
+  triggerMode: 3, monophonic: true, polyphony: 1, whichMuteGroup: 7,
+  muteTargets: { value0: 16, value1: 0, value2: 2, value3: 0 }, simultPlayTargets: { value0: 3, value1: 0, value2: 0, value3: 0 },
+  warpEnable: true, bpmLock: false, tempo: 134, coarseTune: 0, fineTune: -3, layersv: layers, ...over,
+});
+const kitProject = (instruments: object[], program: object = {}, samples?: object[]) =>
+  parseProject(decodeXpj(makeXpj({
+    masterTempo: 120, ...(samples && { samples }),
+    tracks: [{ name: "Kit", program: { name: "Kit", type: 0, drum: { instruments }, ...program } }],
+    sequences: [],
+  })));
+
+test("017: pad settings and layers are read; unset fields default to an untouched pad", () => {
+  const sliceInfo = { Start: 10, End: 99, LoopMode: 2, NumLoopRepeats: 4 };
+  const p = kitProject([
+    instrument({}, [{ sampleName: " Hit ", sampleFile: " hit.wav ", sliceIndex: 128, sliceInfo, sampleEnd: 5, pitch: 1 }, { active: false, sampleName: "Off" }]),
+    { layersv: [{ sampleName: "Plain" }] },
+  ]);
+  const [a, b] = p.tracks[0]!.pads;
+  assert.deepEqual(
+    { ...a, layers: undefined },
+    {
+      index: 0, label: "A01", note: 36, sampleNames: ["Hit"], triggerMode: 3, monophonic: true, polyphony: 1, muteGroup: 7,
+      muteTargets: [15, 1], simultTargets: [2], warp: true, bpmSync: false, tempo: 134, tuned: true, layers: undefined,
+    },
+  );
+  assert.deepEqual(a!.layers, [
+    { sampleName: "Hit", sampleFile: "hit.wav", sliceIndex: 128, start: 10, end: 99, sampleTrim: true, loopMode: 2, loopRepeats: 4, tuned: true },
+  ]);
+  assert.deepEqual(
+    { ...b, layers: undefined },
+    {
+      index: 1, label: "A02", note: 37, sampleNames: ["Plain"], triggerMode: 0, monophonic: false, polyphony: 0, muteGroup: 0,
+      muteTargets: [], simultTargets: [], warp: false, bpmSync: false, tempo: 0, tuned: false, layers: undefined,
+    },
+  );
+  assert.deepEqual(b!.layers, [
+    { sampleName: "Plain", sliceIndex: 129, start: 0, end: 0, sampleTrim: false, loopMode: 0, loopRepeats: 0, tuned: false },
+  ]);
+});
+
+test("017/D7: metadata comes from the program, then from the project's sample list; names are trimmed", () => {
+  const meta = (key: string, tempo: number) => ({ tempo, rootNote: 60, tune: 0, key });
+  const p = kitProject(
+    [{ layersv: [{ sampleName: "In program" }, { sampleName: " Only in project " }, { sampleName: "Nowhere" }] }],
+    { samples: [{ name: "In program ", metadata: meta("A Minor", 90) }] },
+    [{ name: "In program", metadata: meta("C Major", 20) }, { name: "Only in project", metadata: meta("D# Natural Minor", 134) }],
+  );
+  assert.deepEqual(p.tracks[0]!.samples, [
+    { name: "In program", tempo: 90, rootNote: 60, key: "A Minor" },
+    { name: "Only in project", tempo: 134, rootNote: 60, key: "D# Natural Minor" },
+  ]);
+  // a program without samples[] (many Bible kits)
+  const bare = kitProject([{ layersv: [{ sampleName: "A" }] }], {}, [{ name: "A", metadata: meta("F Major", 100) }]);
+  assert.deepEqual(bare.tracks[0]!.samples.map((s) => s.name), ["A"]);
+});
+
+test("017/D3: Berlin-34 pad settings: A16 keys loop and the Orch Snares layers", () => {
+  const p = loadProject(fixture("Berlin-34"));
+  const a16 = p.tracks[0]!.pads[15]!;
+  assert.deepEqual(
+    [a16.label, a16.warp, a16.bpmSync, a16.tempo, a16.monophonic, a16.polyphony, a16.triggerMode, a16.layers[0]!.end],
+    ["A16", true, true, 134, true, 1, 0, 687760],
+  );
+  const orch = p.tracks.find((t) => t.name.includes("Orch"))!;
+  const a01 = orch.pads[0]!;
+  assert.deepEqual([a01.monophonic, a01.polyphony, a01.layers.length], [false, 0, 4]);
+  // the program has no samples[]: the metadata comes from the project's list
+  assert.ok(orch.samples.length > 0);
+  assert.ok(orch.samples.some((s) => s.key));
+  assert.equal(p.sampleFiles.get("anything.wav"), "missing");
 });

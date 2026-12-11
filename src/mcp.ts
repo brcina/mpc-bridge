@@ -35,6 +35,10 @@ export const INSTRUCTIONS = [
     "saving on the MPC. Explain ideas in plain words; the user enters them by hand.",
 ].join("\n\n");
 
+/** Added to the descriptions of the tools that show drum kits (D7, D10). */
+export const PAD_SOUND_DESCRIPTION =
+  'Drum kits get a block "Pad sound" under their grid: how long each pad sounds (sample length, without envelope: an amp envelope may end the sound earlier), what cuts it, and the key and tempo stored with the sample. The sample key is detected by the MPC and unreliable for percussion one-shots.';
+
 export interface ToolResult {
   [key: string]: unknown;
   content: { type: "text"; text: string }[];
@@ -127,7 +131,8 @@ function createServer(load: Loader): McpServer {
     {
       title: "Sequence notes",
       description:
-        "Notes of a sequence's arrangement (the song). Narrow it with a locator or bars and tracks. Without a range, sequences over 16 bars return their locators instead of notes.",
+        "Notes of a sequence's arrangement (the song). Narrow it with a locator or bars and tracks. Without a range, sequences over 16 bars return their locators instead of notes. " +
+        PAD_SOUND_DESCRIPTION,
       inputSchema: schemas.get_sequence,
       annotations,
     },
@@ -138,7 +143,8 @@ function createServer(load: Loader): McpServer {
     {
       title: "Scene notes",
       description:
-        "Notes of the clips in a clip-matrix scene: material, not part of the song until recorded. With one track in tracks, that track's clip in the scene alone.",
+        "Notes of the clips in a clip-matrix scene: material, not part of the song until recorded. With one track in tracks, that track's clip in the scene alone. " +
+        PAD_SOUND_DESCRIPTION,
       inputSchema: schemas.get_material,
       annotations,
     },

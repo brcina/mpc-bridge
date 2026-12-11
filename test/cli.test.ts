@@ -1,14 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { runCli } from "../src/cli.ts";
 import { configFile } from "../src/config.ts";
 import type { SshRunner } from "../src/device.ts";
 import { loadProject } from "../src/parse.ts";
+import { localSampleFiles, wantedFiles } from "../src/samples.ts";
 import { materialText, sequenceText } from "../src/views.ts";
 import { fixture } from "./fixture.ts";
-import { fail, fakeMpc, listingText, local, makeXpj, ok, tempEnv } from "./helpers.ts";
+import { fail, fakeMpc, listingText, local, makeXpj, ok, tempEnv, wavHeader } from "./helpers.ts";
 
 const A = "/media/disk-a/Projects";
 const mounts: [string, string][] = [["/media/disk-a", ""]];
@@ -239,7 +241,12 @@ test("016/D10, AC5, AC11: --pad and material --bars give the views' text; --pad 
   const viewText = (r: object) => ("text" in r ? (r.text as string) : assert.fail(JSON.stringify(r)));
   const [line] = ok.stdout.split("\n");
   assert.match(line!, /Berlin-35/);
-  assert.equal(ok.stdout, `${line}\n${viewText(sequenceText(loadProject(file), { bars: "1-2", tracks: ["TrapSoul"], pads: ["Kick", "A03"] }))}\n`);
+  const withSamples = (path: string) => {
+    const project = loadProject(path);
+    project.sampleFiles = localSampleFiles(path, project.name!, wantedFiles(project));
+    return project;
+  };
+  assert.equal(ok.stdout, `${line}\n${viewText(sequenceText(withSamples(file), { bars: "1-2", tracks: ["TrapSoul"], pads: ["Kick", "A03"] }))}\n`);
   const noTrack = await cli(["sequence", file, "--pad", "Kick"], mpc.run);
   assert.equal(noTrack.code, 2);
   assert.equal(noTrack.stderr, "pads needs the drum kit in tracks.\n");
@@ -252,7 +259,7 @@ test("016/D10, AC5, AC11: --pad and material --bars give the views' text; --pad 
   assert.equal(material.code, 0);
   const [mline] = material.stdout.split("\n");
   assert.match(mline!, /Berlin-32/);
-  assert.equal(material.stdout, `${mline}\n${viewText(materialText(loadProject(fixture("Berlin-32")), { scene: "2", tracks: ["Bass-2"], bars: "5-8" }))}\n`);
+  assert.equal(material.stdout, `${mline}\n${viewText(materialText(withSamples(fixture("Berlin-32")), { scene: "2", tracks: ["Bass-2"], bars: "5-8" }))}\n`);
   assert.match(material.stdout, /Clip loops bars 1–4; later bars repeat them\./);
   const padded = await cli(["material", file, "1", "--track", "TrapSoul", "--pad", "Kick"], mpc.run);
   assert.equal(padded.code, 0);
@@ -261,4 +268,21 @@ test("016/D10, AC5, AC11: --pad and material --bars give the views' text; --pad 
   assert.equal(padded.stdout, `${pline}\n${viewText(materialText(loadProject(file), { scene: "1", tracks: ["TrapSoul"], pads: ["Kick"] }))}\n`);
   assert.equal((await cli(["material", fixture("Berlin-32"), "2", "--bars", "x"], mpc.run)).code, 1);
   assert.equal(mpc.calls.length, 0);
+});
+
+test("017/D4: a project file copied alone (as fetch does) says why lengths are missing; with its WAV folder lengths show", async () => {
+  const base = mkdtempSync(join(tmpdir(), "mpc-bridge-017-"));
+  const copy = join(base, "Berlin-34.xpj");
+  copyFileSync(fixture("Berlin-34"), copy);
+  const args = ["sequence", copy, "--bars", "8", "--track", "TrapSoul", "--pad", "A16"];
+  const alone = await cli(args, offline().run);
+  assert.equal(alone.code, 0);
+  assert.match(alone.stdout, /\nSample lengths unknown: no folder "Berlin-34_\[ProjectData\]" next to the file\.\n/);
+  assert.match(alone.stdout, /A16 Music Keys Lp 134 D# · length unknown \(sample file not found\) · warp 134 BPM/);
+  const dir = join(base, "Berlin-34_[ProjectData]");
+  mkdirSync(dir);
+  writeFileSync(join(dir, "TrapSoul-Music-JS Surreal Keys Lp 134 D#.wav"), wavHeader({ rate: 48000, frames: 687761 }));
+  const full = await cli(args, offline().run);
+  assert.doesNotMatch(full.stdout, /Sample lengths unknown/);
+  assert.match(full.stdout, /A16 Music Keys Lp 134 D# · 8 bars \(14\.3 s\) · from bar 5, sounds into bar 8, runs 4 bars past the end/);
 });
