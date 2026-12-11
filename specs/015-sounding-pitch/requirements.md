@@ -51,9 +51,10 @@ Sample length, pad settings and the key of samples moved to
 **Decisions**
 
 - **D1** Effective shift of a track = track `transposition` + `program.keygroup.transpose` (keygroup tracks only) +
-  `transposition` of the sequence; all three add up on the device. For scenes (material) and the overview, the sequence is the
-  one selected on the MPC (as when no sequence is asked for); sequence transpose acts on clips too. `program.transpose` is not used. — _because_ it covers the
-  common case completely without plugin parameters, and a keygroup instrument can bring its own transpose with it.
+  `transposition` of the sequence; all three add up on the device. For scenes (material) and the overview, the sequence
+  is the one selected on the MPC (as when no sequence is asked for); sequence transpose acts on clips too.
+  `program.transpose` is not used. — _because_ it covers the common case completely without plugin parameters, and a
+  keygroup instrument can bring its own transpose with it.
 - **D2** Track Velocity is shown in the track header when not 100 %, in percent as on the device (`velocity 70%`,
   from `velocityScale` 0.7, rounded); `midiMonitorable` is not shown. — _because_ velocity scale changes dynamics,
   which matters for advice on loudness, but not pitch; MIDI monitoring changes neither sound nor key.
