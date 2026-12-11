@@ -64,7 +64,7 @@ test("017/D4: unavailable sample files are said once under the title, only when 
   const r = text(sequenceText(p, { tracks: ["TrapSoul"], bars: "5-8" }));
   assert.equal(r.split("\n")[1], 'Sample lengths unknown: no folder "Berlin-34_[ProjectData]" next to the file.');
   assert.equal(r.split("Sample lengths unknown").length, 2);
-  assert.match(r, /A16 Music Keys Lp 134 D# · length unknown \(sample file not found\) · warp 134 BPM/);
+  assert.match(r, /A16 Music Keys Lp 134 D# · warp 134 BPM · one shot · mono/);
   assert.doesNotMatch(text(sequenceText(p, { tracks: ["Bass 2"], bars: "5-8" })), /Sample lengths unknown/);
   const m = text(materialText(p, { scene: "1", tracks: ["TrapSoul"] }));
   assert.equal(m.split("\n")[1], 'Sample lengths unknown: no folder "Berlin-34_[ProjectData]" next to the file.');
@@ -103,13 +103,23 @@ test("017/D4: through the MCP tools, the headers are read once with the project 
   assert.equal(mpc.calls.filter((c) => c.input?.startsWith("d='")).length, 1);
 });
 
-test("017/D2, D4: Berlin-34 --bars 8-8 without a sample folder: A16 still gets its line, with the unavailable line", () => {
+test("017/D2, D4: Berlin-34 --bars 8-8 without a sample folder: a carried-over hit of unknown length is not listed", () => {
   const p = loadProject(fixture("Berlin-34"));
   p.sampleFiles = sampleFilesOf({}, 'Sample lengths unknown: no folder "Berlin-34_[ProjectData]" next to the file.');
   const r = text(sequenceText(p, { tracks: ["TrapSoul"], bars: "8-8" }));
   assert.equal(r.split("\n")[1], 'Sample lengths unknown: no folder "Berlin-34_[ProjectData]" next to the file.');
-  assert.match(r, /A16 Music Keys Lp 134 D# · length unknown \(sample file not found\) · from bar 5, sounds into: unknown · warp 134 BPM/);
-  assert.doesNotMatch(r, /No notes in this range/);
+  assert.doesNotMatch(r, /sample file not found|sounds into: unknown/);
+  assert.match(r, /\nA01 Kick · one shot · mono\n/);
+  assert.doesNotMatch(r, /\nA16 Music Keys Lp 134 D# · /);
+});
+
+test("017/D4: Berlin-34 --bars 8 without a sample folder: no pad line repeats the unknown length, the unavailable line is once", () => {
+  const p = loadProject(fixture("Berlin-34"));
+  p.sampleFiles = sampleFilesOf({}, 'Sample lengths unknown: no folder "Berlin-34_[ProjectData]" next to the file.');
+  const r = text(sequenceText(p, { tracks: ["TrapSoul"], bars: "8" }));
+  assert.equal(r.split("Sample lengths unknown").length, 2);
+  assert.doesNotMatch(r, /sample file not found|sounds into: unknown/);
+  assert.match(r, /Pad sound:\nA01 Kick · one shot · mono/);
 });
 
 test("017/D5: get_sequence note times are on the sequence timeline: a clip start is not added again", () => {

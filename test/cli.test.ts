@@ -278,7 +278,8 @@ test("017/D4: a project file copied alone (as fetch does) says why lengths are m
   const alone = await cli(args, offline().run);
   assert.equal(alone.code, 0);
   assert.match(alone.stdout, /\nSample lengths unknown: no folder "Berlin-34_\[ProjectData\]" next to the file\.\n/);
-  assert.match(alone.stdout, /A16 Music Keys Lp 134 D# · length unknown \(sample file not found\) · from bar 5, sounds into: unknown · warp 134 BPM/);
+  assert.match(alone.stdout, /A16 Music Keys Lp 134 D# · warp 134 BPM · one shot · mono/);
+  assert.doesNotMatch(alone.stdout, /sample file not found|sounds into: unknown/);
   assert.doesNotMatch(alone.stdout, /No notes in this range/);
   const dir = join(base, "Berlin-34_[ProjectData]");
   mkdirSync(dir);

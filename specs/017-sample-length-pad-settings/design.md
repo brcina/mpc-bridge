@@ -364,7 +364,7 @@ unknown`; toggle: `from bar N, sounds into: unknown (toggle)`. The kit is then n
 - Layer without `sliceIndex` is treated as 129 (`docs/xpj-format.md`).
 - Not fixed: polyphony 1 with `monophonic` false prints `poly 1` and never cuts; see the ROADMAP follow-up.
 
-**Decision after the build review (user, 2026-12-11), not built yet:** when the `unavailable` line is shown, the pad
+**Decision after the build review (user, 2026-12-11), built:** when the `unavailable` line is shown, the pad
 lines do not repeat `length unknown (sample file not found)`; they show only what is known (trigger mode, mono/poly,
 mute group, warp, sample key and tempo). A carried-over hit of such a pad is not listed (`from bar N, sounds into:
 unknown`), since every pad would qualify. Other unknowns (toggle, chop slice, stretch, a single missing file while the
