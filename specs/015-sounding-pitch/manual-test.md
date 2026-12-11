@@ -5,11 +5,15 @@ happened; a few words are enough.
 
 What cannot be judged by looking, the AI assistant checks and ticks itself.
 
+What this tests: the assistant now knows how high a track **sounds**, not only how its notes are written. In
+Berlin-34 the Pad is written around D#0 (bass register) but its track is transposed by +24, so it sounds two octaves
+higher. The tests check that the assistant uses this, and asks where it cannot know (plugins).
+
 ## Before you start
 
-1. On the MPC, open the copy `Berlin-34-test` (not the real Berlin-34: tests 2 and 3 change settings).
-2. Restart the assistant app, so the MCP server runs the code of this branch.
-3. Start a new conversation.
+1. On the MPC, open the copy `Berlin-34-test`, not the real Berlin-34: tests 2 and 3 change settings.
+2. Restart the assistant app you use to talk about your MPC songs: only then does it load the new code.
+3. Start a new conversation, so no earlier state plays a part.
 
 ## Test 1: Register of the Pad
 
@@ -19,32 +23,36 @@ You should see:
 
 - [ ] The answer says the Pad is written low (around D#0) but sounds two octaves higher (around D#2), because the
       track is transposed by +24.
-- [ ] It says the Pad sounds above the bass, not below it.
-- [ ] Before giving register advice it asks whether the plugin (OPx-4) itself shifts octaves.
+- [ ] It says the Pad sounds above the bass (Bass 1 is at D#1–A#1), not below it. Before this change the assistant
+      would have put it below.
+- [ ] Before giving register advice ("play an octave lower") it asks whether the plugin (OPx-4) itself shifts
+      octaves. That cannot be read from the file, so it should ask, not guess.
 
 What happened:
 
 ## Test 2: Sequence transpose adds up, drums stay
 
-1. On the MPC, set the transpose of Sequence 01 to **+12** and save.
+1. On the MPC, set the transpose of **Sequence 01** to **+12** (the sequence transpose used in the device check of
+   2026-12-05) and save.
 2. Ask: "Mit welchem Transpose laufen Keys und Pad jetzt? Und die Drums?"
 
 You should see:
 
-- [ ] Keys at **+24**, Pad at **+36** (track and sequence transpose added).
-- [ ] The drum kit (TrapSoul) has no transpose.
+- [ ] Keys at **+24** (+12 track, +12 sequence), Pad at **+36** (+24 track, +12 sequence).
+- [ ] The drum kit (TrapSoul) has no transpose: the MPC does not shift drum kits with the sequence transpose.
 - [ ] Put the sequence transpose back to 0 on the MPC afterwards.
 
 What happened:
 
 ## Test 3: Track velocity
 
-1. On the MPC, set the track velocity of **Keys** to **70 %** and save.
+1. On the MPC, set the track velocity of **Keys** to **70 %** (the percentage per track, not the velocity of single
+   notes) and save.
 2. Ask: "Hat eine Spur eine geänderte Velocity?"
 
 You should see:
 
-- [ ] The answer names Keys at 70 %.
+- [ ] The answer names Keys at 70 %, and no other track (they are at 100 %).
 - [ ] Put Keys back to 100 % afterwards.
 
 What happened:
