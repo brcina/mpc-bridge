@@ -20,6 +20,7 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 ## Then (v2: Lua script on the MPC)
 
 - [ ] [005 Sign and install a Lua script](specs/005-script-signing/) · Phase: Idea (grill phase started 2026-12-11)
+- [ ] [025 Build and sign a Lua script](specs/025-script-build/) · Phase: Review (manual test done 2026-12-11)
 - [ ] [006 Probe: `mpc.exporter` and `project.Save`](specs/006-probe-exporter-save/) · Phase: Idea
 - [ ] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Idea
 - [ ] [008 Write notes into clips](specs/008-write-notes/) · Phase: Idea

@@ -114,7 +114,7 @@ Only you can judge this. Run the commands of tests 3, 4 and 5 and read what come
 
 You should see:
 
-- [ ] Each message tells you what is wrong and where, and what to do about it, without having to look at the code.
-- [ ] None of them is too long or too cryptic.
+- [x] Each message tells you what is wrong and where, and what to do about it, without having to look at the code.
+- [x] None of them is too long or too cryptic.
 
-What happened:
+What happened: the messages fit (user, 2026-12-11).

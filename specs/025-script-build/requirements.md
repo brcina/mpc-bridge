@@ -85,14 +85,35 @@ without writing anything to `build/`.
 
 ## Acceptance criteria
 
-- [ ] D2: build of a fixture source + template produces `build/<name>.lua`, a byte-for-byte copy of the source, and
+- [x] D2: build of a fixture source + template produces `build/<name>.lua`, a byte-for-byte copy of the source, and
       `.ini`; the `.ini` checksum equals `sha256(source ‖ test salt)`; source and template are unchanged; an empty
       source and a source with a BOM are refused (tests).
-- [ ] D2: a syntax error from `luac` names the source file and its line (tests with a fake compiler, and by hand with
+- [x] D2: a syntax error from `luac` names the source file and its line (tests with a fake compiler, and by hand with
       the real one).
-- [ ] D3: comments, blank lines and indentation of the source are still in the artifact (tests).
-- [ ] D4: each silent-refusal case is rejected with file, line and reason, and nothing is written to `build/` (tests).
-- [ ] D5: salt from file and from `MPC_SALT`; wrong length, non-ASCII, missing, and a file with open permissions are
+- [x] D3: comments, blank lines and indentation of the source are still in the artifact (tests).
+- [x] D4: each silent-refusal case is rejected with file, line and reason, and nothing is written to `build/` (tests).
+- [x] D5: salt from file and from `MPC_SALT`; wrong length, non-ASCII, missing, and a file with open permissions are
       errors; the test salt appears in no output, error or file outside the test's temp folder (tests).
-- [ ] D6: two builds give byte-identical output; a second build overwrites (tests).
-- [ ] `npm test`, `npm run typecheck`, `npm run format:check` pass.
+- [x] D6: two builds give byte-identical output; a second build overwrites (tests).
+- [x] `npm test`, `npm run typecheck`, `npm run format:check` pass.
+
+## Outcome
+
+`mpc-bridge script build <source.lua> [--out folder] [--salt-file file]` signs a Lua device script without a device. It
+checks the `.ini` template against the silent refusals of the loader, checks the syntax with `luac` when one is
+installed, signs `sha256(source ‖ salt)` and writes `build/<name>.lua` (a byte-for-byte copy) and `build/<name>.ini`.
+Its checksum equals the one of the community `sign_script.py` for the same file, and a signed hello world of an earlier
+version of this command loaded on the Live III (spec 005, D4 a).
+
+**Reviews:** the first Sonnet review found 16 (13 fixed, 1 partly, 2 noise); the short review of its fixes found 9 (6
+fixed, 1 documented, 2 dropped), among them a BOM fix that did not work in the build and wrong line numbers for an
+unclosed block. A review comment of the user (is this not what tools are for?) led to removing the minify.
+
+**Deviations from the first draft of this spec,** written back above: the output folder is `build/` of the current
+folder (not next to the source); a `;` comment line is allowed in the `.ini` (Akai's own file has one); Q2 and Q3 were
+settled while building (`luac` optional, then minify dropped); D3 reversed from "minify like the community build" to
+"sign the source as it is".
+
+**Not done:** a test of the default `build/` folder (needs a `chdir`); a half-written pair if the second write fails
+(tolerable, every check runs first). The unminified artifact has not been loaded on the device yet (005 will do that).
+Follow-up for later: minify with an existing tool, only if measuring shows it matters (D3).
