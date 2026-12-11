@@ -102,6 +102,28 @@ One sentence added to `INSTRUCTIONS` (D5): take the register from the "sounds" p
 not read" line lists a track, ask whether the instrument shifts octaves before advising on register.
 The 004 test that MCP messages name no CLI commands stays green.
 
+## Clarifications from the spec check (2026-12-11)
+
+- **Which sequence**: `get_sequence` the shown one; `get_material` and the overview (key line, track tags, same-notes
+  suffix) the sequence selected on the MPC, `resolveSequence(p)` without an argument (D1).
+- **Passing the shift**: the caller computes `pitchShift(track, seq)` and passes it in; `renderEntry` gets it through
+  `RenderOptions` (as `seq?: Sequence`), `trackTag` becomes `trackTag(t, seq?)`. The overview calls it with the
+  selected sequence.
+- **D9 warning**: for every track with `semitones % 12 ≠ 0` when Pad Perform has a key, whether or not a note is
+  actually outside. Drum and audio tracks never get it (their shift is 0).
+- **Pitch not read**: every shown track with `unread`, also when its shift is 0 (the plugin may shift by itself) and
+  also when it is muted (it is still shown).
+- **Same notes suffix**: the track whose line it is ("later") comes first: `Sub: same notes as Bass, but transpose
+-12 vs -13` in the overview and scene lines; in an entry `Same notes as Bass (shown above), but transpose -12 vs -13.`
+  Both forms as written here.
+- **Notes shifted past MIDI 0–127**: shown as computed, not clamped; `noteName` already names negative and high
+  numbers (`B-3`).
+- **Velocity**: shown on every track kind, drum kits included (the design example).
+- **MIDI and CV**: sequence transpose is assumed to act on them like on plugins; not checked on the device. They are
+  listed under `external gear` anyway.
+- **Keygroup**: plain sum of track and Global transpose; the later device check (+3 and +12 → +15) decides, the earlier
+  double write is not handled.
+
 ## Errors
 
 None new. Missing fields default to 0 (transpose) and 1 (velocity scale), as the sample projects store them.
