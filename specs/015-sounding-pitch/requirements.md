@@ -125,3 +125,16 @@ Sample length, pad settings and the key of samples moved to
       or external octave shifts before register advice.
 - [x] `docs/xpj-format.md` describes `sequences[].transposition`, `velocityScale` and
       `program.keygroup.transpose` as found here (`transposition` is already there).
+
+## Outcome
+
+- Built as designed. Spec check: 19 findings, 11 real. Build review (Opus, fresh context): two rounds, 12 findings, all
+  real; among them the overview using the selected sequence's transpose for every sequence block (the spec's own
+  clarification was wrong and was corrected).
+- Manual test passed on 2026-12-11. The velocity test failed first because the velocity was changed in other fields;
+  the assistant then claimed a track velocity cannot be seen at all. Fixed: the server instructions explain the
+  `velocity N%` part and that its absence means 100 %; values above 100 % are tested.
+- Changes after the user's review: server instructions grouped into three paragraphs; README section "What is not
+  read"; `docs/xpj-format.md` says MIDI and CV track transpose is read (User Guide 3.10.1 pp. 120–121).
+- Follow-ups: transpose split (track vs sequence) in the header; assistant texts as a generated document, then
+  shortened after measuring the output.
