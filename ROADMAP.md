@@ -14,7 +14,7 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] [021 Length of tuned pads and chop slices](specs/021-tune-and-chop-length/) · Phase: Build: the settled part of
+- [ ] [021 Length of tuned pads and chop slices](specs/021-tune-and-chop-length/) · Phase: Review: the settled part of
       Follow-ups C
 - [ ] Device questions: [Follow-ups C](#c--device-questions-research-first-then-one-device-session); research done
       2026-12-11; build the settled ones (tuned pads, chop slices, WAV header), one device session for the rest
@@ -143,6 +143,8 @@ with Pad Loop.
 - [ ] A Chop slice with `End` not after `Start` in the WAV's `atem` chunk ends the slice list (021): valid slices
       after it are then reported as "not in the sample file". Length stays unknown either way, only the reason is
       wrong. Keep holes instead (`slices[i]` undefined). Not seen in any Bible WAV. (Code review of 021, 2026-12-11)
+- [ ] Chop slices on the device: manual test 3 of 021 postponed. Chop a loop non-destructively into 4 slices on the
+      MPC, save, and check the lengths the tool gives against Chop Mode and by ear. (Manual test of 021, 2026-12-11)
 
 ## Under observation
 

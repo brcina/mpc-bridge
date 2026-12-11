@@ -72,15 +72,21 @@ Pad sound:
 
 ## Acceptance criteria
 
-- [ ] D1: a layer tuned −12 with Warp off is twice as long as its sample; program, pad and layer tune add up; with
+- [x] D1: a layer tuned −12 with Warp off is twice as long as its sample; program, pad and layer tune add up; with
       Warp on the length is unchanged (test).
-- [ ] D2: the tune part with one value and with a range; no part with Warp on; no `tuned, length not adjusted` (test).
-- [ ] D3: a chop layer gets the length of its slice from the `atem` chunk; a file without the slice gives
+- [x] D2: the tune part with one value and with a range; no part with Warp on; no `tuned, length not adjusted` (test).
+- [x] D3: a chop layer gets the length of its slice from the `atem` chunk; a file without the slice gives
       `length unknown (slice N not in the sample file)` (test, also with a Bible-like WAV header).
-- [ ] D4: a WAV whose `data` chunk starts after byte 4,096 has a length (test); the SSH script reads 16,384 bytes.
-- [ ] D5: a cache without the version is read again (test).
-- [ ] Manual test in `manual-test.md` passed (by ear: a tuned pad and a sliced loop on the MPC).
+- [x] D4: a WAV whose `data` chunk starts after byte 4,096 has a length (test); the SSH script reads 16,384 bytes.
+- [x] D5: a cache without the version is read again (test).
+- [x] Manual test in `manual-test.md` passed for the tuned pad; the sliced loop on the MPC is postponed (follow-up).
 
 ## Outcome
 
-_After the build: findings, deviations._
+- Manual test: the kit tune of a drum program (`program.drum.coarseTune`, `fineTune`) was not read at first; it is a
+  third level that adds to pad and layer tune (heard: kit +12 with layer −12 sounds like 0). Added to D1.
+- Manual test 3 (a loop chopped on the device) postponed; the slice lengths are checked against the 214 chop layers of
+  the Bible projects. Follow-up in `ROADMAP.md`.
+- AI review: slices were dropped when the data chunk lay past the bytes read; a slice with `End` not after `Start`
+  gave a zero or negative length; a float rest showed `tune 0`. Fixed. Deferred: a bad slice ends the slice list
+  (follow-up).
