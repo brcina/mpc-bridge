@@ -7,7 +7,7 @@ import { fingerprint, sameNotes } from "../src/content.ts";
 import { describeKey, SCALES } from "../src/theory.ts";
 import { selectRange, type ChosenRange } from "../src/range.ts";
 import { renderMaterial, renderOverview, renderSequence, resolveScene } from "../src/render.ts";
-import type { Clip, Note, Project } from "../src/model.ts";
+import type { Clip, Note, PlayRange, Project } from "../src/model.ts";
 import { fixture as sample } from "./fixture.ts";
 
 const noteEvent = (time: number, note: number, velocity = 0.5, length = 240) => ({
@@ -112,7 +112,7 @@ test("scenes: more than 8 rows are read", () => {
 // --- fingerprint (012/D6) ---
 
 const noteOf = (time: number, note: number, velocity = 64): Note => ({ time, note, length: 240, velocity, probability: 100, ratchet: 1, muted: false });
-const range = { start: 0, end: 3840 };
+const range: PlayRange = { kind: "once", start: 0, end: 3840 };
 
 test("fingerprint: equal content, different names and colours", () => {
   const p = build({ arrange: { Bass: [noteEvent(0, 40)], Sub: [noteEvent(0, 40)] } });
@@ -137,8 +137,14 @@ test("fingerprint: automation is not part of it", () => {
   assert.equal(pad.fingerprint, "");
 });
 
-test("fingerprint: independent of the clip start", () => {
-  assert.equal(fingerprint([noteOf(960, 40)], { start: 960, end: 5000 }), fingerprint([noteOf(0, 40)], range));
+test("fingerprint: a shifted copy or another playback is not the same (019/D5)", () => {
+  const shifted: PlayRange = { kind: "once", start: 960, end: 3840 + 960 };
+  assert.notEqual(fingerprint([noteOf(960, 40)], shifted), fingerprint([noteOf(0, 40)], range));
+  const looped: PlayRange = { kind: "looped", start: 0, loopStart: 0, loopEnd: 3840 };
+  assert.notEqual(fingerprint([noteOf(0, 40)], looped), fingerprint([noteOf(0, 40)], range));
+  const later: PlayRange = { kind: "looped", start: 1920, loopStart: 0, loopEnd: 3840 };
+  assert.notEqual(fingerprint([noteOf(0, 40)], later), fingerprint([noteOf(0, 40)], looped));
+  assert.equal(fingerprint([noteOf(0, 40)], looped), fingerprint([noteOf(0, 40)], { ...looped }));
 });
 
 test("sameNotes: equal clips on two tracks, not different ones or empty ones", () => {
@@ -300,7 +306,7 @@ test("renderOverview and renderMaterial: notices and identical clips", () => {
   const overview = renderOverview(p);
   assert.match(overview, /locators: A @3 · "7" @5/);
   assert.match(overview, /notice: locators 1 "A" and 2 "B" are both at bar 3/);
-  assert.match(overview, /scene 1 "S" · 2 clips on Bass, Sub · 2 bars · Sub: same notes as Bass/);
+  assert.match(overview, /scene 1 "S" · 2 clips on Bass, Sub · longest clip 2 bars · Sub: same notes as Bass/);
   const material = renderMaterial(p, p.scenes[0]!);
   assert.match(material, /Same notes as Bass \(shown above\)/);
   assert.match(material, /### Bass .* 1 note\b/);
@@ -613,5 +619,6 @@ test("real 015: Berlin-35 Bass, Sub, Lead and the shifted estimate", () => {
   assert.match(text, /### Lead · .*transpose \+12 /);
   assert.match(text, /Same notes as Bass \(shown above\), but transpose -12 vs -13\./);
   assert.match(renderOverview(p), /Sub: same notes as Bass, but transpose -12 vs -13/);
-  assert.match(text, /estimate from notes: C# minor \(.*fit 0\.62\)/);
+  // bars 5–8 of the Arrange play too (019/D3): 0.62 with bars 1–4 only
+  assert.match(text, /estimate from notes: C# minor \(.*fit 0\.63\)/);
 });

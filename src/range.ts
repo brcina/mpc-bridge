@@ -1,7 +1,7 @@
 /**
  * Selecting a bar range of a sequence by locator or bar numbers.
  */
-import { clipBars, isLooped, type Clip, type Sequence, type TimeSignature } from "./model.ts";
+import { clipBars, playRange, type Clip, type Sequence, type TimeSignature } from "./model.ts";
 
 export const WHOLE_SEQUENCE_MAX_BARS = 16;
 
@@ -92,7 +92,7 @@ function selectBars(seq: Sequence, text: string): RangeSelection {
 export function selectMaterialBars(clips: readonly Clip[], sig: TimeSignature, text: string): RangeSelection {
   const r = parseBars(text);
   if ("kind" in r) return r;
-  const shown = clips.map((c) => ({ name: c.trackName, ...clipBars(c, sig), loops: isLooped(c) }));
+  const shown = clips.map((c) => ({ name: c.trackName, ...clipBars(c, sig), loops: playRange(c, sig).kind === "looped" }));
   if (shown.length && shown.every((c) => !c.loops && r.start > c.toBar)) {
     const list = shown.map((c) => `${c.name} ${barsText(c.fromBar, c.toBar)}`).join(", ");
     return { kind: "error", message: `Bar ${r.start} is past the end: ${list}.` };
