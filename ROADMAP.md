@@ -19,8 +19,10 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 
 ## Then (v2: Lua script on the MPC)
 
-- [ ] [005 Sign and install a Lua script](specs/005-script-signing/) · Phase: Idea (grill phase started 2026-12-11)
-- [ ] [025 Build and sign a Lua script](specs/025-script-build/) · Phase: Review (manual test done 2026-12-11)
+- [ ] [005 Sign and install a Lua script](specs/005-script-signing/) · Phase: Idea (grill phase started 2026-12-11; salt
+      found, cut down to a Hello World proof, device check D4 a passed 2026-12-11, branch not merged yet)
+- [x] [025 Build and sign a Lua script](specs/025-script-build/) · Phase: Done (merged 2026-12-11)
+- [ ] [026 Deploy and remove a Lua script](specs/026-script-deploy/) · Phase: Idea (draft, not reviewed)
 - [ ] [006 Probe: `mpc.exporter` and `project.Save`](specs/006-probe-exporter-save/) · Phase: Idea
 - [ ] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Idea
 - [ ] [008 Write notes into clips](specs/008-write-notes/) · Phase: Idea
@@ -134,6 +136,11 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 - [ ] Ratchets on a note cut at the loop end: written or played length divided? (023, non-goal)
 - [ ] Scales not saved one by one in 022 (Major, Pentatonic Major and Minor, Lydian, Mixolydian, Locrian) and the
       notes of Blues as the MPC plays it. (Device session 022)
+
+- [ ] Minify for Lua device scripts: 025/D3 signs the source as it is. Only if measuring shows that comments or size
+      cost something on the MPC: an optional step with an existing tool in front of the signing (LuaSrcDiet runs with
+      `lua5.4`, no JavaScript needed). (Review of 025, 2026-12-11)
+- [ ] Test of the default `build/` folder of `script build` (needs a `chdir` in the test). (Review of 025, 2026-12-11)
 
 ## Under observation
 
