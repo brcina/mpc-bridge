@@ -324,7 +324,8 @@ function renderEntry(
 
 /**
  * The "Pad sound" block of a drum kit for the bars shown (D2). `timelineEnd` is where the sequence or the clip's
- * played part ends; `offset` moves the clip's note times onto the sequence.
+ * played part ends. Note times are already on the
+ * timeline of the window.
  */
 function soundFor(
   p: Project,
@@ -334,7 +335,6 @@ function soundFor(
   sig: TimeSignature,
   opts: RenderOptions,
   timelineEnd: number,
-  offset: number,
 ): string[] {
   if (e.track?.kind !== "drum" || e.track.pads.length === 0) return [];
   const ppb = pulsesPerBar(sig);
@@ -346,7 +346,6 @@ function soundFor(
     files: p.sampleFiles,
     bpm: effectiveBpm(p, opts.seq),
     window: { start: (w.fromBar - 1) * ppb, end: w.toBar * ppb, timelineEnd, ts: sig },
-    offset,
   });
 }
 
@@ -450,7 +449,7 @@ export function renderSequence(
     const inWindow = inBars(audibleNotes(e.clip), w, sig);
     const notes = inBars(focusedNotes(e.clip, e, o), w, sig);
     const focused = o.focus !== undefined && e.track === o.focus.track;
-    const sound = soundFor(p, e, notes, w, sig, o, seq.lengthPulses, e.clip.startPulses);
+    const sound = soundFor(p, e, notes, w, sig, o, seq.lengthPulses);
     if (notes.length === 0 && !focused && sound.length === 0) {
       silent.push(e.name);
       continue;
@@ -513,7 +512,7 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
     }
     const notes = inBars(focusedNotes(e.clip, e, o), win, sig);
     const focused = o.focus !== undefined && e.track === o.focus.track;
-    const sound = soundFor(p, e, notes, win, sig, o, playRange(e.clip).end, 0);
+    const sound = soundFor(p, e, notes, win, sig, o, playRange(e.clip).end);
     if (bars && notes.length === 0 && !focused && !loopLine && sound.length === 0) {
       silent.push(e.name);
       continue;

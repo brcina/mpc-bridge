@@ -265,7 +265,7 @@ test("016/D10, AC5, AC11: --pad and material --bars give the views' text; --pad 
   assert.equal(padded.code, 0);
   const [pline] = padded.stdout.split("\n");
   assert.match(pline!, /Berlin-35/);
-  assert.equal(padded.stdout, `${pline}\n${viewText(materialText(loadProject(file), { scene: "1", tracks: ["TrapSoul"], pads: ["Kick"] }))}\n`);
+  assert.equal(padded.stdout, `${pline}\n${viewText(materialText(withSamples(file), { scene: "1", tracks: ["TrapSoul"], pads: ["Kick"] }))}\n`);
   assert.equal((await cli(["material", fixture("Berlin-32"), "2", "--bars", "x"], mpc.run)).code, 1);
   assert.equal(mpc.calls.length, 0);
 });
@@ -278,7 +278,8 @@ test("017/D4: a project file copied alone (as fetch does) says why lengths are m
   const alone = await cli(args, offline().run);
   assert.equal(alone.code, 0);
   assert.match(alone.stdout, /\nSample lengths unknown: no folder "Berlin-34_\[ProjectData\]" next to the file\.\n/);
-  assert.match(alone.stdout, /A16 Music Keys Lp 134 D# · length unknown \(sample file not found\) · warp 134 BPM/);
+  assert.match(alone.stdout, /A16 Music Keys Lp 134 D# · length unknown \(sample file not found\) · from bar 5, sounds into: unknown · warp 134 BPM/);
+  assert.doesNotMatch(alone.stdout, /No notes in this range/);
   const dir = join(base, "Berlin-34_[ProjectData]");
   mkdirSync(dir);
   writeFileSync(join(dir, "TrapSoul-Music-JS Surreal Keys Lp 134 D#.wav"), wavHeader({ rate: 48000, frames: 687761 }));

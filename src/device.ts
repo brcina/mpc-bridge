@@ -110,7 +110,7 @@ const HEADER_BYTES = 4096;
 
 /**
  * Script that prints `NODIR`, or for every WAV in the folder `WAV<TAB><size><TAB><name>` and the first
- * `min(size, 4096)` raw bytes. BusyBox on the MPC has no `head -c` and no `base64`, but `dd`.
+ * `min(size, 4096)` raw bytes, and a final `END` line. BusyBox on the MPC has no `head -c` and no `base64`, but `dd`.
  */
 export function sampleHeadersScript(dir: string): string {
   return String.raw`d=${shellQuote(dir)}
@@ -121,22 +121,29 @@ for f in "$d"/*.wav "$d"/*.WAV; do
   printf 'WAV\t%s\t%s\n' "$size" "$(basename "$f")"
   dd if="$f" bs=${HEADER_BYTES} count=1 2>/dev/null
 done
+echo END
 exit 0
 `;
 }
 
-/** Splits the output of `sampleHeadersScript` by the announced lengths; undefined when the folder is not there. */
+/**
+ * Splits the output of `sampleHeadersScript` by the announced lengths; undefined when the folder is not there.
+ * Throws when a header line does not parse or `END` is missing (a cut-off stream), so nothing wrong is kept.
+ * Only a short body of the last file, with `END` present, is `unreadable`.
+ */
 export function parseSampleHeaders(out: Buffer): Record<string, WavInfo | "unreadable"> | undefined {
   if (out.subarray(0, 6).toString("latin1") === "NODIR\n") return undefined;
+  const tail = Buffer.from("END\n");
+  if (out.length < tail.length || !out.subarray(out.length - tail.length).equals(tail)) throw new Error("sample header stream is cut off");
+  const data = out.subarray(0, out.length - tail.length);
   const files: Record<string, WavInfo | "unreadable"> = {};
   let pos = 0;
-  while (pos < out.length) {
-    const eol = out.indexOf(10, pos);
-    if (eol < 0) break;
-    const m = /^WAV\t(\d+)\t(.*)$/s.exec(out.subarray(pos, eol).toString("utf8"));
-    if (!m) break;
+  while (pos < data.length) {
+    const eol = data.indexOf(10, pos);
+    const m = eol < 0 ? null : /^WAV\t(\d+)\t(.*)$/s.exec(data.subarray(pos, eol).toString("utf8"));
+    if (!m) throw new Error("sample header stream is not understood");
     const n = Math.min(Number(m[1]), HEADER_BYTES);
-    const bytes = out.subarray(eol + 1, eol + 1 + n);
+    const bytes = data.subarray(eol + 1, eol + 1 + n);
     files[m[2]!] = bytes.length === n ? (parseWavHeader(bytes) ?? "unreadable") : "unreadable";
     pos = eol + 1 + n;
   }

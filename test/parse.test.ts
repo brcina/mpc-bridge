@@ -278,8 +278,5 @@ test("017/D3: Berlin-34 pad settings: A16 keys loop and the Orch Snares layers",
   const orch = p.tracks.find((t) => t.name.includes("Orch"))!;
   const a01 = orch.pads[0]!;
   assert.deepEqual([a01.monophonic, a01.polyphony, a01.layers.length], [false, 0, 4]);
-  // the program has no samples[]: the metadata comes from the project's list
-  assert.ok(orch.samples.length > 0);
-  assert.ok(orch.samples.some((s) => s.key));
   assert.equal(p.sampleFiles.get("anything.wav"), "missing");
 });

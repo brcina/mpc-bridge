@@ -44,9 +44,10 @@ test("017/D2: a kit that only sounds into the range is shown with header and blo
   const kit = p.sequences[0]!.arrangement.find((c) => c.trackName.startsWith("TrapSoul"))!;
   kit.notes = kit.notes.filter((n) => n.time < 7 * 3840);
   const r = text(sequenceText(p, { tracks: ["TrapSoul", "Bass 2"], bars: "8" }));
-  assert.match(r, /### TrapSoul-Kit-JS Surreal 134 D#m · Drum kit, 16 pads · 0 notes\nPad sound:\nA16 Music Keys Lp 134 D# · 8 bars \(14\.3 s\) · from bar 5, sounds into bar 8, runs 4 bars past the end/);
+  assert.match(r, /### TrapSoul-Kit-JS Surreal 134 D#m · Drum kit, 16 pads · 0 notes\nPad sound:\n/);
+  assert.ok(r.split("\n").includes(KEYS));
   assert.doesNotMatch(r, /No notes in this range: .*TrapSoul/);
-  // only the pads that sound into the range have lines: the kick (0.17 s) does not
+  // the kick (0.17 s) does not sound into the range; the pads without a sample file may (unknown end)
   assert.doesNotMatch(r, /A01 Kick/);
 });
 
@@ -100,4 +101,21 @@ test("017/D4: through the MCP tools, the headers are read once with the project 
   // one discovery call more, no transfer and no header read
   assert.equal(mpc.calls.length, callsAfterFirst + 1);
   assert.equal(mpc.calls.filter((c) => c.input?.startsWith("d='")).length, 1);
+});
+
+test("017/D2, D4: Berlin-34 --bars 8-8 without a sample folder: A16 still gets its line, with the unavailable line", () => {
+  const p = loadProject(fixture("Berlin-34"));
+  p.sampleFiles = sampleFilesOf({}, 'Sample lengths unknown: no folder "Berlin-34_[ProjectData]" next to the file.');
+  const r = text(sequenceText(p, { tracks: ["TrapSoul"], bars: "8-8" }));
+  assert.equal(r.split("\n")[1], 'Sample lengths unknown: no folder "Berlin-34_[ProjectData]" next to the file.');
+  assert.match(r, /A16 Music Keys Lp 134 D# · length unknown \(sample file not found\) · from bar 5, sounds into: unknown · warp 134 BPM/);
+  assert.doesNotMatch(r, /No notes in this range/);
+});
+
+test("017/D5: get_sequence note times are on the sequence timeline: a clip start is not added again", () => {
+  const p = berlin34();
+  const kit = p.sequences[0]!.arrangement.find((c) => c.trackName.startsWith("TrapSoul"))!;
+  kit.startPulses = 4 * 3840;
+  const r = text(sequenceText(p, { tracks: ["TrapSoul"], pads: ["A16"], bars: "8" }));
+  assert.ok(r.split("\n").includes(KEYS));
 });

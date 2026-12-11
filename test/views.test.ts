@@ -7,7 +7,7 @@ import { materialText, overviewText, sequenceText } from "../src/views.ts";
 import { describeError } from "../src/messages.ts";
 import type { FetchError } from "../src/errors.ts";
 import { loadProject } from "../src/parse.ts";
-import { makePad, makeXpj, songData } from "./helpers.ts";
+import { makePad, makeXpj, sampleFilesOf, songData } from "./helpers.ts";
 import { fixture } from "./fixture.ts";
 
 const project = parseProject(decodeXpj(makeXpj(songData())));
@@ -203,6 +203,8 @@ test("016/D8: pads combine with bars and with locator, bars with locator stays a
 
 test("016/D7: material bars: header range, cut window, bars as numbers", () => {
   const p = padProject();
+  // short known samples: nothing sounds into bar 2 (a pad of unknown length would, 017)
+  p.sampleFiles = sampleFilesOf(Object.fromEntries(["Kick", "Snare", "Hat", "Kick 2"].map((n) => [`${n}.wav`, { rate: 48000, frames: 4800 }])));
   assert.match(text(materialText(p, { scene: 1, bars: "2" })), /^## Scene 1 "Verse" · 2 clips · bar 2 · 120 BPM · material\n/);
   assert.equal(text(materialText(p, { scene: 1, bars: 2 })), text(materialText(p, { scene: 1, bars: "2" })));
   const r = text(materialText(p, { scene: 1, bars: "1-5" }));

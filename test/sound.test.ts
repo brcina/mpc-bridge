@@ -156,6 +156,20 @@ test("017/D3: sounds into bars 8–9 inside the window, may sound into with laye
   assert.match(soundLine(two, makeKit([two]), hits(two, [note(0)], l), l, win(2, 2, 8)), /A01 S · 2 beats–2 bars \(1\.0–4\.0 s\) · from bar 1, may sound into bar 2 · /);
 });
 
+test("017/D3: ranges: one value when both ends round alike, up to when the shortest is under a beat, never 0 beats", () => {
+  const f = sampleFilesOf({
+    a: { rate: 48000, frames: 24480 }, b: { rate: 48000, frames: 32640 }, c: { rate: 48000, frames: 21600 }, d: { rate: 48000, frames: 46560 },
+  });
+  const line = (...names: string[]) => {
+    const p = padOf({ layers: names.map((n) => layer({ sampleFile: n })) });
+    const l = padLength(p, f, BPM);
+    return soundLine(p, makeKit([p]), [], l, win(1, 1, 16)).split(" · ")[1];
+  };
+  assert.equal(line("a", "b"), "1 beat (0.51–0.68 s)");
+  assert.equal(line("c", "d"), "up to 2 beats (0.45–0.97 s)");
+  assert.equal(line("c", "a"), "up to 1 beat (0.45–0.51 s)");
+});
+
 test("017/D3: no sounds-into text for a hit that starts in the window; runs 1 bar past the end is singular", () => {
   const pad = keys();
   const length = padLength(pad, keysFiles, 134);
@@ -267,4 +281,49 @@ test("017/D2: the block lists pads with a shown note or sounding into the window
   const heads = (lines: string[]) => lines.map((l) => l.slice(0, 3));
   assert.deepEqual(heads(soundBlock({ ...input, shown: [note(BAR, 38)], notes: [note(BAR, 38)] })), ["Pad", "A03"]);
   assert.deepEqual(heads(soundBlock({ ...input, shown: [], focus: [b] })), ["Pad", "A02"]);
+});
+
+test("017/D2, D5: a hit of unknown end that started before the window sounds into: unknown, unless a mono cut or a mute group ended it", () => {
+  const block = (pad: Pad, notes: Note[], over: Partial<Parameters<typeof soundBlock>[0]> = {}, kit = makeKit([pad])) =>
+    soundBlock({ track: kit, notes, shown: [], files, bpm: BPM, window: win(3, 3, 8), ...over });
+  const toggle = padOf({ triggerMode: 3 });
+  assert.match(block(toggle, [note(0)])[1]!, /^A01 S · 1 bar \(2\.0 s\) · from bar 1, sounds into: unknown \(toggle\) · toggle · poly$/);
+  const gone = padOf({}, { sampleFile: "gone.wav" });
+  assert.match(block(gone, [note(BAR)])[1]!, /length unknown \(sample file not found\) · from bar 2, sounds into: unknown · one shot/);
+  // a toggle hit in the window has no "from bar"
+  assert.match(block(toggle, [note(2 * BAR)], { shown: [note(2 * BAR)] })[1]!, /1 bar \(2\.0 s\) · sounds into: unknown \(toggle\) · toggle/);
+  // mono: a later note before the window cuts it; at the window start it is over too
+  const mono = padOf({ monophonic: true }, { sampleFile: "gone.wav" });
+  assert.deepEqual(block(mono, [note(0), note(BAR)]).slice(1).length, 1); // the second note is the one that is unknown
+  assert.match(block(mono, [note(0), note(BAR)])[1]!, /from bar 2, sounds into: unknown/);
+  assert.deepEqual(block(mono, [note(0), note(2 * BAR)]), []);
+  // a mute group partner playing after the hit ends it
+  const a = makePad(0, 36, ["S"], { layers: [layer({ sampleFile: "gone.wav" })], muteGroup: 1 });
+  const b = makePad(1, 37, ["S"], { layers: [layer()], muteGroup: 1 });
+  assert.equal(block(a, [note(0), note(BAR, 37)], {}, makeKit([a, b])).filter((l) => l.startsWith("A01")).length, 0);
+  assert.equal(block(a, [note(0)], {}, makeKit([a, b])).filter((l) => l.startsWith("A01")).length, 1);
+});
+
+test("017/D5: poly sounds into: the hit with the largest end counts", () => {
+  // 2 s = 1 bar at 120 BPM; a 9-bar sample
+  const long = sampleFilesOf({ "s.wav": { rate: 48000, frames: 48000 * 18 } });
+  // the first note ends with bar 9, the second (bar 6) at bar 8.5
+  const on = padOf({ triggerMode: 2, monophonic: false });
+  const l2 = padLength(on, long, BPM);
+  const hs2 = hits(on, [note(0, 36, 9 * BAR), note(5 * BAR, 36, 2.5 * BAR)], l2);
+  assert.match(soundLine(on, makeKit([on]), hs2, l2, win(8, 10, 20)), /from bar 1, sounds into bars 8–9 /);
+});
+
+test("017/D3: sounds into has the slack of past the end: a frame past a bar line does not sound into that bar", () => {
+  const f = sampleFilesOf({ "s.wav": { rate: 48000, frames: 96000 + 1 } }); // 1 bar and one frame
+  const pad = padOf({}, { end: 0 });
+  const l = padLength(pad, f, BPM);
+  const hs = hits(pad, [note(0)], l);
+  assert.doesNotMatch(soundLine(pad, makeKit([pad]), hs, l, win(2, 2, 8)), /sounds into/);
+  assert.equal(soundBlock({ track: makeKit([pad]), notes: [note(0)], shown: [], files: f, bpm: BPM, window: win(2, 2, 8) }).length, 0);
+});
+
+test("017/D3: warp with BPM Sync and pad tempo 0 is length unknown (pad tempo 0)", () => {
+  const pad = padOf({ warp: true, bpmSync: true, tempo: 0 });
+  assert.match(soundLine(pad, makeKit([pad]), [], len(pad), win(1, 1, 1)), /length unknown \(pad tempo 0\) · warp 0 BPM/);
 });
