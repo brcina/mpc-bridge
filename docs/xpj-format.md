@@ -162,11 +162,13 @@ That is a good hint at the song's key. Many drum programs have no `program.sampl
 | `muteTargets`, `simultPlayTargets` | `{ value0 … value3 }`: pads counted from 1 (A01 = 1), 0 = none                                      |
 | `warpEnable`, `bpmLock`, `tempo`   | Warp, BPM Sync (`bpmLock`) and the pad BPM; stored per pad, the manual places them per layer        |
 | `stretchPercentage`                | Stretch without BPM Sync (not evaluated)                                                            |
-| `coarseTune`, `fineTune`           | Pad tune                                                                                            |
+| `coarseTune`, `fineTune`           | Pad tune: semitones and cents; adds to the layer's tune (assumed, see spec 021)                     |
 
 **Layer** (`layersv[j]`): `sampleName`, `sampleFile` (the WAV in `<project>_[ProjectData]/`), `sliceIndex` (129 =
-Slice "Pad", 128 = "All", below 128 a Chop slice; a layer without it is treated as 129), `sampleStart`/`sampleEnd` (0 everywhere seen), `coarseTune`,
-`fineTune`, `pitch`, and `sliceInfo`:
+Slice "Pad", 128 = "All", below 128 a Chop slice; a layer without it is treated as 129), `sampleStart`/`sampleEnd` (0 everywhere seen), `coarseTune`
+(semitones), `fineTune` (cents), `pitch` (= `coarseTune` + `fineTune` / 100 in every layer seen), and `sliceInfo`. With
+Warp off, tune plays the sample faster or slower and so changes its length (User Guide 3.10.1 p. 220). A Chop slice
+layer's `sliceInfo` covers the whole file; the slice bounds are in the WAV (below):
 
 | Field                      | Meaning                                                                                                                                          |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -175,7 +177,11 @@ Slice "Pad", 128 = "All", below 128 a Chop slice; a layer without it is treated 
 | `sliceInfo.NumLoopRepeats` | Repeats, 0 = endless                                                                                                                             |
 
 The sample rate is **not** in the project: it is in the WAV header (44.1 and 48 kHz are mixed in one project; 32-bit
-float files exist). `mpc-bridge` reads the first 4096 bytes of each file (`src/wav.ts`).
+float files exist). The MPC writes its own chunks before `data`: `atem` (JSON) holds the Chop slices as
+`value0["Num slices"]` and `value0["Slice N"]: {Start, End, LoopStart, LoopMode, …}` in frames, N from 0 as in the
+layer's `sliceIndex`; `End` equals the next slice's `Start` in most files, so it is taken as the first frame after the
+slice. Chunk `slic` holds the same bounds in binary. `atem` reaches about 12 KB; `mpc-bridge` reads the first 16 KB of
+each file (`src/wav.ts`).
 
 ---
 
@@ -340,7 +346,7 @@ keeps all notes in the model; `audibleNotes()` returns only the notes whose star
 | `src/content.ts` | Clip fingerprints, tracks with the same notes                                                                                                                 |
 | `src/range.ts`   | Range selection by locator or bars                                                                                                                            |
 | `src/theory.ts`  | Key estimate (Krumhansl), declared key facts, chord names, note lengths                                                                                       |
-| `src/wav.ts`     | WAV header: sample rate and frames                                                                                                                            |
+| `src/wav.ts`     | WAV header: sample rate, frames and Chop slices                                                                                                               |
 | `src/samples.ts` | Sample files of a project: local lookup, cache file for a project on the MPC                                                                                  |
 | `src/sound.ts`   | Pad length, hits per note, "Pad sound" lines                                                                                                                  |
 | `src/render.ts`  | Text output for assistants and the terminal: overview, sequence, material, drum grid                                                                          |

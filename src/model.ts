@@ -113,8 +113,8 @@ export interface Pad {
   bpmSync: boolean;
   /** Pad BPM */
   tempo: number;
-  /** Pad coarse or fine tune not 0. */
-  tuned: boolean;
+  /** Pad tune in semitones: coarse + fine / 100. */
+  tune: number;
   /** Active layers with a sample, in order. */
   layers: Layer[];
 }
@@ -133,8 +133,8 @@ export interface Layer {
   loopMode: number;
   /** `sliceInfo.NumLoopRepeats`, 0 = endless */
   loopRepeats: number;
-  /** Layer coarse tune, fine tune or pitch not 0. */
-  tuned: boolean;
+  /** Layer tune in semitones: `pitch`, which is coarse + fine / 100. */
+  tune: number;
 }
 
 export interface SampleInfo {

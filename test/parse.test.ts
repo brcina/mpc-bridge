@@ -331,7 +331,7 @@ test("017: pad settings and layers are read; unset fields default to an untouche
       warp: true,
       bpmSync: false,
       tempo: 134,
-      tuned: true,
+      tune: -0.03,
       layers: undefined,
     },
   );
@@ -345,7 +345,7 @@ test("017: pad settings and layers are read; unset fields default to an untouche
       sampleTrim: true,
       loopMode: 2,
       loopRepeats: 4,
-      tuned: true,
+      tune: 1,
     },
   ]);
   assert.deepEqual(
@@ -364,7 +364,7 @@ test("017: pad settings and layers are read; unset fields default to an untouche
       warp: false,
       bpmSync: false,
       tempo: 0,
-      tuned: false,
+      tune: 0,
       layers: undefined,
     },
   );
@@ -377,9 +377,24 @@ test("017: pad settings and layers are read; unset fields default to an untouche
       sampleTrim: false,
       loopMode: 0,
       loopRepeats: 0,
-      tuned: false,
+      tune: 0,
     },
   ]);
+});
+
+test("021/D1: layer tune is pitch, or coarse + fine / 100 without it; pad tune is coarse + fine / 100", () => {
+  const p = kitProject([
+    instrument({ coarseTune: -1, fineTune: 50 }, [
+      { sampleName: "A", coarseTune: -3, fineTune: -30, pitch: -3.3 },
+      { sampleName: "B", coarseTune: 2, fineTune: 10 },
+    ]),
+  ]);
+  const pad = p.tracks[0]!.pads[0]!;
+  assert.equal(pad.tune, -0.5);
+  assert.deepEqual(
+    pad.layers.map((l) => l.tune),
+    [-3.3, 2.1],
+  );
 });
 
 test("017/D7: metadata comes from the program, then from the project's sample list; names are trimmed", () => {

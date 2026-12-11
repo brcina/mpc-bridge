@@ -25,7 +25,7 @@ const layer = (over: Partial<Layer> = {}): Layer => ({
   sampleTrim: false,
   loopMode: 0,
   loopRepeats: 0,
-  tuned: false,
+  tune: 0,
   ...over,
 });
 /** A pad with one layer; the sample `s.wav` is 48 kHz, 96000 frames = 2 s unless `files` says otherwise. */
@@ -73,9 +73,9 @@ test("017/D3: layers that differ are a range of min and max", () => {
   assert.deepEqual(l.seconds, { min: 1, max: 2 });
 });
 
-test("017/D3, D9, D11: every reason a length is unknown, and the tuned note", () => {
+test("017/D3, D9: every reason a length is unknown", () => {
   const reason = (pad: Pad, f = files) => padLength(pad, f, BPM);
-  assert.deepEqual(reason(padOf({}, { sliceIndex: 2 })), { notes: ["slice 3"] });
+  assert.deepEqual(reason(padOf({}, { sliceIndex: 2 })), { notes: ["slice 3 not in the sample file"] });
   assert.deepEqual(reason(padOf({}, { sliceIndex: 131 })), { notes: ["slice setting 131"] });
   assert.deepEqual(reason(padOf({}, { sampleTrim: true })), { notes: ["sample start/end"] });
   assert.deepEqual(reason(padOf({}, { sampleFile: "gone.wav" })), { notes: ["sample file not found"] });
@@ -84,10 +84,30 @@ test("017/D3, D9, D11: every reason a length is unknown, and the tuned note", ()
     notes: ["sample file not found"],
   });
   assert.deepEqual(reason(padOf({ warp: true, bpmSync: false })), { notes: ["stretch"] });
-  assert.deepEqual(reason(padOf({ tuned: true })).notes, ["tuned, length not adjusted"]);
-  assert.deepEqual(reason(padOf({}, { tuned: true })).notes, ["tuned, length not adjusted"]);
-  assert.deepEqual(reason(padOf({ tuned: true, warp: true, tempo: 120 })).notes, []);
-  assert.equal(reason(padOf({ tuned: true })).seconds!.max, 2);
+});
+
+test("021/D1: with Warp off, tune changes the length like tape; pad and layer tune add up", () => {
+  const seconds = (pad: Pad) => padLength(pad, files, BPM).seconds!.max;
+  assert.equal(seconds(padOf({}, { tune: -12 })), 4);
+  assert.equal(seconds(padOf({}, { tune: 12 })), 1);
+  assert.equal(seconds(padOf({ tune: 7 }, { tune: 5 })), 1);
+  assert.equal(seconds(padOf({}, { tune: -3 })).toFixed(4), (2 * 2 ** (3 / 12)).toFixed(4));
+  assert.equal(seconds(padOf({}, { tune: 0.7 })).toFixed(4), (2 * 2 ** (-0.7 / 12)).toFixed(4));
+  // with Warp on, tune does not change the length
+  const warped = padLength(padOf({ warp: true, bpmSync: true, tempo: 60 }, { tune: -12 }), files, BPM);
+  assert.equal(warped.pulses!.max, 1920);
+  assert.equal(warped.tune, undefined);
+  assert.deepEqual(padLength(padOf({}, { tune: -12 }), files, BPM).notes, []);
+});
+
+test("021/D3: a chop slice has the length of its slice in the sample file, then tune applies", () => {
+  const chopped = sampleFilesOf({ "s.wav": { rate: 48000, frames: 96000, slices: [[0, 24000], [24000, 72000]] } });
+  assert.equal(padLength(padOf({}, { sliceIndex: 1 }), chopped, BPM).seconds!.max, 1);
+  assert.equal(padLength(padOf({}, { sliceIndex: 0, tune: -12 }), chopped, BPM).seconds!.max, 1);
+  assert.deepEqual(padLength(padOf({}, { sliceIndex: 2 }), chopped, BPM), { notes: ["slice 3 not in the sample file"] });
+  assert.deepEqual(padLength(padOf({}, { sliceIndex: 0, sampleFile: "gone.wav" }), chopped, BPM), {
+    notes: ["sample file not found"],
+  });
 });
 
 const len = (pad: Pad) => padLength(pad, files, BPM); // 2 s = 1 bar = 3840 pulses
@@ -255,13 +275,19 @@ test("017/D3, D9: unknown lengths keep the rest of the line", () => {
   const chop = padOf({}, { sliceIndex: 2 });
   assert.match(
     soundLine(chop, makeKit([chop]), [], padLength(chop, files, BPM), win(1, 1, 1)),
-    /length unknown \(slice 3\)/,
+    /length unknown \(slice 3 not in the sample file\)/,
   );
-  const tuned = padOf({ tuned: true });
-  assert.match(
-    soundLine(tuned, makeKit([tuned]), [], len(tuned), win(1, 1, 1)),
-    /A01 S · 1 bar \(2\.0 s\) · tuned, length not adjusted · one shot/,
-  );
+});
+
+test("021/D2: the tune part follows the length: one value, a range, none with Warp on", () => {
+  const lineOf = (pad: Pad) => soundLine(pad, makeKit([pad]), [], len(pad), win(1, 1, 2));
+  assert.match(lineOf(padOf({}, { tune: -12 })), /^A01 S · 2 bars \(4\.0 s\) · tune -12 · one shot/);
+  assert.match(lineOf(padOf({ tune: 1 }, { tune: -0.3 })), / · tune \+0\.7 · /);
+  assert.match(lineOf(padOf({}, { tune: 0.123 })), / · tune \+0\.12 · /);
+  const two = padOf({ layers: [layer({ tune: -3 }), layer({ tune: 2 })] });
+  assert.match(lineOf(two), / · tune -3 to \+2 · /);
+  assert.doesNotMatch(lineOf(padOf({ warp: true, bpmSync: true, tempo: 120 }, { tune: -12 })), /tune/);
+  assert.doesNotMatch(lineOf(padOf({})), /tune/);
 });
 
 test("017/D3, D5: trigger mode parts: note on lengths, note off, toggle, unknown value, loops", () => {
@@ -444,7 +470,7 @@ test("017/D4: sample folder missing: stretch and pad tempo 0 keep their text", (
 });
 
 test("017/D3, D4: a reason other than 'sample file not found' wins across layers", () => {
-  const pad = padOf({ layers: [layer(), layer({ sliceIndex: 2 })] });
-  assert.deepEqual(padLength(pad, noFolder, BPM).notes, ["slice 3"]);
-  assert.match(blockNoFolder(pad, [note(0)])[1]!, /length unknown \(slice 3\)/);
+  const pad = padOf({ layers: [layer(), layer({ sampleTrim: true })] });
+  assert.deepEqual(padLength(pad, noFolder, BPM).notes, ["sample start/end"]);
+  assert.match(blockNoFolder(pad, [note(0)])[1]!, /length unknown \(sample start\/end\)/);
 });

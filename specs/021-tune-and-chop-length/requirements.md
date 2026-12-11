@@ -39,8 +39,9 @@ None. One assumption is checked by ear in the manual test (D1: pad tune and laye
   is the sample length × 2^(−semitones/12). With Warp on, tune does not change the length. Pad and layer tune are
   assumed to add up; the manual test checks it by ear. — _because_ the manuals say tune changes speed and length with
   Warp off.
-- **D2** The "Pad sound" line shows the tune as a part after the length: `tune −3`, `tune +0.7` (semitones, up to two
-  decimals, no trailing zeros); layers with different tune show the range, `tune −3 to +2`. With Warp on the part is
+- **D2** The "Pad sound" line shows the tune as a part after the length: `tune -3`, `tune +0.7` (semitones, up to two
+  decimals, no trailing zeros; the same signs as `transpose`); layers with different tune show the range,
+  `tune -3 to +2`. With Warp on the part is
   left out, as tune does not change the length and drum notes have no pitch the output reasons about. The note
   `tuned, length not adjusted` goes away. Changes 017/D11. — _because_ the assistant should know why a pad is longer or
   shorter than its sample.
@@ -62,7 +63,7 @@ User-visible behaviour, e.g.:
 
 ```text
 Pad sound:
-  A03 "Vox Chop": 1 beat (0.43 s) · tune −3 · one shot · poly
+  A03 "Vox Chop": 1 beat (0.43 s) · tune -3 · one shot · poly
   A05 "Loop": 2 beats (0.95 s) · one shot · poly
 ```
 
