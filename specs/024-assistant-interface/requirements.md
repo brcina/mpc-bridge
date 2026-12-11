@@ -1,6 +1,8 @@
 # 024 Assistant interface
 
-**Area:** code · **Version:** v1.1 · **Depends on:** 004, 012, 015, 023 · **Design:** –
+**Status:** requirements and design approved 2026-12-11
+
+**Area:** code · **Version:** v1.1 · **Depends on:** 004, 012, 015, 023 · **Design:** [design.md](design.md)
 
 ## Goal
 
@@ -47,8 +49,7 @@ None left; settled with the user on 2026-12-11.
 - **D4 Repeats in the output.** The explanations of the note list (`Format: …`) and of the drum grid symbols
   (`X = loud …`) are printed once per result, in the result's header under the key and "Pitch not read" lines, each
   only when the result holds a track of that kind (a melodic track with notes, a drum kit). Inside a track the lines
-  that differ per track stay: a drum kit keeps a short `Grid: 16th notes` (or 32nd) and its `m = muted` part when it has
-  muted notes. A track with only "same notes as" or only muted notes gets no explanation of its own. "Pitch not read"
+  that differ per track stay: a drum kit keeps a short `Grid: 16th notes` (or 32nd) and its `m = muted (not heard)` part when it has muted notes. A track with only "same notes as" or only muted notes gets no explanation of its own. "Pitch not read"
   stays as today, once per result for the tracks shown (015/D5, 016): it is not a repeat. Labels inside the lines stay.
   CLI and MCP keep the same text (004/D11). — _because_ these are the largest pure repeats (the `Format:` line four
   times in scene 1 of `Berlin-34`), and the assistant reads a result as a whole. Whether it still applies a format
@@ -72,8 +73,9 @@ None left; settled with the user on 2026-12-11.
   — _because_ an assistant testing itself is no independent check, and these questions touch the parts D3 and D4
   change: tool choice, key, pad sound, register with "Pitch not read".
 
-- **D7 Scale notes in the key line.** A key line that names a scale from the table adds its notes from the root:
-  `key D# Hungarian Gypsy (scene name: D# F F# A A# B D)`, also for Pad Perform and the tag. — _because_ in the
+- **D7 Scale notes in the key line.** A key line that names a scale from the scale table (`SCALES`, 023/D5) adds its notes from the root:
+  `key D# Hungarian Gypsy (scene name: D# F F# A A# B D)`, `key D# Harmonic Minor (Pad Perform: D# F F# G# A# B D)`;
+  an unknown scale keeps the plain source. — _because_ in the
   before round the assistant guessed whether Hungarian Gypsy has D or C#; the tool knows the notes.
 - **D8 Note Off spelled out.** The pad line says `note off: starts when the note ends, plays once`; with Pad Loop on
   it adds `(Pad Loop does not loop note off)`. A cut note keeps its unknown text (023/D1). — _because_ in two
@@ -84,6 +86,10 @@ scale from the Pad Perform list`. — _because_ the assistant invented another f
   from the bare "not read".
 - **D10 Tuned length said so.** A pad length that includes tune says it: `0.11 s (with tune +12)` instead of
   `0.11 s · tune +12`. — _because_ the assistant was unsure whether the length already counts the tune.
+
+Attribution: D3, D4 and D7–D10 are checked in one after round, so a change in behaviour cannot be traced to one
+decision. Accepted (2026-12-11): D7–D10 target errors seen in the before round, and each is checked by the question
+that showed it.
 
 **Non-goals**
 
