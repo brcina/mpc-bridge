@@ -88,6 +88,9 @@ Small fixes and untested cases found along the way, done together later. Each na
 - [ ] "Same notes as Bass" compares notes relative to the clip start. Two clips that start in different bars count as the
       same, and the notes of the second are left out, so they appear in the wrong bar. Not reproduced yet. (Code review
       of #3, 2026-11-30; since 012)
+- [ ] Transpose split: the track header shows only the sum (`transpose +24`); with a sequence transpose the assistant
+      took it for a change on every track. Show `transpose +24 (track +12, sequence +12)`? (Manual test 015,
+      2026-12-11)
 
 ## Under observation
 

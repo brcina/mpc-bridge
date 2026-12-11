@@ -516,6 +516,8 @@ test("015: velocity under 0.5 % rounding to 100 % is not shown", () => {
   assert.doesNotMatch(full(p), /velocity/);
   const q = buildShifted([{ name: "Kit", type: 0, velocityScale: 0.99, notes: [36] }]);
   assert.match(full(q), /velocity 99%/);
+  const r = buildShifted([{ name: "Kit", type: 0, velocityScale: 1.5, notes: [36] }]);
+  assert.match(full(r), /velocity 150%/);
 });
 
 test("015: velocity is shown in percent, midiMonitorable nowhere", () => {

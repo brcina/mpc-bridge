@@ -22,7 +22,7 @@ export const INSTRUCTIONS =
   "the notes are both hints, and neither decides: the setting may be left over, the estimate is weak with few notes. If " +
   "they disagree, ask. Notes outside the key may be intended (passing tones, blue notes), so ask when they look " +
   "unintended. Take the register of a track from the \"sounds\" part of its range line (the range itself when there is none); where the \"Pitch not read\" line lists a " +
-  "track, ask whether the instrument shifts octaves before advising on register. A preset name hints at a track's role (bass, pad, lead) but does not prove it. The first line of every result says where " +
+  "track, ask whether the instrument shifts octaves before advising on register. A track header shows \"velocity N%\" when the track's Velocity setting is not 100% (0–200%): the note velocities shown are scaled by it on playback, capped at 127; without it the track plays at 100%. A preset name hints at a track's role (bass, pad, lead) but does not prove it. The first line of every result says where " +
   "the data comes from and how old it is: if it is old, say so and suggest saving on the MPC. Explain ideas in plain " +
   "words; the user enters them by hand.";
 
