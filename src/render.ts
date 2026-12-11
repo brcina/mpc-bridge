@@ -294,7 +294,10 @@ export function renderOverview(p: Project): string {
     );
     const same = sameNotes(seq.arrangement);
     if (same.size) out.push(`     ${sameNotesText(p, seq, same)}`);
-    out.push(`     ${keyLine(describeKey(p, seq))}`);
+    // a tag in the sequence's name sets its key here as in its own result; the line names it only then
+    const tagged = declaredKey(p, { name: seq.name, kind: "sequence" });
+    const tagText = tagged.key && tagged.key !== p.padPerform ? `${tagged.text} · ` : "";
+    out.push(`     ${tagText}${keyLine(describeKey(p, seq, tagged.key))}`);
     for (const n of seq.locatorNotices) out.push(`     notice: ${n}`);
   }
 
