@@ -26,7 +26,34 @@ What each test answers, and what the answer changes:
 
 ## Requirements
 
-_Filled in after the session: facts per test, then the decisions for a build spec._
+_Facts from the session on 2026-12-11 (test copy `Berlin-34-t6`, saved 16:24); decisions for a build spec follow._
+
+- **Test 1, a note past the loop end:** heard: it stops at the loop end. The clip itself was not found in the file
+  (perhaps reused for test 2), so only the ear is the source.
+- **Test 2, clip start inside a note:** clip start bar 2, loop bar 1–5, note at bar 1 for 3 bars (scene 26, "Pad").
+  Heard: silence. A note that starts before the clip start does not sound.
+- **Test 3, scales:** Pad Perform type Notes, root C; the recorded notes give (semitones from the root):
+
+  | Scale           | Notes            |
+  | --------------- | ---------------- |
+  | Aeolian         | 0 2 3 5 7 8 10   |
+  | Flamenco        | 0 1 4 5 7 8 11   |
+  | Gypsy           | 0 2 3 6 7 8 10   |
+  | Hungarian Gypsy | 0 2 3 6 7 8 11   |
+  | Persian         | 0 1 4 5 6 8 11   |
+  | Major Bebop     | 0 2 4 5 7 8 9 11 |
+  | Whole Tone      | 0 2 4 6 8 10     |
+
+  The second octave repeats each pattern. Open: how the names are stored in `scaleType` (the last save had
+  `Chromatic`).
+
+- **Test 4, 16 Levels Tune:** the note stores `selectedModifierType` "Tuning (coarse)", `modifierActiveState0` true and
+  `modifierValue0` rising by 1/240 per pad, 0.4875 to 0.55. If 0.5 is the original, that is −3 to +12 semitones and the
+  original is the 4th pad; the user set the original to pad 5. Open: whether 0.5 is the original (check by ear).
+  Velocity not recorded yet.
+- **Test 5, Note Off with Pad Loop:** heard: plays after release. The file has A16 on Note Off but Pad Loop off. Open:
+  whether the MPC turns Pad Loop off for Note Off, and whether it played once or looped.
+- **Test 6:** postponed (follow-up).
 
 ## Acceptance criteria
 
