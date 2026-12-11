@@ -14,7 +14,7 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] [023 Device findings](specs/023-device-findings/) · Phase: Review: what the device session (022) settled:
+- [ ] [023 Device findings](specs/023-device-findings/) · Phase: Review (user review): what the device session (022) settled:
       notes cut at the loop end, scales the MPC loses, Note Off with Pad Loop
 - [ ] Spec: assistant interface, [Follow-ups B](#b--assistant-interface-one-spec-ends-with-conversation-tests);
       output format changes and assistant texts, checked together by conversation tests
@@ -126,6 +126,16 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
       wrong. Keep holes instead (`slices[i]` undefined). Not seen in any Bible WAV. (Code review of 021, 2026-12-11)
 - [ ] Chop slices on the device: manual test 3 of 021 postponed. Chop a loop non-destructively into 4 slices on the
       MPC, save, and check the lengths the tool gives against Chop Mode and by ear. (Manual test of 021, 2026-12-11)
+- [ ] "notes fit" groups scales with the same notes (`B Major = G# Natural Minor = C# Dorian …`) and puts first the one
+      whose root the bass plays most (by length): the bass often marks the root, not a rule. Today the five places
+      fill up with names of the same notes. (Build of 023, 2026-12-11)
+- [ ] A Note Off pad whose note is cut at the loop end: whether the MPC starts it at the loop end; shown as unknown
+      (023/D1). Device check: Note Off pad, note over the loop end of a looped clip. (Requirements review of 023)
+- [ ] Notes past the end of a clip with loop off, of an Arrange clip and of a sequence loop: cut or not? Only a looped
+      scene clip was checked (023/D3). (Spec 023)
+- [ ] Ratchets on a note cut at the loop end: written or played length divided? (023, non-goal)
+- [ ] Scales not saved one by one in 022 (Major, Pentatonic Major and Minor, Lydian, Mixolydian, Locrian) and the
+      notes of Blues as the MPC plays it. (Device session 022)
 
 ## Under observation
 

@@ -64,15 +64,15 @@ What happened:
 
 You should see:
 
-- [ ] The answer says A16 starts when the note ends and plays once; it does not say it loops.
+- [x] The answer says A16 starts when the note ends and plays once; it does not say it loops.
 
-What happened:
+What happened: as expected (user, 2026-12-11).
 
 ## Checked by the assistant
 
 - [x] Project line of `Berlin-34-t6` (saved 16:59) with the branch code:
       `key unknown: Pad Perform saved as Chromatic, which the MPC also stores for Blues, Flamenco, Gypsy, Hungarian
-  Gypsy, Persian, Major Bebop and Whole Tone`.
+Gypsy, Persian, Major Bebop and Whole Tone`.
 - [x] A16 in scene 1: `note off · starts at note end · mono …`, no `loops after note end`.
 - [x] Notes cut at the loop end: unit tests only (the clip of 022 test 1 is not in the file); in the test fixture
       `Berlin-28` (scene 1) two notes of a looped clip show `cut at loop end, written 47/32` and `written 15/32`.

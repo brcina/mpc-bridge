@@ -122,27 +122,34 @@ A16 Keys Lp · <sample length> · note off · starts at note end · mono
 
 ## Acceptance criteria
 
-- [ ] D1: a note past the loop end of a looped scene clip counts with its played length in the key estimate, the share
+- [x] D1: a note past the loop end of a looped scene clip counts with its played length in the key estimate, the share
       outside the scale, pad hits and sounds-into; a cut Note Off note gives an unknown start; an unknown range keeps
       the written length (tests with a fixture derived from a sample project, as in 019).
-- [ ] D2: the note list shows the played length and `cut at loop end, written …`, for a single note and a chord
+- [x] D2: the note list shows the played length and `cut at loop end, written …`, for a single note and a chord
       (test).
-- [ ] D3: a clip with loop off keeps the written length (test).
-- [ ] D4: `scaleType` "Chromatic" gives the `key unknown: …` text in the project, sequence and scene lines; a missing
+- [x] D3: a clip with loop off keeps the written length (test).
+- [x] D4: `scaleType` "Chromatic" gives the `key unknown: …` text in the project, sequence and scene lines; a missing
       setting keeps today's text (test).
-- [ ] D5: a project with Aeolian set gets a scale check like Natural Minor; the table holds the six lost scales with
+- [x] D5: a project with Aeolian set gets a scale check like Natural Minor; the table holds the six lost scales with
       the notes from 022 (test); `docs/xpj-format.md` says what "Chromatic" means and that `type` "Scales" is "Notes".
-- [ ] D6: a Note Off pad with Pad Loop on shows `starts at note end` and a known length (test).
-- [ ] D8: a tag in a scene name and in a sequence name sets that key and names the source; it goes before Pad
+- [x] D6: a Note Off pad with Pad Loop on shows `starts at note end` and a known length (test).
+- [x] D8: a tag in a scene name and in a sequence name sets that key and names the source; it goes before Pad
       Perform; an unreadable tag is shown and falls back; a title without brackets is not read (tests).
-- [ ] D9: the fit line lists every fitting scale and root, at most five plus a count, and says when none fits (tests).
-- [ ] D10: README section "Key and scales" as described; "What is not read" up to date.
-- [ ] D11: the MCP instructions mention the name tag.
-- [ ] D7: 019's and 017's requirements point to 022 and 023; glossary checked.
-- [ ] `npm test` and `npm run typecheck` pass.
-- [ ] Manual test in `manual-test.md` passed (reading `Berlin-34-t6` on the device for D4–D6; D1 and D2 by unit test
+- [x] D9: the fit line lists every fitting scale and root, at most five plus a count, and says when none fits (tests).
+- [x] D10: README section "Key and scales" as described; "What is not read" up to date.
+- [x] D11: the MCP instructions mention the name tag.
+- [x] D7: 019's and 017's requirements point to 022 and 023; glossary checked.
+- [x] `npm test` and `npm run typecheck` pass.
+- [x] Manual test in `manual-test.md` passed (reading `Berlin-34-t6` on the device for D4–D6; D1 and D2 by unit test
       only, the clip of test 1 is not in the file).
 
 ## Outcome
 
-_After the build: findings, deviations._
+- Manual test: the MPC's keyboard has no square brackets, so the tag is `##root scale##` (brackets still read), and
+  the space after the root is optional (typed without it on the device). Both in D8.
+- Requirements review: 11 findings, spec check: 10 points, AI review: 5 findings, short reviews: 2 + 0 + 0; all
+  written into the spec or fixed.
+- "notes fit" often lists the same seven notes under several names (B Major, G# Natural Minor, C# Dorian …): correct,
+  but long. Follow-up in `ROADMAP.md`.
+- Follow-ups: a Note Off note cut at the loop end; notes past the end of a clip with loop off, an Arrange clip or a
+  sequence loop; ratchets on a cut note; the scales not saved one by one; Blues' notes.
