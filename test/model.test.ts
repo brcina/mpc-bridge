@@ -880,6 +880,8 @@ test("023/D8: a tag in a scene or sequence name sets that line's key before Pad 
   const overview = renderOverview(p);
   assert.match(overview.split("\n")[0]!, /key unknown: Pad Perform saved as Chromatic/);
   assert.match(overview, /\n {5}key D Dorian \(sequence name\) · outside the scale: D# /);
+  const bad = renderOverview(build({ seqName: "Verse [D Dorien]", arrange: { Bass: notes } }));
+  assert.match(bad, /\n {5}key tag "\[D Dorien\]" not read · /);
 });
 
 test("023/D9: fittingScales lists every scale and root holding all notes, common scales first", () => {
