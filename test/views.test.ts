@@ -57,6 +57,15 @@ test("004/D17: not found is a normal result naming what exists", () => {
   );
 });
 
+test("020/D2: the number of an output or a return track is not found, like an unknown name", () => {
+  const data = songData() as { tracks: object[] };
+  data.tracks.push({ name: "Out 1,2", program: { name: "Out 1,2", type: 9 } });
+  const withOutput = parseProject(decodeXpj(makeXpj(data)));
+  for (const r of [sequenceText(withOutput, { tracks: [3] }), materialText(withOutput, { scene: 1, tracks: ["3"] })])
+    assert.match((r as { notFound: string }).notFound, /^Track "3" not found\. Tracks: 1 Kit, 2 Bass$/);
+  assert.match(text(sequenceText(withOutput, { tracks: [2] })), /Bass/);
+});
+
 test("004/D17: locator with bars, and unreadable bars, are invalid input", () => {
   assert.deepEqual(sequenceText(project, { locator: "a", bars: "1" }), {
     invalid: "locator and bars cannot be combined.",
