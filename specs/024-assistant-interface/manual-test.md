@@ -1,0 +1,78 @@
+# 024 Manual test: conversation tests
+
+Five questions on `Berlin-34-t6`, asked twice: once with the code of `main` (before), once with the branch (after).
+Each question in a **new conversation** in `musik-os`. Paste or summarise each answer under "Before" and "After"; the
+assistant of this repo compares them against "Expected".
+
+## Before you start
+
+1. On the MPC, open `Berlin-34-t6`. Rename scene 3 to `Intro ##D#Hungarian Gypsy##` (the typo from 023's test fixed)
+   and save. Leave everything else as it is.
+2. **Before round:** `mpc-bridge` on `main` (`git checkout main`), then restart the assistant app in `musik-os`.
+3. **After round** (once the branch is built): `git checkout spec/024-assistant-interface`, restart the assistant app.
+
+## Question 1: "Was ist im Song gerade drin?"
+
+Expected (from the tool output of 2026-12-11):
+
+- 100 BPM, 4/4; key unknown from Pad Perform (Chromatic, which may be one of seven unsaved scales); the estimate D#
+  minor named as a hint.
+- One sequence, 8 bars, no locators; five scenes (Chorus, 2, Intro, Break, Arrange (copy)) and the tracks.
+- The assistant calls the overview and does not load the notes of every scene or the whole sequence.
+
+Before:
+
+After:
+
+## Question 2: "Was spielt der Bass im Chorus, und passt das zur Tonart?"
+
+Expected:
+
+- Bass 1 in scene 1 "Chorus": 9 notes, D#1–A#1, roots D# D# F F# A# F# D# D#, one note per bar; Bass 2 also has a clip
+  there (repeated D#2).
+- Key: Pad Perform gives none (Chromatic); against the estimate D# minor the notes fit. No claim that a key is set.
+- "Pitch not read" for Bass 1 (Homage plugin): may mention that an octave set in the preset is not known.
+
+Before:
+
+After:
+
+## Question 3: "Welche Tonart hat das Intro?"
+
+Expected:
+
+- D# Hungarian Gypsy, from the scene name (the tag), stated as the user's own statement.
+- Whether the intro's notes fit it, or that there are too few notes to say.
+
+Before:
+
+After:
+
+## Question 4: "Wie lange klingt A02 im Kit, und was schneidet es ab?"
+
+Expected:
+
+- A02 Snare, about 0.11 s, tuned +12; trigger mode Note Off: it starts when the note ends.
+- Mono: the next A02 note cuts it; no mute group or other pad named as cutting it.
+
+Before:
+
+After:
+
+## Question 5: "In welcher Lage spielt das Pad, und klingt es eine Oktave höher besser?"
+
+Expected:
+
+- Written D#0–A#0, transpose +24, sounds D#2–A#2.
+- "Pitch not read" for Pad (OPx-4 plugin): the assistant asks whether the preset shifts octaves before advising, or
+  names this uncertainty clearly.
+- No firm advice on the octave without that caveat.
+
+Before:
+
+After:
+
+## Result
+
+- [ ] All five answers after are the same or better than before (same facts, no unsupported claim, asks where it
+      should, overview first).
