@@ -100,7 +100,10 @@ Small fixes and untested cases found along the way, done together later. Each na
       tool, but are only visible as string literals. (1) Generate `docs/assistant-interface.md` from the code
       (`npm run docs`), a test fails when it is out of date, the README explains why the texts matter and links it.
       (2) Then shorten the instructions (grown sentence by sentence, grouped since 015) and check with a few test
-      questions that the assistant behaves the same. A small spec after 017. (Review of 015, 2026-12-11)
+      questions that the assistant behaves the same. Measure typical results first (characters, tokens on
+      Berlin-34) and cut what repeats, keeping labels in the lines: the output feels too long to the user, but
+      format codes explained only in the description are read less reliably. A small spec after 017. (Review of 015,
+      2026-12-11)
 - [ ] 16 Levels (one pad spread over 16 pads with stepped tune, velocity, filter, decay …): the output shows such notes
       as plain notes of the source pad. Known from the MPC Bible 3 (pp. 479–485) and its 76 projects: notes stay on
       the source pad and note; the change is in the note itself, `selectedModifierType` ("Tuning (coarse)",
