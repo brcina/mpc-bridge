@@ -117,7 +117,7 @@ The plugin state (`state`) is an opaque blob, so the sound itself is not readabl
 `program.plugin.plugin.presetName` (all plugin tracks of the 5 sample projects have it). `presetEdited` is next to it;
 its meaning is not verified. `category` there is only "Synth" or empty, not the preset's category.
 
-### 4.1.1 Transposition ✅
+### 4.1.1 Transposition and velocity scale ✅
 
 Three levels add up on the device (checked 2026-12-05 on a copy of Berlin-34): the track's `transposition`, the
 sequence's `sequences[].value.transposition` (it also acts on the clips of the clip matrix), and for keygroup tracks
