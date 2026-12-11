@@ -65,6 +65,7 @@ function parseSteps(value: string): 16 | 32 {
 
 interface SongOptions {
   track?: string;
+  pad?: string;
   steps?: 16 | 32;
 }
 
@@ -102,6 +103,7 @@ function buildProgram(deps: Deps, io: Io): Command {
     .configureHelp({ subcommandTerm: (cmd) => `${cmd.name()} ${cmd.usage()}` })
     .exitOverride();
   const trackOption = () => new Option("--track <a,b>", "only these tracks (number or name, comma-separated)");
+  const padOption = () => new Option("--pad <a,b>", "only these pads of the drum kit in --track (label like A01, or exact name; comma-separated)");
   const stepsOption = () => new Option("--steps <16|32>", "drum grid resolution, steps per bar").argParser(parseSteps);
 
   program
@@ -138,11 +140,12 @@ function buildProgram(deps: Deps, io: Io): Command {
     .addOption(new Option("--locator <name|slot>", "range from this locator to the next one").conflicts("bars"))
     .option("--bars <from-to>", "bar range, e.g. 17-32")
     .addOption(trackOption())
+    .addOption(padOption())
     .addOption(stepsOption())
     .action(async (sourceArg: string | undefined, o: SongOptions & { seq?: string; locator?: string; bars?: string }) => {
       const { source, project } = await loadSong(sourceArg, deps);
       const tracks = o.track?.split(",");
-      printView(io, source, sequenceText(project, { sequence: o.seq, locator: o.locator, bars: o.bars, tracks, steps: o.steps }));
+      printView(io, source, sequenceText(project, { sequence: o.seq, locator: o.locator, bars: o.bars, tracks, pads: o.pad?.split(","), steps: o.steps }));
     });
 
   program
@@ -152,12 +155,14 @@ function buildProgram(deps: Deps, io: Io): Command {
     // commander allows no optional argument before a required one: the first is the scene if it stands alone
     .argument("<scene>")
     .argument("[scene-after-project]")
+    .option("--bars <from-to>", "bar range of the clips, e.g. 3-4, numbered as the output shows them")
     .addOption(trackOption())
+    .addOption(padOption())
     .addOption(stepsOption())
-    .action(async (first: string, second: string | undefined, o: SongOptions) => {
+    .action(async (first: string, second: string | undefined, o: SongOptions & { bars?: string }) => {
       const [sourceArg, scene] = second === undefined ? [undefined, first] : [first, second];
       const { source, project } = await loadSong(sourceArg, deps);
-      printView(io, source, materialText(project, { scene, tracks: o.track?.split(","), steps: o.steps }));
+      printView(io, source, materialText(project, { scene, bars: o.bars, tracks: o.track?.split(","), pads: o.pad?.split(","), steps: o.steps }));
     });
 
   program

@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chordName, estimateKey, lengthName, usedPitchClasses } from "../src/theory.ts";
-import { renderDrumGrid, renderMelodic, renderOverview, renderSequence, resolveTrack, shortPadNames } from "../src/render.ts";
+import { renderDrumGrid, renderMelodic, renderOverview, renderSequence, resolveTrack } from "../src/render.ts";
+import { shortPadNames } from "../src/pads.ts";
 import { selectRange, type ChosenRange } from "../src/range.ts";
 import { loadProject } from "../src/parse.ts";
 import { isDrumTrack } from "../src/model.ts";

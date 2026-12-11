@@ -5,7 +5,9 @@ import { parseProject } from "../src/parse.ts";
 import { materialText, overviewText, sequenceText } from "../src/views.ts";
 import { describeError } from "../src/messages.ts";
 import type { FetchError } from "../src/errors.ts";
+import { loadProject } from "../src/parse.ts";
 import { makeXpj, songData } from "./helpers.ts";
+import { fixture } from "./fixture.ts";
 
 const project = parseProject(decodeXpj(makeXpj(songData())));
 const text = (r: object) => ("text" in r ? (r.text as string) : assert.fail(JSON.stringify(r)));
@@ -84,4 +86,231 @@ test("004/D5: MCP messages name no CLI commands and no cache", () => {
   assert.equal(describeError({ kind: "offline", host: "root@mpc.example" }, "mcp").message, "Offline: mpc.example not reachable. Is the MPC on, on the same Wi-Fi, with developer mode enabled?");
   assert.equal(describeError({ kind: "invalidFile", path: "a", problem: "p" }, "mcp").message, "Project file is not valid: p");
   assert.equal(describeError({ kind: "device", stderr: "boom" }, "mcp").message, "Command on the MPC failed: boom");
+});
+
+// ---- 016: narrower queries ----
+
+/** The synthetic song with pads on the kit: A01 and A05 share note 36, A02 is 38, A03 (40) is never played. */
+function padProject() {
+  const p = parseProject(decodeXpj(makeXpj(songData())));
+  p.tracks[0]!.pads = [
+    { index: 0, label: "A01", note: 36, sampleNames: ["Kick"] },
+    { index: 1, label: "A02", note: 38, sampleNames: ["Snare"] },
+    { index: 2, label: "A03", note: 40, sampleNames: ["Hat"] },
+    { index: 4, label: "A05", note: 36, sampleNames: ["Kick 2"] },
+  ];
+  return p;
+}
+const kit = { tracks: ["kit"] };
+const message = (r: object) => ("invalid" in r ? (r.invalid as string) : "notFound" in r ? (r.notFound as string) : assert.fail(JSON.stringify(r)));
+
+test("016/D3: pads needs exactly one drum kit with pads; each case says why", () => {
+  const p = padProject();
+  assert.deepEqual(sequenceText(p, { pads: ["A01"] }), { invalid: "pads needs the drum kit in tracks.", usage: true });
+  assert.deepEqual(materialText(p, { scene: 1, pads: ["A01"] }), { invalid: "pads needs the drum kit in tracks.", usage: true });
+  assert.deepEqual(sequenceText(p, { pads: ["A01"], tracks: ["kit", "bass"] }), {
+    invalid: "pads works on one drum kit; tracks names 2.",
+    usage: true,
+  });
+  assert.deepEqual(sequenceText(p, { pads: ["A01"], tracks: ["bass"] }), { invalid: "Bass is not a drum kit; pads work on drum kits only.", usage: false });
+  p.tracks[1]!.kind = "plugin";
+  p.tracks[1]!.plugin = { name: "DrumSynth:Multi" };
+  assert.deepEqual(materialText(p, { scene: 1, pads: ["A01"], tracks: ["bass"] }), {
+    invalid: "Bass is a drum plugin and has no pads; ask for the whole track.",
+    usage: false,
+  });
+  p.tracks[0]!.pads = [];
+  assert.deepEqual(sequenceText(p, { pads: ["A01"], ...kit }), { invalid: "Kit has no pads with samples.", usage: false });
+});
+
+test("016/D3: order of checks: unknown track, then pad checks, then the range, then unknown pads", () => {
+  const p = padProject();
+  assert.match(message(sequenceText(p, { pads: ["A01"], tracks: ["zzz"] })), /Track "zzz" not found/);
+  // long sequence: the wrong call is reported before "choose a range"
+  assert.match(message(sequenceText(p, { sequence: 2, pads: ["A01"] })), /pads needs the drum kit/);
+  assert.match(text(sequenceText(p, { sequence: 2, pads: ["A01"], ...kit })), /Choose a locator or a bar range/);
+  // bad range before unknown pad
+  assert.match(message(sequenceText(p, { bars: "99", pads: ["Clap"], ...kit })), /past the end/);
+  assert.match(message(sequenceText(p, { bars: "1", pads: ["Clap"], ...kit })), /^Pad "Clap" not found in Kit\. Pads: A01 Kick, A02 Snare, A03 Hat, A05 Kick 2$/);
+  // without pads the order stays: range before tracks
+  assert.match(message(sequenceText(p, { bars: "99", tracks: ["zzz"] })), /past the end/);
+});
+
+test("016/D4: all unknown pads are named, one unknown pad fails the call", () => {
+  const p = padProject();
+  assert.match(message(sequenceText(p, { pads: ["A01", "Clap", "Rim"], ...kit })), /^Pads "Clap", "Rim" not found in Kit\. Pads: /);
+  assert.equal("notFound" in sequenceText(p, { pads: ["Kic"], ...kit }), true);
+  assert.equal("notFound" in materialText(p, { scene: 1, pads: ["A04"], ...kit }), true);
+});
+
+test("016/D3: empty pads are ignored", () => {
+  const p = padProject();
+  for (const pads of [[], [""], [" ", ""]]) {
+    assert.equal(text(sequenceText(p, { pads })), text(sequenceText(p)));
+    assert.equal(text(materialText(p, { scene: 1, pads })), text(materialText(p, { scene: 1 })));
+  }
+});
+
+test("016/D6: header names the selected pads, counts cover them only, silent pads are named", () => {
+  const r = text(sequenceText(padProject(), { pads: ["A02", "A03"], ...kit }));
+  assert.match(r, /\n### Kit · Drum kit, 4 pads · pads A02 Snare, A03 Hat · 1 note\n/);
+  assert.match(r, /\nA03 Hat: no notes in bars 1–4\n/);
+  assert.match(r, /\nA02 Snare {2}\.{4}X/);
+  assert.doesNotMatch(r, /Kick/);
+});
+
+test("016/D6: with pads the entry is shown even when no selected pad has notes", () => {
+  const r = text(sequenceText(padProject(), { pads: ["A03"], ...kit }));
+  assert.match(r, /pads A03 Hat · 0 notes\nA03 Hat: no notes in bars 1–4$/);
+  assert.doesNotMatch(r, /No notes in this range/);
+});
+
+test("016/D5: pads on one note are named together in the row and said once", () => {
+  const r = text(sequenceText(padProject(), { pads: ["A05"], ...kit }));
+  assert.match(r, /pads A05 Kick 2 · 1 note\nA01 Kick and A05 Kick 2 are on the same note \(C1\) and cannot be told apart\.\n/);
+  assert.equal(r.match(/cannot be told apart/g)!.length, 1);
+  assert.match(r, /\nA01 Kick \/ A05 Kick 2 {2}X/);
+  // without pads the row names both too
+  assert.match(text(sequenceText(padProject(), kit)), /\nA01 Kick \/ A05 Kick 2 {2}X/);
+});
+
+test("016/D6: a pad has the same grid resolution with and without pads", () => {
+  const p = padProject();
+  const roll = p.sequences[0]!.arrangement.find((c) => c.trackName === "Kit")!;
+  roll.notes = [
+    { time: 0, note: 36, length: 60, velocity: 100, probability: 100, ratchet: 1, muted: false },
+    ...Array.from({ length: 8 }, (_, i) => ({ time: i * 120, note: 38, length: 60, velocity: 100, probability: 100, ratchet: 1, muted: false })),
+  ];
+  assert.match(text(sequenceText(p, { bars: 1, ...kit })), /Grid: 32th/);
+  assert.match(text(sequenceText(p, { bars: 1, pads: ["A01"], ...kit })), /Grid: 32th/);
+});
+
+test("016/D8: pads combine with bars and with locator, bars with locator stays an error", () => {
+  const p = padProject();
+  assert.match(text(sequenceText(p, { sequence: 2, locator: "Intro", pads: ["A01"], ...kit })), /pads A01 Kick/);
+  assert.match(text(sequenceText(p, { sequence: 2, bars: "1-2", pads: ["A01"], ...kit })), /pads A01 Kick/);
+  assert.deepEqual(sequenceText(p, { locator: "a", bars: "1" }), { invalid: "locator and bars cannot be combined.", usage: true });
+});
+
+test("016/D7: material bars: header range, cut window, bars as numbers", () => {
+  const p = padProject();
+  assert.match(text(materialText(p, { scene: 1, bars: "2" })), /^## Scene 1 "Verse" · 2 clips · bar 2 · 120 BPM · material\n/);
+  assert.equal(text(materialText(p, { scene: 1, bars: 2 })), text(materialText(p, { scene: 1, bars: "2" })));
+  const r = text(materialText(p, { scene: 1, bars: "1-5" }));
+  assert.match(r, /· bars 1–5 ·/);
+  assert.match(r, /Clip "Clip" · bars 1–2\n/);
+  // bar 2 has no notes: clips go into one line
+  assert.match(text(materialText(p, { scene: 1, bars: "2" })), /^No notes in this range\.$/m);
+  assert.match(text(materialText(p, { scene: 1, bars: "1" })), /### Kit/);
+});
+
+test("016/D7: a start past all clips that do not loop is not found with their bars; no clips keeps today's text", () => {
+  const p = padProject();
+  assert.deepEqual(materialText(p, { scene: 1, bars: "3" }), { notFound: "Bar 3 is past the end: Kit bars 1–2, Bass bars 1–2." });
+  assert.deepEqual(materialText(p, { scene: 1, bars: "3", tracks: ["bass"] }), { notFound: "Bar 3 is past the end: Bass bars 1–2." });
+});
+
+test("016/D7: bars after a loop end say the clip loops and show no pad lines", () => {
+  const p = padProject();
+  const clip = p.scenes[0]!.clips.find((c) => c.trackName === "Kit")!;
+  clip.loop = { enabled: true, startPulses: 0, endPulses: 3840 };
+  const r = text(materialText(p, { scene: 1, bars: "2-3", pads: ["A01", "A03"], ...kit }));
+  assert.match(r, /· bars 2–3 ·/);
+  assert.match(r, /### Kit · Drum kit, 4 pads · pads A01 Kick, A03 Hat · 0 notes\nClip "Clip" · bar 1 \(looped\)\nClip loops bar 1; later bars repeat them\.$/);
+  assert.doesNotMatch(r, /no notes in|same note/);
+  // the loop makes the start valid even past every clip
+  assert.equal("text" in materialText(p, { scene: 1, bars: "9", ...kit }), true);
+  // a window that reaches into the loop shows the cut window and names silent pads
+  const cut = text(materialText(p, { scene: 1, bars: "1-3", pads: ["A01", "A03"], ...kit }));
+  assert.match(cut, /\nA03 Hat: no notes in bar 1\n/);
+  assert.match(cut, /Clip loops bar 1; later bars repeat them\./);
+});
+
+test("016/D6: material with pads cuts notes to the window", () => {
+  const p = padProject();
+  const r = text(materialText(p, { scene: 1, bars: "1-2", pads: ["A01"], ...kit }));
+  assert.match(r, /pads A01 Kick · 1 note\n/);
+  assert.match(r, /B1 {15}B2/);
+});
+
+// ---- 016: real projects ----
+
+const real = (name: string) => loadProject(fixture(name));
+
+test("016/AC1, AC7: Berlin-35 TrapSoul, bars 1-2, Kick and A03: the example of the requirements", () => {
+  const r = text(sequenceText(real("Berlin-35"), { bars: "1-2", tracks: ["TrapSoul"], pads: ["Kick", "A03"] }));
+  const lines = r.split("\n").map((l) => l.trimEnd());
+  assert.equal(lines[0], "## Sequence 1 \"Sequence 01\" · bars 1–2 · 180 BPM");
+  assert.ok(lines.includes("### TrapSoul-Kit-JS Pure Love 90 F#m · Drum kit, 16 pads · pads A01 Kick, A03 Hat · 3 notes"), r);
+  assert.ok(lines.includes("          B1               B2"), r);
+  assert.ok(lines.includes("          1...2...3...4... 1...2...3...4..."), r);
+  assert.ok(lines.includes("A01 Kick  ................ x..............."), r);
+  assert.ok(lines.includes("A03 Hat   o............... X..............."), r);
+  assert.doesNotMatch(r, /Snare/);
+});
+
+test("016/AC2: Berlin-35 an unknown pad is not found, with the pads of the kit", () => {
+  const r = sequenceText(real("Berlin-35"), { tracks: ["TrapSoul"], pads: ["Clap"] });
+  assert.match(message(r), /^Pad "Clap" not found in TrapSoul-Kit-JS Pure Love 90 F#m\. Pads: A01 Kick, A02 Snare, A03 Hat, A04 Hat 2, /);
+});
+
+test("016/AC3: Berlin-35 Cuts with a constructed clip: both pads on the sample are selected by the stored or the shown name", () => {
+  const p = real("Berlin-35");
+  const cuts = p.tracks.find((t) => t.name === "Cuts")!;
+  const base = p.sequences[0]!.arrangement.find((c) => c.trackName.startsWith("TrapSoul"))!;
+  p.sequences[0]!.arrangement.push({
+    ...base,
+    trackName: cuts.name,
+    trackIndex: cuts.index,
+    notes: [36, 88].map((note) => ({ time: 0, note, length: 240, velocity: 100, probability: 100, ratchet: 1, muted: false })),
+  });
+  for (const ref of ["A3 - Your Time Is Up (acapella)", "A3 Your Time Is Up (acapella)"]) {
+    const r = text(sequenceText(p, { bars: 1, tracks: ["Cuts"], pads: [ref] }));
+    assert.match(r, /pads A01 A3 Your Time Is Up \(acapella\), D05 A3 Your Time Is Up \(acapella\) · 2 notes/, ref);
+  }
+});
+
+test("016/AC4: Berlin-34 Orch Snares: a pad with layers is named with the count and selected by any layer's name", () => {
+  const p = real("Berlin-34");
+  const snares = p.tracks.find((t) => t.name === "Acoustic-Perc-Orch Snares")!;
+  const base = p.sequences[0]!.arrangement[0]!;
+  p.sequences[0]!.arrangement.push({
+    ...base,
+    trackName: snares.name,
+    trackIndex: snares.index,
+    notes: [{ time: 0, note: 36, length: 240, velocity: 100, probability: 100, ratchet: 1, muted: false }],
+  });
+  const byLayer = text(sequenceText(p, { bars: 1, tracks: ["Orch Snares"], pads: ["Perc-Orch-Snare ST Hit 2"] }));
+  assert.match(byLayer, /pads A01 ST Hit \+3 layers · 1 note/);
+  assert.match(byLayer, /\nA01 ST Hit \+3 layers {2}X/);
+  assert.equal(text(sequenceText(p, { bars: 1, tracks: ["Orch Snares"], pads: ["ST Hit"] })), byLayer);
+});
+
+test("016/AC8, AC5: Berlin-32 scene 2, Bass-2, bars 5-8: loop line; a drum plugin and an empty kit are rejected", () => {
+  const p = real("Berlin-32");
+  const r = text(materialText(p, { scene: 2, tracks: ["Bass-2"], bars: "5-8" }));
+  assert.match(r, /^## Scene 2 "Verse" · 5 clips · bars 5–8 · 130 BPM · material$/m);
+  assert.match(r, /Clip "Inst-Bass-F9 Filthy 808 140" · bars 1–4 \(looped\)\nClip loops bars 1–4; later bars repeat them\.$/);
+  assert.doesNotMatch(r, /No notes in this range/);
+  assert.match(message(materialText(p, { scene: 2, tracks: ["Drum Synth"], pads: ["A01"] })), /^Drum Synth is a drum plugin and has no pads; ask for the whole track\.$/);
+  assert.equal(message(materialText(p, { scene: 2, tracks: ["Drum 004"], pads: ["A01"] })), "Drum 004 has no pads with samples.");
+});
+
+test("016/D6: hidden and muted counts cover the selected pads only", () => {
+  const p = padProject();
+  const clip = p.sequences[0]!.arrangement.find((c) => c.trackName === "Kit")!;
+  const hit = { time: 0, length: 240, velocity: 100, probability: 100, ratchet: 1, muted: false };
+  clip.notes = [
+    { ...hit, note: 36 },
+    { ...hit, note: 38, muted: true },
+    { ...hit, note: 38, time: 99999 },
+    { ...hit, note: 40, time: 99999 },
+    { ...hit, note: 40, time: 99999 },
+  ];
+  const all = text(sequenceText(p, kit));
+  assert.match(all, /· 2 notes \(1 muted\)/);
+  assert.match(all, /3 more notes past the clip end/);
+  const snare = text(sequenceText(p, { pads: ["A02"], ...kit }));
+  assert.match(snare, /pads A02 Snare · 1 note \(1 muted\)\n1 more note past the clip end/);
+  assert.match(text(sequenceText(p, { pads: ["A01"], ...kit })), /pads A01 Kick · 1 note\n(?!.*past the clip end)/);
 });

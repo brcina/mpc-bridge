@@ -217,13 +217,13 @@ tracks.`; with pads on a looped clip: pad line names the cut window (`bars 3–4
 
 ## Tasks
 
-- [ ] `pads.ts`: move `shortPadNames`, add `padNames`, `padTitle`, `rowLabels`, `parsePadLabel`, `selectPads`,
+- [x] `pads.ts`: move `shortPadNames`, add `padNames`, `padTitle`, `rowLabels`, `parsePadLabel`, `selectPads`,
       `padList` (+ tests)
-- [ ] `model.ts`: move `clipBars` from `render.ts`
-- [ ] `range.ts`: `parseBars`, `selectMaterialBars` (+ tests)
-- [ ] `views.ts`: `pads` and material `bars`, checks in the order above (+ tests)
-- [ ] `render.ts`: focus in sequence and material, header part, pad lines, grid row labels, material bars (+ tests)
-- [ ] `mcp.ts`, `cli.ts`: parameters, options, descriptions (+ tests)
-- [ ] Fixture tests for Berlin-35, Berlin-34, Berlin-32
-- [ ] README tool list; `GLOSSARY.md`: "Pad" names label + name, layers
-- [ ] Check against the acceptance criteria
+- [x] `model.ts`: move `clipBars` from `render.ts`
+- [x] `range.ts`: `parseBars`, `selectMaterialBars` (+ tests)
+- [x] `views.ts`: `pads` and material `bars`, checks in the order above (+ tests)
+- [x] `render.ts`: focus in sequence and material, header part, pad lines, grid row labels, material bars (+ tests)
+- [x] `mcp.ts`, `cli.ts`: parameters, options, descriptions (+ tests)
+- [x] Fixture tests for Berlin-35, Berlin-34, Berlin-32
+- [x] README tool list; `GLOSSARY.md`: "Pad" names label + name, layers
+- [x] Check against the acceptance criteria

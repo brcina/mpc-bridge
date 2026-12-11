@@ -91,9 +91,13 @@ The assistant gets three read-only tools for the project **open on the MPC**; ea
 call, a transfer only if the file changed) and starts with the source line:
 
 - `get_overview`: tempo, key (Pad Perform), sequences with locators and tracks, material scenes; no notes.
-- `get_sequence`: the notes of a sequence, narrowed by `locator` or `bars` and `tracks`; a sequence over 16 bars
-  returns its locators until a range is chosen.
-- `get_material`: the notes of the clips in a clip-matrix scene.
+- `get_sequence`: the notes of a sequence, narrowed by `locator` or `bars`, `tracks` and, for one drum kit, `pads`; a
+  sequence over 16 bars returns its locators until a range is chosen.
+- `get_material`: the notes of the clips in a clip-matrix scene, narrowed by `tracks`, `bars` (numbered as the result
+  shows them) and, for one drum kit, `pads`. With one track in `tracks` it gives that track's clip in the scene alone.
+
+`pads` takes pad labels (`A01`) or exact names from an earlier result (`Kick`, or the name of a sample on the pad); a
+partial name is not found. It needs exactly one drum kit in `tracks`.
 
 The tool results are the text the CLI prints for the same arguments. If the MPC is not reachable, no project is open
 or the SSH setup is missing, the tool returns that message as an error; a song from an earlier read is never served.
@@ -123,8 +127,8 @@ and the drive label; error messages can contain the SSH host or the path of the 
 node src/cli.ts list                                                     # projects on the MPC, the open one marked
 node src/cli.ts fetch    [project]                                       # copy the project to a local file, print its path
 node src/cli.ts overview [project|file.xpj]                              # sequences, locators, key, material
-node src/cli.ts sequence [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--steps 16|32]
-node src/cli.ts material [project|file.xpj] <scene> [--track a,b] [--steps 16|32]   # clips of a scene
+node src/cli.ts sequence [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--pad a,b] [--steps 16|32]
+node src/cli.ts material [project|file.xpj] <scene> [--bars 3-4] [--track a,b] [--pad a,b] [--steps 16|32]   # clips of a scene
 node src/cli.ts mcp                                                      # MCP server on stdio (see above)
 ```
 
@@ -140,7 +144,8 @@ The newer of the saved file and its AutoSave is used.
 
 `sequence` shows the arrangement of a sequence (default: the one selected on the MPC). A sequence over 16 bars needs
 `--locator` (name or slot 1–6) or `--bars` (`17` or `17-32`, 1-based); without them it lists its length and locators.
-`material` shows the clips of a scene (number or name). `--help` lists commands and options. Tracks are selected by number (as on the MPC, starting
+`material` shows the clips of a scene (number or name); `--bars` cuts each clip to the bars asked, numbered as the output
+shows them. `--pad` (labels or exact names, comma-separated) needs exactly one `--track` that is a drum kit. `--help` lists commands and options. Tracks are selected by number (as on the MPC, starting
 at 1) or by name (also partial, case-insensitive). Unknown names exit with status 1 and list what exists.
 
 `fetch` prints only the local path, so it chains: `node src/cli.ts fetch | xargs -d '\n' node src/cli.ts overview`.
