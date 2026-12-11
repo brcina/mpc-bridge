@@ -254,6 +254,11 @@ test("016/D10, AC5, AC11: --pad and material --bars give the views' text; --pad 
   assert.match(mline!, /Berlin-32/);
   assert.equal(material.stdout, `${mline}\n${viewText(materialText(loadProject(fixture("Berlin-32")), { scene: "2", tracks: ["Bass-2"], bars: "5-8" }))}\n`);
   assert.match(material.stdout, /Clip loops bars 1–4; later bars repeat them\./);
+  const padded = await cli(["material", file, "1", "--track", "TrapSoul", "--pad", "Kick"], mpc.run);
+  assert.equal(padded.code, 0);
+  const [pline] = padded.stdout.split("\n");
+  assert.match(pline!, /Berlin-35/);
+  assert.equal(padded.stdout, `${pline}\n${viewText(materialText(loadProject(file), { scene: "1", tracks: ["TrapSoul"], pads: ["Kick"] }))}\n`);
   assert.equal((await cli(["material", fixture("Berlin-32"), "2", "--bars", "x"], mpc.run)).code, 1);
   assert.equal(mpc.calls.length, 0);
 });

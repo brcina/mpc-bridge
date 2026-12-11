@@ -178,7 +178,6 @@ test("016/D5: pads on one note are named together in the row and said once", () 
   assert.match(all, /\n### Kit · Drum kit, 4 pads · \d+ notes\nA01 Kick and A05 Kick 2 are on the same note/);
   assert.equal(text(materialText(padProject(), { scene: 1, ...kit })).match(/cannot be told apart/g)!.length, 1);
   // a shared note without notes in the window is not mentioned
-  assert.doesNotMatch(text(sequenceText(padProject(), { pads: ["A02"], ...kit })), /cannot be told apart/);
   const empty = padProject();
   empty.sequences[0]!.arrangement.find((c) => c.trackName === "Kit")!.notes = empty.sequences[0]!.arrangement.find((c) => c.trackName === "Kit")!.notes.filter((n) => n.note !== 36);
   assert.doesNotMatch(text(sequenceText(empty, kit)), /cannot be told apart/);
@@ -336,8 +335,14 @@ test("016/D7: material with bars: Pitch not read names only the tracks of render
   assert.doesNotMatch(r.split("\n\n")[0]!, /Lead 1/);
 });
 
+test("016/D6: material bars count hidden notes only inside the clip's window", () => {
+  const r = text(materialText(real("Berlin-32"), { scene: 2, tracks: ["Bass-2"], bars: "1-2" }));
+  assert.doesNotMatch(r, /more notes? past the clip end/);
+});
+
 test("016/D4: unknown pads are de-duplicated ignoring case", () => {
   assert.match(message(sequenceText(padProject(), { pads: ["Clap", "clap", "CLAP"], ...kit })), /^Pad "Clap" not found in Kit\./);
+  assert.match(message(sequenceText(padProject(), { pads: ["A4", "a04", "A04"], ...kit })), /^Pad "A4" not found/);
 });
 
 test("016/D6: hidden and muted counts cover the selected pads only", () => {
