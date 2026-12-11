@@ -51,8 +51,8 @@ Sample length, pad settings and the key of samples moved to
 **Decisions**
 
 - **D1** Effective shift of a track = track `transposition` + `program.keygroup.transpose` (keygroup tracks only) +
-  `transposition` of the sequence; all three add up on the device. For scenes (material), the sequence is the
-  selected one; sequence transpose acts on clips too. `program.transpose` is not used. — _because_ it covers the
+  `transposition` of the sequence; all three add up on the device. For scenes (material) and the overview, the sequence is the
+  one selected on the MPC (as when no sequence is asked for); sequence transpose acts on clips too. `program.transpose` is not used. — _because_ it covers the
   common case completely without plugin parameters, and a keygroup instrument can bring its own transpose with it.
 - **D2** Track Velocity is shown in the track header when not 100 %, in percent as on the device (`velocity 70%`,
   from `velocityScale` 0.7, rounded); `midiMonitorable` is not shown. — _because_ velocity scale changes dynamics,
@@ -60,7 +60,7 @@ Sample length, pad settings and the key of samples moved to
 - **D3** This spec covers D1–D10 only; pad and layer tune and keygroup `rootNote` follow after the open questions are
   settled. — _because_ D1 fixes a real error with little code, the rest needs research.
 - **D4** Note names stay written as entered. A shift that is not 0 appears in the track header
-  (`### Pad · Plugin OPx-4 · preset "Osmocoat" · transpose +24`) and in the range line, which
+  (`### Pad · Plugin OPx-4 · preset "Osmocoat" · transpose +24 (chords and key include it) · 30 notes`) and in the range line, which
   gives both (`Range D#0–A#0, sounds D#2–A#2`). Chord names, "sounds like", key estimate and "outside the scale" use
   the shifted notes; the header says that chords and key include the transpose. — _because_ written notes match the
   MPC display and what the user types in (F3: "good as is"); the sounding range is one line per track, not per note,
@@ -84,7 +84,7 @@ Sample length, pad settings and the key of samples moved to
   says so: `Sub: same notes as Bass, but transpose -12 vs -13`. — _because_ comparing shifted notes would almost never
   match, and without the note the assistant takes a semitone clash for a clean doubling.
 - **D9** The key set in Pad Perform counts as the sounding key of the song: "outside the scale" checks the shifted
-  notes against it. A track whose shift is not a whole octave gets a warning in its header that pads in the Pad
+  notes against it. A track whose shift is not a whole octave gets a warning under its header that pads in the Pad
   Perform scale sound outside it. When the whole song is transposed, the user sets Pad Perform to the new key; there
   is no automatic detection. — _because_ the check is there to find notes that sound wrong; the user transposes in
   octaves only so far, where nothing changes.
