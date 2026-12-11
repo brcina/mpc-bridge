@@ -16,7 +16,7 @@ const sig: TimeSignature = { beatsPerBar: 4, beatLength: 960, barStart: 0 };
 const bar1 = { fromBar: 1, toBar: 1 };
 
 const drumTrack: Track = {
-  index: 0, name: "Kit", kind: "drum", programType: 0, programName: "Kit", mute: false, volume: 1, pan: 0.5, transposition: 0,
+  index: 0, name: "Kit", kind: "drum", programType: 0, programName: "Kit", mute: false, volume: 1, pan: 0.5, transposition: 0, keygroupTranspose: 0, velocityScale: 1,
   pads: [
     { index: 0, label: "A01", note: 36, sampleNames: ["Pack-Kick-XY Kick"] },
     { index: 1, label: "A02", note: 37, sampleNames: ["Pack-Snare-XY Snare"] },

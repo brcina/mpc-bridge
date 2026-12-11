@@ -86,6 +86,7 @@ Buses and outputs are also listed as tracks.
 | `pan`           | 0 = left, 0.5 = centre, 1 = right           |
 | `mute`          | muted                                       |
 | `transposition` | Transposition in semitones                  |
+| `velocityScale` | Track Velocity as a factor (`0.7` = 70 %)   |
 | `program.type`  | Program type, see table                     |
 | `program.name`  | Program name (the kit name for drum kits)   |
 
@@ -115,6 +116,15 @@ Seen: Hype, Bassline, OPx-4, DrumSynth:Multi (AIR), Utopia, Homage, Feel It (Nat
 The plugin state (`state`) is an opaque blob, so the sound itself is not readable. The name of the loaded preset is, in
 `program.plugin.plugin.presetName` (all plugin tracks of the 5 sample projects have it). `presetEdited` is next to it;
 its meaning is not verified. `category` there is only "Synth" or empty, not the preset's category.
+
+### 4.1.1 Transposition ✅
+
+Three levels add up on the device (checked 2026-12-05 on a copy of Berlin-34): the track's `transposition`, the
+sequence's `sequences[].value.transposition` (it also acts on the clips of the clip matrix), and for keygroup tracks
+`program.keygroup.transpose` (Track Edit › Global; after loading an instrument "3" on the track and "12" in Global
+sounded +15). Drum kits have no track transpose; sequence transpose does not act on drum kits or on the drum plugin
+(`DrumSynth:Multi`). Top-level `program.transpose` stayed 0 and is not read. `velocityScale` is a factor: Track
+Velocity 70 % is `0.7`. Plugins keep their own pitch parameters inside the opaque state; these are not read.
 
 ### 4.2 Drum programs (type 0): pads, notes, samples ✅
 
@@ -167,6 +177,7 @@ pulses per beat, `barStart`). Only 4/4 seen so far.
 | `name`                                     | e.g. "Sequence 01"                                      |
 | `bpm`, `tempoEnable`                       | Sequence tempo                                          |
 | `lengthBars`, `lengthPulses`               | Length                                                  |
+| `transposition`                            | Sequence transpose in semitones                         |
 | `loop`, `loopStartPulses`, `loopEndPulses` | Sequence loop range                                     |
 | `trackClipMaps[0]`                         | The sequence's **Arrange** (its arrangement), see below |
 | `locators`                                 | Six locator slots, see 6.3                              |

@@ -1,7 +1,7 @@
 /**
  * Small music-theory helpers for describing notes to an AI assistant. Estimates, not truth.
  */
-import { DEFAULT_TIME_SIGNATURE, audibleNotes, isDrumTrack, MUSICAL_KINDS, pulsesPerBar, type Clip, type Note, type PadPerform, type Project, type Sequence, type TimeSignature } from "./model.ts";
+import { DEFAULT_TIME_SIGNATURE, audibleNotes, isDrumTrack, MUSICAL_KINDS, pitchShift, pulsesPerBar, shiftNotes, type Clip, type Note, type PadPerform, type Project, type Sequence, type TimeSignature } from "./model.ts";
 
 export const PITCH_CLASSES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"] as const;
 
@@ -155,17 +155,17 @@ export interface KeyFacts {
 
 /** Facts about the key of a sequence's arrangement; no verdict. */
 export function describeKey(project: Project, seq: Sequence): KeyFacts {
-  return describeKeyOfClips(project, seq.arrangement, seq.timeSignatures[0] ?? DEFAULT_TIME_SIGNATURE);
+  return describeKeyOfClips(project, seq.arrangement, seq.timeSignatures[0] ?? DEFAULT_TIME_SIGNATURE, seq);
 }
 
 /** The same facts for any clips, e.g. of a scene. */
-export function describeKeyOfClips(project: Project, clips: readonly Clip[], sig: TimeSignature): KeyFacts {
+export function describeKeyOfClips(project: Project, clips: readonly Clip[], sig: TimeSignature, seq?: Sequence): KeyFacts {
   const declared = project.padPerform;
   const entries: { note: Note; track: string; trackIndex: number }[] = [];
   for (const clip of clips) {
     const track = project.tracks[clip.trackIndex];
     if (!track || !MUSICAL_KINDS.has(track.kind) || isDrumTrack(track) || track.mute) continue;
-    for (const note of audibleNotes(clip)) if (!note.muted) entries.push({ note, track: track.name, trackIndex: track.index });
+    for (const note of shiftNotes(audibleNotes(clip), pitchShift(track, seq).semitones)) if (!note.muted) entries.push({ note, track: track.name, trackIndex: track.index });
   }
   const estimate = estimateKey(entries.map((e) => e.note));
 

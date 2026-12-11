@@ -11,8 +11,10 @@ import {
   isDrumTrack,
   isLooped,
   noteName,
+  pitchShift,
   playRange,
   pulsesPerBar,
+  shiftNotes,
   type Clip,
   type Note,
   type Project,
@@ -145,10 +147,15 @@ function padNamesByNote(t: Track): Map<number, string> {
 // Overview
 // ---------------------------------------------------------------------------------------------
 
-function trackTag(t: Track): string {
+function signed(n: number): string {
+  return n > 0 ? `+${n}` : String(n);
+}
+
+function trackTag(t: Track, seq?: Sequence): string {
   const preset = t.plugin?.preset ? `preset "${t.plugin.preset}"` : "";
   const what = isDrumTrack(t) ? "drums" : (t.plugin?.name ?? t.programName);
-  const parts = [isDrumTrack(t) || what !== t.name ? what : "", preset, t.mute ? "MUTED" : ""].filter(Boolean);
+  const shift = pitchShift(t, seq).semitones;
+  const parts = [isDrumTrack(t) || what !== t.name ? what : "", preset, shift !== 0 ? `transpose ${signed(shift)}` : "", t.mute ? "MUTED" : ""].filter(Boolean);
   return parts.length ? ` (${parts.join(", ")})` : "";
 }
 
@@ -167,9 +174,36 @@ function locatorText(l: { name: string; bar: number }): string {
   return `${/^\d+$/.test(l.name) ? `"${l.name}"` : l.name} @${l.bar}`;
 }
 
+/** ", but transpose -12 vs -13" when two tracks with the same notes are shifted differently, else "". */
+function shiftDiff(p: Project, seq: Sequence | undefined, track: string, first: string): string {
+  const shiftOf = (name: string) => {
+    const t = p.tracks.find((x) => x.name === name);
+    return t ? pitchShift(t, seq).semitones : 0;
+  };
+  const a = shiftOf(track), b = shiftOf(first);
+  return a === b ? "" : `, but transpose ${signed(a)} vs ${signed(b)}`;
+}
+
 /** "Sub: same notes as Bass", for layered tracks. */
-function sameNotesText(same: ReadonlyMap<string, string>): string {
-  return [...same].map(([track, first]) => `${track}: same notes as ${first}`).join(", ");
+function sameNotesText(p: Project, seq: Sequence | undefined, same: ReadonlyMap<string, string>): string {
+  return [...same].map(([track, first]) => `${track}: same notes as ${first}${shiftDiff(p, seq, track, first)}`).join(", ");
+}
+
+const UNREAD_LABELS = [
+  ["plugin", "shifts inside plugins"],
+  ["keygroup", "keygroup tuning"],
+  ["external", "external gear"],
+] as const;
+
+/** One line naming the tracks whose pitch is not fully read, by kind; undefined if there are none. */
+function pitchNotRead(tracks: readonly Track[], seq?: Sequence): string | undefined {
+  const parts: string[] = [];
+  const seen = [...new Set(tracks)].sort((a, b) => a.index - b.index);
+  for (const [kind, label] of UNREAD_LABELS) {
+    const names = seen.filter((t) => pitchShift(t, seq).unread === kind).map((t) => t.name);
+    if (names.length) parts.push(`${label} (${names.join(", ")})`);
+  }
+  return parts.length ? `Pitch not read: ${parts.join(" · ")}` : undefined;
 }
 
 function plural(n: number, word: string): string {
@@ -211,6 +245,8 @@ export function renderOverview(p: Project): string {
   const sig = ts(selected);
   const key = declaredKey(p);
   out.push(`Project ${p.name ?? "(unnamed)"} · ${p.bpm} BPM · ${sig.beatsPerBar}/${(4 * PPQ) / sig.beatLength} · ${key}`);
+  const unread = pitchNotRead(tracksWithNotes(p, [...p.sequences.flatMap((s) => s.arrangement), ...p.scenes.flatMap((s) => s.clips)]), selected);
+  if (unread) out.push(unread);
 
   const sampleKeys = new Map<string, number>();
   for (const t of p.tracks) for (const s of t.samples) if (s.key && s.key !== "C Major") sampleKeys.set(s.key, (sampleKeys.get(s.key) ?? 0) + 1);
@@ -227,9 +263,9 @@ export function renderOverview(p: Project): string {
     const flag = seq.index === selected?.index ? " · selected on the MPC" : "";
     out.push(`  ${seq.index + 1} "${seq.name}" · ${seq.lengthBars} bars${tempo} · locators: ${locators}${flag}`);
     const tracks = tracksWithNotes(p, seq.arrangement);
-    out.push(`     tracks with notes: ${tracks.length ? tracks.map((t) => t.name + trackTag(t)).join(", ") : "none"}`);
+    out.push(`     tracks with notes: ${tracks.length ? tracks.map((t) => t.name + trackTag(t, selected)).join(", ") : "none"}`);
     const same = sameNotes(seq.arrangement);
-    if (same.size) out.push(`     ${sameNotesText(same)}`);
+    if (same.size) out.push(`     ${sameNotesText(p, selected, same)}`);
     out.push(`     ${keyLine(describeKey(p, seq))}`);
     for (const n of seq.locatorNotices) out.push(`     notice: ${n}`);
   }
@@ -242,7 +278,7 @@ export function renderOverview(p: Project): string {
     const onTracks = [...new Map(sc.clips.map((c) => [c.trackIndex, c.trackName])).entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]);
     out.push(
       `  scene ${sc.number} ${`"${sc.name}"`.padEnd(nameW)} · ${plural(sc.clips.length, "clip")} on ${onTracks.join(", ")} · ${sc.lengthBars} bars` +
-        (same.size ? ` · ${sameNotesText(same)}` : ""),
+        (same.size ? ` · ${sameNotesText(p, selected, same)}` : ""),
     );
   }
   return out.join("\n");
@@ -255,6 +291,8 @@ export function renderOverview(p: Project): string {
 export interface RenderOptions {
   /** Grid resolution for drums: steps per bar (16 or 32). Default: automatic. */
   steps?: 16 | 32;
+  /** The sequence whose transpose applies to the tracks. */
+  seq?: Sequence;
 }
 
 interface Entry {
@@ -275,8 +313,8 @@ function entriesFor(p: Project, clips: readonly Clip[], only?: readonly Track[])
 }
 
 /**
- * One track's block. `sameAs` names a track shown above with the same notes (layering): then only the header is
- * given, not the notes again.
+ * One track's block. `sameAs` is the line for a track shown above with the same notes (layering): then only the
+ * header is given, not the notes again.
  */
 function renderEntry(
   e: Entry,
@@ -288,13 +326,27 @@ function renderEntry(
   sameAs?: string,
 ): string[] {
   const head = e.track ? `${trackDescription(e.track)}${e.track.mute ? " · MUTED" : ""}` : "unknown track";
+  const shift = e.track ? pitchShift(e.track, opts.seq).semitones : 0;
+  const shiftText = shift !== 0 ? ` · transpose ${signed(shift)} (chords and key include it)` : "";
+  const velocityText = e.track && e.track.velocityScale !== 1 ? ` · velocity ${Math.round(e.track.velocityScale * 100)}%` : "";
   const mutedCount = notes.filter((n) => n.muted).length;
-  const out = [`### ${e.name} · ${head} · ${plural(notes.length, "note")}${mutedCount ? ` (${mutedCount} muted)` : ""}`];
+  const out = [`### ${e.name} · ${head}${shiftText}${velocityText} · ${plural(notes.length, "note")}${mutedCount ? ` (${mutedCount} muted)` : ""}`];
   out.push(...extra);
-  if (sameAs) out.push(`Same notes as ${sameAs} (shown above).`);
+  if (sameAs) out.push(sameAs);
   if (notes.length === 0 || sameAs) return out;
-  out.push(e.track && isDrumTrack(e.track) ? renderDrumGrid(e.track, notes, sig, w, opts) : renderMelodic(notes, sig));
+  out.push(e.track && isDrumTrack(e.track) ? renderDrumGrid(e.track, notes, sig, w, opts) : renderMelodic(notes, sig, shift));
   return out;
+}
+
+function octaveWarning(p: Project, e: Entry, seq?: Sequence): string[] {
+  const shift = e.track ? pitchShift(e.track, seq).semitones : 0;
+  return p.padPerform && shift % 12 !== 0
+    ? [`Transpose ${signed(shift)} is not whole octaves: pads in the Pad Perform scale sound outside it.`]
+    : [];
+}
+
+function sameAsText(p: Project, seq: Sequence | undefined, e: Entry, first: string, where: string): string {
+  return `Same notes as ${first} (${where})${shiftDiff(p, seq, e.clip.trackName, first)}.`;
 }
 
 function hiddenText(clip: Clip): string[] {
@@ -340,18 +392,27 @@ export function renderSequence(
   const silent: string[] = [];
   const blocks: string[][] = [];
   const shown = new Set<string>();
+  const shownTracks: Track[] = [];
+  const o: RenderOptions = { ...opts, seq };
   for (const e of entries) {
     const notes = inBars(audibleNotes(e.clip), w, sig);
     if (notes.length === 0) {
       silent.push(e.name);
       continue;
     }
+    if (e.track) shownTracks.push(e.track);
     const first = same.get(e.clip.trackName);
-    const sameAs = first !== undefined && shown.has(first) ? first : undefined;
-    const extra = [...hiddenText(e.clip), ...(first !== undefined && !sameAs ? [`Same notes as ${first} (not selected).`] : [])];
-    blocks.push(renderEntry(e, notes, w, sig, opts, extra, sameAs));
+    const sameAs = first !== undefined && shown.has(first) ? sameAsText(p, seq, e, first, "shown above") : undefined;
+    const extra = [
+      ...octaveWarning(p, e, seq),
+      ...hiddenText(e.clip),
+      ...(first !== undefined && !sameAs ? [sameAsText(p, seq, e, first, "not selected")] : []),
+    ];
+    blocks.push(renderEntry(e, notes, w, sig, o, extra, sameAs));
     shown.add(e.clip.trackName);
   }
+  const unread = pitchNotRead(shownTracks, seq);
+  if (unread) out.splice(2, 0, unread);
   for (const b of blocks) out.push("", ...b);
   if (blocks.length === 0) out.push("No notes in this range.");
   else if (silent.length) out.push("", `No notes in this range: ${silent.join(", ")}`);
@@ -363,20 +424,27 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
   const sig = ts(seq);
   const out: string[] = [
     `## Scene ${scene.number} "${scene.name}" · ${plural(scene.clips.length, "clip")} · ${scene.lengthBars} bars · ${effectiveBpm(p, seq)} BPM · material`,
-    `Whole scene: ${declaredKey(p)} · ${keyLine(describeKeyOfClips(p, scene.clips, sig))}`,
+    `Whole scene: ${declaredKey(p)} · ${keyLine(describeKeyOfClips(p, scene.clips, sig, seq))}`,
   ];
   const same = sameNotes(scene.clips);
   const entries = entriesFor(p, scene.clips, tracks);
+  const unread = pitchNotRead(entries.flatMap((e) => (e.track ? [e.track] : [])), seq);
+  if (unread) out.push(unread);
   if (entries.length === 0) out.push("No clips for the selected tracks.");
+  const o: RenderOptions = { ...opts, seq };
   const shown = new Set<string>();
   for (const e of entries) {
     const w = clipBars(e.clip, sig);
     const first = same.get(e.clip.trackName);
-    const sameAs = first !== undefined && shown.has(first) ? first : undefined;
-    const extra = [`Clip "${e.clip.name}" · ${barsText(w.fromBar, w.toBar)}${isLooped(e.clip) ? " (looped)" : ""}`, ...hiddenText(e.clip)];
-    if (first !== undefined && !sameAs) extra.push(`Same notes as ${first} (not selected).`);
+    const sameAs = first !== undefined && shown.has(first) ? sameAsText(p, seq, e, first, "shown above") : undefined;
+    const extra = [
+      `Clip "${e.clip.name}" · ${barsText(w.fromBar, w.toBar)}${isLooped(e.clip) ? " (looped)" : ""}`,
+      ...octaveWarning(p, e, seq),
+      ...hiddenText(e.clip),
+    ];
+    if (first !== undefined && !sameAs) extra.push(sameAsText(p, seq, e, first, "not selected"));
     if (e.clip.automationEventCount) extra.push(`${e.clip.automationEventCount} automation events`);
-    out.push("", ...renderEntry(e, audibleNotes(e.clip), w, sig, opts, extra, sameAs));
+    out.push("", ...renderEntry(e, audibleNotes(e.clip), w, sig, o, extra, sameAs));
     shown.add(e.clip.trackName);
   }
   return out.join("\n");
@@ -398,14 +466,16 @@ function noteFlags(n: Note): string {
     .join("");
 }
 
-export function renderMelodic(notes: readonly Note[], sig: TimeSignature): string {
+export function renderMelodic(notes: readonly Note[], sig: TimeSignature, shift = 0): string {
   const ppb = pulsesPerBar(sig);
   const sounding = notes.filter((n) => !n.muted);
-  const key = estimateKey(sounding);
+  const heardNotes = shiftNotes(sounding, shift);
+  const key = estimateKey(heardNotes);
   const out: string[] = [];
+  const range = shift !== 0 ? `${noteRange(sounding)}, sounds ${noteRange(heardNotes)}` : noteRange(sounding);
   out.push(
     sounding.length
-      ? `Range ${noteRange(sounding)} · pitch classes by weight: ${usedPitchClasses(sounding).join(" ")}` + (key ? ` · sounds like ${key.name}` : "")
+      ? `Range ${range} · pitch classes by weight: ${usedPitchClasses(heardNotes).join(" ")}` + (key ? ` · sounds like ${key.name}` : "")
       : "All notes muted.",
   );
   out.push("Format: beat[.tick] note(s) length vVelocity — beat 1–4, tick 0–959, C3 = MIDI 60");
@@ -422,7 +492,7 @@ export function renderMelodic(notes: readonly Note[], sig: TimeSignature): strin
     } else {
       const sorted = [...group].sort((a, b) => a.note - b.note);
       const heard = sorted.filter((n) => !n.muted);
-      const chord = heard.length > 1 ? chordName(heard.map((n) => n.note)) : "";
+      const chord = heard.length > 1 ? chordName(heard.map((n) => n.note + shift)) : "";
       const lens = [...new Set((heard.length ? heard : sorted).map((n) => lengthName(n.length)))];
       const vel = Math.round((heard.length ? heard : sorted).reduce((s, n) => s + n.velocity, 0) / (heard.length || sorted.length));
       item = `${beatPos(time, sig)} [${sorted.map((n) => noteName(n.note) + (noteFlags(n) ? `(${noteFlags(n).trim()})` : "")).join(" ")}]${chord ? " " + chord : ""} ${lens.join(",")} v${vel}`;
