@@ -14,8 +14,9 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] Spec: assistant interface, [Follow-ups B](#b--assistant-interface-one-spec-ends-with-conversation-tests);
-      output format changes and assistant texts, checked together by conversation tests
+- [ ] [024 Assistant interface](specs/024-assistant-interface/) · Phase: Idea:
+      [Follow-ups B](#b--assistant-interface-one-spec-ends-with-conversation-tests); output format changes and
+      assistant texts, checked together by conversation tests
 
 ## Then (v2: Lua script on the MPC)
 
