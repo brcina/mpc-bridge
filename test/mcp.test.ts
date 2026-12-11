@@ -8,7 +8,7 @@ import { INSTRUCTIONS, toolHandlers } from "../src/mcp.ts";
 import { loadCurrentProject } from "../src/current.ts";
 import { runCli } from "../src/cli.ts";
 import { FetchFailure } from "../src/errors.ts";
-import { fail, fakeMpc, listingText, makeXpj, ok, songData, tempEnv } from "./helpers.ts";
+import { fail, fakeMpc, isSamplesCall, listingText, makeXpj, ok, songData, tempEnv } from "./helpers.ts";
 import type { Deps } from "../src/source.ts";
 
 const A = "/media/disk-a/Projects";
@@ -86,11 +86,13 @@ test("004/D4: every call asks the MPC; an unchanged file is transferred and pars
   await h.get_overview();
   await h.get_sequence({});
   await h.get_material({ scene: 1 });
-  assert.equal(mpc.calls.filter((c) => c.args.includes("sh")).length, 3);
+  assert.equal(mpc.calls.filter((c) => c.args.includes("sh") && !isSamplesCall(c.input)).length, 3);
   assert.equal(mpc.calls.filter((c) => !c.args.includes("sh")).length, 1);
+  // the sample headers are read once with the transfer, not on every call (017/D4)
+  assert.equal(mpc.calls.filter((c) => isSamplesCall(c.input)).length, 1);
   const a = await loadCurrentProject(deps);
   const b = await loadCurrentProject(deps);
-  assert.equal(a.project, b.project);
+  assert.equal(a.project.tracks, b.project.tracks);
 });
 
 test("004/D4: a changed file is parsed again", async () => {
@@ -109,9 +111,10 @@ test("004/D4: tool calls at the same time ask the MPC once, a later call asks ag
   const { mpc, deps } = online();
   const h = handlers(deps);
   await Promise.all([h.get_overview(), h.get_sequence({}), h.get_material({ scene: 1 })]);
-  assert.equal(mpc.calls.length, 2);
-  await h.get_overview();
+  // discovery, transfer, sample headers
   assert.equal(mpc.calls.length, 3);
+  await h.get_overview();
+  assert.equal(mpc.calls.length, 4);
 });
 
 test("004/D4: the same content under another name shows the new name", async () => {
@@ -256,4 +259,11 @@ test("016/D9: the schemas accept pads and, for get_material, bars", async () => 
   assert.match(props("get_material").bars!.description!, /numbered as the result shows them/);
   assert.match(props("get_sequence").bars!.description!, /as the result shows them/);
   assert.match(tools.find((t) => t.name === "get_material")!.description, /With one track in tracks, that track's clip in the scene alone\./);
+  for (const name of ["get_sequence", "get_material"]) {
+    const d = tools.find((t) => t.name === name)!.description;
+    assert.match(d, /Drum kits get a block "Pad sound" under their grid/);
+    assert.match(d, /sample length, without envelope/);
+    assert.match(d, /sample key is detected by the MPC and unreliable for percussion one-shots/);
+  }
+  assert.doesNotMatch(tools.find((t) => t.name === "get_overview")!.description, /Pad sound/);
 });

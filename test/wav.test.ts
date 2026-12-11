@@ -1,0 +1,33 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parseWavHeader } from "../src/wav.ts";
+import { wavHeader } from "./helpers.ts";
+
+test("017/D4: PCM 16 and 24 bit at 48 and 44.1 kHz", () => {
+  assert.deepEqual(parseWavHeader(wavHeader({ rate: 48000, frames: 687761 })), { rate: 48000, frames: 687761 });
+  assert.deepEqual(parseWavHeader(wavHeader({ rate: 44100, frames: 7327, bits: 24 })), { rate: 44100, frames: 7327 });
+  assert.deepEqual(parseWavHeader(wavHeader({ rate: 44100, frames: 100, channels: 1 })), { rate: 44100, frames: 100 });
+});
+
+test("017/D4: 32-bit float and the extensible format", () => {
+  assert.deepEqual(parseWavHeader(wavHeader({ rate: 48000, frames: 500, format: 3, bits: 32 })), { rate: 48000, frames: 500 });
+  assert.deepEqual(parseWavHeader(wavHeader({ rate: 48000, frames: 500, format: 0xfffe, bits: 32 })), { rate: 48000, frames: 500 });
+});
+
+test("017/D4: MPC chunk order (fmt, atem, smpl, meta, data)", () => {
+  const h = wavHeader({ rate: 44100, frames: 24974, extra: ["atem", "smpl", "meta"] });
+  assert.deepEqual(parseWavHeader(h), { rate: 44100, frames: 24974 });
+});
+
+test("017/D4: data chunk past the bytes read: rate only", () => {
+  const h = wavHeader({ rate: 48000, frames: 10, extra: ["meta"], withData: false });
+  assert.deepEqual(parseWavHeader(h), { rate: 48000 });
+});
+
+test("017/D4: not a WAV, an unknown format or no fmt chunk is undefined", () => {
+  assert.equal(parseWavHeader(Buffer.from("not a wav file at all")), undefined);
+  assert.equal(parseWavHeader(Buffer.alloc(0)), undefined);
+  assert.equal(parseWavHeader(wavHeader({ rate: 48000, frames: 5, format: 85 })), undefined);
+  const noFmt = Buffer.concat([Buffer.from("RIFF\0\0\0\0WAVE", "latin1"), Buffer.from("data\x04\0\0\0abcd", "latin1")]);
+  assert.equal(parseWavHeader(noFmt), undefined);
+});

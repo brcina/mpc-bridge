@@ -8,6 +8,7 @@ import { spawnSsh } from "./device.ts";
 import { FetchFailure, type FetchError } from "./errors.ts";
 import { startMcpServer } from "./mcp.ts";
 import { loadSourceProject } from "./current.ts";
+import { loadSampleFiles } from "./samples.ts";
 import { describeError } from "./messages.ts";
 import { materialText, overviewText, sequenceText, type ViewResult } from "./views.ts";
 import { formatTime, listProjects, resolveSource, type Deps, type ProjectList } from "./source.ts";
@@ -80,7 +81,9 @@ async function loadSong(sourceArg: string | undefined, deps: Deps) {
     throw err;
   }
   try {
-    return { source, project: loadSourceProject(source) };
+    const project = loadSourceProject(source);
+    project.sampleFiles = await loadSampleFiles(source, deps, project);
+    return { source, project };
   } catch (err) {
     if (err instanceof FetchFailure) throw describe(err.error);
     throw err;

@@ -27,6 +27,9 @@ Computer
  ├─ xpj.ts     gzip → 5 header lines → JSON
  ├─ parse.ts   JSON → song model (model.ts): tracks, pads, sequences, arrangement, locators, scenes, notes
  ├─ render.ts  text for the assistant: overview, notes per bar with chords, drum grid
+ ├─ sound.ts   "Pad sound" block: sample length, trigger mode, mute groups per pad
+ ├─ samples.ts sample files of a project (WAV headers from `<name>_[ProjectData]`), cached
+ ├─ wav.ts     WAV header → sample rate and frames
  ├─ CLI        mpc-bridge list | fetch | overview | sequence | material
  └─ MCP        mpc-bridge mcp: get_overview, get_sequence, get_material for the assistant
 ```
@@ -99,6 +102,13 @@ call, a transfer only if the file changed) and starts with the source line:
 `pads` takes pad labels (`A01`) or exact names from an earlier result (`Kick`, or the name of a sample on the pad); a
 partial name is not found. It needs exactly one drum kit in `tracks`.
 
+For a drum kit with `pads` (or any kit in a sequence or material result) the result ends with a "Pad sound" block: per
+pad how long its sample sounds, from which bar it sounds into the shown bars, trigger mode, voices, mute groups, and
+the sample's key and tempo. Lengths come from the WAV headers in `<name>_[ProjectData]` on the MPC: one more SSH call
+reads them, and the result is cached next to the local copy as `*.samples.json`. A local `.xpj` looks for
+`<name>_[ProjectData]` next to itself; a `.xpj` from `fetch` alone has no such folder and gives "Sample lengths
+unknown".
+
 The tool results are the text the CLI prints for the same arguments. If the MPC is not reachable, no project is open
 or the SSH setup is missing, the tool returns that message as an error; a song from an earlier read is never served.
 
@@ -109,7 +119,8 @@ Example question: "What is in the song right now, and what could the bass do in 
 - Settings inside plugins and outside gear: an octave or tuning set in a preset or on a synth. Results name these
   tracks in a "Pitch not read" line, and the assistant asks before giving register advice.
 - Keygroup zones and per-keygroup tuning; only the keygroup's Global transpose counts.
-- How long a drum sample sounds, and pad settings such as mute groups.
+- Chop slice bounds, tune without warp and envelopes: a pad with chops is "length unknown (slice N)", tuning without
+  warp is noted, envelopes are ignored. Without the sample folder no length is known at all.
 - Mixer, effects, routing and automation (automation events are only counted).
 - Song mode and audio tracks.
 - Anything not saved: the tools read the project file as last saved on the MPC.
@@ -223,6 +234,9 @@ mpc-bridge/
 │  ├─ parse.ts     raw JSON → song model
 │  ├─ theory.ts    key estimate, chord names, note lengths
 │  ├─ render.ts    text output (for assistants and the terminal)
+│  ├─ sound.ts     "Pad sound" block: lengths, trigger mode, mute groups
+│  ├─ samples.ts   sample files of a project: WAV headers, cache
+│  ├─ wav.ts       WAV header → rate and frames
 │  └─ cli.ts       command line
 ├─ test/           node:test, fixtures/ with real projects
 ├─ specs/          one folder per piece of work: requirements, design

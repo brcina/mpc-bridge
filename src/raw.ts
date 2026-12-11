@@ -13,6 +13,8 @@ export interface RawProject {
   tracks?: RawTrack[];
   sequences?: { key: number; value: RawSequence }[];
   sharedClipMatrixData?: RawScene[];
+  /** Every sample of the project; the program lists keep their own copy (not always). */
+  samples?: RawSampleEntry[];
   padPerformSettings?: { baseNote?: string; scaleType?: string; startOctave?: number };
 }
 
@@ -41,11 +43,44 @@ export interface RawProgram {
   padNoteMap?: { noteForPad?: Record<string, number> };
   drum?: { instruments?: RawInstrument[] };
   plugin?: { plugin?: { description?: RawPluginDescription; presetName?: string } };
-  samples?: { name?: string; path?: string; metadata?: { tempo?: number; rootNote?: number; key?: string } }[];
+  samples?: RawSampleEntry[];
+}
+
+export interface RawSampleEntry {
+  name?: string;
+  path?: string;
+  metadata?: { tempo?: number; rootNote?: number; key?: string };
+}
+
+/** `{ value0 … value3 }`: four pad numbers counted from 1, 0 = none. */
+export type RawTargets = Partial<Record<"value0" | "value1" | "value2" | "value3", number>>;
+
+export interface RawLayer {
+  active?: boolean;
+  sampleName?: string;
+  sampleFile?: string;
+  sliceIndex?: number;
+  sampleStart?: number;
+  sampleEnd?: number;
+  coarseTune?: number;
+  fineTune?: number;
+  pitch?: number;
+  sliceInfo?: { Start?: number; End?: number; LoopMode?: number; NumLoopRepeats?: number };
 }
 
 export interface RawInstrument {
-  layersv?: { active?: boolean; sampleName?: string; sampleFile?: string }[];
+  triggerMode?: number;
+  monophonic?: boolean;
+  polyphony?: number;
+  whichMuteGroup?: number;
+  muteTargets?: RawTargets;
+  simultPlayTargets?: RawTargets;
+  warpEnable?: boolean;
+  bpmLock?: boolean;
+  tempo?: number;
+  coarseTune?: number;
+  fineTune?: number;
+  layersv?: RawLayer[];
 }
 
 export interface RawPluginDescription {

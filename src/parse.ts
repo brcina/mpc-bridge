@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { decodeXpj, type XpjFile } from "./xpj.ts";
-import type { RawClip, RawProgram, RawProject, RawScene, RawSequence, RawTrack } from "./raw.ts";
+import type { RawClip, RawInstrument, RawProgram, RawProject, RawSampleEntry, RawScene, RawSequence, RawTargets, RawTrack } from "./raw.ts";
 import { fingerprint } from "./content.ts";
 import {
   DEFAULT_TIME_SIGNATURE,
@@ -13,11 +13,13 @@ import {
   playRange,
   pulsesPerBar,
   type Clip,
+  type Layer,
   type Locator,
   type Note,
   type Pad,
   type PadPerform,
   type Project,
+  type SampleInfo,
   type Scene,
   type Sequence,
   type Track,
@@ -44,7 +46,9 @@ export function loadProject(path: string): Project {
 
 export function parseProject(file: XpjFile): Project {
   const raw = file.data as RawProject;
-  const tracks = (raw.tracks ?? []).map(parseTrack);
+  const projectSamples = new Map<string, RawSampleEntry>();
+  for (const smp of raw.samples ?? []) if (smp.name?.trim() && !projectSamples.has(smp.name.trim())) projectSamples.set(smp.name.trim(), smp);
+  const tracks = (raw.tracks ?? []).map((t, i) => parseTrack(t, i, projectSamples));
   const indexByName = new Map<string, number>();
   for (const t of tracks) if (!indexByName.has(t.name)) indexByName.set(t.name, t.index);
 
@@ -66,6 +70,7 @@ export function parseProject(file: XpjFile): Project {
     sequences,
     scenes: (raw.sharedClipMatrixData ?? []).flatMap((r, i) => parseScene(r, i + 1, indexByName, current)),
     padPerform: parsePadPerform(raw.padPerformSettings),
+    sampleFiles: { get: () => "missing" },
   };
 }
 
@@ -84,12 +89,13 @@ function parseScene(raw: RawScene, number: number, indexByName: Map<string, numb
   return [{ number, name: raw.name ?? String(number), colour: raw.optionalColour, clips, lengthBars: Math.ceil(end / ppb) }];
 }
 
-function parseTrack(raw: RawTrack, index: number): Track {
+function parseTrack(raw: RawTrack, index: number, projectSamples: ReadonlyMap<string, RawSampleEntry>): Track {
   const program: RawProgram = raw.program ?? {};
   const programType = program.type ?? -1;
   const kind = KIND_BY_PROGRAM_TYPE[programType] ?? "unknown";
   const desc = program.plugin?.plugin?.description;
 
+  const pads = kind === "drum" ? parsePads(program) : [];
   return {
     index,
     name: raw.name ?? `Track ${index + 1}`,
@@ -105,10 +111,49 @@ function parseTrack(raw: RawTrack, index: number): Track {
     plugin: desc?.name
       ? { name: desc.name, preset: program.plugin?.plugin?.presetName || undefined }
       : undefined,
-    pads: kind === "drum" ? parsePads(program) : [],
-    samples: (program.samples ?? [])
-      .filter((s) => s.name)
-      .map((s) => ({ name: s.name!, tempo: s.metadata?.tempo, rootNote: s.metadata?.rootNote, key: s.metadata?.key || undefined })),
+    pads,
+    samples: trackSamples(program, pads, projectSamples),
+  };
+}
+
+const sampleInfo = (s: RawSampleEntry): SampleInfo => ({
+  name: s.name!.trim(),
+  tempo: s.metadata?.tempo,
+  rootNote: s.metadata?.rootNote,
+  key: s.metadata?.key || undefined,
+});
+
+/** The program's samples; a drum sample the program does not list is taken from the project's list (many programs have none). */
+function trackSamples(program: RawProgram, pads: readonly Pad[], projectSamples: ReadonlyMap<string, RawSampleEntry>): SampleInfo[] {
+  const out = (program.samples ?? []).filter((s) => s.name?.trim()).map(sampleInfo);
+  const known = new Set(out.map((s) => s.name));
+  for (const pad of pads) {
+    for (const name of pad.sampleNames) {
+      const entry = projectSamples.get(name);
+      if (entry && !known.has(name)) {
+        known.add(name);
+        out.push(sampleInfo(entry));
+      }
+    }
+  }
+  return out;
+}
+
+const targets = (t: RawTargets | undefined): number[] =>
+  [t?.value0, t?.value1, t?.value2, t?.value3].filter((v): v is number => typeof v === "number" && v > 0).map((v) => v - 1);
+
+function parseLayer(l: NonNullable<RawInstrument["layersv"]>[number]): Layer {
+  const file = l.sampleFile?.trim();
+  return {
+    sampleName: l.sampleName!.trim(),
+    ...(file && { sampleFile: file }),
+    sliceIndex: l.sliceIndex ?? 129,
+    start: l.sliceInfo?.Start ?? 0,
+    end: l.sliceInfo?.End ?? 0,
+    sampleTrim: (l.sampleStart ?? 0) !== 0 || (l.sampleEnd ?? 0) !== 0,
+    loopMode: l.sliceInfo?.LoopMode ?? 0,
+    loopRepeats: l.sliceInfo?.NumLoopRepeats ?? 0,
+    tuned: (l.coarseTune ?? 0) !== 0 || (l.fineTune ?? 0) !== 0 || (l.pitch ?? 0) !== 0,
   };
 }
 
@@ -117,11 +162,25 @@ function parsePads(program: RawProgram): Pad[] {
   const instruments = program.drum?.instruments ?? [];
   const pads: Pad[] = [];
   instruments.forEach((inst, index) => {
-    const sampleNames = (inst.layersv ?? [])
-      .filter((l) => l.active !== false && l.sampleName)
-      .map((l) => l.sampleName!.trim());
-    if (sampleNames.length === 0) return;
-    pads.push({ index, label: padLabel(index), note: notes[`value${index}`] ?? 36 + index, sampleNames });
+    const layers = (inst.layersv ?? []).filter((l) => l.active !== false && l.sampleName?.trim()).map(parseLayer);
+    if (layers.length === 0) return;
+    pads.push({
+      index,
+      label: padLabel(index),
+      note: notes[`value${index}`] ?? 36 + index,
+      sampleNames: layers.map((l) => l.sampleName),
+      triggerMode: inst.triggerMode ?? 0,
+      monophonic: inst.monophonic ?? false,
+      polyphony: inst.polyphony ?? 0,
+      muteGroup: inst.whichMuteGroup ?? 0,
+      muteTargets: targets(inst.muteTargets),
+      simultTargets: targets(inst.simultPlayTargets),
+      warp: inst.warpEnable ?? false,
+      bpmSync: inst.bpmLock ?? false,
+      tempo: inst.tempo ?? 0,
+      tuned: (inst.coarseTune ?? 0) !== 0 || (inst.fineTune ?? 0) !== 0,
+      layers,
+    });
   });
   return pads;
 }

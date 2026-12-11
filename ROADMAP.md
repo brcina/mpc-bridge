@@ -3,6 +3,9 @@
 Order and status of all work. Each entry links its spec folder in [`specs/`](specs/README.md).
 Phases: Idea → Requirements → Design → Ready → Build → Review → Done ([CONTRIBUTING.md](CONTRIBUTING.md#workflow)).
 
+**Ready** means: nothing left to decide. Once the user starts the build, it runs without further input up to the
+manual test. ✅ marks these entries.
+
 ## Now (v1)
 
 Done. Open points: [Follow-ups](#follow-ups).
@@ -11,8 +14,6 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] [016 Narrower queries](specs/016-narrower-queries/) · Phase: Review
-- [ ] [017 Sample length and pad settings](specs/017-sample-length-pad-settings/) · Phase: Idea
 - [ ] [019 Clip play range](specs/019-clip-play-range/) · Phase: Idea
 - [ ] Go through the [Follow-ups](#follow-ups) with the user: fix, move into a spec or drop, before v2 starts
 
@@ -38,6 +39,8 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 
 Small fixes and untested cases found along the way, done together later. Each names where it came from.
 
+- [ ] Polyphony 1: does one voice cut like mono? A pad with `polyphony` 1 and `monophonic` false prints `poly 1` and
+      never cuts; 897 pads in the Bible projects have it. Device check needed. (Build review of 017, 2026-12-11)
 - [ ] Pad Perform settings missing from the file are reported as "no key set in Pad Perform", which is a wrong
       statement, not an error. The block is in all 8 known files; if it goes missing, a format change in a newer
       firmware is the likely cause (block `version` 6). Report "key unknown: Pad Perform settings missing in the
@@ -95,13 +98,25 @@ Small fixes and untested cases found along the way, done together later. Each na
       tool, but are only visible as string literals. (1) Generate `docs/assistant-interface.md` from the code
       (`npm run docs`), a test fails when it is out of date, the README explains why the texts matter and links it.
       (2) Then shorten the instructions (grown sentence by sentence, grouped since 015) and check with a few test
-      questions that the assistant behaves the same. A small spec after 017. (Review of 015, 2026-12-11)
-- [ ] 16 Levels (one pad spread over 16 pads with stepped velocity, tune, filter, attack or decay): not known how
-      notes played this way are stored, so the output may show them as plain notes of the source pad without the
-      change that makes them sound different. Every note in the fixtures has the same `articulation` (197) and
-      `modifierValue0…6`, so 16 Levels is not used there and the fields cannot be read from them (guess: the step is
-      in these fields). Check on the device: record one note per 16 Levels step for each type, save, compare the
-      events; then decide on a spec (likely next to 017 pad settings). (Daily use F4, 2026-12-05)
+      questions that the assistant behaves the same. Measure typical results first (characters, tokens on
+      Berlin-34) and cut what repeats, keeping labels in the lines: the output feels too long to the user, but
+      format codes explained only in the description are read less reliably. A small spec after 017. (Review of 015,
+      2026-12-11)
+- [ ] 16 Levels (one pad spread over 16 pads with stepped tune, velocity, filter, decay …): the output shows such notes
+      as plain notes of the source pad. Known from the MPC Bible 3 (pp. 479–485) and its 76 projects: notes stay on
+      the source pad and note; the change is in the note itself, `selectedModifierType` ("Tuning (coarse)",
+      "Tuning (fine)", "Env Decay", "Cutoff" seen), `modifierActiveStateN` and `modifierValueN` (coarse tune: 0.5 = none,
+      steps of 0.0125 seen). Not known: the scale of each value, the other types. A tune step changes the sounding
+      pitch, so this matters for 015 (sounding pitch) more than for 017. Check on the device: one note per step for
+      tune and velocity, save, read. (Daily use F4, 2026-12-05; file facts 2026-12-06)
+- [ ] Chop slices: a pad that plays a slice from Chop Mode (`sliceIndex` below 128, 207 layers in the Bible
+      projects) shows `length unknown` (017/D9). Find where the slice bounds are stored. (Spec 017, 2026-12-06)
+- [ ] Automation: the overview only counts automation events (`parameter` numbers unknown). Which parameters are
+      automated, and does it change how a pad sounds? Split off from 017. (Spec 017, 2026-12-06)
+- [ ] Tuned pads: a layer with tune not 0 and warp off plays longer or shorter; 017 shows
+      `tuned, length not adjusted` (017/D11). Work the tune into the length. (Spec 017 review, 2026-12-09)
+- [ ] Note off with Pad Loop: what a looping note-off pad does after the note ends; 017 shows
+      `loops after note end, length unknown` (017/D5). Check on the device. (Spec 017 review, 2026-12-11)
 
 ## Under observation
 
@@ -127,6 +142,10 @@ not, and how to check. An entry leaves the list with a finding (→ Follow-ups o
 
 ## Done
 
+- [x] [017 Sample length and pad settings](specs/017-sample-length-pad-settings/) (2026-12-11, PR #8): "Pad sound"
+      block with length from the WAV header, trigger mode, mono/poly, mute groups
+- [x] [016 Narrower queries](specs/016-narrower-queries/) (2026-12-11, PR #7): `pads` on both note tools, `bars` on
+      material
 - [x] [015 Sounding pitch](specs/015-sounding-pitch/) (2026-12-11, PR #6): sounding pitch from track, keygroup and
       sequence transpose, track velocity, "Pitch not read" line
 - [x] [004 MCP server](specs/004-mcp-server/) (2026-11-30, PR #3): three read-only tools for the song open on the MPC;

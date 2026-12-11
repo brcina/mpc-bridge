@@ -4,13 +4,9 @@ import { padList, padNames, padTitle, parsePadLabel, rowLabels, selectPads, shor
 import { loadProject } from "../src/parse.ts";
 import type { Pad, Track } from "../src/model.ts";
 import { fixture } from "./fixture.ts";
+import { makePad } from "./helpers.ts";
 
-const pad = (index: number, note: number, sampleNames: string[]): Pad => ({
-  index,
-  label: `${String.fromCharCode(65 + Math.floor(index / 16))}${String((index % 16) + 1).padStart(2, "0")}`,
-  note,
-  sampleNames,
-});
+const pad = (index: number, note: number, sampleNames: string[]): Pad => makePad(index, note, sampleNames);
 
 const kit = (pads: Pad[]): Track => ({
   index: 0, name: "Kit", kind: "drum", programType: 0, programName: "Kit", mute: false, volume: 1, pan: 0.5, transposition: 0, keygroupTranspose: 0, velocityScale: 1,
