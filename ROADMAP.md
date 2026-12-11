@@ -19,8 +19,8 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 
 ## Then (v2: Lua script on the MPC)
 
-- [ ] [005 Sign and install a Lua script](specs/005-script-signing/) · Phase: Idea (grill phase started 2026-12-11; salt
-      found, cut down to a Hello World proof, device check D4 a passed 2026-12-11, branch not merged yet)
+- [ ] [005 Hello World: a signed Lua script runs on the MPC](specs/005-script-signing/) · Phase: Review (device check
+      passed 2026-12-11)
 - [x] [025 Build and sign a Lua script](specs/025-script-build/) · Phase: Done (merged 2026-12-11)
 - [ ] [026 Deploy and remove a Lua script](specs/026-script-deploy/) · Phase: Idea (draft, not reviewed)
 - [ ] [006 Probe: `mpc.exporter` and `project.Save`](specs/006-probe-exporter-save/) · Phase: Idea

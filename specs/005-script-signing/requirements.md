@@ -30,7 +30,8 @@ Akai documents none of this; sources are the community notes in `../refs/mpc-con
 - `.ini`: first line `[info]`; `device`, `manufacturer`, `script`, `scriptVersion=1.0` (MAJOR.MINOR only), `checksum`,
   optional `input=`/`output=` (ALSA sequencer port names). A refused script is skipped **silently**.
 - Scripts are read when the MPC app starts: `systemctl restart acvs`, which **closes the open project**. No reload.
-- Without `input=`/`output=` the script's main chunk runs at every start, no controller needed.
+- Without `input=`/`output=` the script's main chunk runs at every start, no controller needed. The loader calls
+  `<script name>.OnLoad` anyway (device check (a) below).
 - `print()` goes to `journalctl -u acvs`. `io`/`os` are nil; `mpc.project.Save` and `mpc.exporter.*` are listed in
   the API but untested (spec 006).
 - Risks: a script can abort the app (project calls with a popup open); no boot block or safe mode reported. Removal:
@@ -38,14 +39,25 @@ Akai documents none of this; sources are the community notes in `../refs/mpc-con
 
 ## Open questions
 
-**Device check, done 2026-12-11** (b and c; a open, see D4):
+**Device check, done 2026-12-11** (a, b and c):
 
 - (b) A folder `Devices/mpc-bridge-check/` with `check.lua`/`check.ini` and a deliberately wrong checksum: after
   `systemctl restart acvs`, the journal shows no trace of the script (no print line, no error). Confirmed silent.
 - (c) The folder removed, `systemctl restart acvs` again: the app comes back active, only the usual boot noise
   (Sentry, an unreachable IPv6 address, a USB gadget setup message), nothing tied to the change.
-- (a) not done yet, no longer blocked: the salt is available (Q1), so a correctly signed minimal script can be made
-  and the load test run, each write command agreed with the user first.
+- (a) **Passed 2026-12-11.** The minimal script [`tools/hello/hello.lua`](tools/hello/hello.lua) with its template
+  `hello.ini.in`, built with `mpc-bridge script build` ([025](../025-script-build/requirements.md)) and copied to
+  `/nvme/MPC Documents/Devices/mpc-bridge/`: after `systemctl restart acvs` the journal shows
+  `[mpc-bridge] hello world, script version 1` three seconds later. The checksum of that build was
+  `55b57a13fd1c87df5ff263e5e8cb38e35f4caa6d88f9dade25a0e3c4c77a244d`. The file on the device equalled the build
+  (SHA-256 compared). An earlier, minified build of the same script loaded as well (19:59).
+- (c) repeated for the valid script **(passed 2026-12-11)**: folder deleted, `systemctl restart acvs`, the app is
+  active again and the journal has no trace of the script.
+- **Found in (a):** the loader calls `<script name>.OnLoad` even for a script without `input=`/`output=`. It creates
+  the global table named like the script file itself (Akai's `mpkMiniMkIV.lua` declares none; its comment: "Device name
+  must match filename") and expects the function in it. Without `function hello.OnLoad()` the journal shows
+  `lua call failed: hello.OnLoad : Error: attempt to call a nil value`: harmless, the main chunk still ran. A global
+  `function OnLoad()` does **not** satisfy it. With `function hello.OnLoad() end` the message is gone.
 
 - Q1 The salt: **resolved 2026-12-11.** The static approaches are dead: `sign_script.py`'s offsets cover only
   3.10.0.23/3.10.0.49, the community never located the 3.10.1.x offset ("not located", deliberately withheld), and
@@ -74,9 +86,9 @@ Akai documents none of this; sources are the community notes in `../refs/mpc-con
   and self-verifying, which a table of offsets is not.
 - **D3 001 is not a precondition.** At home the open SSH of developer mode is the accepted state (README); 001 matters
   before travelling with developer mode on. — _because_ 005 adds no new network access, only uses the existing one.
-- **D4 Device check, step by step.** On our 3.10.1.12, with a hand-signed minimal script: (a) it loads and logs after a
+- **D4 Device check, step by step.** On our 3.10.1.12, with a minimal script signed by `script build` (025): (a) it loads and logs after a
   restart, (b) a wrong checksum is skipped silently (done), (c) removing the folder and restarting brings the app back
-  cleanly (done for the wrong-checksum folder; repeated for the valid one). Every write command (copy, delete,
+  cleanly (done for both the wrong-checksum and the valid folder). Every write command (copy, delete,
   restart) is agreed with the user before it runs, and the user saves the open project first. — _because_ a restart
   closes the open project and a script may abort the app.
 - **D5 The result is recorded.** The outcome of (a) goes into Facts with the date, together with the minimal script
@@ -93,10 +105,22 @@ Akai documents none of this; sources are the community notes in `../refs/mpc-con
 
 ## Acceptance criteria
 
-- [ ] D2: `find_salt.py` finds the salt on 3.10.1.12 and verifies it against both Akai pairs (done 2026-12-11).
-- [ ] D4 (a): after `systemctl restart acvs`, `journalctl -u acvs --since <restart>` shows the minimal script's line
+- [x] D2: `find_salt.py` finds the salt on 3.10.1.12 and verifies it against both Akai pairs (done 2026-12-11).
+- [x] D4 (a): after `systemctl restart acvs`, `journalctl -u acvs --since <restart>` shows the minimal script's line
       with its version.
-- [ ] D4 (b): a wrong checksum leaves no trace in the journal (done 2026-12-11).
-- [ ] D4 (c): after deleting the folder and restarting, the app is back and the line does not appear since that
+- [x] D4 (b): a wrong checksum leaves no trace in the journal (done 2026-12-11).
+- [x] D4 (c): after deleting the folder and restarting, the app is back and the line does not appear since that
       restart.
-- [ ] D5: the working minimal script and `.ini` are in the spec folder, the result is under Facts with the date.
+- [x] D5: the working minimal script and `.ini` are in the spec folder, the result is under Facts with the date.
+
+## Outcome
+
+A signed script runs on the Live III with firmware 3.10.1.12, and removing it leaves no trace. The whole chain is
+proven: the salt read from the running app (`tools/find_salt.py`), `sha256(lua ‖ salt)`, the `.ini` rules, the place
+`/nvme/MPC Documents/Devices/<folder>/`, the loader. Both a minified and an unminified build loaded; a wrong
+checksum is skipped silently; deleting the folder and restarting is clean.
+
+**For 006 to 009 and 026:** a device script that is a plain `.lua` needs `function <name>.OnLoad() end` (the table is
+created by the loader), else the journal shows a harmless error at every start. Nothing was shown about aborts by a
+faulty script, `print` inside callbacks or the 36-character salt on other firmware (the method does not depend on an
+offset, but it was only run on 3.10.1.12).
