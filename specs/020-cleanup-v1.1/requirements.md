@@ -32,6 +32,9 @@ None (settled with the user, 2026-12-11).
 - The discovery script prints a `MOUNT` line for every folder under `/media`, mounted or not; `driveInfo` numbers
   unlabelled drives by their position among all of them. `/proc/mounts` writes a space in a path as `\040`, so the
   script never matches such a mount point and finds no label.
+- Found in the build: `awk -v m="$d"` reads backslash escapes in the path, so a path with a backslash never
+  matched either; the path now goes in through the environment (`ENVIRON`). Checked with the MPC's BusyBox awk
+  (2026-12-11, read-only, script over stdin).
 
 **Decisions**
 

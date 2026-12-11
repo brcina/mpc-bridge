@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildProjects, parseListing } from "../src/projects.ts";
+import { buildProjects, driveInfo, parseListing } from "../src/projects.ts";
 import {
   classify,
   discover,
@@ -144,10 +144,13 @@ test("003/D18: the discovery script run with local sh lists the right files and 
     `<?xml version="1.0"?>\n<PROPERTIES>\n  <VALUE name="lastProjectPath" val="${base}/media/disk-a/Projects/Tom&apos;s song.xpj"/>\n</PROPERTIES>\n`,
   );
 
+  writeFileSync(join(base, "mounts"), `/dev/sdz1 ${base}/media/disk-a exfat rw 0 0\n`);
   const script = discoveryScript([], {
     media: join(base, "media"),
     nvme: join(base, "nvme"),
     currentProject: settings,
+    mounts: join(base, "mounts"),
+    byLabel: join(base, "by-label"),
   });
   try {
     const out = execFileSync("sh", ["-s"], { input: script, encoding: "utf8" });
@@ -173,6 +176,43 @@ test("003/D18: the discovery script run with local sh lists the right files and 
   } finally {
     chmodSync(join(base, "media/disk-a/Projects/locked"), 0o755);
   }
+});
+
+test("020/D7: the script lists only mount points and finds the label of a mount path with a space", () => {
+  const base = mkdtempSync(join(tmpdir(), "mpc-bridge-drives-"));
+  for (const d of ["media/My SSD", "media/back\\slash", "media/stick", "media/not-mounted", "by-label", "dev"])
+    mkdirSync(join(base, d), { recursive: true });
+  writeFileSync(join(base, "dev/sdb1"), "");
+  writeFileSync(join(base, "dev/sdc1"), "");
+  writeFileSync(join(base, "dev/sdd1"), "");
+  symlinkSync(join(base, "dev/sdd1"), join(base, "by-label/Back"));
+  symlinkSync(join(base, "dev/sdb1"), join(base, "by-label/Black\\x20SSD"));
+  // /proc/mounts writes a space in a path as \040
+  writeFileSync(
+    join(base, "mounts"),
+    [
+      `${base}/dev/sdb1 ${base.replace(/ /g, "\\040")}/media/My\\040SSD exfat rw 0 0`,
+      `${base}/dev/sdc1 ${base.replace(/ /g, "\\040")}/media/stick vfat rw 0 0`,
+      // a backslash is \134; awk -v would also read "\s" in the path as an escape
+      `${base}/dev/sdd1 ${base.replace(/ /g, "\\040")}/media/back\\134slash exfat rw 0 0`,
+      "",
+    ].join("\n"),
+  );
+  const script = discoveryScript([], {
+    media: join(base, "media"),
+    nvme: join(base, "nvme"),
+    currentProject: join(base, "none"),
+    mounts: join(base, "mounts"),
+    byLabel: join(base, "by-label"),
+  });
+  const listing = parseListing(execFileSync("sh", ["-s"], { input: script, encoding: "utf8" }));
+  assert.deepEqual(listing.mounts, [
+    { path: join(base, "media/My SSD"), label: "Black SSD" },
+    { path: join(base, "media/back\\slash"), label: "Back" },
+    { path: join(base, "media/stick"), label: "" },
+  ]);
+  // the only unlabelled drive is drive 1, whatever sorts before it
+  assert.equal(driveInfo(join(base, "media/stick/Projects/a.xpj"), listing.mounts).label, "drive 1");
 });
 
 // ---- 017: WAV headers over SSH ----

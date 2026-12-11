@@ -68,10 +68,11 @@ export function parseListing(text: string): Listing {
 
 export function driveInfo(path: string, mounts: Mount[]): { label: string; key: string } {
   const sorted = [...mounts].sort((a, b) => (a.path < b.path ? -1 : 1));
-  const i = sorted.findIndex((m) => path === m.path || path.startsWith(m.path + "/"));
-  if (i < 0) return { label: "internal", key: "internal" };
-  const m = sorted[i]!;
+  const m = sorted.find((m) => path === m.path || path.startsWith(m.path + "/"));
+  if (!m) return { label: "internal", key: "internal" };
   if (m.label) return { label: m.label, key: m.label };
+  // numbered among the unlabelled drives only, so the only one is "drive 1" (020/D7)
+  const i = sorted.filter((d) => !d.label).indexOf(m);
   // The position changes when a drive is unplugged, so the folder key comes from the mount name instead.
   const hash = createHash("sha256").update(basename(m.path)).digest("hex").slice(0, 8);
   return { label: `drive ${i + 1}`, key: `drive-${hash}` };
