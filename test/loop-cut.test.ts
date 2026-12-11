@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { decodeXpj } from "../src/xpj.ts";
 import { parseProject } from "../src/parse.ts";
 import { audibleNotes, DEFAULT_TIME_SIGNATURE as sig, type Project } from "../src/model.ts";
-import { describeKeyOfClips } from "../src/theory.ts";
+import { describeKeyOfClips, estimateKey } from "../src/theory.ts";
+import { hits } from "../src/sound.ts";
 import { materialText } from "../src/views.ts";
 import { renderMelodic } from "../src/render.ts";
 import { fixture } from "./fixture.ts";
@@ -77,4 +78,18 @@ test("023/D2: a chord with a cut note names the written lengths after its length
   });
   const out = renderMelodic([n(48, 1920, 3840), n(55, 1920)], sig);
   assert.match(out, /\nBar 1: 1 \[C2 G2\][^\n]* 1\/2 v100 cut at loop end, written 1\/1,1\/2$/);
+});
+
+test("023/D1: the key estimate weighs the played length", () => {
+  const cut = audibleNotes(bass(load((raw) => (raw.loopEndPulses = LOOP_END))));
+  const written = cut.map((n) => ({ ...n, length: n.writtenLength ?? n.length }));
+  assert.notEqual(estimateKey(cut)!.score, estimateKey(written)!.score);
+});
+
+test("023/D1: a Note On hit of a cut note ends at the loop end", () => {
+  const note = { ...audibleNotes(bass(load((raw) => (raw.loopEndPulses = LOOP_END)))).at(-1)! };
+  const pad = { note: note.note, triggerMode: 2, monophonic: false, polyphony: 0, layers: [] } as any;
+  // a sample longer than the note: the hit ends with the played note
+  const h = hits(pad, [note], { pulses: { min: 10000, max: 10000 }, notes: [] } as any)[0]!;
+  assert.equal(h.end, LOOP_END);
 });

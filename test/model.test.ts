@@ -876,8 +876,10 @@ test("023/D8: a tag in a scene or sequence name sets that line's key before Pad 
   const seq = renderSequence(p, seqOf(p), selectRange(seqOf(p)) as ChosenRange);
   // D Dorian has no D#: the note 63 is outside
   assert.match(seq, /Whole sequence: key D Dorian \(sequence name\) · outside the scale: D# /);
-  // the project line keeps Pad Perform
-  assert.match(renderOverview(p).split("\n")[0]!, /key unknown: Pad Perform saved as Chromatic/);
+  // the project line keeps Pad Perform; the overview's line for the sequence uses its tag
+  const overview = renderOverview(p);
+  assert.match(overview.split("\n")[0]!, /key unknown: Pad Perform saved as Chromatic/);
+  assert.match(overview, /\n {5}key D Dorian \(sequence name\) · outside the scale: D# /);
 });
 
 test("023/D9: fittingScales lists every scale and root holding all notes, common scales first", () => {

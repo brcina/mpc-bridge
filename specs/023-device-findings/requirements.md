@@ -45,11 +45,11 @@ a tag in a sequence or scene name (D8), plus a line of fitting scales (D9).
 - **D2** The note list shows the played length and marks a cut note: `3 D3 1/2 v127 cut at loop end, written 1/1`
   (lengths as today, in whole notes). In a chord the cut length stands in the chord's length list and the mark
   follows it with the written lengths in the same form: `[C3 G3] 1/2 v100 cut at loop end, written 1/1,1/2`
-  (here only C3 was cut). — _because_ the user enters notes by hand and needs the written length, while
+  (here only C3 was cut). Muted notes in a chord count for neither list, as today. — _because_ the user enters notes by hand and needs the written length, while
   advice needs the sounding one.
 - **D3** Clips with loop off, Arrange clips and sequence loops keep today's lengths. — _because_ only a scene clip with
   loop on was checked; the rest is a follow-up.
-- **D4** `scaleType` "Chromatic" means the key is unknown, not "no key set". Every line that shows the Pad Perform key (project, sequence, scene) says
+- **D4** `scaleType` "Chromatic" means the key is unknown, not "no key set". Every line that shows the Pad Perform key (project, sequence, scene, and the overview's line per sequence) says
   `key unknown: Pad Perform saved as Chromatic, which the MPC also stores for Blues, Flamenco, Gypsy, Hungarian Gypsy,
 Persian, Major Bebop and Whole Tone`. The estimate from the notes stays as today. A missing setting keeps today's
   text. — _because_ the file cannot tell Chromatic from these seven (022 test 3), and "no key set" would let the
@@ -73,8 +73,7 @@ Persian, Major Bebop and Whole Tone`. The estimate from the notes stays as today
   `key A Dorian (scene name)`. A tag that cannot be read stays visible: `key tag "[A Dorien]" not read`, then the line
   falls back to Pad Perform: `key tag "[A Dorien]" not read · key unknown: Pad Perform saved as Chromatic, …`. The first
   `[...]` in a name counts as a tag, whatever it holds. A scene line reads only the scene's name, a sequence line only
-  the sequence's; scenes are shared by all sequences, so a sequence tag does not reach them. The project line keeps
-  Pad Perform only. — _because_ the MPC saves names reliably, a
+  the sequence's; scenes are shared by all sequences, so a sequence tag does not reach them. The project line keeps Pad Perform only; the overview's line per sequence uses the sequence's tag and names it. — _because_ the MPC saves names reliably, a
   bridge may well be in another scale than the verse, and Pad Perform holds one key for the whole project; brackets
   keep a title like "Late Night Blues" from being read as a key.
 - **D9** Where a key line is shown (sequence, scene) and there are enough notes for an estimate (at least three pitch

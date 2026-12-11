@@ -118,13 +118,13 @@ export interface Hit {
   cut?: number;
 }
 
+/** A Note Off hit of a note cut at the loop end: whether the MPC starts it at the loop end is not known. */
+const NOTE_OFF_CUT = "starts at note end, unknown when the note is cut at the loop end";
+
 /**
  * One hit per sounding note on the pad, in time order (D5). `notes` are all audible notes of the clip; `offset` moves
  * the note times onto the timeline of the window.
  */
-/** A Note Off hit of a note cut at the loop end: whether the MPC starts it at the loop end is not known. */
-const NOTE_OFF_CUT = "starts at note end, unknown when the note is cut at the loop end";
-
 export function hits(pad: Pad, notes: readonly Note[], length: Length, offset = 0): Hit[] {
   const own = notes.filter((n) => n.note === pad.note && !n.muted).sort((a, b) => a.time - b.time);
   const len = length.pulses?.max;

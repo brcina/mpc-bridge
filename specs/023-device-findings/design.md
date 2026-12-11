@@ -110,13 +110,13 @@ estimate (enough notes). `keyLine` appends `notes fit: <first five> (+N more)` o
 
 ## Testing
 
-- `model.test.ts`: `audibleNotes` cuts in a looped clip, sets `writtenLength`; a `once` and an `unknown` range keep the
-  length.
-- `render.test.ts`: single note and chord with the cut flag; key lines for tag, bad tag, Chromatic, missing; fit line
-  with several fits, more than five, none.
-- `theory.test.ts`: `keyTag` (sharps, flats, case, spaces, no brackets, bad name); `fittingScales`; Aeolian scale check.
+- `loop-cut.test.ts`: `audibleNotes` cuts in a looped clip and sets `writtenLength`; loop off and an unknown range keep
+  the length; share outside the scale, estimate weights and a Note On hit end with a cut note; single note and chord
+  with the cut flag.
+- `model.test.ts`: key lines for tag, bad tag, Chromatic, missing, also the overview's sequence line; fit line with
+  several fits, more than five, none; `keyTag`, `fittingScales`, Aeolian, `padPerformChromatic`.
 - `sound.test.ts`: Note Off with Pad Loop gives `starts at note end` and a length; a cut Note Off note gives unknown.
-- `parse.test.ts`: `padPerformChromatic`.
+- `mcp.test.ts`: the instructions name the tag (D11).
 - Fixture: none new; a looped clip with a note past its end is built in the test from `Berlin-34-clip-start.xpj`'s clip
   data, as in 019.
 
