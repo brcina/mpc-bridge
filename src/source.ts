@@ -6,12 +6,15 @@ import { discover, transfer, type SshRunner } from "./device.ts";
 import { FetchFailure } from "./errors.ts";
 import { copyIsCurrent, copyPath, saveCopy } from "./copy.ts";
 import { samplesDirName } from "./samples.ts";
+import type { SyntaxCheck } from "./script.ts";
 import { buildProjects, chooseByName, projectNameOf, type DeviceProject, type Projects } from "./projects.ts";
 
 export interface Deps {
   run: SshRunner;
   now: () => Date;
   env: Record<string, string | undefined>;
+  /** Lua syntax check for `script build`; the default uses `luac` when installed. */
+  syntaxCheck?: SyntaxCheck;
 }
 
 export interface ResolvedSource {

@@ -65,7 +65,7 @@ assistant say it does not know. Introduced with 017 (2026-12-06).
 ### Requirements review
 
 After the grill phase and before the user approves, a separate agent reviews `requirements.md` in a fresh context
-(Opus). It knows nothing of the grill conversation and gets only the spec, the specs it touches, the findings that
+(Sonnet). It knows nothing of the grill conversation and gets only the spec, the specs it touches, the findings that
 started it, the file format, the current code and the sample projects. It looks for contradictions (inside the spec,
 with other specs, with today's behaviour), gaps (cases no decision covers), criteria that cannot be tested or do not
 trace to a decision, wrong facts, and implementation detail. It changes nothing. The assistant sorts the findings
@@ -148,7 +148,7 @@ little.
 The review found real bugs the tests had missed in every pull request; the spec check is noisier but cheap to sort
 and catches contradictions between stacked specs before the build.
 
-- **Requirements review** after the grill phase with Opus, in a fresh context ([above](#requirements-review)).
+- **Requirements review** after the grill phase with Sonnet, in a fresh context ([above](#requirements-review)).
 - **Spec check** before the build: a small model (Haiku) reads `requirements.md` and `design.md` and lists what is
   unclear, no code. A weaker model fills fewer gaps with its own assumptions, so ambiguities surface.
 - **Build** with Sonnet.

@@ -144,6 +144,7 @@ node src/cli.ts fetch    [project]                                       # copy 
 node src/cli.ts overview [project|file.xpj]                              # sequences, locators, key, material
 node src/cli.ts sequence [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--pad a,b] [--steps 16|32]
 node src/cli.ts material [project|file.xpj] <scene> [--bars 3-4] [--track a,b] [--pad a,b] [--steps 16|32]   # clips of a scene
+node src/cli.ts script build <source.lua> [--out folder] [--salt-file file]   # sign a Lua device script (no MPC needed)
 node src/cli.ts mcp                                                      # MCP server on stdio (see above)
 ```
 
@@ -167,6 +168,14 @@ at 1) or by name (also partial, case-insensitive). Unknown names exit with statu
 Each project has one local copy under `~/.cache/mpc-bridge/`; it is transferred again only when the file on the MPC
 changed (size or time). Every command needs the MPC: when it is unreachable there is no song, only a message (exit 3);
 a copy from before is never used instead.
+
+`script build` is the one command that does not touch the MPC. It signs a Lua script, so the MPC app
+accepts it as a device script: `<name>.lua` and a template `<name>.ini.in` (with `checksum=PLACEHOLDER`) go in,
+`build/<name>.lua` (a copy of the source) and `build/<name>.ini` come out. The signature needs the script-signing salt of your own MPC, read
+from `--salt-file`, else the environment variable `MPC_SALT`, else the file `~/.config/mpc-bridge/salt` (mode 0600).
+The salt belongs to Akai and is never printed or committed ([ADR 0005](docs/adr/0005-signing-salt-stays-local.md)).
+The build refuses what the loader would skip silently (a wrong `scriptVersion`, a missing `[info]` line) and checks the
+syntax with `luac` when it is installed.
 
 Exit codes: 0 ok, 1 not found, 2 usage or invalid configuration, 3 MPC not reachable or SSH problem, 4 invalid `.xpj`,
 5 local error (a file on this computer cannot be read or written) or an unexpected error.
@@ -286,6 +295,7 @@ mpc-bridge/
 │  ├─ sound.ts     "Pad sound" block: lengths, trigger mode, mute groups
 │  ├─ samples.ts   sample files of a project: WAV headers, cache
 │  ├─ wav.ts       WAV header → rate and frames
+│  ├─ script.ts    build and sign a Lua device script
 │  └─ cli.ts       command line
 ├─ scripts/        docs.ts: npm run docs
 ├─ test/           node:test, fixtures/ with real projects
