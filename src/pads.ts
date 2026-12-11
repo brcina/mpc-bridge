@@ -71,7 +71,7 @@ export function selectPads(track: Track, refs: readonly string[]): PadSelection 
       index !== undefined
         ? track.pads.filter((p) => p.index === index)
         : track.pads.filter((p) => names.get(p.index)!.toLowerCase() === q || p.sampleNames.some((s) => s.toLowerCase() === q));
-    if (hits.length === 0 && !unknown.includes(ref)) unknown.push(ref);
+    if (hits.length === 0 && !unknown.some((u) => u.toLowerCase() === q)) unknown.push(ref);
     for (const p of hits) selected.add(p);
   }
   if (unknown.length) return { unknown };

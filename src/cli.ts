@@ -138,7 +138,7 @@ function buildProgram(deps: Deps, io: Io): Command {
     .argument("[project|file.xpj]")
     .option("--seq <N|name>", "sequence (default: the one selected on the MPC)")
     .addOption(new Option("--locator <name|slot>", "range from this locator to the next one").conflicts("bars"))
-    .option("--bars <from-to>", "bar range, e.g. 17-32")
+    .option("--bars <from-to>", "bar range, e.g. 17-32, numbered as the output shows them")
     .addOption(trackOption())
     .addOption(padOption())
     .addOption(stepsOption())
