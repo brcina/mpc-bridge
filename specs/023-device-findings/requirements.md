@@ -67,15 +67,16 @@ Persian, Major Bebop and Whole Tone`. The estimate from the notes stays as today
 - **D7** 019/D4's note "not checked on the device" is replaced by the 022 facts; 017/D5 points to D6 here; the
   glossary entries on note length are checked against D1.
 
-- **D8** A key tag in square brackets in a sequence or scene name, `[root scale]` (e.g. `Bridge [A Dorian]`, `Verse
-[C# Hungarian Gypsy]`), sets the key for that sequence or scene. Root as in Pad Perform (C, C#, … B, flats accepted
+- **D8** A key tag in a sequence or scene name, `##root scale##` or `[root scale]` (e.g. `Bridge ##A Dorian##`,
+  `Verse ##C# Hungarian Gypsy##`, `Bridge [A Dorian]`), sets the key for that sequence or scene. Root as in Pad Perform (C, C#, … B, flats accepted
   as today), scale a name from the table, case-insensitive. It goes before Pad Perform; the line names the source:
   `key A Dorian (scene name)`. A tag that cannot be read stays visible: `key tag "[A Dorien]" not read`, then the line
   falls back to Pad Perform: `key tag "[A Dorien]" not read · key unknown: Pad Perform saved as Chromatic, …`. The first
-  `[...]` in a name counts as a tag, whatever it holds. A scene line reads only the scene's name, a sequence line only
+  `##...##` or `[...]` in a name counts as a tag, whatever it holds; the error quotes it as written. A scene line reads only the scene's name, a sequence line only
   the sequence's; scenes are shared by all sequences, so a sequence tag does not reach them. The project line keeps Pad Perform only; the overview's line per sequence uses the sequence's tag and names it, or names an unreadable one; without a tag it names no key, as today. — _because_ the MPC saves names reliably, a
-  bridge may well be in another scale than the verse, and Pad Perform holds one key for the whole project; brackets
-  keep a title like "Late Night Blues" from being read as a key.
+  bridge may well be in another scale than the verse, and Pad Perform holds one key for the whole project; the
+  markers keep a title like "Late Night Blues" from being read as a key. `##` because the MPC's keyboard has no square
+  brackets (manual test, 2026-12-11); brackets stay for names typed elsewhere.
 - **D9** Where a key line is shown (sequence, scene) and there are enough notes for an estimate (at least three pitch
   classes, as today), a line names every scale in the table
   (all twelve roots) that holds all sounding notes: `notes fit: C Hungarian Gypsy, G Persian (+3 more)`, at most five,

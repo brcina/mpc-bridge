@@ -177,17 +177,18 @@ are hints, not rules.
 in Pad Perform, the MPC writes "Chromatic" into the project and reloads it with Chromatic (checked on MPC 3.10,
 2026-12-11). So "Chromatic" in the file gives `key unknown`. The other scales are saved.
 
-**Key tag in a name.** To state the key of a sequence or scene anyway, put it in square brackets in its name:
+**Key tag in a name.** To state the key of a sequence or scene anyway, put it between `##` in its name (the MPC's
+keyboard has no square brackets; `[...]` works too where it can be typed):
 
 ```
-Verse [C# Hungarian Gypsy]
-Bridge [A Dorian]
-Chorus [Eb Major]
+Verse ##C# Hungarian Gypsy##
+Bridge ##A Dorian##
+Chorus ##Eb Major##
 ```
 
 Root as on the MPC (`C`, `C#`, …, `B`; flats like `Eb` are accepted), then the scale name as in the Pad Perform list,
 case-insensitive. The tag applies to that sequence or scene and goes before Pad Perform, so a bridge can have its own
-scale. A tag that cannot be read is shown as such. Names without brackets are never read as a key.
+scale. A tag that cannot be read is shown as such. Names without `##…##` or `[…]` are never read as a key.
 
 Scale names the tag accepts, with their notes in semitones from the root:
 

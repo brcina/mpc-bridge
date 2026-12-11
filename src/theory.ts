@@ -275,14 +275,14 @@ export function fittingScales(notes: readonly Note[]): string[] {
 }
 
 /**
- * A key tag in a sequence or scene name: the first `[...]`, e.g. `Verse [C# Hungarian Gypsy]`. undefined without
- * brackets; `error` when the brackets hold no root and scale from the table.
+ * A key tag in a sequence or scene name: the first `##...##` or `[...]`, e.g. `Verse ##C# Hungarian Gypsy##` (the
+ * MPC's keyboard has no square brackets). undefined without one; `error` when it holds no root and scale from the table.
  */
 export function keyTag(name: string): { key: PadPerform } | { error: string } | undefined {
-  const m = /\[([^\]]*)\]/.exec(name);
+  const m = /##(.*?)##|\[([^\]]*)\]/.exec(name);
   if (!m) return undefined;
   const error = { error: `key tag "${m[0]}" not read` };
-  const t = /^\s*([A-Ga-g])([#b]?)\s+(.+?)\s*$/.exec(m[1]!);
+  const t = /^\s*([A-Ga-g])([#b]?)\s+(.+?)\s*$/.exec(m[1] ?? m[2]!);
   if (!t) return error;
   const written = t[1]!.toUpperCase() + t[2]!;
   const root = FLATS[written] ?? written;
