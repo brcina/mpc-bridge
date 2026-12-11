@@ -72,7 +72,7 @@ From daily use (2026-12-04).
   too. The grid row of a shared note names all its pads (`A01 Kick / A05 Kick 2`), and the result says once that they
   cannot be told apart. — _because_ the file does not tell them apart; saying it keeps the advice honest.
 - **D6** With `pads`, the track header names the selected pads after the kit (`### TrapSoul-Kit-JS Pure Love 90 F#m ·
-  Drum kit, 16 pads · pads A01 Kick · 8 notes`). Note counts, muted and hidden notes and notes off the grid count the
+Drum kit, 16 pads · pads A01 Kick · 8 notes`). Note counts, muted and hidden notes and notes off the grid count the
   selected pads only. A selected pad without notes in the range is named (`A01 Kick: no notes in bars 4–8`). With `pads`
   the track header and these lines always appear, even when no selected pad has a note in the range, except for a looped
   clip whose window is past its loop end (D7: only the loop line then); if the track has no clip in the scene, the
@@ -84,7 +84,7 @@ From daily use (2026-12-04).
   instead of the scene length (`## Scene 2 "Verse" · 5 clips · bars 3–4 · 130 BPM · material`). A clip's shown end is
   its end, or its loop end if it loops. Each clip is cut to the range; an end past a clip's shown end is cut to it
   without a message. For a looped clip, bars after its loop end are in range and say `Clip loops bars 1–4; later bars
-  repeat them.`, not "no notes". Clips with no bar in the range (only possible without loop) go into one line, as in
+repeat them.`, not "no notes". Clips with no bar in the range (only possible without loop) go into one line, as in
   `get_sequence` (`No notes in this range: Bass-2`). When no selected clip loops and the start is past the shown end of
   every one, the call is "not found" (a normal result) naming their bars; a looping clip always has bars in range. —
   _because_ the numbers the assistant reads are the numbers it can ask for; scenes have no song bars; and "no notes" for
