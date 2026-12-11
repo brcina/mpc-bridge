@@ -14,8 +14,8 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] Device questions: [Follow-ups C](#c--device-questions-research-first-then-one-device-session); research done
-      2026-12-11, the settled part built in 021; one device session for the rest
+- [ ] [022 Device questions](specs/022-device-questions/) · Phase: Requirements: one device session for the rest of
+      [Follow-ups C](#c--device-questions-research-first-then-one-device-session) and the chop test from 021
 - [ ] Spec: assistant interface, [Follow-ups B](#b--assistant-interface-one-spec-ends-with-conversation-tests);
       output format changes and assistant texts, checked together by conversation tests
 
