@@ -327,3 +327,25 @@ test("017/D3: warp with BPM Sync and pad tempo 0 is length unknown (pad tempo 0)
   const pad = padOf({ warp: true, bpmSync: true, tempo: 0 });
   assert.match(soundLine(pad, makeKit([pad]), [], len(pad), win(1, 1, 1)), /length unknown \(pad tempo 0\) · warp 0 BPM/);
 });
+
+const noFolder = { ...sampleFilesOf({}), unavailable: "Sample lengths unknown: no folder." };
+const blockNoFolder = (pad: Pad, notes: Note[], w = win(1, 1, 8)) =>
+  soundBlock({ track: makeKit([pad]), notes, shown: notes, files: noFolder, bpm: BPM, window: w });
+
+test("017/D4: sample folder missing: hits whose end never needed the sample keep their text", () => {
+  const on = padOf({ triggerMode: 2 });
+  assert.match(blockNoFolder(on, [note(0, 36, 240), note(960, 36, 960)])[1]!, / · note on · notes 1\/16–1\/4 long · poly$/);
+  const loop = padOf({ triggerMode: 2 }, { loopMode: 1 });
+  assert.match(blockNoFolder(loop, [note(0, 36, 1.5 * BAR)], win(2, 2, 8))[1]!, /from bar 1, sounds into bar 2/);
+});
+
+test("017/D4: sample folder missing: stretch and pad tempo 0 keep their text", () => {
+  assert.match(blockNoFolder(padOf({ warp: true, bpmSync: false }), [note(0)])[1]!, /length unknown \(stretch\)/);
+  assert.match(blockNoFolder(padOf({ warp: true, bpmSync: true, tempo: 0 }), [note(0)])[1]!, /length unknown \(pad tempo 0\)/);
+});
+
+test("017/D3, D4: a reason other than 'sample file not found' wins across layers", () => {
+  const pad = padOf({ layers: [layer(), layer({ sliceIndex: 2 })] });
+  assert.deepEqual(padLength(pad, noFolder, BPM).notes, ["slice 3"]);
+  assert.match(blockNoFolder(pad, [note(0)])[1]!, /length unknown \(slice 3\)/);
+});
