@@ -43,7 +43,9 @@ something else:
 
 ## Test 3: Seven scales
 
-Track "Keys" (Fabric Piano). Pad Perform: **Type Scales**, **Root C**. Each scale gets its own scene, in this order:
+Track "Keys" (Fabric Piano). Pad Perform: **Type Notes** (each pad one scale degree higher; not Chromatic, which
+puts all twelve notes on the pads and only lights the scale), **Root C**, **Banks: Continuous**. Each scale gets its own
+scene, in this order:
 
 | Scene | Scale           |
 | ----- | --------------- |
