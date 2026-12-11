@@ -1,9 +1,9 @@
 # Salt recovery tool
 
 `find_salt.py` recovers the MPC Lua device-script signing salt from a running
-MPC or Force over developer-mode SSH. It works on any firmware build because it
-reads the salt as a plain string from process memory instead of from a
-build-specific offset in `/usr/bin/MPC`.
+MPC or Force over developer-mode SSH. It reads the salt as a plain string from
+process memory instead of from a build-specific offset in `/usr/bin/MPC`, so it
+needs no offset table. It was run on firmware 3.10.1.12 only.
 
 ## Prerequisites
 
@@ -17,11 +17,11 @@ build-specific offset in `/usr/bin/MPC`.
 # salt is written to ~/.config/mpc-bridge/salt (mode 0600), not printed
 ```
 
-Then sign a script with the salt:
+`mpc-bridge script build` reads that file by default; to sign a script, see
+[spec 025](../../025-script-build/requirements.md):
 
 ```sh
-MPC_SALT="$(cat ~/.config/mpc-bridge/salt)" \
-  sign_script.py /dev/null myscript.lua myscript.ini
+mpc-bridge script build myscript.lua   # needs myscript.ini.in next to it
 ```
 
 ## How it works
