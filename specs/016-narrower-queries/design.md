@@ -60,8 +60,8 @@ Order in `sequenceText` and `materialText` (D3):
 1. sequence / scene not found (as today)
 2. tracks not found (as today)
 3. **pad checks** when `pads` has entries after trimming (empty list or empty strings: ignored):
-   - not exactly one track → `invalid`, `usage: true`:
-     `pads needs exactly one track in tracks: the drum kit.`
+   - no track → `invalid`, `usage: true`: `pads needs the drum kit in tracks.`
+   - several tracks → `invalid`, `usage: true`: `pads works on one drum kit; tracks names 2.`
    - drum plugin (`isDrumTrack` but not `kind === "drum"`) → `invalid`:
      `Drum Synth is a drum plugin and has no pads; ask for the whole track.`
    - other non-drum track → `invalid`: `Bass 1 is not a drum kit; pads work on drum kits only.`
@@ -150,6 +150,39 @@ CLI (D10): `--pad <a,b>` on `sequence` and `material` (split on `,` like `--trac
 `material`. Exit codes come from `printView` unchanged: `usage` → 2, other `invalid` and `notFound` → 1.
 
 README tool list: `pads` for both tools, `bars` for `get_material`.
+
+## Clarifications from the spec check (2026-12-11)
+
+- **Order of checks**: the D3 order applies to calls with `pads`. Without `pads` the order stays as today (range
+  before tracks).
+- **Material "not found"**: only when no selected clip loops and the start is past the shown end of every one (D7, as
+  written in "Material bars" above).
+- **Looped clip, empty window**: header, clip line and loop line, no pad lines, also with `pads` (exception written
+  into D6).
+- **"No notes in this range" with `pads`**: an entry with bars in the window is always rendered (header, pad lines),
+  even with 0 notes. A non-looped clip with no bar in the window goes into `No notes in this range: …` also with
+  `pads`, since it has no window to name bars for.
+- **Sequence with `pads`, no clip for the track in the arrangement**: as today for a track without a clip; no pad
+  lines.
+- **Material bars, all clips**: notes are cut to each clip's window for every entry, with or without `pads`: header
+  note count, muted and hidden counts, drum grid and melodic output.
+- **Bar numbers in material**: the numbers the output shows (`clipBars`), also when they are wrong for a clip that
+  starts after bar 1; 019 fixes that.
+- **Signatures**: `focus` and `bars` are fields of `RenderOptions`, not positional parameters. `clipBars(clip, sig)`
+  keeps its time signature; `selectMaterialBars(scene, clips, sig, text)`.
+- **Listed pads**: "all pads" in `padNames` means the listed pads (`Track.pads`, pads with a sample).
+- **Layer count**: `+1 layer` for two layers, `+N layers` from three.
+- **Shared-note line**: once per shared note in an entry; the lines under the header go: existing lines (clip line,
+  octave warning, hidden notes, same notes), then shared-note lines, then pad lines, then the grid.
+- **Grid resolution with `pads`**: `chooseSteps` uses the notes of the whole track in the window, so a pad has the
+  same grid as without `pads`.
+- **Same notes with `pads`**: `sameNotes` compares whole clips as today, unchanged by the focus.
+- **Messages per D3 case**: no track → `pads needs the drum kit in tracks.`; several → `pads works on one drum kit;
+tracks names 2.`; drum plugin and other track kinds as in step 3 above, by track name. Parameter names as in the
+  tools; the CLI prints the same text (004/D11).
+- **Names**: the stored form is a layer's sample name, the shown form is the short name (`padNames`); both match.
+- **CLI `--pad`**: split on `,` like `--track`; a name with a comma can only be given through the tools (accepted).
+- **Tests**: `test/render.test.ts` imports `shortPadNames` from `pads.ts` after the move.
 
 ## Errors
 

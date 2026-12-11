@@ -71,23 +71,24 @@ From daily use (2026-12-04).
 - **D5** Pads select by their note (see facts): a pad that shares its note with another pad brings that pad's notes
   too. The grid row of a shared note names all its pads (`A01 Kick / A05 Kick 2`), and the result says once that they
   cannot be told apart. — _because_ the file does not tell them apart; saying it keeps the advice honest.
-- **D6** With `pads`, the track header names the selected pads after the kit
-  (`### TrapSoul-Kit-JS Pure Love 90 F#m · Drum kit, 16 pads · pads A01 Kick · 8 notes`). Note counts, muted and
-  hidden notes and notes off the grid count the selected pads only. A selected pad without notes in the range is
-  named (`A01 Kick: no notes in bars 4–8`). With `pads` the track header and these lines always appear, even when no
-  selected pad has a note in the range; if the track has no clip in the scene, the result says
-  "No clips for the selected tracks." as today. Key estimate and chords stay off for drum kits, as today. — _because_ the
-  assistant must see that it looks at a part of the kit, and that silence on a pad is an answer, not a missing row.
+- **D6** With `pads`, the track header names the selected pads after the kit (`### TrapSoul-Kit-JS Pure Love 90 F#m ·
+  Drum kit, 16 pads · pads A01 Kick · 8 notes`). Note counts, muted and hidden notes and notes off the grid count the
+  selected pads only. A selected pad without notes in the range is named (`A01 Kick: no notes in bars 4–8`). With `pads`
+  the track header and these lines always appear, even when no selected pad has a note in the range, except for a looped
+  clip whose window is past its loop end (D7: only the loop line then); if the track has no clip in the scene, the
+  result says "No clips for the selected tracks." as today. Key estimate and chords stay off for drum kits, as today. —
+  _because_ the assistant must see that it looks at a part of the kit, and that silence on a pad is an answer, not a
+  missing row.
 - **D7** New parameter `bars` in `get_material` (changes 004/D13), same form as in `get_sequence` (`"3"`, `"3-4"`, a
   number is that bar). Bars are numbered as the output shows them for each clip. The scene header shows the range
   instead of the scene length (`## Scene 2 "Verse" · 5 clips · bars 3–4 · 130 BPM · material`). A clip's shown end is
   its end, or its loop end if it loops. Each clip is cut to the range; an end past a clip's shown end is cut to it
-  without a message. For a looped clip, bars after its loop end are in range and say
-  `Clip loops bars 1–4; later bars repeat them.`, not "no notes". Clips with no bar in the range (only possible
-  without loop) go into one line, as in `get_sequence` (`No notes in this range: Bass-2`). A start past the shown end
-  of every selected clip that does not loop is "not found" (a normal result) naming their bars. — _because_ the
-  numbers the assistant reads are the numbers it can ask for; scenes have no song bars; and "no notes" for a clip
-  that loops would read as silence.
+  without a message. For a looped clip, bars after its loop end are in range and say `Clip loops bars 1–4; later bars
+  repeat them.`, not "no notes". Clips with no bar in the range (only possible without loop) go into one line, as in
+  `get_sequence` (`No notes in this range: Bass-2`). When no selected clip loops and the start is past the shown end of
+  every one, the call is "not found" (a normal result) naming their bars; a looping clip always has bars in range. —
+  _because_ the numbers the assistant reads are the numbers it can ask for; scenes have no song bars; and "no notes" for
+  a clip that loops would read as silence.
 - **D8** `pads` combines with `bars` or with `locator` in `get_sequence`, and with `bars` in `get_material`. `bars` and
   `locator` stay exclusive (004/D17). — _because_ "the kick in bars 4 and 8" is the common question.
 - **D9** Tool descriptions: `get_material` says that `tracks` with one track gives that track's clip in the scene
