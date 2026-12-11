@@ -495,5 +495,12 @@ test("023/D1: a Note Off note cut at the loop end gives an unknown start", () =>
   const off = padOf({ triggerMode: 1 });
   const cut = { ...note(0, 36, 480), length: 240, writtenLength: 480 };
   const h = hits(off, [cut], len(off))[0]!;
-  assert.deepEqual([h.end, h.unknown], ["unknown", "starts at note end, unknown when the note is cut at the loop end"]);
+  assert.deepEqual(
+    [h.end, h.unknown],
+    ["unknown", "starts when the note ends, unknown when the note is cut at the loop end"],
+  );
+  // 024/D8: the pad line says so instead of "plays once"
+  const line = soundLine(off, makeKit([off]), [h], len(off), win(1, 1, 8));
+  assert.match(line, / · note off · starts when the note ends, unknown when the note is cut at the loop end · /);
+  assert.doesNotMatch(line, /plays once/);
 });

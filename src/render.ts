@@ -825,7 +825,7 @@ export function renderDrumGrid(
   }
 
   const out: string[] = [];
-  // the symbols are explained once in the result's header (`withLegends`); the step and muted notes differ per kit
+  // the symbols are explained once in the result's header (`hoistLegends`); the step and muted notes differ per kit
   out.push(`Grid: ${steps}th notes${notes.some((n) => n.muted) ? " · m = muted (not heard)" : ""}`);
   const perBeat = steps / sig.beatsPerBar;
   const ruler = Array.from({ length: sig.beatsPerBar }, (_, b) => String(b + 1).padEnd(perBeat, ".")).join("");
