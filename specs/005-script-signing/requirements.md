@@ -18,12 +18,12 @@ Akai documents none of this; sources are the community notes in `../refs/mpc-con
 `docs/findings/FINDINGS.md` §1, §10.1, §18, §35, `COMMUNITY.md` C5, C6, C9, C17), device-tested on Live III
 3.10.0.49–3.10.1.12. The 3.10 release notes name only "scripted controller integration" for two Akai keyboards.
 
-- Our unit runs **3.10.1.12** (the newest build the notes cover). Akai's own scripts: `/usr/share/Akai/SME0/Devices/Akai/`
+- The unit under test runs **3.10.1.12** (the newest build the notes cover). Akai's own scripts: `/usr/share/Akai/SME0/Devices/Akai/`
   (`mpkMiniMkIV`, `mpkMiniPlusII`, `.ini` + `.lua`). `/nvme/MPC Documents/Devices` does not exist yet.
 - User scripts: `<internal drive>/MPC Documents/Devices/<folder>/` with `.ini` and `.lua`; internal storage only.
 - `checksum = sha256(lua bytes ‖ 36-char salt)`, over the `.lua` only. The salt is the same value on 3.10.0.49–3.10.1.12
   (FINDINGS 30, COMMUNITY C9). On 3.10.0.x it sat XOR-obfuscated at a fixed offset in `/usr/bin/MPC`, but on 3.10.1.12
-  it is **not** stored as a plain static region there: a full XOR scan of our binary over all eight key phases found no
+  it is **not** stored as a plain static region there: a full XOR scan of its binary over all eight key phases found no
   36-char window reproducing an Akai checksum (the community's "not located", confirmed here on 2026-12-11). It is,
   however, present as a plain string in the **running MPC's process memory**. Akai's shipped scripts carry valid
   checksums, so any salt candidate can be verified against them.
@@ -62,13 +62,13 @@ Akai documents none of this; sources are the community notes in `../refs/mpc-con
 - Q1 The salt: **resolved 2026-12-11.** The static approaches are dead: `sign_script.py`'s offsets cover only
   3.10.0.23/3.10.0.49, the community never located the 3.10.1.x offset ("not located", deliberately withheld), and
   two home-grown binary scans (printable-run heuristic, then the `saltscan.py` algorithm) plus a full XOR scan over
-  all eight phases of our 3.10.1.12 binary found no window reproducing an Akai checksum. An old firmware file was not
+  all eight phases of the 3.10.1.12 binary found no window reproducing an Akai checksum. An old firmware file was not
   obtainable (JS-rendered Akai pages; the user declined a 3.9.x downgrade), and `/data/az01-update.img` postdates the
   running build. The salt is nonetheless unchanged since 3.10.0.49 (FINDINGS 30, COMMUNITY C9: a 3.10.0.49-salted
   script runs on a Force on 3.10.1.12), so it exists on the device, just not as a static region. **Solution:** read
   it from the **running MPC's process memory**, where it lives as a plain Lua string; the check
   sha256(lua ‖ salt) against Akai's own `checksum=` pins the exact value with no offset table and no XOR key. Proven
-  on our 3.10.1.12 unit: verified against both Akai pairs (`mpkMiniMkIV`, `mpkMiniPlusII`). Tool:
+  on the 3.10.1.12 unit: verified against both Akai pairs (`mpkMiniMkIV`, `mpkMiniPlusII`). Tool:
   [`tools/find_salt.py`](tools/README.md), strictly read-only on the device.
 
 ## Requirements
@@ -86,7 +86,7 @@ Akai documents none of this; sources are the community notes in `../refs/mpc-con
   and self-verifying, which a table of offsets is not.
 - **D3 001 is not a precondition.** At home the open SSH of developer mode is the accepted state (README); 001 matters
   before travelling with developer mode on. — _because_ 005 adds no new network access, only uses the existing one.
-- **D4 Device check, step by step.** On our 3.10.1.12, with a minimal script signed by `script build` (025): (a) it loads and logs after a
+- **D4 Device check, step by step.** On the 3.10.1.12 unit, with a minimal script signed by `script build` (025): (a) it loads and logs after a
   restart, (b) a wrong checksum is skipped silently (done), (c) removing the folder and restarting brings the app back
   cleanly (done for both the wrong-checksum and the valid folder). Every write command (copy, delete,
   restart) is agreed with the user before it runs, and the user saves the open project first. — _because_ a restart

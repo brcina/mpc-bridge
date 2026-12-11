@@ -5,8 +5,8 @@
 ## Context
 
 Controller scripts need `checksum = sha256(lua ‖ salt)`. The salt belongs to Akai and lives in the user's own MPC —
-on current firmware (3.10.1.x) as a plain string in the running process's memory rather than at a static offset in
-the binary (see spec 005, Q6).
+on firmware 3.10.1.12 (the only one checked) as a plain string in the running process's memory rather than at a static offset in
+the binary (see spec 005, Q1).
 
 ## Decision
 
@@ -16,4 +16,4 @@ to external services. The same applies to Akai binaries.
 ## Consequences
 
 - Signing only works with access to one's own MPC (SSH).
-- Code must never write the salt to a file inside the repo; `.gitignore` covers `*.salt` and `secrets/` as a safety net.
+- Code must never write the salt to a file inside the repo; `.gitignore` covers `salt`, `*.salt` and `secrets/` as a safety net.

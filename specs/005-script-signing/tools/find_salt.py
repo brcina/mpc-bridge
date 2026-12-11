@@ -5,9 +5,9 @@ The checksum of a device script is sha256(lua_bytes || salt), where salt is a
 36-char ASCII string. On MPC 3.10.0.x the salt sat XOR-obfuscated at a fixed
 offset in /usr/bin/MPC, but that offset moves per build and on 3.10.1.x the salt
 is no longer stored as a plain static region at all. This tool sidesteps that:
-the running MPC keeps the salt as a plain Lua string in process memory, so we
-read it there instead. It is therefore firmware-independent and needs no offset
-table and no XOR key.
+the running MPC keeps the salt as a plain Lua string in process memory, so it is
+read there instead. That needs no offset table and no XOR key; it was run on
+firmware 3.10.1.12 only.
 
 Method (strictly read-only on the device; needs developer-mode SSH as root):
   1. Collect Akai's own shipped, signed scripts as verification pairs: every
@@ -43,7 +43,11 @@ if [ -z "$PID" ]; then echo "MPC process not running" >&2; exit 3; fi
 
 # 1. Akai's shipped signed pairs: every .ini with a checksum= line, plus its .lua.
 idx=0
+# split the file list at newlines only and do not expand globs (paths may hold spaces)
+OLDIFS=$IFS; IFS='
+'; set -f
 for ini in $(find /usr/share/Akai -name '*.ini' 2>/dev/null); do
+  IFS=$OLDIFS; set +f
   grep -qiE '^checksum=' "$ini" || continue
   dir=$(dirname "$ini")
   lua=$(sed -n 's/^script=//p' "$ini" | tr -d '\r' | head -n 1)
@@ -53,6 +57,7 @@ for ini in $(find /usr/share/Akai -name '*.ini' 2>/dev/null); do
   echo "@@@INI $idx"; __HEX__ "$ini"; echo; echo "@@@END"
   echo "@@@LUA $idx"; __HEX__ "$dir/$lua"; echo; echo "@@@END"
 done
+IFS=$OLDIFS; set +f
 if [ "$idx" -eq 0 ]; then
   echo "no signed Akai reference pairs found under /usr/share/Akai" >&2; exit 4
 fi
@@ -72,12 +77,15 @@ done
 
 
 def stream_from_device(ssh_target: str) -> bytes:
-    proc = subprocess.run(
-        ["ssh", "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=10",
-         ssh_target, "sh -s"],
-        input=REMOTE_SH.encode(), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        timeout=300,
-    )
+    try:
+        proc = subprocess.run(
+            ["ssh", "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=10",
+             "--", ssh_target, "sh -s"],
+            input=REMOTE_SH.encode(), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            timeout=300,
+        )
+    except subprocess.TimeoutExpired:
+        sys.exit("device step timed out after 300 s")
     if proc.returncode != 0:
         sys.exit(f"device step failed: {proc.stderr.decode(errors='replace').strip()}")
     return proc.stdout
@@ -125,6 +133,17 @@ def collect(stream: bytes):
 
 def find_salt(mems, pairs) -> bytes:
     run = re.compile(rb"[\x20-\x7e]{36,}")
+    # hash each script once; a candidate then only costs the 36 bytes appended to a copy of that state
+    prefixes = [(hashlib.sha256(lua), cs) for cs, lua in pairs]
+
+    def matches(cand: bytes) -> bool:
+        for state, cs in prefixes:
+            h = state.copy()
+            h.update(cand)
+            if h.hexdigest() != cs:
+                return False
+        return True
+
     tested = 0
     for data in mems:
         for m in run.finditer(data):
@@ -132,7 +151,7 @@ def find_salt(mems, pairs) -> bytes:
             for start in range(s, e - 36 + 1):
                 cand = data[start:start + 36]
                 tested += 1
-                if all(hashlib.sha256(lua + cand).hexdigest() == cs for cs, lua in pairs):
+                if matches(cand):
                     print(f"verified against {len(pairs)} Akai reference pair(s) "
                           f"after {tested} windows.", file=sys.stderr)
                     return cand
@@ -161,11 +180,12 @@ def main() -> None:
 
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     fd = os.open(args.out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    os.fchmod(fd, 0o600)  # the mode of os.open applies to a new file only; tighten an old one before writing
     with os.fdopen(fd, "wb") as fh:
         fh.write(salt)
     print(f"salt ({len(salt)} chars) written to {args.out} (value not printed).",
           file=sys.stderr)
-    print(f'use it with:  MPC_SALT="$(cat {args.out})" sign_script.py ...',
+    print(f"use it with:  mpc-bridge script build <source.lua> --salt-file {args.out}",
           file=sys.stderr)
 
 
