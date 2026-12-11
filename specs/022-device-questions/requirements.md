@@ -66,8 +66,9 @@ _Facts from the session on 2026-12-11 (test copy `Berlin-34-t6`, saved 16:24); d
   the 4th note has 0.5: so 0.5 is the original and the pads cover −3 to +12, one step of 1/240 per pad. That one step
   is one semitone is assumed (16 Levels Tune steps by semitones); a value far from the test range is not checked.
   Velocity not recorded yet.
-- **Test 5, Note Off with Pad Loop:** heard: plays after release. The file has A16 on Note Off but Pad Loop off. Open:
-  whether the MPC turns Pad Loop off for Note Off, and whether it played once or looped.
+- **Test 5, Note Off with Pad Loop:** heard: nothing while held, then the sample once after release, no loop. The
+  file has A16 ("Keys Lp") on Note Off with Pad Loop off. Open: whether Pad Loop was on when heard (then the MPC turns
+  it off for Note Off, or ignores it) or was never on.
 - **Test 6:** postponed (follow-up).
 
 ## Acceptance criteria
