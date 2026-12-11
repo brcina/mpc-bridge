@@ -66,7 +66,9 @@ You should see:
 
 - [x] The answer says A16 starts when the note ends and plays once; it does not say it loops.
 
-What happened: as expected (user, 2026-12-11).
+What happened: as expected (user, 2026-12-11). Correction after reading the conversation (024's before round): the
+answer did say no loop and a cut after about 1.2 s, but it read Note Off as "sounds only while the note is held" and
+said the loop setting is not read. Only partly passed; the wording is fixed in 024 (D8).
 
 ## Checked by the assistant
 

@@ -26,7 +26,8 @@ None left; settled with the user on 2026-12-11.
 
 **Decisions**
 
-- **D1 Scope.** This spec covers the texts that steer the assistant and the repeats in the output (Q2–Q4, Q9). The
+- **D1 Scope.** This spec covers the texts that steer the assistant, the repeats in the output (Q2–Q4, Q9) and the
+  output lines the assistant misread in the before round (D7–D10, added 2026-12-11). The
   format changes (scene and clip names in the overview, chord name marked, transpose split, "notes fit" grouped) go
   into a later spec 025. — _because_ conversation tests before and after only show what helped when little changes at
   once.
@@ -71,6 +72,19 @@ None left; settled with the user on 2026-12-11.
   — _because_ an assistant testing itself is no independent check, and these questions touch the parts D3 and D4
   change: tool choice, key, pad sound, register with "Pitch not read".
 
+- **D7 Scale notes in the key line.** A key line that names a scale from the table adds its notes from the root:
+  `key D# Hungarian Gypsy (scene name: D# F F# A A# B D)`, also for Pad Perform and the tag. — _because_ in the
+  before round the assistant guessed whether Hungarian Gypsy has D or C#; the tool knows the notes.
+- **D8 Note Off spelled out.** The pad line says `note off: starts when the note ends, plays once`; with Pad Loop on
+  it adds `(Pad Loop does not loop note off)`. A cut note keeps its unknown text (023/D1). — _because_ in two
+  conversations (023 test 5, before round question 4) the assistant read `note off · starts at note end` as "ends when
+  the note ends" and said the loop setting is not read.
+- **D9 An unreadable tag names the form.** `key tag "##D#Hungarian GIipsy##" not read: expected ##root scale## with a
+scale from the Pad Perform list`. — _because_ the assistant invented another form (`Intro key D# Hungarian Gypsy`)
+  from the bare "not read".
+- **D10 Tuned length said so.** A pad length that includes tune says it: `0.11 s (with tune +12)` instead of
+  `0.11 s · tune +12`. — _because_ the assistant was unsure whether the length already counts the tune.
+
 **Non-goals**
 
 - Format changes (D1, spec 025).
@@ -88,6 +102,11 @@ None left; settled with the user on 2026-12-11.
 - [ ] D5: sizes before and after in the outcome.
 - [ ] D6: expected content per question written before the first round; answers before and after recorded in
       `manual-test.md`, none worse.
+- [ ] D7: key lines from Pad Perform, a tag and the overview name the scale's notes (tests).
+- [ ] D8: a Note Off pad says `starts when the note ends, plays once`, with Pad Loop the added note; a cut note
+      unchanged (tests).
+- [ ] D9: an unreadable tag names the expected form (tests).
+- [ ] D10: a tuned length says `(with tune …)`; an untuned one is unchanged (tests).
 - [ ] `npm test`, `npm run typecheck`, `npm run format:check` pass.
 
 ## Outcome
