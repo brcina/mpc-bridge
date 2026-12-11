@@ -69,7 +69,8 @@ function layerLength(pad: Pad, l: Layer, files: SampleFiles, bpm: number): Layer
   const sample = frames / file.rate;
   if (!pad.warp) {
     // without Warp, tune plays the sample faster or slower, like tape
-    const tune = pad.tune + l.tune;
+    // rounded as shown, so a float rest near 0 neither shows "tune 0" nor changes the length
+    const tune = Math.round((pad.tune + l.tune) * 100) / 100 || 0;
     const seconds = sample * 2 ** (-tune / 12);
     return { pulses: ((seconds * bpm) / 60) * PPQ, seconds, tune };
   }

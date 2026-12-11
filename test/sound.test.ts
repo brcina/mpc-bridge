@@ -101,10 +101,21 @@ test("021/D1: with Warp off, tune changes the length like tape; pad and layer tu
 });
 
 test("021/D3: a chop slice has the length of its slice in the sample file, then tune applies", () => {
-  const chopped = sampleFilesOf({ "s.wav": { rate: 48000, frames: 96000, slices: [[0, 24000], [24000, 72000]] } });
+  const chopped = sampleFilesOf({
+    "s.wav": {
+      rate: 48000,
+      frames: 96000,
+      slices: [
+        [0, 24000],
+        [24000, 72000],
+      ],
+    },
+  });
   assert.equal(padLength(padOf({}, { sliceIndex: 1 }), chopped, BPM).seconds!.max, 1);
   assert.equal(padLength(padOf({}, { sliceIndex: 0, tune: -12 }), chopped, BPM).seconds!.max, 1);
-  assert.deepEqual(padLength(padOf({}, { sliceIndex: 2 }), chopped, BPM), { notes: ["slice 3 not in the sample file"] });
+  assert.deepEqual(padLength(padOf({}, { sliceIndex: 2 }), chopped, BPM), {
+    notes: ["slice 3 not in the sample file"],
+  });
   assert.deepEqual(padLength(padOf({}, { sliceIndex: 0, sampleFile: "gone.wav" }), chopped, BPM), {
     notes: ["sample file not found"],
   });
@@ -288,6 +299,8 @@ test("021/D2: the tune part follows the length: one value, a range, none with Wa
   assert.match(lineOf(two), / · tune -3 to \+2 · /);
   assert.doesNotMatch(lineOf(padOf({ warp: true, bpmSync: true, tempo: 120 }, { tune: -12 })), /tune/);
   assert.doesNotMatch(lineOf(padOf({})), /tune/);
+  // a float rest near 0 is no tune
+  assert.doesNotMatch(lineOf(padOf({ tune: 0.1 }, { tune: -0.104 })), /tune/);
 });
 
 test("017/D3, D5: trigger mode parts: note on lengths, note off, toggle, unknown value, loops", () => {

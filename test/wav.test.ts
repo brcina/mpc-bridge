@@ -39,7 +39,15 @@ test("017/D4: not a WAV, an unknown format or no fmt chunk is undefined", () => 
 });
 
 test("021/D3: chop slice bounds from the atem chunk, in frames", () => {
-  const h = wavHeader({ rate: 44100, frames: 377598, slices: [[2, 14569], [14569, 26246], [26246, 38578]] });
+  const h = wavHeader({
+    rate: 44100,
+    frames: 377598,
+    slices: [
+      [2, 14569],
+      [14569, 26246],
+      [26246, 38578],
+    ],
+  });
   assert.deepEqual(parseWavHeader(h), {
     rate: 44100,
     frames: 377598,
@@ -56,4 +64,20 @@ test("021/D4: a data chunk after byte 4096 is found in the bytes read; a cut-off
   assert.ok(h.length > 4096);
   assert.deepEqual(parseWavHeader(h), { rate: 44100, frames: 1000, slices: [[0, 500]] });
   assert.deepEqual(parseWavHeader(h.subarray(0, 4096)), { rate: 44100 });
+});
+
+test("021/D3: slices are kept when the data chunk lies past the bytes read; a slice without frames ends the list", () => {
+  const h = wavHeader({ rate: 44100, frames: 1000, slices: [[0, 500]], atemPad: 16336 });
+  assert.deepEqual(parseWavHeader(h.subarray(0, 16384)), { rate: 44100, slices: [[0, 500]] });
+  const bad = wavHeader({
+    rate: 44100,
+    frames: 1000,
+    slices: [
+      [0, 500],
+      [500, 500],
+      [600, 900],
+    ],
+  });
+  assert.deepEqual(parseWavHeader(bad)!.slices, [[0, 500]]);
+  assert.equal(parseWavHeader(wavHeader({ rate: 44100, frames: 1000, slices: [[500, 0]] }))!.slices, undefined);
 });

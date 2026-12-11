@@ -50,7 +50,8 @@ export function parseWavHeader(bytes: Uint8Array): WavInfo | undefined {
     }
     pos = body + size + (size % 2);
   }
-  return rate ? { rate } : undefined;
+  // the slices do not need the data chunk: keep them when it lies past the bytes read
+  return rate ? { rate, ...(slices && { slices }) } : undefined;
 }
 
 /** `"Slice N": {"Start", "End"}` of the MPC's `atem` JSON, as written after a Chop; undefined when there are none. */
@@ -67,7 +68,9 @@ function parseSlices(body: Uint8Array): [number, number][] | undefined {
   const slices: [number, number][] = [];
   for (let i = 0; i < count; i++) {
     const s = value[`Slice ${i}`] as { Start?: unknown; End?: unknown } | undefined;
-    if (typeof s?.Start !== "number" || typeof s.End !== "number") return slices.length ? slices : undefined;
+    // a slice must have frames; one without ends the list, so its length stays unknown
+    if (typeof s?.Start !== "number" || typeof s.End !== "number" || s.End <= s.Start)
+      return slices.length ? slices : undefined;
     slices.push([s.Start, s.End]);
   }
   return slices;

@@ -38,7 +38,7 @@ export interface SampleCache {
   noFolder?: true;
 }
 
-/** Caches without this version are read again (021: slice bounds added). */
+/** Caches without this version lack the slice bounds and are read again. */
 const CACHE_VERSION = 2;
 
 export const samplesDirName = (name: string) => `${name}_[ProjectData]`;

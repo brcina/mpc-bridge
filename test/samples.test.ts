@@ -113,7 +113,10 @@ test("021/D5: a cache written before 021 (no version) is read again once", async
   const old = { xpj: source.samples.xpj, files: { "Kick.wav": { rate: 48000, frames: 1 } } };
   writeFileSync(source.samples.cacheFile, JSON.stringify(old));
   const mpc = fakeMpc(ok(""), {}, ok(stream));
-  assert.deepEqual((await loadSampleFiles(source, deps(mpc.run), project)).get("Kick.wav"), { rate: 48000, frames: 100 });
+  assert.deepEqual((await loadSampleFiles(source, deps(mpc.run), project)).get("Kick.wav"), {
+    rate: 48000,
+    frames: 100,
+  });
   assert.equal(mpc.calls.length, 1);
   await loadSampleFiles(source, deps(mpc.run), project);
   assert.equal(mpc.calls.length, 1);
