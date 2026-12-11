@@ -173,6 +173,7 @@ Per layer (D3, D9, D11):
 | otherwise                     | frames = `end` > 0 ? `end` − `start` + 1 : `frames` − `start`; s = frames / rate |
 | warp, BPM Sync                | beats = s × pad tempo / 60; seconds at the sequence = beats × 60 / bpm           |
 | warp, no BPM Sync             | unknown, `stretch`                                                               |
+| warp, BPM Sync, pad tempo ≤ 0 | unknown, `pad tempo 0`                                                           |
 | no warp                       | beats = s × bpm / 60                                                             |
 | layer or pad `tuned`, no warp | known as above, note `tuned, length not adjusted`                                |
 
@@ -200,7 +201,7 @@ Per note on the pad (notes in time order, all audible notes of the clip, not onl
 | toggle (3)   | any                                 | unknown (`sounds into: unknown (toggle)`)        |
 | other        | –                                   | unknown (`trigger mode N unknown`)               |
 
-Mono: the end is cut at the next note on the same pad. Poly: no cut. Length unknown → end unknown. Layers: `max` is
+Mono: the end is cut at the next note on the same pad (also a hit of unknown end is then over at the next note). Poly: no cut. Length unknown → end unknown. Layers: `max` is
 used for the end, and the line says `may sound into` when `max > 1.1 × min`.
 
 ```ts
@@ -220,7 +221,9 @@ export function soundLine(pad: Pad, track: Track, hits: Hit[], length: Length, w
   end (`playRange`, loop end for a looped clip) in `get_material`.
 - **Note lengths** for note on: min and max of the shown notes on the pad, as note values (`notes 1/16–1/4 long`),
   with the same note value names the grid uses.
-- Then, each only when set and in this order: `warp 134 BPM`, trigger mode name, `loops` / `loops 4×`, `mono` /
+- Then, each only when set and in this order (as built: the tuned note follows the length; for note on `notes … long`
+  and for note off `starts at note end` follow the trigger mode name; the toggle text takes the timing slot):
+  `warp 134 BPM`, trigger mode name, `loops` / `loops 4×`, `mono` /
   `poly` / `poly 4`, `mute group 1 with A03 Hat, A04 Hat 2`, `cuts …`, `cut by …`, `also plays … (not counted)`,
   `played by …`, `sample key D# Natural Minor, sample tempo 134` (key and tempo of the first layer's sample; `C Major`,
   empty key, tempo 0 and 20 left out).
@@ -275,6 +278,7 @@ and tempo stored with the sample. The sample key is detected by the MPC and unre
 | Case                                                    | Text                                     |
 | ------------------------------------------------------- | ---------------------------------------- |
 | warp without BPM Sync                                   | `length unknown (stretch)`               |
+| warp with BPM Sync, pad tempo 0 or less                 | `length unknown (pad tempo 0)`           |
 | chop slice                                              | `length unknown (slice 3)`               |
 | `sliceIndex` above 129                                  | `length unknown (slice setting 131)`     |
 | `sampleStart`/`sampleEnd` not 0                         | `length unknown (sample start/end)`      |
@@ -297,8 +301,8 @@ and tempo stored with the sample. The sample key is detected by the MPC and unre
 **Time and units**
 
 - `Hit` gets `start` (sound start: note time, or note time + note length for note off) and `end`.
-- All times in pulses on the timeline the grid uses: in `get_sequence` sequence pulses (clip start + note time), in
-  `get_material` clip pulses (note time); the window from `clipBars` is turned into pulses as `(bar − 1) × pulses per
+- All times in pulses on the timeline the grid uses: in `get_sequence` sequence pulses (the note time already is on the
+  sequence timeline, the clip start is not added again), in `get_material` clip pulses (note time); the window from `clipBars` is turned into pulses as `(bar − 1) × pulses per
 bar`.
 - `timelineEnd`: the sequence length (`lengthPulses`), whether its loop is on or not; for material the clip's play
   range end (loop end when looped).
@@ -321,6 +325,9 @@ bar`.
 - Samples dir name: the project name of the source (`ResolvedSource.name`), i.e. for a local file the file name without
   `.xpj`; for an AutoSave on the MPC the folder `<name>_[ProjectData]` inside the AutoSave folder, next to its `.xpj`.
   The fixture `Berlin-34-autosave.xpj` has no folder next to it → `unavailable`.
+- The header script ends with a line `END`. `parseSampleHeaders` throws when a header line does not parse or `END` is
+  missing; then nothing is cached, the next call reads again and this call is `unavailable` (could not be read). Only a
+  short body of the last file, with `END` present, is `unreadable`.
 - No folder on the MPC: the script prints `NODIR`; `unavailable` is
   `Sample lengths unknown: no folder "Berlin-34_[ProjectData]" on the MPC.`
 - New async `loadSampleFiles(source, deps): Promise<SampleFiles>` in `samples.ts`, called by `loadCurrentProject` and
@@ -339,6 +346,23 @@ bar`.
 - The overview's "key in sample metadata" line may grow from the metadata fallback (D7); intended.
 - Tests: `sound.test.ts` uses synthetic pads and notes; render tests use the Berlin-34 fixture with the made-up
   `SampleFiles` named under Testing.
+
+**Decisions from the build review (2026-12-11)**
+
+- A pad with a hit that starts before the window and has an unknown end (toggle, any `length unknown (...)`, note off
+  with loop, unknown trigger mode) gets a line even without a note in the window, unless a mono cut (next note on the
+  pad) or a mute group / `cuts` note of another pad has ended it before the window. Text: `from bar N, sounds into:
+unknown`; toggle: `from bar N, sounds into: unknown (toggle)`. The kit is then not "No notes in this range" and the
+  `unavailable` line shows.
+- Ranges: when the shortest and longest format the same after rounding, one value (`1 beat (0.51–0.68 s)`). When the
+  shortest is below one beat and the longest at least one: `up to 2 beats (0.45–0.97 s)`; never `0 beats`.
+- Poly "sounds into": the hit with the largest end among the sounding hits counts; `from bar N` is that hit's start.
+- "Sounds into" uses the same 1/16 beat slack as "runs past the end": a hit ending a frame past a bar line does not
+  sound into that bar.
+- Warp with BPM Sync and pad tempo 0 or less: `length unknown (pad tempo 0)`.
+- Header stream: `END` line, see Loading.
+- Layer without `sliceIndex` is treated as 129 (`docs/xpj-format.md`).
+- Not fixed: polyphony 1 with `monophonic` false prints `poly 1` and never cuts; see the ROADMAP follow-up.
 
 ## Errors
 

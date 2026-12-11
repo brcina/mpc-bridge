@@ -16,6 +16,7 @@ const SLACK = PPQ / 16;
 const SLICE_ALL = 128;
 const SLICE_PAD = 129;
 
+const TOGGLE = "sounds into: unknown (toggle)";
 const TRIGGER_NAMES: Record<number, string> = { 0: "one shot", 1: "note off", 2: "note on", 3: "toggle" };
 
 export interface Length {
@@ -47,7 +48,8 @@ function layerLength(pad: Pad, l: Layer, files: SampleFiles, bpm: number): Layer
   else return "sample file not found";
   const sample = frames / file.rate;
   if (!pad.warp) return { pulses: ((sample * bpm) / 60) * PPQ, seconds: sample };
-  if (!pad.bpmSync || pad.tempo <= 0) return "stretch";
+  if (!pad.bpmSync) return "stretch";
+  if (pad.tempo <= 0) return "pad tempo 0";
   const beats = (sample * pad.tempo) / 60;
   return { pulses: beats * PPQ, seconds: (beats * 60) / bpm };
 }
@@ -82,6 +84,8 @@ export interface Hit {
   noteLength: number;
   /** Text for the line when the end is not known for a reason other than the sample length. */
   unknown?: string;
+  /** Where a mono cut or a mute group ends a hit of unknown end; it is over from then on. */
+  cut?: number;
 }
 
 /**
@@ -109,14 +113,18 @@ export function hits(pad: Pad, notes: readonly Note[], length: Length, offset = 
         else if (len !== undefined) hit.end = hit.start + len;
         break;
       case 3:
-        hit.unknown = "sounds into: unknown (toggle)";
+        hit.unknown = TOGGLE;
         break;
       default:
         hit.unknown = `trigger mode ${pad.triggerMode} unknown`;
     }
     // mono: the next note on the pad cuts it
     const next = own[i + 1];
-    if (pad.monophonic && next && typeof hit.end === "number") hit.end = Math.max(hit.start, Math.min(hit.end, offset + next.time));
+    if (pad.monophonic && next) {
+      const at = Math.max(hit.start, offset + next.time);
+      if (typeof hit.end === "number") hit.end = Math.min(hit.end, at);
+      else hit.cut = at;
+    }
     return hit;
   });
   return out;
@@ -149,14 +157,18 @@ function beatsText(pulses: number, ts: TimeSignature): string | undefined {
 function lengthText(length: Length, ts: TimeSignature): string {
   const p = length.pulses!;
   const s = length.seconds!;
-  const secs = isRange(p) ? `${seconds(s.min)}–${seconds(s.max)} s` : `${seconds(s.max)} s`;
+  const [slo, shi] = [seconds(s.min), seconds(s.max)];
+  const range = isRange(p);
+  const secs = range && slo !== shi ? `${slo}–${shi} s` : `${shi} s`;
   const hi = beatsText(p.max, ts);
   if (!hi) return secs;
   let beats = hi;
-  if (isRange(p)) {
-    const lo = beatsText(p.min, ts) ?? "0 beats";
+  if (range) {
+    const lo = beatsText(p.min, ts);
     const unit = (t: string) => /^\d+ (bar|beat)s?$/.exec(t)?.[1];
-    beats = unit(lo) !== undefined && unit(lo) === unit(hi) ? `${lo.split(" ")[0]}–${hi}` : `${lo}–${hi}`;
+    if (lo === undefined) beats = `up to ${hi}`;
+    else if (lo === hi) beats = hi;
+    else beats = unit(lo) !== undefined && unit(lo) === unit(hi) ? `${lo.split(" ")[0]}–${hi}` : `${lo}–${hi}`;
   }
   return `${beats} (${secs})`;
 }
@@ -182,14 +194,24 @@ function padsText(track: Track, indexes: readonly number[]): string {
     .join(", ");
 }
 
-/** The latest hit that starts before the window and still sounds at its start. */
+/** The hit that starts before the window and sounds longest into it (the largest end). */
 function soundingInto(hs: readonly Hit[], w: Window): Hit | undefined {
-  return hs.filter((h) => h.start < w.start && typeof h.end === "number" && h.end > w.start).at(-1);
+  let best: Hit | undefined;
+  for (const h of hs) {
+    if (h.start >= w.start || typeof h.end !== "number" || h.end <= w.start + SLACK) continue;
+    if (!best || h.end > (best.end as number)) best = h;
+  }
+  return best;
 }
 
-/** Whether a pad has a hit that starts before the window and sounds into it (D2). */
+/** The latest hit that starts before the window, has an unknown end and no cut before the window. */
+function unknownInto(hs: readonly Hit[], w: Window): Hit | undefined {
+  return hs.filter((h) => h.start < w.start && h.end === "unknown" && (h.cut === undefined || h.cut > w.start)).at(-1);
+}
+
+/** Whether a pad has a hit that starts before the window and sounds, or may sound, into it (D2). */
 export function soundsIntoWindow(hs: readonly Hit[], w: Window): boolean {
-  return soundingInto(hs, w) !== undefined;
+  return soundingInto(hs, w) !== undefined || unknownInto(hs, w) !== undefined;
 }
 
 /** "from bar 5, sounds into bar 8, runs 4 bars past the end" (D3, D5), or what is unknown. */
@@ -197,13 +219,16 @@ function timingText(pad: Pad, hs: readonly Hit[], length: Length, w: Window): st
   const ppb = pulsesPerBar(w.ts);
   const bar = (pulses: number) => Math.floor(pulses / ppb) + 1;
   const relevant = hs.filter((h) => h.start < w.end);
-  const unknown = relevant.find((h) => h.unknown === "sounds into: unknown (toggle)");
-  if (unknown) return unknown.unknown;
+  const earlier = unknownInto(relevant, w);
+  const toggle = earlier?.unknown === TOGGLE ? earlier : relevant.find((h) => h.unknown === TOGGLE);
+  if (toggle) return toggle === earlier ? `from bar ${bar(toggle.start)}, ${TOGGLE}` : TOGGLE;
   const parts: string[] = [];
   const into = soundingInto(relevant, w);
-  if (into) {
+  if (earlier && (!into || earlier.start > into.start)) {
+    parts.push(`from bar ${bar(earlier.start)}`, "sounds into: unknown");
+  } else if (into) {
     const may = length.pulses && isRange(length.pulses) ? "may sound into" : "sounds into";
-    const last = Math.max(bar(w.start), bar(Math.min(into.end as number, w.end) - 1));
+    const last = Math.max(bar(w.start), bar(Math.min((into.end as number) - SLACK, w.end) - 1));
     parts.push(`from bar ${bar(into.start)}`, `${may} ${barsText(bar(w.start), last)}`);
   }
   const over = Math.max(0, ...relevant.map((h) => (typeof h.end === "number" ? h.end - w.timelineEnd : 0)));
@@ -278,6 +303,20 @@ export interface SoundInput {
   offset?: number;
 }
 
+/** A hit of unknown end is over when another pad of its mute group, or one that cuts the pad, plays after its start. */
+function cutByGroup(track: Track, pad: Pad, notes: readonly Note[], hs: Hit[], offset: number): void {
+  const cutters = new Set(
+    track.pads.filter((p) => p !== pad && ((pad.muteGroup !== 0 && p.muteGroup === pad.muteGroup) || p.muteTargets.includes(pad.index))).map((p) => p.note),
+  );
+  if (cutters.size === 0) return;
+  const times = notes.filter((n) => cutters.has(n.note) && !n.muted).map((n) => offset + n.time);
+  for (const h of hs) {
+    if (h.end !== "unknown") continue;
+    const at = times.filter((t) => t > h.start).reduce((m, t) => Math.min(m, t), Infinity);
+    if (at !== Infinity) h.cut = Math.min(h.cut ?? at, at);
+  }
+}
+
 /** The lines of the "Pad sound" block, `Pad sound:` first; empty when no pad has a line (D2). */
 export function soundBlock(i: SoundInput): string[] {
   const shownNotes = new Set(i.shown.map((n) => n.note));
@@ -285,6 +324,7 @@ export function soundBlock(i: SoundInput): string[] {
   for (const pad of i.focus ?? i.track.pads) {
     const length = padLength(pad, i.files, i.bpm);
     const hs = hits(pad, i.notes, length, i.offset ?? 0);
+    cutByGroup(i.track, pad, i.notes, hs, i.offset ?? 0);
     if (!i.focus && !shownNotes.has(pad.note) && !soundsIntoWindow(hs, i.window)) continue;
     lines.push(soundLine(pad, i.track, hs, length, i.window));
   }

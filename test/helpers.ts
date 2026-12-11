@@ -177,6 +177,6 @@ export function sampleFilesOf(table: Record<string, WavInfo | "unreadable">, una
 /** What `sampleHeadersScript` prints on the MPC for these files: size, name and at most 4096 bytes each. */
 export function sampleStream(files: { name: string; bytes: Buffer }[]): Buffer {
   return Buffer.concat(
-    files.flatMap((f) => [Buffer.from(`WAV\t${f.bytes.length}\t${f.name}\n`), f.bytes.subarray(0, 4096)]),
+    files.flatMap((f) => [Buffer.from(`WAV\t${f.bytes.length}\t${f.name}\n`), f.bytes.subarray(0, 4096)]).concat(Buffer.from("END\n")),
   );
 }

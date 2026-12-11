@@ -41,6 +41,8 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 
 Small fixes and untested cases found along the way, done together later. Each names where it came from.
 
+- [ ] Polyphony 1: does one voice cut like mono? A pad with `polyphony` 1 and `monophonic` false prints `poly 1` and
+      never cuts; 897 pads in the Bible projects have it. Device check needed. (Build review of 017, 2026-12-11)
 - [ ] Pad Perform settings missing from the file are reported as "no key set in Pad Perform", which is a wrong
       statement, not an error. The block is in all 8 known files; if it goes missing, a format change in a newer
       firmware is the likely cause (block `version` 6). Report "key unknown: Pad Perform settings missing in the

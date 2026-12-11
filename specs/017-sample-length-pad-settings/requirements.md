@@ -140,7 +140,7 @@ their WAVs)
     from one beat on also in bars and beats at the tempo of the sequence. With warp and BPM Sync on, the bars come
     from the pad tempo (`8 bars` for the keys loop at any sequence tempo) and the seconds from the sequence tempo.
     Warp on with BPM Sync off (stretch by `stretchPercentage`) is not checked: `length unknown (stretch)`. With
-    layers that differ by more than a tenth the range (`0.2–0.8 s`), otherwise one value.
+    layers that differ by more than a tenth the range (`0.20–0.80 s`), otherwise one value.
   - **Sounds into** whenever a note before the range still sounds at its start (D5), also when the pad has notes in
     the range. With layers of different length the longest counts and the line says `may sound into`.
   - **Past the end**: when a sound runs past the end of the sequence or of a clip, `runs 4 bars past the end`. Whether

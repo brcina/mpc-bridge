@@ -157,11 +157,19 @@ test("017/D4: no folder is undefined; the headers are read in one ssh call", asy
   assert.deepEqual(mpc.calls[0]!.args.slice(-2), ["sh", "-s"]);
 });
 
-test("017/D4: a stream is split by the announced lengths, a cut-off file is unreadable", () => {
+test("017/D4: a stream is split by the announced lengths; a cut-off stream throws, a short last body is unreadable", () => {
   const a = wavHeader({ rate: 48000, frames: 10 });
   const b = wavHeader({ rate: 44100, frames: 20 });
   const stream = sampleStream([{ name: "a.wav", bytes: a }, { name: "b.wav", bytes: b }]);
   assert.deepEqual(parseSampleHeaders(stream), { "a.wav": { rate: 48000, frames: 10 }, "b.wav": { rate: 44100, frames: 20 } });
-  assert.deepEqual(parseSampleHeaders(stream.subarray(0, stream.length - 5)), { "a.wav": { rate: 48000, frames: 10 }, "b.wav": "unreadable" });
-  assert.deepEqual(parseSampleHeaders(Buffer.alloc(0)), {});
+  // no END: cut off anywhere
+  assert.throws(() => parseSampleHeaders(stream.subarray(0, stream.length - 4)));
+  assert.throws(() => parseSampleHeaders(stream.subarray(0, stream.length - 9)));
+  assert.throws(() => parseSampleHeaders(Buffer.alloc(0)));
+  // a header line that does not parse
+  assert.throws(() => parseSampleHeaders(Buffer.concat([Buffer.from("junk\n"), Buffer.from("END\n")])));
+  // END present, last body short
+  const shortLast = Buffer.concat([stream.subarray(0, stream.length - 4 - 5), Buffer.from("END\n")]);
+  assert.deepEqual(parseSampleHeaders(shortLast), { "a.wav": { rate: 48000, frames: 10 }, "b.wav": "unreadable" });
+  assert.deepEqual(parseSampleHeaders(Buffer.from("END\n")), {});
 });

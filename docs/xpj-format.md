@@ -165,7 +165,7 @@ That is a good hint at the song's key. Many drum programs have no `program.sampl
 | `coarseTune`, `fineTune`           | Pad tune                                                                                            |
 
 **Layer** (`layersv[j]`): `sampleName`, `sampleFile` (the WAV in `<project>_[ProjectData]/`), `sliceIndex` (129 =
-Slice "Pad", 128 = "All", below 128 a Chop slice), `sampleStart`/`sampleEnd` (0 everywhere seen), `coarseTune`,
+Slice "Pad", 128 = "All", below 128 a Chop slice; a layer without it is treated as 129), `sampleStart`/`sampleEnd` (0 everywhere seen), `coarseTune`,
 `fineTune`, `pitch`, and `sliceInfo`:
 
 | Field                      | Meaning                                                                                                                                          |
