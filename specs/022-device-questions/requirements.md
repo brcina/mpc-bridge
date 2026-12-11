@@ -29,7 +29,7 @@ What each test answers, and what the answer changes:
 _Facts from the session on 2026-12-11 (test copy `Berlin-34-t6`, saved 16:24); decisions for a build spec follow._
 
 - **Test 1, a note past the loop end:** heard: it stops at the loop end. The clip itself was not found in the file
-  (perhaps reused for test 2), so only the ear is the source.
+  (reused for test 2, user), so only the ear is the source.
 - **Test 2, clip start inside a note:** clip start bar 2, loop bar 1–5, note at bar 1 for 3 bars (scene 26, "Pad").
   Heard: silence. A note that starts before the clip start does not sound.
 - **Test 3, scales:** Pad Perform type Notes, root C; the recorded notes give (semitones from the root):
@@ -75,9 +75,13 @@ _Facts from the session on 2026-12-11 (test copy `Berlin-34-t6`, saved 16:24); d
 
 ## Acceptance criteria
 
-- [ ] Every test in `manual-test.md` done or struck through with a reason.
-- [ ] Results recorded here and the follow-ups in `ROADMAP.md` updated (answered, or a build spec named).
+- [x] Every test in `manual-test.md` done or struck through with a reason (test 6 and the 16 Levels velocity part
+      postponed).
+- [x] Results recorded here and the follow-ups in `ROADMAP.md` updated (answered, or a build spec named).
 
 ## Outcome
 
-_After the session._
+- Settled: notes past the loop end are cut; notes before the clip start do not sound; seven scales are lost on save
+  (a device bug, reported to Akai by the user); Note Off with Pad Loop plays once. Built in
+  [023](../023-device-findings/).
+- Open: 16 Levels Velocity and the step size of Tune; the chop test. Follow-ups in `ROADMAP.md`.

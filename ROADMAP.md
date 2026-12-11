@@ -14,8 +14,8 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] [022 Device questions](specs/022-device-questions/) · Phase: Requirements: one device session for the rest of
-      [Follow-ups C](#c--device-questions-research-first-then-one-device-session) and the chop test from 021
+- [ ] [023 Device findings](specs/023-device-findings/) · Phase: Requirements: what the device session (022) settled:
+      notes cut at the loop end, scales the MPC loses, Note Off with Pad Loop
 - [ ] Spec: assistant interface, [Follow-ups B](#b--assistant-interface-one-spec-ends-with-conversation-tests);
       output format changes and assistant texts, checked together by conversation tests
 
@@ -86,33 +86,28 @@ Done in [020](specs/020-cleanup-v1.1/).
 ### C · Device questions (research first, then one device session)
 
 Research done 2026-12-11 (User Guide 3.10.1, MPC Bible 3 rev 7, web, Bible project files). Settled without the
-device: tuned pads, chop slices, polyphony 1. Still for the device: range boundary, scales, 16 Levels values, Note Off
-with Pad Loop.
+device: tuned pads, chop slices, polyphony 1. The rest in the device session 022.
 
 **Settled**: built in [021](specs/021-tune-and-chop-length/) (tuned pads, chop slices, WAV header).
 
-**For the device session**
+**Settled in the device session** ([022](specs/022-device-questions/), 2026-12-11), to build in
+[023](specs/023-device-findings/):
 
-- [ ] Notes across a range boundary: whether the MPC cuts a note at the loop end, and whether a note that starts
-      before the played range and reaches into it sounds. 019 counts notes by their start and does not cut lengths
-      (019/D4). Manuals say nothing; forum posts say notes are cut at the loop end (not read in full). Device check:
-      one long note over the loop end, one clip start inside a long note. (Spec 019, 2026-12-11)
-- [ ] Scale names: the MPC offers 19 scales (UG p. 82): Major, Natural Minor, Harmonic Minor, Pentatonic Major,
-      Pentatonic Minor, Blues, Flamenco, Gypsy, Hungarian Gypsy, Persian, Major Bebop, Whole Tone, Chromatic, Dorian,
-      Phrygian, Lydian, Mixolydian, Aeolian, Locrian. `SCALES` in `src/theory.ts` lacks Aeolian, Flamenco, Gypsy,
-      Hungarian Gypsy, Persian, Major Bebop and Whole Tone; "Melodic Minor" is in the table but not offered. No manual
-      gives intervals. Device check: Pad Perform root C, each missing scale, read the pad notes and the stored
-      `scaleType`. (Device test of #2, 2026-11-29)
-- [ ] 16 Levels: types Velocity, Tune, Filter, Layer, Slice, Articulation, Attack, Decay, Probability, Ratchet (UG
-      p. 80); pad 1 is the minimum, pad 16 the maximum; Tune has an "Original Pad" and semitone steps. Each note keeps
-      a "Mod Type" and a "Value" (UG p. 209; Bible pp. 481–491). In the file: `selectedModifierType`,
-      `modifierActiveStateN`, `modifierValueN` (coarse tune 0.5 = none, steps of 0.0125 seen). Not known: the scale of
-      each value in the file. A tune step changes the sounding pitch (015). Device check: record one note per step for
-      Tune and Velocity, save, read. (Daily use F4, 2026-12-05)
-- [ ] Note Off with Pad Loop: the UG says Pad Loop works only with Note On (p. 220), and with Note On the loop goes on
-      through the amp release (Bible p. 1025). What a Note Off pad with Pad Loop on does is not said; 017 shows
-      `loops after note end, length unknown` (017/D5). Device check: such a pad, press and release. (Spec 017 review,
-      2026-12-11)
+- [x] Notes across a range boundary: a note is cut at the loop end; a note that starts before the clip start does not
+      sound.
+- [x] Scales: the notes of all seven missing scales are known. The MPC loses Blues, Flamenco, Gypsy, Hungarian Gypsy,
+      Persian, Major Bebop and Whole Tone on save: the file holds "Chromatic" and the project reloads with Chromatic.
+      Aeolian is saved.
+- [x] Note Off with Pad Loop: plays once after release, no loop.
+
+**Still open**
+
+- [ ] 16 Levels: Tune stores 0.5 for the original pad and 1/240 more per pad (−3 to +12 seen); that a step is one
+      semitone is assumed. Velocity not recorded yet; the other types not tried. Then a spec to read the values (pitch
+      for keygroup notes, length for tuned drum hits). (Device session 022, 2026-12-11)
+- [ ] Chop slices on the device: see "Unsorted" (021, test 6 of 022 postponed).
+- [ ] The scale bug reported to Akai by the user (text in the conversation of 2026-12-11); a fixed firmware would make
+      "Chromatic" in the file mean Chromatic again.
 
 **Dropped**
 
@@ -162,6 +157,8 @@ not, and how to check. An entry leaves the list with a finding (→ Follow-ups o
 
 ## Done
 
+- [x] [022 Device questions](specs/022-device-questions/) (2026-12-11, no code): device session on the open questions
+      of Follow-ups C; results in the spec, built in 023
 - [x] [021 Length of tuned pads and chop slices](specs/021-tune-and-chop-length/) (2026-12-11, PR #14): program,
       pad and layer tune with Warp off change the length; Chop slice lengths from the WAV's `atem` chunk; 16 KB read
       per sample file
