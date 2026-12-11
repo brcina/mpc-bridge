@@ -44,8 +44,11 @@ _Facts from the session on 2026-12-11 (test copy `Berlin-34-t6`, saved 16:24); d
   | Major Bebop     | 0 2 4 5 7 8 9 11 |
   | Whole Tone      | 0 2 4 6 8 10     |
 
-  The second octave repeats each pattern. Open: how the names are stored in `scaleType` (the last save had
-  `Chromatic`).
+  The second octave repeats each pattern. **These seven are not stored:** with Hungarian Gypsy set, every save
+  (16:30, 16:41, 16:46) wrote `scaleType` "Chromatic"; with Dorian set (16:45) it wrote "Dorian". So "Chromatic" in
+  the file means: Chromatic or one of the seven, the key is unknown. The tool says "no key set in Pad Perform" then,
+  which is wrong for these. Pad Perform type: "Notes" in the menu is stored as `type` "Scales". Assumed for the other
+  six from Hungarian Gypsy, not saved one by one.
 
 - **Test 4, 16 Levels Tune:** the note stores `selectedModifierType` "Tuning (coarse)", `modifierActiveState0` true and
   `modifierValue0` rising by 1/240 per pad, 0.4875 to 0.55. The original pad was pad 4 (user, corrected from 5), and
