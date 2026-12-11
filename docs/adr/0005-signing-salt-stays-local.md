@@ -4,7 +4,9 @@
 
 ## Context
 
-Controller scripts need `checksum = sha256(lua ‖ salt)`. The salt lives in the MPC binary and belongs to Akai.
+Controller scripts need `checksum = sha256(lua ‖ salt)`. The salt belongs to Akai and lives in the user's own MPC —
+on current firmware (3.10.1.x) as a plain string in the running process's memory rather than at a static offset in
+the binary (see spec 005, Q6).
 
 ## Decision
 
