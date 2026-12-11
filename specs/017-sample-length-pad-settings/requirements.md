@@ -16,7 +16,7 @@ Split off from [015](../015-sounding-pitch/) on 2026-12-05.
 
 ## Open questions
 
-- Reading the saved file of the 2026-12-11 checks: the stored mute group and which loop field was set.
+- None.
 
 ## Requirements
 
@@ -40,7 +40,7 @@ firmware 3.4–3.10; the Bible projects come with their WAVs)
 - Per pad: `triggerMode`, `whichMuteGroup`, `muteTargets` (four values), `simultPlayTargets` (four values),
   `warpEnable`, `bpmLock`, pad `tempo`, `monophonic`/`polyphony`. Berlin-34 TrapSoul: all 16 pads mono. Bible: 985 of
   1384 pads mono or polyphony 1, 32 with polyphony 2–4.
-- Sample loop per layer: `sliceInfo.LoopMode` (1 on 243 Bible layers), `LoopStart`, `NumLoopRepeats`, and on the layer
+- Sample loop per layer: `sliceInfo.LoopMode` (1 = on, set by the loop switch; 1 on 243 Bible layers), `LoopStart`, `NumLoopRepeats`, and on the layer
   `loop`, `loopMode`, `layerLoopModeOverridesSliceLoopMode`.
 - Tune per layer: `coarseTune`, `fineTune`, `pitch` (not 0 on 351 Bible layers).
 - Layers: up to 8 per pad, chosen by velocity or in turn/at random (`zonePlayTime`).
@@ -89,10 +89,13 @@ firmware 3.4–3.10; the Bible projects come with their WAVs)
   pad hit with the sequence stopped: the loop played about 8 bars, pitch unchanged. Warp with BPM Sync stretches to
   the sequence tempo (as User Guide p. 221 and Bible p. 847 say). The manual places these fields per layer; the file
   stores them per pad.
-- 2026-12-11, mute group again: A15 and A16 set to group 7; A15 playing, hitting A16 stops A15. Saved; the stored
-  value is not read yet.
-- 2026-12-11, one shot with sample loop: A03 (One Shot) with the loop switched on in Samples/Oscs loops while the pad
-  is held and stops at once on release, like note on. Saved; which loop field changed is not read yet.
+- 2026-12-11, mute group again: A15 and A16 set to group 7; A15 playing, hitting A16 stops A15. Saved:
+  `whichMuteGroup` 7 on both. The value is the group number, 0 = off. Why the save of 2026-12-06 did not keep it is
+  not known.
+- 2026-12-11, sample loop: switching the loop on for A03 in Samples/Oscs sets `sliceInfo.LoopMode` 0 → 1 (nothing
+  else on the layer). With trigger mode toggle (3): one short tap loops on after release, the next tap stops it. With
+  one shot: one tap plays the sample once, no loop. Both as in Bible C01. (A first try with toggle read as "loops while
+  held" was a mistake in the test: A03 was taken to be one shot.)
 
 **Decisions**
 
@@ -140,7 +143,7 @@ firmware 3.4–3.10; the Bible projects come with their WAVs)
   and differs between samples; a fixed rate would be 9 % off for the samples that matter most (loops). The Lua API has
   `mpc.samples.GetSampleMetadata`; what it returns is not known (to check in [006](../006-probe-exporter-save/)).
 - **D5** How long one note sounds, by trigger mode:
-  - **one shot**: the length; with sample loop on, the note length (device check 2026-12-11).
+  - **one shot**: the length, also with sample loop on (device check 2026-12-11).
   - **note on**: the note length, at most the length; with sample loop on, the note length.
   - **note off**: the sound starts at the note's end and plays the length (`starts at note end`).
   - **toggle**: from the note to the next note on the pad, at most the length; with sample loop on, until the next
