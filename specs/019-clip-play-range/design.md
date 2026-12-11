@@ -93,6 +93,10 @@ a shifted copy has other times and another range line. `sameNotes()` is unchange
 
 First pass `start → loopEnd`, loop `loopStart → loopEnd`, each with `barsText`. Replaces `${barsText} (looped)`.
 
+The line states what plays, not the screen fields (Start, Loop Start, Loop Length), decided with the user 2026-12-11:
+the fields would leave the play order for the assistant to work out each time, the error this spec fixes; with loop
+off the end is `endPulses`, which no screen field shows; and the bar numbers match the note lines below.
+
 **Loop line** with `bars` past the clip (D5a): `Clip loops bars ${loopStart}–${loopEnd}; later bars repeat them.`,
 condition `kind === "looped" && bars.endBar > clipBars.toBar` (today's condition with the new kind).
 
