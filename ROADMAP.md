@@ -14,8 +14,6 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] [023 Device findings](specs/023-device-findings/) · Phase: Review (user review): what the device session (022) settled:
-      notes cut at the loop end, scales the MPC loses, Note Off with Pad Loop
 - [ ] Spec: assistant interface, [Follow-ups B](#b--assistant-interface-one-spec-ends-with-conversation-tests);
       output format changes and assistant texts, checked together by conversation tests
 
@@ -90,7 +88,7 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 
 **Settled**: built in [021](specs/021-tune-and-chop-length/) (tuned pads, chop slices, WAV header).
 
-**Settled in the device session** ([022](specs/022-device-questions/), 2026-12-11), to build in
+**Settled in the device session** ([022](specs/022-device-questions/), 2026-12-11), built in
 [023](specs/023-device-findings/):
 
 - [x] Notes across a range boundary: a note is cut at the loop end; a note that starts before the clip start does not
@@ -167,6 +165,9 @@ not, and how to check. An entry leaves the list with a finding (→ Follow-ups o
 
 ## Done
 
+- [x] [023 Device findings](specs/023-device-findings/) (2026-12-11, PR #15): notes cut at the loop end; "Chromatic"
+      in the file means key unknown (seven scales the MPC does not save); key tag `##root scale##` in sequence and
+      scene names; "notes fit" line; Note Off with Pad Loop plays once
 - [x] [022 Device questions](specs/022-device-questions/) (2026-12-11, no code): device session on the open questions
       of Follow-ups C; results in the spec, built in 023
 - [x] [021 Length of tuned pads and chop slices](specs/021-tune-and-chop-length/) (2026-12-11, PR #14): program,
