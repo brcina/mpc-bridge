@@ -112,6 +112,8 @@ Small fixes and untested cases found along the way, done together later. Each na
       automated, and does it change how a pad sounds? Split off from 017. (Spec 017, 2026-12-06)
 - [ ] Tuned pads: a layer with tune not 0 and warp off plays longer or shorter; 017 shows
       `tuned, length not adjusted` (017/D11). Work the tune into the length. (Spec 017 review, 2026-12-09)
+- [ ] Note off with Pad Loop: what a looping note-off pad does after the note ends; 017 shows
+      `loops after note end, length unknown` (017/D5). Check on the device. (Spec 017 review, 2026-12-11)
 
 ## Under observation
 
