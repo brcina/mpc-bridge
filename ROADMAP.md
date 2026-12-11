@@ -14,10 +14,8 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] [021 Length of tuned pads and chop slices](specs/021-tune-and-chop-length/) · Phase: Review: the settled part of
-      Follow-ups C
 - [ ] Device questions: [Follow-ups C](#c--device-questions-research-first-then-one-device-session); research done
-      2026-12-11; build the settled ones (tuned pads, chop slices, WAV header), one device session for the rest
+      2026-12-11, the settled part built in 021; one device session for the rest
 - [ ] Spec: assistant interface, [Follow-ups B](#b--assistant-interface-one-spec-ends-with-conversation-tests);
       output format changes and assistant texts, checked together by conversation tests
 
@@ -91,19 +89,7 @@ Research done 2026-12-11 (User Guide 3.10.1, MPC Bible 3 rev 7, web, Bible proje
 device: tuned pads, chop slices, polyphony 1. Still for the device: range boundary, scales, 16 Levels values, Note Off
 with Pad Loop.
 
-**Settled, to build**
-
-- [ ] Tuned pads: with Warp off, Semi (±36) and Fine (±99 cents) change speed and length like tape (UG p. 220; Bible
-      p. 251); with Warp on, length stays. The factor 2^(−semitones/12) follows from that, not stated as such. Work it
-      into the length instead of `tuned, length not adjusted` (017/D11). (Spec 017 review, 2026-12-09)
-- [ ] Chop slices: the slice bounds are in the WAV file, not the project: chunk `atem` (JSON, `"Num slices"`,
-      `"Slice N": {Start, End, …}`) and the same in binary in chunk `slic`. A layer's `sliceIndex` N points to
-      `"Slice N"` (from 0); its own `sliceInfo` covers the whole file. All 214 chop layers in the Bible projects resolve
-      this way. `End` seems exclusive (equals the next slice's `Start` in 163 of 199 pairs); one frame, not checked.
-      Replaces `length unknown` (017/D9). (Spec 017, 2026-12-06)
-- [ ] WAV header read: 017 reads the first 4096 bytes. `atem` is up to 11.9 KB; in 27 of 2317 Bible WAVs the `data`
-      chunk starts after byte 4096, so their length is unknown today. 16 KB covers all of them. Needed for chop slices.
-      (Research for C, 2026-12-11)
+**Settled**: built in [021](specs/021-tune-and-chop-length/) (tuned pads, chop slices, WAV header).
 
 **For the device session**
 
@@ -176,6 +162,9 @@ not, and how to check. An entry leaves the list with a finding (→ Follow-ups o
 
 ## Done
 
+- [x] [021 Length of tuned pads and chop slices](specs/021-tune-and-chop-length/) (2026-12-11, PR #14): program,
+      pad and layer tune with Warp off change the length; Chop slice lengths from the WAV's `atem` chunk; 16 KB read
+      per sample file
 - [x] [020 Cleanup v1.1](specs/020-cleanup-v1.1/) (2026-12-11, PR #13): follow-ups A; correct messages and exit codes,
       exit 5 for local errors, drives in `list`
 - [x] [019 Clip play range](specs/019-clip-play-range/) (2026-12-11, PR #10): clips play from start to loop end, then
