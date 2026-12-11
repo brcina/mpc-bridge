@@ -23,9 +23,11 @@ Track "Pad" (OPx-4 "Osmocoat", a sound that holds as long as the note).
 
 You should note:
 
-- [ ] Done.
+- [x] Done.
 
 What you heard (choose): the long note stops at the loop end / rings on into bar 1 of the next pass / something else:
+
+stops at end
 
 ## Test 2: A clip start inside a long note
 
@@ -40,6 +42,8 @@ You should note:
 
 What you heard (choose): silence in the first pass until the loop comes round / the note sounds from the clip start /
 something else:
+
+silence
 
 ## Test 3: Seven scales
 
@@ -66,8 +70,8 @@ For each one:
 
 You should note:
 
-- [ ] All seven recorded (or which ones are missing):
-- [ ] The last scale (Whole Tone) is still set when you save the last time.
+- [x] All seven recorded (or which ones are missing):
+- [x] The last scale (Whole Tone) is still set when you save the last time.
 
 ## Test 4: 16 Levels, Tune and Velocity
 
@@ -80,7 +84,7 @@ Drum kit "TrapSoul-Kit-JS Surreal 134 D#m", pad A05 ("Ride").
 
 You should note:
 
-- [ ] Done. "Original Pad" was on pad: \_\_\_\_
+- [x] Done. "Original Pad" was on pad: \_5\_\_\_
 
 ## Test 5: A Note Off pad with Pad Loop
 
@@ -91,23 +95,15 @@ Same kit, a pad with a longer sample, say the one with "Keys Lp" in its name.
 
 You should note:
 
-- [ ] Done.
+- [x] Done.
 
 What you heard (choose): nothing while held, then the sample once after release / the sample loops after release until
-stopped / nothing at all / something else:
+stopped / nothing at all / something else: exactloy it plays after release
 
 ## Test 6: A loop chopped on the device (from 021)
 
-1. Put Pad Loop and trigger mode of that pad back as they were.
-2. In Chop Mode, chop a loop (e.g. the "Keys Lp" sample) into **4 slices** and assign them to 4 free pads
-   **non-destructively** (each pad's Slice set to a slice, not converted to new samples). Save.
-3. Play the four pads.
-
-You should note:
-
-- [ ] Done. The pads: \_\_\_\_
-
-What you heard: which slice is the longest and which the shortest:
+~~Chop a loop into 4 slices on the device and compare the lengths.~~ Postponed by the user (2026-12-11); stays a
+follow-up in `ROADMAP.md`.
 
 ## Checked by the assistant (after the session)
 
@@ -115,4 +111,5 @@ What you heard: which slice is the longest and which the shortest:
 - [ ] Test 3: the notes per scene give each scale's intervals; `scaleType` of the last save.
 - [ ] Test 4: `selectedModifierType`, `modifierActiveStateN`, `modifierValueN` per note.
 - [ ] Test 5: trigger mode and loop mode as set.
-- [ ] Test 6: the WAV's `atem` chunk holds 4 slices; the lengths in the result match them and Chop Mode.
+- [ ] ~~Test 6: the WAV's `atem` chunk holds 4 slices; the lengths in the result match them and Chop Mode.~~
+      Postponed.
