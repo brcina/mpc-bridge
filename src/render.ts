@@ -59,7 +59,7 @@ export function trackList(p: Project): string {
 export function resolveTrack(p: Project, ref: string | number): Track | undefined {
   const tracks = musicalTracks(p);
   const num = typeof ref === "number" ? ref : /^\d+$/.test(ref.trim()) ? Number(ref) : NaN;
-  // only musical tracks count: buses and outputs have no notes (020/D2)
+  // only musical tracks count: buses and outputs have no notes
   if (!Number.isNaN(num)) return tracks.find((t) => t.index === num - 1);
   const q = String(ref).trim().toLowerCase();
   if (!q) return undefined;

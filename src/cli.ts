@@ -71,7 +71,7 @@ interface NoteViewFlags {
   steps?: 16 | 32;
 }
 
-/** A blank name is almost always an empty variable in a script, not "the open project" (020/D3). */
+/** A blank name is almost always an empty variable in a script, not "the open project". */
 function checkProjectArg(arg: string | undefined): void {
   if (arg !== undefined && arg.trim() === "") throw new Exit(2, "Project name is empty.");
 }
@@ -238,7 +238,7 @@ export async function runCli(argv: string[], deps: Deps, io: Io): Promise<number
       io.stderr(e.message + "\n");
       return e.code;
     }
-    // one line instead of a stack trace; exit 1 would read as "not found" (020/D5)
+    // one line instead of a stack trace; exit 1 would read as "not found"
     io.stderr(`Unexpected error: ${err instanceof Error ? err.message : String(err)}\n`);
     return 5;
   }

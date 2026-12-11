@@ -77,7 +77,8 @@ test("003/D6: discovery is one ssh call with BatchMode, timeout and the script o
     "sh",
     "-s",
   ]);
-  assert.match(mpc.calls[0]!.input!, /\/media\/\*\/Projects '\/nvme\/MPC Documents' '\/it'\\''s'/);
+  assert.match(mpc.calls[0]!.input!, /for d in '\/nvme\/MPC Documents' '\/it'\\''s'; do/);
+  assert.match(mpc.calls[0]!.input!, /xpj "\$d\/Projects"/);
   assert.match(mpc.calls[0]!.input!, /\/data\/Settings\/MPC\/CurrentProject/);
 });
 
@@ -180,11 +181,13 @@ test("003/D18: the discovery script run with local sh lists the right files and 
 
 test("020/D7: the script lists only mount points and finds the label of a mount path with a space", () => {
   const base = mkdtempSync(join(tmpdir(), "mpc-bridge-drives-"));
-  for (const d of ["media/My SSD", "media/back\\slash", "media/stick", "media/not-mounted", "by-label", "dev"])
+  for (const d of ["media/My SSD", "media/back\\slash", "media/stick", "media/not-mounted/Projects", "by-label", "dev"])
     mkdirSync(join(base, d), { recursive: true });
   writeFileSync(join(base, "dev/sdb1"), "");
   writeFileSync(join(base, "dev/sdc1"), "");
   writeFileSync(join(base, "dev/sdd1"), "");
+  // a plain folder under /media is no drive: its projects are not listed either
+  writeFileSync(join(base, "media/not-mounted/Projects/Stale.xpj"), "x");
   symlinkSync(join(base, "dev/sdd1"), join(base, "by-label/Back"));
   symlinkSync(join(base, "dev/sdb1"), join(base, "by-label/Black\\x20SSD"));
   // /proc/mounts writes a space in a path as \040
@@ -211,6 +214,7 @@ test("020/D7: the script lists only mount points and finds the label of a mount 
     { path: join(base, "media/back\\slash"), label: "Back" },
     { path: join(base, "media/stick"), label: "" },
   ]);
+  assert.deepEqual(listing.files, []);
   // the only unlabelled drive is drive 1, whatever sorts before it
   assert.equal(driveInfo(join(base, "media/stick/Projects/a.xpj"), listing.mounts).label, "drive 1");
 });

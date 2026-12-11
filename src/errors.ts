@@ -22,6 +22,7 @@ export class FetchFailure extends Error {
 }
 
 const LOCAL_PROBLEMS: Record<string, string> = {
+  ENOENT: "not found",
   EACCES: "permission denied",
   EPERM: "permission denied",
   ENOSPC: "disk full",
@@ -31,7 +32,7 @@ const LOCAL_PROBLEMS: Record<string, string> = {
   EROFS: "read-only file system",
 };
 
-/** A failed file operation on this computer (cache, local .xpj) as a `local` error (020/D5); undefined for anything else. */
+/** A failed file operation on this computer (cache, local .xpj) as a `local` error; undefined for anything else. */
 export function localError(err: unknown): FetchError | undefined {
   const e = err as NodeJS.ErrnoException;
   if (!(err instanceof Error) || typeof e.code !== "string" || typeof e.syscall !== "string") return undefined;
