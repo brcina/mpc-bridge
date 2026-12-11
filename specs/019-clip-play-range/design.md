@@ -107,7 +107,8 @@ bars" line for such a clip.
 
 **Sequence loop** (D3): when `seq.loop.enabled`, `renderSequence`'s title line gets ` · sequence loop bars 1–4` after
 the bars, and the overview's sequence line the same part after `N bars`. Bars from `seq.loop` with `clipBars`-style
-rounding.
+rounding. Not shown when the loop covers the whole sequence (the default; it says nothing), clarified in the
+build 2026-12-11.
 
 **Scene length** (D6): overview `… · longest clip 16 bars` and `renderMaterial` header `… · longest clip 16 bars …`
 (when no `bars` are given) instead of `16 bars`.
@@ -148,12 +149,12 @@ so `bars 1–2` on the clip-start fixture shows clip bars 1–2 (D5a).
 
 ## Tasks
 
-- [ ] Fixture `Berlin-34-clip-start.xpj` into `test/fixtures/`
-- [ ] `model.ts`: `PlayRange`, `playRange`, `playedSpan`; remove `isLooped`; `audibleNotes`, `clipBars`; tests
-- [ ] `parse.ts`: `scene` into `parseClip`, scene length from `playedSpan`; tests
-- [ ] `content.ts`: fingerprint over range and absolute times; tests (D5)
-- [ ] `render.ts`: `clipRangeText`, loop line, unknown line, hidden line, sequence loop, `longest clip`; `range.ts`
+- [x] Fixture `Berlin-34-clip-start.xpj` into `test/fixtures/`
+- [x] `model.ts`: `PlayRange`, `playRange`, `playedSpan`; remove `isLooped`; `audibleNotes`, `clipBars`; tests
+- [x] `parse.ts`: `scene` into `parseClip`, scene length from `playedSpan`; tests
+- [x] `content.ts`: fingerprint over range and absolute times; tests (D5)
+- [x] `render.ts`: `clipRangeText`, loop line, unknown line, hidden line, sequence loop, `longest clip`; `range.ts`
       kind; tests
-- [ ] Update existing expected outputs, checked against the decisions
-- [ ] Docs: ADR 0003 amendment, `GLOSSARY.md`, `docs/xpj-format.md` §7.1, `ROADMAP.md` follow-ups
-- [ ] `npm test`, `npm run typecheck`, `npm run format:check`
+- [x] Update existing expected outputs, checked against the decisions
+- [x] Docs: ADR 0003 amendment, `GLOSSARY.md`, `docs/xpj-format.md` §7.1, `ROADMAP.md` follow-ups
+- [x] `npm test`, `npm run typecheck`, `npm run format:check`
