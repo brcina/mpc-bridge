@@ -28,10 +28,12 @@ Everything happens in a test copy; your songs are not touched.
 
 You should see:
 
-- [ ] By ear: at −12 the pad sounds an octave lower and about twice as long.
-- [ ] The answer gives about twice the sample's length and mentions the tune (−12).
+- [x] By ear: at −12 the pad sounds an octave lower and about twice as long.
+- [x] The answer gives about twice the sample's length and mentions the tune (−12).
 
-What happened:
+What happened: by ear as expected (user, 2026-12-11). The answer at 15:57 said "2.4 s … tune -12" (twice the 1.2 s
+sample), though that file already had the kit tune too (see test 2); with the layer alone the same result is covered by
+the tests.
 
 ## Test 2: Kit tune and layer tune together
 
