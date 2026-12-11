@@ -1,0 +1,70 @@
+# 021 Manual test
+
+What to try by hand before this is merged. Tick what works. If something does not, leave it open and write down what
+happened; a few words are enough.
+
+What cannot be judged by looking, the AI assistant checks and ticks itself.
+
+What this tests: the assistant now knows how long a tuned pad and a pad playing a Chop slice sound. Before, a pad tuned
+down an octave was given its sample's length (half of what it plays), and a slice had no length at all. One point is an
+assumption the test checks by ear: the pad's own tune and the layer's tune add up.
+
+Everything happens in a test copy; your songs are not touched.
+
+## Before you start
+
+1. In the main checkout, switch to the branch `spec/021-tune-and-chop-length`.
+2. Restart the assistant app you use to talk about your MPC songs: only then does it load the new code.
+3. On the MPC, open `Berlin-34-test` (a test copy) and save it once as `Berlin-34-t5`.
+4. Pick one drum pad with a one-shot sample that rings at least about 1 second (a crash, a vocal, a chord stab). Note
+   its label, e.g. A05, and leave Warp off for it.
+
+## Test 1: A pad tuned down an octave
+
+1. In Program Edit, select that pad's layer 1 and set **Semi** to −12. Save the project.
+2. Play the pad, then set Semi back to 0 and play it again, to hear both lengths.
+3. Set Semi to −12 again and save.
+4. In a new conversation, ask: "Wie lange klingt Pad A05 im Kit von Berlin-34-t5?" (your pad's label).
+
+You should see:
+
+- [ ] By ear: at −12 the pad sounds an octave lower and about twice as long.
+- [ ] The answer gives about twice the sample's length and mentions the tune (−12).
+
+What happened:
+
+## Test 2: Pad tune and layer tune together
+
+1. Leave layer 1 at Semi −12. Set the pad's own **Tune** (the pad-wide tune in Program Edit, not the layer's Semi) to
+   +12. If you cannot find a pad-wide tune, skip this test and write that down. Save.
+2. Play the pad.
+3. Ask: "Und wie lange klingt A05 jetzt?"
+
+You should see:
+
+- [ ] By ear: the pad sounds as the plain sample did (same pitch and length as with both at 0).
+- [ ] The answer gives the sample's own length, without a tune, or with tune 0.
+
+What happened:
+
+## Test 3: A chopped loop
+
+1. Put both tunes back to 0.
+2. In Chop Mode, chop a loop or longer sample into 4 slices (Threshold or Regions), and assign them to pads
+   **non-destructively** (Slice setting per pad, not converted to new samples). Note the pads, e.g. A13–A16.
+3. Save the project.
+4. Ask: "Wie lang sind die Slices auf A13 bis A16?"
+
+You should see:
+
+- [ ] The answer gives four lengths that add up to about the loop's length, and none says "length unknown".
+- [ ] By ear: the longest and the shortest slice are the ones the answer names.
+
+What happened:
+
+Checked by the assistant:
+
+- [ ] The saved `Berlin-34-t5` file: layer tune values and slice index as set; the WAV's `atem` chunk holds 4 slices
+      and the lengths in the result match them.
+- [x] Bible project "C2 Chopped Melody" (local file, 2026-12-11): 12 slices on Fisher King Loop get their lengths;
+      slice 1 is 14,567 frames at 44.1 kHz = 0.33 s, as shown.
