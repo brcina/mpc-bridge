@@ -76,6 +76,10 @@ export interface Track {
   /** 0 = left, 0.5 = centre, 1 = right */
   pan: number;
   transposition: number;
+  /** Global transpose of a keygroup program; 0 for other kinds. */
+  keygroupTranspose: number;
+  /** Track Velocity as a factor (0.7 = 70 %). */
+  velocityScale: number;
   plugin?: PluginInfo;
   /** Drum programs: pads that have at least one sample. */
   pads: Pad[];
@@ -116,6 +120,8 @@ export interface TimeSignature {
 export interface Sequence {
   index: number;
   name: string;
+  /** Sequence transpose in semitones. */
+  transposition: number;
   bpm: number;
   tempoEnabled: boolean;
   lengthBars: number;
@@ -209,6 +215,34 @@ const DRUM_PLUGIN_PATTERNS = DRUM_PLUGINS.map(
 export function isDrumTrack(t: Track): boolean {
   const plugin = t.plugin?.name ?? "";
   return t.kind === "drum" || (t.kind === "plugin" && DRUM_PLUGIN_PATTERNS.some((re) => re.test(plugin)));
+}
+
+export interface PitchShift {
+  semitones: number;
+  /** Set when a shift inside the instrument or outside gear is not read. */
+  unread?: "plugin" | "external" | "keygroup";
+}
+
+/** The shift that applies to a track's written notes: track, keygroup Global and sequence transpose. */
+export function pitchShift(t: Track, seq?: Pick<Sequence, "transposition">): PitchShift {
+  if (isDrumTrack(t)) return { semitones: 0 };
+  const sum = t.transposition + (seq?.transposition ?? 0);
+  switch (t.kind) {
+    case "keygroup":
+      return { semitones: sum + t.keygroupTranspose, unread: "keygroup" };
+    case "plugin":
+      return { semitones: sum, unread: "plugin" };
+    case "midi":
+    case "cv":
+      return { semitones: sum, unread: "external" };
+    default:
+      return { semitones: 0 };
+  }
+}
+
+/** Copies of the notes, moved by the shift; everything else stays. */
+export function shiftNotes(notes: readonly Note[], semitones: number): Note[] {
+  return semitones === 0 ? [...notes] : notes.map((n) => ({ ...n, note: n.note + semitones }));
 }
 
 export function pulsesPerBar(ts: TimeSignature): number {

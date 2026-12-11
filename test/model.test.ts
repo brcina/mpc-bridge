@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { parseProject, loadProject } from "../src/parse.ts";
+import { pitchShift, shiftNotes } from "../src/model.ts";
 import { fingerprint, sameNotes } from "../src/content.ts";
 import { describeKey, SCALES } from "../src/theory.ts";
 import { selectRange, type ChosenRange } from "../src/range.ts";
@@ -353,4 +354,201 @@ test("cli: exit codes", () => {
   assert.equal(run("material", file, "nope").status, 1);
   assert.equal(run("sequence", file, "--locator", "a", "--bars", "1").status, 2);
   assert.equal(run("bogus", file).status, 2);
+});
+
+// --- sounding pitch (015) ---
+
+interface RawT {
+  name: string;
+  type?: number;
+  transposition?: number;
+  velocityScale?: number;
+  plugin?: string;
+  keygroupTranspose?: number;
+  mute?: boolean;
+  notes?: number[];
+}
+
+/** Song with one clip per track (all notes at time 0, one bar), a sequence transpose and Pad Perform. */
+function buildShifted(tracks: RawT[], opts: { seqTranspose?: number; pad?: Record<string, unknown> | null } = {}): Project {
+  const clipOf = (t: RawT) => rawClip((t.notes ?? []).map((n) => noteEvent(0, n, 0.5, 960)), { endPulses: 3840 });
+  const data = {
+    tracks: tracks.map((t) => ({
+      name: t.name,
+      transposition: t.transposition,
+      velocityScale: t.velocityScale,
+      mute: t.mute,
+      program: {
+        name: t.name,
+        type: t.type ?? 3,
+        ...(t.plugin && { plugin: { plugin: { description: { name: t.plugin }, presetName: "" } } }),
+        ...(t.keygroupTranspose !== undefined && { keygroup: { transpose: t.keygroupTranspose } }),
+      },
+    })),
+    padPerformSettings: opts.pad === null ? { baseNote: "C", scaleType: "Chromatic" } : (opts.pad ?? { baseNote: "C", scaleType: "Major" }),
+    sequences: [{
+      key: 0,
+      value: {
+        name: "Seq", lengthBars: 1, lengthPulses: 3840, transposition: opts.seqTranspose,
+        locators: { positions: [], names: [], colours: [] },
+        trackClipMaps: [tracks.map((t) => ({ key: t.name, value: clipOf(t) }))],
+      },
+    }],
+    sharedClipMatrixData: [{ name: "S", clips: tracks.map((t) => ({ key: t.name, value: clipOf(t) })) }],
+  };
+  return parseProject({ header: { magic: "ACVS", firmware: "3.10.1.12", objectType: "", encoding: "json", platform: "" }, data });
+}
+
+const full = (p: Project) => renderSequence(p, seqOf(p), selectRange(seqOf(p)) as ChosenRange);
+
+test("pitchShift: one rule per track kind", () => {
+  const p = buildShifted(
+    [
+      { name: "Kit", type: 0, transposition: 5 },
+      { name: "DrumSynth", plugin: "DrumSynth:Multi", transposition: 5 },
+      { name: "Plug", plugin: "Hype", transposition: 12 },
+      { name: "Key", type: 1, transposition: 3, keygroupTranspose: 12 },
+      { name: "Midi", type: 4, transposition: 2 },
+      { name: "Cv", type: 5 },
+      { name: "Aud", type: 6, transposition: 7 },
+    ],
+    { seqTranspose: 16 },
+  );
+  const shifts = Object.fromEntries(p.tracks.map((t) => [t.name, pitchShift(t, seqOf(p))]));
+  assert.deepEqual(shifts.Kit, { semitones: 0 });
+  assert.deepEqual(shifts.DrumSynth, { semitones: 0 });
+  assert.deepEqual(shifts.Plug, { semitones: 28, unread: "plugin" });
+  assert.deepEqual(shifts.Key, { semitones: 31, unread: "keygroup" });
+  assert.deepEqual(shifts.Midi, { semitones: 18, unread: "external" });
+  assert.deepEqual(shifts.Cv, { semitones: 16, unread: "external" });
+  assert.deepEqual(shifts.Aud, { semitones: 0 });
+  assert.equal(pitchShift(p.tracks[2]!).semitones, 12);
+  assert.equal(p.tracks[3]!.keygroupTranspose, 12);
+  assert.equal(p.tracks[0]!.keygroupTranspose, 0);
+});
+
+test("pitchShift: keygroup +3 with Global +12 gives +15", () => {
+  const p = buildShifted([{ name: "Key", type: 1, transposition: 3, keygroupTranspose: 12, notes: [60] }]);
+  assert.equal(pitchShift(p.tracks[0]!, seqOf(p)).semitones, 15);
+  assert.match(full(p), /### Key · Keygroup · transpose \+15 \(chords and key include it\)/);
+});
+
+test("pitchShift: missing fields default to 0 and 1; shiftNotes copies", () => {
+  const p = buildShifted([{ name: "Plug", plugin: "Hype" }]);
+  assert.equal(seqOf(p).transposition, 0);
+  assert.equal(p.tracks[0]!.velocityScale, 1);
+  const notes = [noteOf(0, 60)];
+  assert.equal(shiftNotes(notes, 2)[0]!.note, 62);
+  assert.equal(notes[0]!.note, 60);
+});
+
+test("015: C E G at +2 is named D major; the key line is the same in overview, sequence and material", () => {
+  const p = buildShifted([{ name: "Keys", plugin: "Hype", transposition: 2, notes: [60, 64, 67] }], { pad: null });
+  assert.match(full(p), /\[C3 E3 G3\] D 1\/4/);
+  assert.match(full(p), /Range C3–G3, sounds D3–A3 · pitch classes by weight: D F# A · sounds like D major/);
+  const est = "estimate from notes: D major";
+  assert.ok(full(p).includes(est));
+  assert.ok(renderOverview(p).includes(est));
+  assert.ok(renderMaterial(p, p.scenes[0]!).includes(est));
+});
+
+test("015: track and sequence transpose add up; a plain track has no transpose or velocity part", () => {
+  const p = buildShifted([{ name: "Keys", plugin: "Hype", transposition: 12, notes: [60] }, { name: "Bass", plugin: "Hype", notes: [40] }], { seqTranspose: 16 });
+  const text = full(p);
+  assert.match(text, /### Keys · Plugin Hype · transpose \+28 \(chords and key include it\) · 1 note/);
+  assert.match(text, /### Bass · Plugin Hype · transpose \+16 /);
+  const plain = buildShifted([{ name: "Bass", plugin: "Hype", notes: [40] }]);
+  assert.match(full(plain), /### Bass · Plugin Hype · 1 note\nRange E1 · /);
+  assert.doesNotMatch(full(plain), /transpose|velocity/);
+});
+
+test("015: drum kit and drum plugin show no transpose in a shifted sequence", () => {
+  const p = buildShifted(
+    [{ name: "Kit", type: 0, transposition: 3, notes: [36] }, { name: "Synth", plugin: "DrumSynth:Multi", notes: [36] }],
+    { seqTranspose: 16 },
+  );
+  assert.doesNotMatch(full(p), /transpose/);
+  assert.doesNotMatch(full(p), /Pitch not read/);
+  assert.doesNotMatch(renderOverview(p), /transpose|Pitch not read/);
+});
+
+test("015: velocity is shown in percent, midiMonitorable nowhere", () => {
+  const p = buildShifted([{ name: "Kit", type: 0, velocityScale: 0.7, notes: [36] }]);
+  assert.match(full(p), /### Kit · Drum kit, 0 pads · velocity 70% · 1 note/);
+  assert.doesNotMatch(full(p), /midiMonitorable/);
+});
+
+test("015/D9: a non-octave shift outside Pad Perform is reported and warned about, an octave is not", () => {
+  const pad = { baseNote: "D#", scaleType: "Natural Minor" };
+  const p = buildShifted([{ name: "A", plugin: "Hype", transposition: 1, notes: [63, 66, 70] }, { name: "B", plugin: "Hype", transposition: 12, notes: [63, 66, 70] }], { pad });
+  const text = full(p);
+  assert.match(text, /outside the scale: .*; A\)/);
+  assert.equal(text.match(/is not whole octaves/g)?.length, 1);
+  assert.match(text, /### A .*\nTranspose \+1 is not whole octaves: pads in the Pad Perform scale sound outside it\./);
+  assert.doesNotMatch(text, /Transpose \+12/);
+  const none = buildShifted([{ name: "A", plugin: "Hype", transposition: 1, notes: [63] }], { pad: null });
+  assert.doesNotMatch(full(none), /whole octaves/);
+});
+
+test("015/D5, D7: one 'Pitch not read' line per result, only shown tracks, none when nothing is unread", () => {
+  const p = buildShifted([
+    { name: "Bass", plugin: "Hype", notes: [40] },
+    { name: "Keys", plugin: "Hype", mute: true, notes: [40] },
+    { name: "Key", type: 1, notes: [40] },
+    { name: "Midi", type: 4, notes: [40] },
+    { name: "Kit", type: 0, notes: [36] },
+  ]);
+  const line = "Pitch not read: shifts inside plugins (Bass, Keys) · keygroup tuning (Key) · external gear (Midi)";
+  assert.equal(full(p).split("\n").filter((l) => l.startsWith("Pitch not read")).length, 1);
+  assert.ok(full(p).split("\n").includes(line));
+  assert.ok(renderOverview(p).split("\n").includes(line));
+  assert.ok(renderMaterial(p, p.scenes[0]!).split("\n").includes(line));
+  const narrow = renderSequence(p, seqOf(p), selectRange(seqOf(p)) as ChosenRange, [p.tracks[1]!, p.tracks[4]!]);
+  assert.ok(narrow.includes("Pitch not read: shifts inside plugins (Keys)\n"), narrow);
+  assert.doesNotMatch(narrow, /keygroup/);
+  const none = buildShifted([{ name: "Kit", type: 0, notes: [36] }, { name: "Aud", type: 6 }]);
+  assert.doesNotMatch(full(none), /Pitch not read/);
+});
+
+test("015/D8: same notes with different shifts say so", () => {
+  const tracks = (sub: number) => [
+    { name: "Bass", plugin: "Hype", transposition: -13, notes: [49] },
+    { name: "Sub", plugin: "Hype", transposition: sub, notes: [49] },
+  ];
+  const p = buildShifted(tracks(-12));
+  assert.match(renderOverview(p), /Sub: same notes as Bass, but transpose -12 vs -13/);
+  assert.match(full(p), /Same notes as Bass \(shown above\), but transpose -12 vs -13\./);
+  assert.match(renderMaterial(p, p.scenes[0]!), /Same notes as Bass \(shown above\), but transpose -12 vs -13\./);
+  const equal = buildShifted(tracks(-13));
+  assert.doesNotMatch(renderOverview(equal), /but transpose/);
+  assert.match(full(equal), /Same notes as Bass \(shown above\)\./);
+});
+
+test("015/D10: the overview track tag carries the shift", () => {
+  const p = buildShifted([{ name: "Pad", plugin: "OPx-4", transposition: 24, notes: [63] }]);
+  assert.match(renderOverview(p), /Pad \(OPx-4, transpose \+24\)/);
+});
+
+test("real 015: Berlin-34 Pad and Keys", () => {
+  const p = loadProject(sample("Berlin-34"));
+  const text = renderSequence(p, seqOf(p), selectRange(seqOf(p)) as ChosenRange);
+  assert.match(text, /### Pad · Plugin OPx-4 · .*transpose \+24 \(chords and key include it\) · \d+ notes?/);
+  assert.match(text, /### Keys · .*transpose \+12 \(chords and key include it\)/);
+  // the fixture is an earlier save than the one in the spec: Pad is written at F5–B5 here
+  assert.match(text, /Range F5–B5, sounds F7–B7/);
+  assert.match(text, /Range D#0–A#0, sounds D#1–A#1/);
+  const overview = renderOverview(p);
+  assert.match(overview, /Pad \(.*transpose \+24.*\)/);
+  assert.match(overview, /Keys \(.*transpose \+12.*\)/);
+});
+
+test("real 015: Berlin-35 Bass, Sub, Lead and the shifted estimate", () => {
+  const p = loadProject(sample("Berlin-35"));
+  const text = renderSequence(p, seqOf(p), selectRange(seqOf(p)) as ChosenRange);
+  assert.match(text, /### Bass · .*transpose -13 /);
+  assert.match(text, /### Sub · .*transpose -12 /);
+  assert.match(text, /### Lead · .*transpose \+12 /);
+  assert.match(text, /Same notes as Bass \(shown above\), but transpose -12 vs -13\./);
+  assert.match(renderOverview(p), /Sub: same notes as Bass, but transpose -12 vs -13/);
+  assert.match(text, /estimate from notes: C# minor \(.*fit 0\.62\)/);
 });

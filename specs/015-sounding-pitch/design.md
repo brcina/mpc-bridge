@@ -148,11 +148,11 @@ None new. Missing fields default to 0 (transpose) and 1 (velocity scale), as the
 
 ## Tasks
 
-- [ ] `raw.ts`, `model.ts`, `parse.ts`: new fields; `pitchShift`, `shiftNotes` (+ tests)
-- [ ] `theory.ts`: `describeKeyOfClips` with sequence and shifted notes (+ tests)
-- [ ] `render.ts`: header parts, "Pitch not read" line, D9 warning, range line, chords, same-notes suffix, overview
+- [x] `raw.ts`, `model.ts`, `parse.ts`: new fields; `pitchShift`, `shiftNotes` (+ tests)
+- [x] `theory.ts`: `describeKeyOfClips` with sequence and shifted notes (+ tests)
+- [x] `render.ts`: header parts, "Pitch not read" line, D9 warning, range line, chords, same-notes suffix, overview
       tag (+ tests)
-- [ ] `mcp.ts`: instruction sentence
-- [ ] Fixture tests for Berlin-34 and Berlin-35
-- [ ] `docs/xpj-format.md`: `sequences[].transposition`, `velocityScale`, `program.keygroup.transpose`
-- [ ] Check against the acceptance criteria
+- [x] `mcp.ts`: instruction sentence
+- [x] Fixture tests for Berlin-34 and Berlin-35
+- [x] `docs/xpj-format.md`: `sequences[].transposition`, `velocityScale`, `program.keygroup.transpose`
+- [x] Check against the acceptance criteria

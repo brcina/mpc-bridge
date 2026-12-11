@@ -168,6 +168,8 @@ test("004/D11: tool text equals the CLI output for the same arguments", async ()
 test("004/D16: the instructions say what to do", () => {
   assert.match(INSTRUCTIONS, /Call get_overview first/);
   assert.match(INSTRUCTIONS, /Pad Perform/);
+  assert.match(INSTRUCTIONS, /"sounds" part of its range line/);
+  assert.match(INSTRUCTIONS, /"Pitch not read"/);
   assert.match(INSTRUCTIONS, /how old/);
   assert.match(INSTRUCTIONS, /do not load all notes/);
   assert.match(INSTRUCTIONS, /Answer each new question .* from a fresh tool call/);
