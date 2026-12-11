@@ -70,11 +70,21 @@ function localFile(arg: string, now: Date): ResolvedSource | undefined {
     if (/\.xpj$/i.test(arg)) throw new FetchFailure({ kind: "fileNotFound", path: arg });
     return undefined;
   }
-  return { path: arg, name: projectNameOf(arg), label: arg, line: `Source: file · ${arg} · modified ${stamped(st.mtimeMs / 1000, now)}`, samples: { kind: "local", xpjPath: arg } };
+  return {
+    path: arg,
+    name: projectNameOf(arg),
+    label: arg,
+    line: `Source: file · ${arg} · modified ${stamped(st.mtimeMs / 1000, now)}`,
+    samples: { kind: "local", xpjPath: arg },
+  };
 }
 
 /** Resolves a source argument to a local file: the given file, or the project read from the MPC. */
-export async function resolveSource(arg: string | undefined, deps: Deps, mode: "song" | "fetch"): Promise<ResolvedSource> {
+export async function resolveSource(
+  arg: string | undefined,
+  deps: Deps,
+  mode: "song" | "fetch",
+): Promise<ResolvedSource> {
   if (mode === "song" && arg !== undefined) {
     const local = localFile(arg, deps.now());
     if (local) return local;

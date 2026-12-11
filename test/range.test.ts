@@ -10,7 +10,10 @@ const clip = (trackName: string, bars: number, loop?: number): Clip =>
     scene: 1,
     startPulses: 0,
     endPulses: bars * 3840,
-    loop: loop === undefined ? { enabled: false, startPulses: 0, endPulses: bars * 3840 } : { enabled: true, startPulses: 0, endPulses: loop * 3840 },
+    loop:
+      loop === undefined
+        ? { enabled: false, startPulses: 0, endPulses: bars * 3840 }
+        : { enabled: true, startPulses: 0, endPulses: loop * 3840 },
   }) as Clip;
 
 test("016/D7: parseBars", () => {
@@ -25,8 +28,18 @@ test("016/D7: parseBars", () => {
 });
 
 test("016/D7: selectMaterialBars keeps the asked range; the end is cut per clip later", () => {
-  assert.deepEqual(selectMaterialBars([clip("A", 4), clip("B", 8)], sig, "2-20"), { kind: "range", startBar: 2, endBar: 20, label: "" });
-  assert.deepEqual(selectMaterialBars([clip("A", 4), clip("B", 8)], sig, "8"), { kind: "range", startBar: 8, endBar: 8, label: "" });
+  assert.deepEqual(selectMaterialBars([clip("A", 4), clip("B", 8)], sig, "2-20"), {
+    kind: "range",
+    startBar: 2,
+    endBar: 20,
+    label: "",
+  });
+  assert.deepEqual(selectMaterialBars([clip("A", 4), clip("B", 8)], sig, "8"), {
+    kind: "range",
+    startBar: 8,
+    endBar: 8,
+    label: "",
+  });
 });
 
 test("016/D7: not found only when no clip loops and the start is past all of them", () => {

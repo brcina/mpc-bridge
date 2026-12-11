@@ -14,7 +14,8 @@ export function makeXpj(data: unknown = { masterTempo: 120, tracks: [], sequence
 }
 
 /** Epoch seconds of a local time. */
-export const local = (y: number, mo: number, d: number, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime() / 1000;
+export const local = (y: number, mo: number, d: number, h = 0, mi = 0) =>
+  new Date(y, mo - 1, d, h, mi).getTime() / 1000;
 
 export interface Xpj {
   path: string;
@@ -23,11 +24,13 @@ export interface Xpj {
 }
 
 export function listingText(current: string, mounts: [string, string][], files: Xpj[]): string {
-  return [
-    `CURRENT\t${current}`,
-    ...mounts.map(([p, l]) => `MOUNT\t${p}\t${l}`),
-    ...files.map((f) => `XPJ\t${f.mtime}\t${f.size ?? 1000}\t${f.path}`),
-  ].join("\n") + "\n";
+  return (
+    [
+      `CURRENT\t${current}`,
+      ...mounts.map(([p, l]) => `MOUNT\t${p}\t${l}`),
+      ...files.map((f) => `XPJ\t${f.mtime}\t${f.size ?? 1000}\t${f.path}`),
+    ].join("\n") + "\n"
+  );
 }
 
 export const ok = (stdout: string | Buffer): SshResult => ({
@@ -46,7 +49,11 @@ export interface FakeMpc {
 export const isSamplesCall = (input?: string) => input?.startsWith("d='") ?? false;
 
 /** Fake `ssh`: discovery (`sh -s`) returns `discovery`, `cat '<path>'` returns `files[path]`, the sample header script returns `samples` (default: no folder). */
-export function fakeMpc(discovery: SshResult, files: Record<string, Buffer> = {}, samples: SshResult = ok("NODIR\n")): FakeMpc {
+export function fakeMpc(
+  discovery: SshResult,
+  files: Record<string, Buffer> = {},
+  samples: SshResult = ok("NODIR\n"),
+): FakeMpc {
   const calls: FakeMpc["calls"] = [];
   const run: SshRunner = async (args, options) => {
     calls.push({ args, ...(options.input !== undefined && { input: options.input }) });
@@ -66,11 +73,18 @@ export function tempEnv(extra: Record<string, string> = {}): Deps["env"] {
 }
 
 const noteEvent = (time: number, note: number, velocity = 0.8, length = 480) => ({
-  version: 2, time, type: 3, muted: false,
+  version: 2,
+  time,
+  type: 3,
+  muted: false,
   note: { note, velocity, length, probability: 100, ratchet: 1 },
 });
 const clip = (events: unknown[], bars: number) => ({
-  name: "Clip", startPulses: 0, endPulses: 3840 * bars, loop: false, eventList: { events },
+  name: "Clip",
+  startPulses: 0,
+  endPulses: 3840 * bars,
+  loop: false,
+  eventList: { events },
 });
 
 /** Synthetic song: "Short" (4 bars, selected) and "Long" (20 bars, two locators); a drum and a melodic track; scene 1. */
@@ -78,22 +92,29 @@ export function songData(): unknown {
   const sequence = (key: number, name: string, bars: number, locatorBars: number[]) => ({
     key,
     value: {
-      name, lengthBars: bars, lengthPulses: bars * 3840,
+      name,
+      lengthBars: bars,
+      lengthPulses: bars * 3840,
       locators: {
         positions: Array.from({ length: 6 }, (_, i) => ({ bar: locatorBars[i] ?? -1, beat: 0, pulse: 0 })),
         names: ["Intro", "Chorus", "3", "4", "5", "6"],
         colours: [0, 0, 0, 0, 0, 0],
       },
-      trackClipMaps: [[
-        { key: "Kit", value: clip([noteEvent(0, 36), noteEvent(960, 38)], bars) },
-        { key: "Bass", value: clip([noteEvent(0, 48), noteEvent(1920, 51)], bars) },
-      ]],
+      trackClipMaps: [
+        [
+          { key: "Kit", value: clip([noteEvent(0, 36), noteEvent(960, 38)], bars) },
+          { key: "Bass", value: clip([noteEvent(0, 48), noteEvent(1920, 51)], bars) },
+        ],
+      ],
     },
   });
   return {
     masterTempo: 120,
     currentSequence: 0,
-    tracks: [{ name: "Kit", program: { name: "Kit", type: 0 } }, { name: "Bass", program: { name: "Bass", type: 3 } }],
+    tracks: [
+      { name: "Kit", program: { name: "Kit", type: 0 } },
+      { name: "Bass", program: { name: "Bass", type: 3 } },
+    ],
     padPerformSettings: { baseNote: "C", scaleType: "Major", startOctave: 2 },
     sequences: [sequence(0, "Short", 4, []), sequence(1, "Long", 20, [0, 8])],
     sharedClipMatrixData: Array.from({ length: 8 }, (_, i) => ({
@@ -108,7 +129,15 @@ export function songData(): unknown {
 }
 
 /** A made-up WAV header: `chunks` before `data`, then a data chunk header (no sample bytes). */
-export function wavHeader(o: { rate: number; frames: number; format?: number; bits?: number; channels?: number; extra?: string[]; withData?: boolean }): Buffer {
+export function wavHeader(o: {
+  rate: number;
+  frames: number;
+  format?: number;
+  bits?: number;
+  channels?: number;
+  extra?: string[];
+  withData?: boolean;
+}): Buffer {
   const channels = o.channels ?? 2;
   const bits = o.bits ?? 16;
   const blockAlign = (channels * bits) / 8;
@@ -155,7 +184,15 @@ export function makePad(index: number, note: number, sampleNames: string[], over
     tempo: 0,
     tuned: false,
     layers: sampleNames.map((sampleName) => ({
-      sampleName, sampleFile: `${sampleName}.wav`, sliceIndex: 129, start: 0, end: 0, sampleTrim: false, loopMode: 0, loopRepeats: 0, tuned: false,
+      sampleName,
+      sampleFile: `${sampleName}.wav`,
+      sliceIndex: 129,
+      start: 0,
+      end: 0,
+      sampleTrim: false,
+      loopMode: 0,
+      loopRepeats: 0,
+      tuned: false,
     })),
     ...over,
   };
@@ -164,8 +201,19 @@ export function makePad(index: number, note: number, sampleNames: string[], over
 /** A drum kit track around `pads`. */
 export function makeKit(pads: Pad[], samples: Track["samples"] = []): Track {
   return {
-    index: 0, name: "Kit", kind: "drum", programType: 0, programName: "Kit", mute: false, volume: 1, pan: 0.5, transposition: 0,
-    keygroupTranspose: 0, velocityScale: 1, pads, samples,
+    index: 0,
+    name: "Kit",
+    kind: "drum",
+    programType: 0,
+    programName: "Kit",
+    mute: false,
+    volume: 1,
+    pan: 0.5,
+    transposition: 0,
+    keygroupTranspose: 0,
+    velocityScale: 1,
+    pads,
+    samples,
   };
 }
 
@@ -177,6 +225,8 @@ export function sampleFilesOf(table: Record<string, WavInfo | "unreadable">, una
 /** What `sampleHeadersScript` prints on the MPC for these files: size, name and at most 4096 bytes each. */
 export function sampleStream(files: { name: string; bytes: Buffer }[]): Buffer {
   return Buffer.concat(
-    files.flatMap((f) => [Buffer.from(`WAV\t${f.bytes.length}\t${f.name}\n`), f.bytes.subarray(0, 4096)]).concat(Buffer.from("END\n")),
+    files
+      .flatMap((f) => [Buffer.from(`WAV\t${f.bytes.length}\t${f.name}\n`), f.bytes.subarray(0, 4096)])
+      .concat(Buffer.from("END\n")),
   );
 }

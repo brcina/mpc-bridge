@@ -107,7 +107,11 @@ function buildProgram(deps: Deps, io: Io): Command {
     .configureHelp({ subcommandTerm: (cmd) => `${cmd.name()} ${cmd.usage()}` })
     .exitOverride();
   const trackOption = () => new Option("--track <a,b>", "only these tracks (number or name, comma-separated)");
-  const padOption = () => new Option("--pad <a,b>", "only these pads of the drum kit in --track (label like A01, or exact name; comma-separated)");
+  const padOption = () =>
+    new Option(
+      "--pad <a,b>",
+      "only these pads of the drum kit in --track (label like A01, or exact name; comma-separated)",
+    );
   const stepsOption = () => new Option("--steps <16|32>", "drum grid resolution, steps per bar").argParser(parseSteps);
 
   program
@@ -146,11 +150,24 @@ function buildProgram(deps: Deps, io: Io): Command {
     .addOption(trackOption())
     .addOption(padOption())
     .addOption(stepsOption())
-    .action(async (sourceArg: string | undefined, o: NoteViewFlags & { seq?: string; locator?: string; bars?: string }) => {
-      const { source, project } = await loadSong(sourceArg, deps);
-      const tracks = o.track?.split(",");
-      printView(io, source, sequenceText(project, { sequence: o.seq, locator: o.locator, bars: o.bars, tracks, pads: o.pad?.split(","), steps: o.steps }));
-    });
+    .action(
+      async (sourceArg: string | undefined, o: NoteViewFlags & { seq?: string; locator?: string; bars?: string }) => {
+        const { source, project } = await loadSong(sourceArg, deps);
+        const tracks = o.track?.split(",");
+        printView(
+          io,
+          source,
+          sequenceText(project, {
+            sequence: o.seq,
+            locator: o.locator,
+            bars: o.bars,
+            tracks,
+            pads: o.pad?.split(","),
+            steps: o.steps,
+          }),
+        );
+      },
+    );
 
   program
     .command("material")
@@ -166,7 +183,17 @@ function buildProgram(deps: Deps, io: Io): Command {
     .action(async (first: string, second: string | undefined, o: NoteViewFlags & { bars?: string }) => {
       const [sourceArg, scene] = second === undefined ? [undefined, first] : [first, second];
       const { source, project } = await loadSong(sourceArg, deps);
-      printView(io, source, materialText(project, { scene, bars: o.bars, tracks: o.track?.split(","), pads: o.pad?.split(","), steps: o.steps }));
+      printView(
+        io,
+        source,
+        materialText(project, {
+          scene,
+          bars: o.bars,
+          tracks: o.track?.split(","),
+          pads: o.pad?.split(","),
+          steps: o.steps,
+        }),
+      );
     });
 
   program

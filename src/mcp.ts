@@ -24,9 +24,9 @@ export const INSTRUCTIONS = [
   // How to read the data
   "The key set in Pad Perform and the estimate from the notes are both hints, and neither decides: the setting may be " +
     "left over, the estimate is weak with few notes. If they disagree, ask. Notes outside the key may be intended " +
-    "(passing tones, blue notes), so ask when they look unintended. Take the register of a track from the \"sounds\" " +
-    "part of its range line (the range itself when there is none); where the \"Pitch not read\" line lists a track, " +
-    "ask whether the instrument shifts octaves before advising on register. A track header shows \"velocity N%\" when " +
+    '(passing tones, blue notes), so ask when they look unintended. Take the register of a track from the "sounds" ' +
+    'part of its range line (the range itself when there is none); where the "Pitch not read" line lists a track, ' +
+    'ask whether the instrument shifts octaves before advising on register. A track header shows "velocity N%" when ' +
     "the track's Velocity setting is not 100% (0–200%): the note velocities shown are scaled by it on playback, capped " +
     "at 127; without it the track plays at 100%. A preset name hints at a track's role (bass, pad, lead) but does not " +
     "prove it.",
@@ -78,8 +78,14 @@ const padRefs = z
 
 const schemas = {
   get_sequence: z.strictObject({
-    sequence: z.union([z.number(), z.string()]).optional().describe("Sequence by 1-based number or name; default: the one selected on the MPC."),
-    locator: z.union([z.string(), z.number()]).optional().describe("Locator by name, or slot 1-6. Not together with bars."),
+    sequence: z
+      .union([z.number(), z.string()])
+      .optional()
+      .describe("Sequence by 1-based number or name; default: the one selected on the MPC."),
+    locator: z
+      .union([z.string(), z.number()])
+      .optional()
+      .describe("Locator by name, or slot 1-6. Not together with bars."),
     bars: z
       .union([z.string(), z.number()])
       .optional()

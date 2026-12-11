@@ -47,11 +47,16 @@ const ALIVE_COUNT = 2;
 
 async function ssh(run: SshRunner, config: Config, remote: string[], input?: string): Promise<Buffer> {
   const args = [
-    "-o", "BatchMode=yes",
-    "-o", `ConnectTimeout=${config.connectTimeoutSeconds}`,
-    "-o", `ServerAliveInterval=${ALIVE_INTERVAL_SECONDS}`,
-    "-o", `ServerAliveCountMax=${ALIVE_COUNT}`,
-    config.host, ...remote,
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    `ConnectTimeout=${config.connectTimeoutSeconds}`,
+    "-o",
+    `ServerAliveInterval=${ALIVE_INTERVAL_SECONDS}`,
+    "-o",
+    `ServerAliveCountMax=${ALIVE_COUNT}`,
+    config.host,
+    ...remote,
   ];
   const result = await run(args, input === undefined ? {} : { input });
   const error = classify(result, config.host);
@@ -69,11 +74,19 @@ export interface DeviceRoots {
   nvme: string;
   currentProject: string;
 }
-const DEVICE_ROOTS: DeviceRoots = { media: "/media", nvme: "/nvme", currentProject: "/data/Settings/MPC/CurrentProject" };
+const DEVICE_ROOTS: DeviceRoots = {
+  media: "/media",
+  nvme: "/nvme",
+  currentProject: "/data/Settings/MPC/CurrentProject",
+};
 
 /** Script that runs on the MPC in one SSH call, so the MPC is not loaded more than needed. */
 export function discoveryScript(extraDirs: string[], roots: DeviceRoots = DEVICE_ROOTS): string {
-  const dirs = [`${roots.media}/*/Projects`, shellQuote(`${roots.nvme}/MPC Documents`), ...extraDirs.map(shellQuote)].join(" ");
+  const dirs = [
+    `${roots.media}/*/Projects`,
+    shellQuote(`${roots.nvme}/MPC Documents`),
+    ...extraDirs.map(shellQuote),
+  ].join(" ");
   const q = shellQuote;
   return String.raw`T=$(printf '\t')
 v=$(sed -n 's/.*name="lastProjectPath"[[:space:]]*val="\([^"]*\)".*/\1/p' ${q(roots.currentProject)} 2>/dev/null | head -n 1)
@@ -134,7 +147,8 @@ exit 0
 export function parseSampleHeaders(out: Buffer): Record<string, WavInfo | "unreadable"> | undefined {
   if (out.subarray(0, 6).toString("latin1") === "NODIR\n") return undefined;
   const tail = Buffer.from("END\n");
-  if (out.length < tail.length || !out.subarray(out.length - tail.length).equals(tail)) throw new Error("sample header stream is cut off");
+  if (out.length < tail.length || !out.subarray(out.length - tail.length).equals(tail))
+    throw new Error("sample header stream is cut off");
   const data = out.subarray(0, out.length - tail.length);
   const files: Record<string, WavInfo | "unreadable"> = {};
   let pos = 0;

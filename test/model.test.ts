@@ -11,13 +11,25 @@ import type { Clip, Note, PlayRange, Project } from "../src/model.ts";
 import { fixture as sample } from "./fixture.ts";
 
 const noteEvent = (time: number, note: number, velocity = 0.5, length = 240) => ({
-  version: 2, time, type: 3, muted: false,
+  version: 2,
+  time,
+  type: 3,
+  muted: false,
   note: { note, velocity, length, probability: 100, ratchet: 1 },
 });
-const autoEvent = (time: number, value: number) => ({ time, type: 1, automation: { parameter: 114, value, note: 256 } });
+const autoEvent = (time: number, value: number) => ({
+  time,
+  type: 1,
+  automation: { parameter: 114, value, note: 256 },
+});
 
 const rawClip = (events: unknown[], extra: Record<string, unknown> = {}) => ({
-  name: "Clip", startPulses: 0, endPulses: 7680, loop: false, eventList: { events }, ...extra,
+  name: "Clip",
+  startPulses: 0,
+  endPulses: 7680,
+  loop: false,
+  eventList: { events },
+  ...extra,
 });
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -37,24 +49,40 @@ function build(b: Build = {}): Project {
   const data = {
     tracks: [track("Kit", 0), track("Bass"), track("Sub")],
     padPerformSettings: b.pad ?? { baseNote: "C", scaleType: "Major", startOctave: 2 },
-    sequences: [{
-      key: 0,
-      value: {
-        name: "Seq", lengthBars: b.lengthBars ?? 4, lengthPulses: (b.lengthBars ?? 4) * 3840,
-        locators: {
-          positions: slots.map((l) => ({ bar: l ? l.bar : -1, beat: 0, pulse: 0 })),
-          names: slots.map((l, i) => l?.name ?? String(i + 1)),
-          colours: slots.map(() => 0),
+    sequences: [
+      {
+        key: 0,
+        value: {
+          name: "Seq",
+          lengthBars: b.lengthBars ?? 4,
+          lengthPulses: (b.lengthBars ?? 4) * 3840,
+          locators: {
+            positions: slots.map((l) => ({ bar: l ? l.bar : -1, beat: 0, pulse: 0 })),
+            names: slots.map((l, i) => l?.name ?? String(i + 1)),
+            colours: slots.map(() => 0),
+          },
+          trackClipMaps: [
+            names.map((key) => ({
+              key,
+              value: rawClip(b.arrange?.[key] ?? [], { endPulses: 3840 * (b.lengthBars ?? 4) }),
+            })),
+          ],
         },
-        trackClipMaps: [names.map((key) => ({ key, value: rawClip(b.arrange?.[key] ?? [], { endPulses: 3840 * (b.lengthBars ?? 4) }) }))],
       },
-    }],
+    ],
     sharedClipMatrixData: Array.from({ length: Math.max(8, b.scenes?.length ?? 0) }, (_, i) => {
       const s = b.scenes?.[i];
-      return { name: s?.name ?? String(i + 1), optionalColour: 0, clips: names.map((key) => ({ key, value: rawClip(s?.clips[key] ?? []) })) };
+      return {
+        name: s?.name ?? String(i + 1),
+        optionalColour: 0,
+        clips: names.map((key) => ({ key, value: rawClip(s?.clips[key] ?? []) })),
+      };
     }),
   };
-  return parseProject({ header: { magic: "ACVS", firmware: "3.10.1.12", objectType: "", encoding: "json", platform: "" }, data });
+  return parseProject({
+    header: { magic: "ACVS", firmware: "3.10.1.12", objectType: "", encoding: "json", platform: "" },
+    data,
+  });
 }
 
 const seqOf = (p: Project) => p.sequences[0]!;
@@ -66,7 +94,15 @@ test("locators: none", () => {
 });
 
 test("locators: 0-based file bars become 1-based, sorted by bar; past the end is ignored", () => {
-  const p = build({ lengthBars: 8, locators: [{ bar: 5, name: "Drop" }, { bar: 0, name: "Intro" }, { bar: 8, name: "Gone" }, { bar: 20, name: "Gone 2" }] });
+  const p = build({
+    lengthBars: 8,
+    locators: [
+      { bar: 5, name: "Drop" },
+      { bar: 0, name: "Intro" },
+      { bar: 8, name: "Gone" },
+      { bar: 20, name: "Gone 2" },
+    ],
+  });
   assert.deepEqual(seqOf(p).locators, [
     { name: "Intro", bar: 1, slot: 2 },
     { name: "Drop", bar: 6, slot: 1 },
@@ -75,7 +111,13 @@ test("locators: 0-based file bars become 1-based, sorted by bar; past the end is
 });
 
 test("locators: two on the same bar give a notice and the lower slot wins", () => {
-  const p = build({ lengthBars: 8, locators: [{ bar: 2, name: "Chorus" }, { bar: 2, name: "Verse" }] });
+  const p = build({
+    lengthBars: 8,
+    locators: [
+      { bar: 2, name: "Chorus" },
+      { bar: 2, name: "Verse" },
+    ],
+  });
   assert.deepEqual(seqOf(p).locators, [{ name: "Chorus", bar: 3, slot: 1 }]);
   assert.deepEqual(seqOf(p).locatorNotices, ['locators 1 "Chorus" and 2 "Verse" are both at bar 3']);
 });
@@ -90,7 +132,10 @@ test("scenes: empty rows are dropped, numbering is 1-8, length is the longest pl
       { name: "C", clips: { Bass: [noteEvent(10000, 40)] } }, // only a note past the clip end
     ],
   });
-  assert.deepEqual(p.scenes.map((s) => [s.number, s.name, s.clips.length, s.lengthBars]), [[2, "B", 2, 2]]);
+  assert.deepEqual(
+    p.scenes.map((s) => [s.number, s.name, s.clips.length, s.lengthBars]),
+    [[2, "B", 2, 2]],
+  );
   assert.equal(p.scenes[0]!.clips[0]!.scene, 2);
   assert.equal(resolveScene(p, "b")?.number, 2);
   assert.equal(resolveScene(p, "2")?.name, "B");
@@ -105,13 +150,24 @@ test("scenes: a clip with only automation is not content", () => {
 test("scenes: more than 8 rows are read", () => {
   const rows = Array.from({ length: 10 }, (_, i) => ({ name: `S${i + 1}`, clips: { Bass: [noteEvent(0, 40)] } }));
   const p = build({ scenes: rows });
-  assert.deepEqual(p.scenes.map((s) => s.number), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(
+    p.scenes.map((s) => s.number),
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  );
   assert.equal(resolveScene(p, "10")?.name, "S10");
 });
 
 // --- fingerprint (012/D6) ---
 
-const noteOf = (time: number, note: number, velocity = 64): Note => ({ time, note, length: 240, velocity, probability: 100, ratchet: 1, muted: false });
+const noteOf = (time: number, note: number, velocity = 64): Note => ({
+  time,
+  note,
+  length: 240,
+  velocity,
+  probability: 100,
+  ratchet: 1,
+  muted: false,
+});
 const range: PlayRange = { kind: "once", start: 0, end: 3840 };
 
 test("fingerprint: equal content, different names and colours", () => {
@@ -131,8 +187,12 @@ test("fingerprint: a changed velocity changes it, empty gives an empty string, e
 });
 
 test("fingerprint: automation is not part of it", () => {
-  const p = build({ arrange: { Bass: [noteEvent(0, 40)], Sub: [noteEvent(0, 40), autoEvent(0, 0.5)], Kit: [autoEvent(0, 0.5)] } });
-  const [bass, sub, pad] = ["Bass", "Sub", "Kit"].map((name) => seqOf(p).arrangement.find((c) => c.trackName === name)!) as [Clip, Clip, Clip];
+  const p = build({
+    arrange: { Bass: [noteEvent(0, 40)], Sub: [noteEvent(0, 40), autoEvent(0, 0.5)], Kit: [autoEvent(0, 0.5)] },
+  });
+  const [bass, sub, pad] = ["Bass", "Sub", "Kit"].map((name) =>
+    seqOf(p).arrangement.find((c) => c.trackName === name)!,
+  ) as [Clip, Clip, Clip];
   assert.equal(bass.fingerprint, sub.fingerprint);
   assert.equal(pad.fingerprint, "");
 });
@@ -159,13 +219,23 @@ test("muted: the muted flag and velocity 0 both mark a note muted", () => {
   const muted = { ...noteEvent(960, 41), muted: true };
   const p = build({ arrange: { Bass: [noteEvent(0, 40), muted, noteEvent(1920, 42, 0)] } });
   const notes = seqOf(p).arrangement.find((c) => c.trackName === "Bass")!.notes;
-  assert.deepEqual(notes.map((n) => [n.note, n.velocity, n.muted]), [[40, 64, false], [41, 64, true], [42, 0, true]]);
+  assert.deepEqual(
+    notes.map((n) => [n.note, n.velocity, n.muted]),
+    [
+      [40, 64, false],
+      [41, 64, true],
+      [42, 0, true],
+    ],
+  );
 });
 
 // --- Pad Perform and key (012/D11) ---
 
 test("padPerform: mapped as is, absent for Chromatic or missing", () => {
-  assert.deepEqual(build({ pad: { baseNote: "C#", scaleType: "Natural Minor", startOctave: 2 } }).padPerform, { root: "C#", scale: "Natural Minor" });
+  assert.deepEqual(build({ pad: { baseNote: "C#", scaleType: "Natural Minor", startOctave: 2 } }).padPerform, {
+    root: "C#",
+    scale: "Natural Minor",
+  });
   assert.equal(build({ pad: { baseNote: "C#", scaleType: "Chromatic", startOctave: 2 } }).padPerform, undefined);
   assert.equal(build({ pad: {} }).padPerform, undefined);
 });
@@ -194,7 +264,10 @@ test("key: notes outside the scale with share, bars and tracks", () => {
 });
 
 test("key: an unrecognised root is reported as the root, not the scale", () => {
-  const p = build({ pad: { baseNote: "H", scaleType: "Major", startOctave: 2 }, arrange: { Bass: [noteEvent(0, 49)] } });
+  const p = build({
+    pad: { baseNote: "H", scaleType: "Major", startOctave: 2 },
+    arrange: { Bass: [noteEvent(0, 49)] },
+  });
   const facts = describeKey(p, seqOf(p));
   assert.equal(facts.rootKnown, false);
   assert.match(renderOverview(p), /root "H" is not recognised/);
@@ -202,7 +275,10 @@ test("key: an unrecognised root is reported as the root, not the scale", () => {
 });
 
 test("key: unknown scale, and no Pad Perform", () => {
-  const unknown = build({ pad: { baseNote: "C", scaleType: "Hirajoshi", startOctave: 2 }, arrange: { Bass: [noteEvent(0, 49)] } });
+  const unknown = build({
+    pad: { baseNote: "C", scaleType: "Hirajoshi", startOctave: 2 },
+    arrange: { Bass: [noteEvent(0, 49)] },
+  });
   const f = describeKey(unknown, seqOf(unknown));
   assert.equal(f.scaleKnown, false);
   assert.deepEqual(f.outside, []);
@@ -215,23 +291,53 @@ test("key: unknown scale, and no Pad Perform", () => {
 // --- selectRange (012/D13) ---
 
 test("selectRange: locator by name, by slot, and the last locator runs to the end", () => {
-  const p = build({ lengthBars: 20, locators: [{ bar: 0, name: "Intro" }, { bar: 8, name: "Drop" }] });
+  const p = build({
+    lengthBars: 20,
+    locators: [
+      { bar: 0, name: "Intro" },
+      { bar: 8, name: "Drop" },
+    ],
+  });
   const seq = seqOf(p);
-  assert.deepEqual(selectRange(seq, { locator: "intro" }), { kind: "range", startBar: 1, endBar: 8, label: 'locator "Intro"', notice: undefined });
-  assert.deepEqual(selectRange(seq, { locator: "DROP" }), { kind: "range", startBar: 9, endBar: 20, label: 'locator "Drop"', notice: undefined });
+  assert.deepEqual(selectRange(seq, { locator: "intro" }), {
+    kind: "range",
+    startBar: 1,
+    endBar: 8,
+    label: 'locator "Intro"',
+    notice: undefined,
+  });
+  assert.deepEqual(selectRange(seq, { locator: "DROP" }), {
+    kind: "range",
+    startBar: 9,
+    endBar: 20,
+    label: 'locator "Drop"',
+    notice: undefined,
+  });
   const bySlot = selectRange(seq, { locator: "2" });
   assert.equal(bySlot.kind === "range" && bySlot.startBar, 9);
   assert.equal(selectRange(seq, { locator: "nope" }).kind, "error");
 });
 
 test("selectRange: a name wins over a slot number", () => {
-  const p = build({ lengthBars: 20, locators: [{ bar: 0, name: "2" }, { bar: 8, name: "B" }] });
+  const p = build({
+    lengthBars: 20,
+    locators: [
+      { bar: 0, name: "2" },
+      { bar: 8, name: "B" },
+    ],
+  });
   const sel = selectRange(seqOf(p), { locator: "2" });
   assert.equal(sel.kind === "range" && sel.startBar, 1);
 });
 
 test("selectRange: duplicate names use the first with a notice", () => {
-  const p = build({ lengthBars: 20, locators: [{ bar: 0, name: "X" }, { bar: 8, name: "x" }] });
+  const p = build({
+    lengthBars: 20,
+    locators: [
+      { bar: 0, name: "X" },
+      { bar: 8, name: "x" },
+    ],
+  });
   const sel = selectRange(seqOf(p), { locator: "x" });
   assert.ok(sel.kind === "range" && sel.notice);
 });
@@ -254,20 +360,37 @@ test("the sequence header names a bar range once", () => {
 
 test("selectRange: only the combined options are a usage error", () => {
   const seq = seqOf(build({ lengthBars: 20 }));
-  assert.deepEqual(selectRange(seq, { bars: "1", locator: "a" }), { kind: "error", message: "locator and bars cannot be combined.", invalid: true, usage: true });
+  assert.deepEqual(selectRange(seq, { bars: "1", locator: "a" }), {
+    kind: "error",
+    message: "locator and bars cannot be combined.",
+    invalid: true,
+    usage: true,
+  });
   const missing = selectRange(seq, { locator: "nope" });
   assert.ok(missing.kind === "error" && !missing.usage);
 });
 
 test("selectRange: default is the whole sequence up to 16 bars, otherwise choose", () => {
-  assert.deepEqual(selectRange(seqOf(build({ lengthBars: 16 }))), { kind: "range", startBar: 1, endBar: 16, label: "whole sequence" });
+  assert.deepEqual(selectRange(seqOf(build({ lengthBars: 16 }))), {
+    kind: "range",
+    startBar: 1,
+    endBar: 16,
+    label: "whole sequence",
+  });
   assert.deepEqual(selectRange(seqOf(build({ lengthBars: 17 }))), { kind: "choose" });
 });
 
 // --- rendering ---
 
 test("renderSequence: more than 16 bars without a range shows length and locators, no notes", () => {
-  const p = build({ lengthBars: 32, locators: [{ bar: 0, name: "Intro" }, { bar: 16, name: "Drop" }], arrange: { Bass: [noteEvent(0, 40)] } });
+  const p = build({
+    lengthBars: 32,
+    locators: [
+      { bar: 0, name: "Intro" },
+      { bar: 16, name: "Drop" },
+    ],
+    arrange: { Bass: [noteEvent(0, 40)] },
+  });
   const text = renderSequence(p, seqOf(p), selectRange(seqOf(p)) as ChosenRange);
   assert.match(text, /32 bars/);
   assert.match(text, /1 "Intro" \(bars 1–16\)/);
@@ -300,7 +423,11 @@ test("renderSequence: only notes inside the window, positions stay absolute", ()
 test("renderOverview and renderMaterial: notices and identical clips", () => {
   const p = build({
     lengthBars: 8,
-    locators: [{ bar: 2, name: "A" }, { bar: 2, name: "B" }, { bar: 4, name: "7" }],
+    locators: [
+      { bar: 2, name: "A" },
+      { bar: 2, name: "B" },
+      { bar: 4, name: "7" },
+    ],
     scenes: [{ name: "S", clips: { Bass: [noteEvent(0, 40)], Sub: [noteEvent(0, 40)] } }],
   });
   const overview = renderOverview(p);
@@ -317,12 +444,21 @@ test("renderOverview and renderMaterial: notices and identical clips", () => {
 test("real: Berlin-32-locators has six locators with their bars", () => {
   const p = loadProject(sample("Berlin-32-locators"));
   assert.equal(seqOf(p).lengthBars, 93);
-  assert.deepEqual(seqOf(p).locators.map((l) => `${l.name}@${l.bar}`), ["Intro@1", "Bridge@9", "Chorus@19", "Verse@51", "5@72", "6@79"]);
+  assert.deepEqual(
+    seqOf(p).locators.map((l) => `${l.name}@${l.bar}`),
+    ["Intro@1", "Bridge@9", "Chorus@19", "Verse@51", "5@72", "6@79"],
+  );
   assert.match(renderOverview(p), /locators: Intro @1 · Bridge @9 · Chorus @19 · Verse @51 · "5" @72 · "6" @79/);
   assert.deepEqual(p.padPerform, { root: "C#", scale: "Natural Minor" });
-  assert.deepEqual(p.scenes.map((s) => `${s.number}:${s.name}`), ["1:Chorus", "2:Verse", "3:Intro", "4:Bridge", "5:1"]);
+  assert.deepEqual(
+    p.scenes.map((s) => `${s.number}:${s.name}`),
+    ["1:Chorus", "2:Verse", "3:Intro", "4:Bridge", "5:1"],
+  );
   const range = selectRange(seqOf(p), { locator: "Chorus" });
-  assert.deepEqual([range.kind, range.kind === "range" && range.startBar, range.kind === "range" && range.endBar], ["range", 19, 50]);
+  assert.deepEqual(
+    [range.kind, range.kind === "range" && range.startBar, range.kind === "range" && range.endBar],
+    ["range", 19, 50],
+  );
   assert.match(renderSequence(p, seqOf(p), range as ChosenRange), /### Bass-2/);
 });
 
@@ -333,7 +469,10 @@ test("real: Berlin-35: Sub plays the same notes as Bass", () => {
 
 test("real: Berlin-32 has named scenes and Pad Perform", () => {
   const p = loadProject(sample("Berlin-32"));
-  assert.deepEqual(p.scenes.map((s) => s.name), ["Chorus", "Verse", "Intro", "Bridge", "1"]);
+  assert.deepEqual(
+    p.scenes.map((s) => s.name),
+    ["Chorus", "Verse", "Intro", "Bridge", "1"],
+  );
   assert.equal(p.padPerform?.root, "C#");
   const material = renderMaterial(p, resolveScene(p, "2")!);
   assert.match(material, /## Scene 2 "Verse"/);
@@ -352,7 +491,8 @@ test("real: Berlin-28 has a long arrangement and D# natural minor", () => {
 // --- CLI exit codes ---
 
 test("cli: exit codes", () => {
-  const run = (...args: string[]) => spawnSync("node", ["src/cli.ts", ...args], { cwd: new URL("..", import.meta.url).pathname, encoding: "utf8" });
+  const run = (...args: string[]) =>
+    spawnSync("node", ["src/cli.ts", ...args], { cwd: new URL("..", import.meta.url).pathname, encoding: "utf8" });
   const file = sample("Berlin-35");
   assert.equal(run("overview", file).status, 0);
   assert.equal(run("sequence", file, "--locator", "nope").status, 1);
@@ -376,8 +516,15 @@ interface RawT {
 }
 
 /** Song with one clip per track (all notes at time 0, one bar), a sequence transpose and Pad Perform. */
-function buildShifted(tracks: RawT[], opts: { seqTranspose?: number; pad?: Record<string, unknown> | null } = {}): Project {
-  const clipOf = (t: RawT) => rawClip((t.notes ?? []).map((n) => noteEvent(0, n, 0.5, 960)), { endPulses: 3840 });
+function buildShifted(
+  tracks: RawT[],
+  opts: { seqTranspose?: number; pad?: Record<string, unknown> | null } = {},
+): Project {
+  const clipOf = (t: RawT) =>
+    rawClip(
+      (t.notes ?? []).map((n) => noteEvent(0, n, 0.5, 960)),
+      { endPulses: 3840 },
+    );
   const data = {
     tracks: tracks.map((t) => ({
       name: t.name,
@@ -391,18 +538,29 @@ function buildShifted(tracks: RawT[], opts: { seqTranspose?: number; pad?: Recor
         ...(t.keygroupTranspose !== undefined && { keygroup: { transpose: t.keygroupTranspose } }),
       },
     })),
-    padPerformSettings: opts.pad === null ? { baseNote: "C", scaleType: "Chromatic" } : (opts.pad ?? { baseNote: "C", scaleType: "Major" }),
-    sequences: [{
-      key: 0,
-      value: {
-        name: "Seq", lengthBars: 1, lengthPulses: 3840, transposition: opts.seqTranspose,
-        locators: { positions: [], names: [], colours: [] },
-        trackClipMaps: [tracks.map((t) => ({ key: t.name, value: clipOf(t) }))],
+    padPerformSettings:
+      opts.pad === null
+        ? { baseNote: "C", scaleType: "Chromatic" }
+        : (opts.pad ?? { baseNote: "C", scaleType: "Major" }),
+    sequences: [
+      {
+        key: 0,
+        value: {
+          name: "Seq",
+          lengthBars: 1,
+          lengthPulses: 3840,
+          transposition: opts.seqTranspose,
+          locators: { positions: [], names: [], colours: [] },
+          trackClipMaps: [tracks.map((t) => ({ key: t.name, value: clipOf(t) }))],
+        },
       },
-    }],
+    ],
     sharedClipMatrixData: [{ name: "S", clips: tracks.map((t) => ({ key: t.name, value: clipOf(t) })) }],
   };
-  return parseProject({ header: { magic: "ACVS", firmware: "3.10.1.12", objectType: "", encoding: "json", platform: "" }, data });
+  return parseProject({
+    header: { magic: "ACVS", firmware: "3.10.1.12", objectType: "", encoding: "json", platform: "" },
+    data,
+  });
 }
 
 const full = (p: Project) => renderSequence(p, seqOf(p), selectRange(seqOf(p)) as ChosenRange);
@@ -461,7 +619,13 @@ test("015: C E G at +2 is named D major; the key line is the same in overview, s
 });
 
 test("015: track and sequence transpose add up; a plain track has no transpose or velocity part", () => {
-  const p = buildShifted([{ name: "Keys", plugin: "Hype", transposition: 12, notes: [60] }, { name: "Bass", plugin: "Hype", notes: [40] }], { seqTranspose: 16 });
+  const p = buildShifted(
+    [
+      { name: "Keys", plugin: "Hype", transposition: 12, notes: [60] },
+      { name: "Bass", plugin: "Hype", notes: [40] },
+    ],
+    { seqTranspose: 16 },
+  );
   const text = full(p);
   assert.match(text, /### Keys · Plugin Hype · transpose \+28 \(chords and key include it\) · 1 note/);
   assert.match(text, /### Bass · Plugin Hype · transpose \+16 /);
@@ -472,7 +636,10 @@ test("015: track and sequence transpose add up; a plain track has no transpose o
 
 test("015: drum kit and drum plugin show no transpose in a shifted sequence", () => {
   const p = buildShifted(
-    [{ name: "Kit", type: 0, transposition: 3, notes: [36] }, { name: "Synth", plugin: "DrumSynth:Multi", notes: [36] }],
+    [
+      { name: "Kit", type: 0, transposition: 3, notes: [36] },
+      { name: "Synth", plugin: "DrumSynth:Multi", notes: [36] },
+    ],
     { seqTranspose: 16 },
   );
   assert.doesNotMatch(full(p), /transpose/);
@@ -481,7 +648,11 @@ test("015: drum kit and drum plugin show no transpose in a shifted sequence", ()
   // key line and drum grid do not depend on the sequence transpose, with a plugin track present
   const drumPart = (seqTranspose: number) => {
     const q = buildShifted(
-      [{ name: "Kit", type: 0, notes: [36] }, { name: "Synth", plugin: "DrumSynth:Multi", notes: [38] }, { name: "Plug", plugin: "Hype", notes: [60] }],
+      [
+        { name: "Kit", type: 0, notes: [36] },
+        { name: "Synth", plugin: "DrumSynth:Multi", notes: [38] },
+        { name: "Plug", plugin: "Hype", notes: [60] },
+      ],
       { seqTranspose },
     );
     const lines = full(q).split("\n");
@@ -495,22 +666,31 @@ test("015: drum kit and drum plugin show no transpose in a shifted sequence", ()
   // the drums add nothing to the key line: with them it equals the line of the plugin track alone, at any transpose
   const keyLineOf = (seqTranspose: number, drums: boolean) => {
     const plug = { name: "Plug", plugin: "Hype", notes: [60, 64, 67, 69] };
-    const kit = [{ name: "Kit", type: 0, notes: [37, 42] }, { name: "Synth", plugin: "DrumSynth:Multi", notes: [39] }];
+    const kit = [
+      { name: "Kit", type: 0, notes: [37, 42] },
+      { name: "Synth", plugin: "DrumSynth:Multi", notes: [39] },
+    ];
     const q = buildShifted(drums ? [...kit, plug] : [plug], { seqTranspose });
-    return full(q).split("\n").find((l) => l.startsWith("Whole sequence"));
+    return full(q)
+      .split("\n")
+      .find((l) => l.startsWith("Whole sequence"));
   };
   for (const t of [0, 16]) {
     assert.ok(keyLineOf(t, true));
     assert.equal(keyLineOf(t, true), keyLineOf(t, false));
   }
-  const a = drumPart(0), b = drumPart(16);
+  const a = drumPart(0),
+    b = drumPart(16);
   assert.equal(b.kit, a.kit);
   assert.equal(b.synth, a.synth);
   assert.match(a.kit, /Grid|\|/);
 });
 
 test("015/AC4: keygroup and MIDI tracks at transposition 0 and velocity 1 look as before", () => {
-  const p = buildShifted([{ name: "Key", type: 1, transposition: 0, velocityScale: 1, notes: [60] }, { name: "Midi", type: 4, transposition: 0, velocityScale: 1, notes: [62] }]);
+  const p = buildShifted([
+    { name: "Key", type: 1, transposition: 0, velocityScale: 1, notes: [60] },
+    { name: "Midi", type: 4, transposition: 0, velocityScale: 1, notes: [62] },
+  ]);
   const text = full(p);
   assert.match(text, /### Key · Keygroup · 1 note\nRange C3 · /);
   assert.match(text, /### Midi · MIDI · 1 note\nRange D3 · /);
@@ -518,7 +698,10 @@ test("015/AC4: keygroup and MIDI tracks at transposition 0 and velocity 1 look a
 });
 
 test("015: velocity under 0.5 % rounding to 100 % is not shown", () => {
-  const p = buildShifted([{ name: "Kit", type: 0, velocityScale: 0.996, notes: [36] }, { name: "Plug", plugin: "Hype", velocityScale: 1.004, notes: [40] }]);
+  const p = buildShifted([
+    { name: "Kit", type: 0, velocityScale: 0.996, notes: [36] },
+    { name: "Plug", plugin: "Hype", velocityScale: 1.004, notes: [40] },
+  ]);
   assert.doesNotMatch(full(p), /velocity/);
   const q = buildShifted([{ name: "Kit", type: 0, velocityScale: 0.99, notes: [36] }]);
   assert.match(full(q), /velocity 99%/);
@@ -534,7 +717,13 @@ test("015: velocity is shown in percent, midiMonitorable nowhere", () => {
 
 test("015/D9: a non-octave shift outside Pad Perform is reported and warned about, an octave is not", () => {
   const pad = { baseNote: "D#", scaleType: "Natural Minor" };
-  const p = buildShifted([{ name: "A", plugin: "Hype", transposition: 1, notes: [63, 66, 70] }, { name: "B", plugin: "Hype", transposition: 12, notes: [63, 66, 70] }], { pad });
+  const p = buildShifted(
+    [
+      { name: "A", plugin: "Hype", transposition: 1, notes: [63, 66, 70] },
+      { name: "B", plugin: "Hype", transposition: 12, notes: [63, 66, 70] },
+    ],
+    { pad },
+  );
   const text = full(p);
   assert.match(text, /outside the scale: .*; A\)/);
   assert.equal(text.match(/is not whole octaves/g)?.length, 1);
@@ -553,14 +742,22 @@ test("015/D5, D7: one 'Pitch not read' line per result, only shown tracks, none 
     { name: "Kit", type: 0, notes: [36] },
   ]);
   const line = "Pitch not read: shifts inside plugins (Bass, Keys) · keygroup tuning (Key) · external gear (Midi)";
-  assert.equal(full(p).split("\n").filter((l) => l.startsWith("Pitch not read")).length, 1);
+  assert.equal(
+    full(p)
+      .split("\n")
+      .filter((l) => l.startsWith("Pitch not read")).length,
+    1,
+  );
   assert.ok(full(p).split("\n").includes(line));
   assert.ok(renderOverview(p).split("\n").includes(line));
   assert.ok(renderMaterial(p, p.scenes[0]!).split("\n").includes(line));
   const narrow = renderSequence(p, seqOf(p), selectRange(seqOf(p)) as ChosenRange, [p.tracks[1]!, p.tracks[4]!]);
   assert.ok(narrow.includes("Pitch not read: shifts inside plugins (Keys)\n"), narrow);
   assert.doesNotMatch(narrow, /keygroup/);
-  const none = buildShifted([{ name: "Kit", type: 0, notes: [36] }, { name: "Aud", type: 6, notes: [60] }]);
+  const none = buildShifted([
+    { name: "Kit", type: 0, notes: [36] },
+    { name: "Aud", type: 6, notes: [60] },
+  ]);
   assert.match(full(none), /### Aud /);
   assert.doesNotMatch(full(none), /Pitch not read/);
   assert.doesNotMatch(renderOverview(none), /Pitch not read/);
@@ -581,7 +778,10 @@ test("015/D8: same notes with different shifts say so", () => {
 });
 
 test("015: the track tags of each sequence block in the overview use that sequence's transpose", () => {
-  const p = buildShifted([{ name: "Plug", plugin: "Hype", transposition: 12, notes: [60] }, { name: "Kit", type: 0, notes: [36] }]);
+  const p = buildShifted([
+    { name: "Plug", plugin: "Hype", transposition: 12, notes: [60] },
+    { name: "Kit", type: 0, notes: [36] },
+  ]);
   const a = { ...seqOf(p), transposition: 0 };
   const b = { ...a, index: 1, name: "B", transposition: 16 };
   p.sequences = [a, b];
@@ -604,7 +804,10 @@ test("real 015: Berlin-34 Pad and Keys", () => {
   // Keys: written D#0–A#0, +12
   assert.match(text, /### Keys · [^\n]*\n(?:[^\n]*\n)*?Range D#0–A#0, sounds D#1–A#1/);
   const scene = renderMaterial(p, resolveScene(p, 2)!);
-  assert.ok(scene.includes('### Pad · Plugin OPx-4 · preset "Osmocoat" · transpose +24 (chords and key include it) · 30 notes'), scene);
+  assert.ok(
+    scene.includes('### Pad · Plugin OPx-4 · preset "Osmocoat" · transpose +24 (chords and key include it) · 30 notes'),
+    scene,
+  );
   assert.match(scene, /Range D#0–A#0, sounds D#2–A#2/);
   const overview = renderOverview(p);
   assert.match(overview, /Pad \(.*transpose \+24.*\)/);

@@ -84,12 +84,13 @@ a shifted copy has other times and another range line. `sameNotes()` is unchange
 
 **Clip line** (`get_material`), new `clipRangeText(range, sig)`:
 
-| Range                         | Text                                                   |
-| ----------------------------- | ------------------------------------------------------ |
-| looped, `start === loopStart` | `bars 1–16 looped`                                     |
-| looped, `start !== loopStart` | `bars 3–8 once, then 1–8 looped`                       |
-| once                          | `bars 3–8 once`                                        |
-| unknown                       | `bars unknown (start bar 3 not before loop end bar 2)` |
+| Range                             | Text                                                   |
+| --------------------------------- | ------------------------------------------------------ |
+| looped, `start === loopStart`     | `bars 1–16 looped`                                     |
+| looped, `start !== loopStart`     | `bars 3–8 once, then 1–8 looped`                       |
+| looped, start in loop start's bar | `from 1.3.000 once, then 1–8 looped`                   |
+| once                              | `bars 3–8 once`                                        |
+| unknown                           | `bars unknown (start bar 3 not before loop end bar 2)` |
 
 First pass `start → loopEnd`, loop `loopStart → loopEnd`, each with `barsText`. Replaces `${barsText} (looped)`.
 
@@ -97,11 +98,13 @@ The line states what plays, not the screen fields (Start, Loop Start, Loop Lengt
 the fields would leave the play order for the assistant to work out each time, the error this spec fixes; with loop
 off the end is `endPulses`, which no screen field shows; and the bar numbers match the note lines below.
 
-**Loop line** with `bars` past the clip (D5a): `Clip loops bars ${loopStart}–${loopEnd}; later bars repeat them.`,
-condition `kind === "looped" && bars.endBar > clipBars.toBar` (today's condition with the new kind).
+**Loop line** with `bars` (D5a), when the clip loops and either the asked bars reach past the clip or the start differs
+from the loop start: `Clip loops bars ${loopStart}–${loopEnd}.`, with `; later bars repeat them` before the full stop
+when the asked bars reach past the clip (build review).
 
-**Unknown range**, extra line under the clip line: `Played part unknown: all N notes shown.` No "outside the played
-bars" line for such a clip.
+**Unknown range**, extra line under the clip line: `Played part unknown: notes shown in full.` (no count: `bars` or
+pads may show only part of them). No "outside the played bars" line for such a clip. In `get_sequence` an Arrange clip
+with an unknown range gets the clip line and this line too (build review).
 
 **Notes outside** (D4): `hiddenText` reads `N more notes outside the played bars (not played)`.
 

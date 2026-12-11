@@ -57,9 +57,15 @@ test("004/D17: not found is a normal result, invalid input an error result", asy
 
 test("004/D5: errors are only the message, flagged as errors", async () => {
   const cases: [Deps, RegExp][] = [
-    [{ ...online().deps, run: fakeMpc(fail(255, "Operation timed out")).run }, /^Offline: mpc-live-iii\.local not reachable\. Is the MPC on/],
+    [
+      { ...online().deps, run: fakeMpc(fail(255, "Operation timed out")).run },
+      /^Offline: mpc-live-iii\.local not reachable\. Is the MPC on/,
+    ],
     [online("").deps, /^No open project detected on the MPC/],
-    [{ ...online().deps, run: fakeMpc(fail(255, "Host key verification failed.")).run }, /^SSH does not know the host key/],
+    [
+      { ...online().deps, run: fakeMpc(fail(255, "Host key verification failed.")).run },
+      /^SSH does not know the host key/,
+    ],
     [online("/media/gone/Projects/Old.xpj").deps, /^Open project "Old" not found/],
     [online(song.path, Buffer.from("junk")).deps, /^Project file is not valid: /],
   ];
@@ -98,10 +104,9 @@ test("004/D4: every call asks the MPC; an unchanged file is transferred and pars
 test("004/D4: a changed file is parsed again", async () => {
   const first = online();
   const a = await loadCurrentProject(first.deps);
-  const other = fakeMpc(
-    ok(listingText(song.path, [["/media/disk-a", ""]], [{ ...song, mtime: song.mtime + 60 }])),
-    { [song.path]: makeXpj({ ...(songData() as object), masterTempo: 99 }) },
-  );
+  const other = fakeMpc(ok(listingText(song.path, [["/media/disk-a", ""]], [{ ...song, mtime: song.mtime + 60 }])), {
+    [song.path]: makeXpj({ ...(songData() as object), masterTempo: 99 }),
+  });
   const b = await loadCurrentProject({ ...first.deps, run: other.run });
   assert.notEqual(a.project, b.project);
   assert.equal(b.project.masterTempo, 99);
@@ -121,7 +126,9 @@ test("004/D4: the same content under another name shows the new name", async () 
   const a = await loadCurrentProject(online().deps);
   const path = song.path.replace(/[^/]+\.xpj$/, "Copy.xpj");
   const bytes = makeXpj(songData());
-  const copy = fakeMpc(ok(listingText(path, [["/media/disk-a", ""]], [{ ...song, path, size: bytes.length }])), { [path]: bytes });
+  const copy = fakeMpc(ok(listingText(path, [["/media/disk-a", ""]], [{ ...song, path, size: bytes.length }])), {
+    [path]: bytes,
+  });
   const b = await loadCurrentProject({ run: copy.run, now: () => now, env: tempEnv() });
   assert.notEqual(a.project.name, "Copy");
   assert.equal(b.project.name, "Copy");
@@ -142,14 +149,20 @@ test("004/D20: sequence and scene results name the key for the whole sequence or
 
 test("004/D17: blank optional references count as not given, a blank scene matches nothing", async () => {
   const h = handlers(online().deps);
-  assert.equal(text(await h.get_sequence({ sequence: 2, locator: "", bars: " " })), text(await h.get_sequence({ sequence: 2 })));
+  assert.equal(
+    text(await h.get_sequence({ sequence: 2, locator: "", bars: " " })),
+    text(await h.get_sequence({ sequence: 2 })),
+  );
   const range = await h.get_sequence({ sequence: 2, bars: "1", locator: "" });
   assert.equal(range.isError, undefined);
   assert.match(text(await h.get_material({ scene: " " })), /not found/);
 });
 
 test("004/D5: loadCurrentProject throws typed errors", async () => {
-  await assert.rejects(loadCurrentProject(online("").deps), (e: unknown) => e instanceof FetchFailure && e.error.kind === "noCurrentProject");
+  await assert.rejects(
+    loadCurrentProject(online("").deps),
+    (e: unknown) => e instanceof FetchFailure && e.error.kind === "noCurrentProject",
+  );
 });
 
 test("004/D11: tool text equals the CLI output for the same arguments", async () => {
@@ -162,11 +175,17 @@ test("004/D11: tool text equals the CLI output for the same arguments", async ()
     return out;
   };
   assert.equal(text(await h.get_overview()) + "\n", await cli(["overview"]));
-  assert.equal(text(await h.get_sequence({ sequence: 2, locator: "Chorus", tracks: ["bass"] })) + "\n", await cli(["sequence", "--seq", "2", "--locator", "Chorus", "--track", "bass"]));
+  assert.equal(
+    text(await h.get_sequence({ sequence: 2, locator: "Chorus", tracks: ["bass"] })) + "\n",
+    await cli(["sequence", "--seq", "2", "--locator", "Chorus", "--track", "bass"]),
+  );
   assert.equal(text(await h.get_sequence({ sequence: 2 })) + "\n", await cli(["sequence", "--seq", "2"]));
   assert.equal(text(await h.get_material({ scene: 1 })) + "\n", await cli(["material", "1"]));
   assert.equal(text(await h.get_sequence({})) + "\n", await cli(["sequence"]));
-  assert.equal(text(await h.get_sequence({ bars: "1-2", tracks: [2] })) + "\n", await cli(["sequence", "--bars", "1-2", "--track", "2"]));
+  assert.equal(
+    text(await h.get_sequence({ bars: "1-2", tracks: [2] })) + "\n",
+    await cli(["sequence", "--bars", "1-2", "--track", "2"]),
+  );
   assert.equal(text(await h.get_sequence({ bars: 2 })) + "\n", await cli(["sequence", "--bars", "2"]));
   assert.equal(text(await h.get_sequence({ tracks: [""] })) + "\n", await cli(["sequence", "--track", ""]));
 });
@@ -191,22 +210,39 @@ test("004/D6: stdio smoke test: initialize and tools/list, only protocol on stdo
   const send = (m: object) => child.stdin.write(JSON.stringify(m) + "\n");
   const exited = new Promise<number | null>((resolve) => child.on("close", resolve));
 
-  send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } } });
+  send({
+    jsonrpc: "2.0",
+    id: 1,
+    method: "initialize",
+    params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } },
+  });
   send({ jsonrpc: "2.0", method: "notifications/initialized" });
   send({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
   send({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "get_material", arguments: {} } });
-  send({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "get_sequence", arguments: { track: ["Bass"] } } });
+  send({
+    jsonrpc: "2.0",
+    id: 4,
+    method: "tools/call",
+    params: { name: "get_sequence", arguments: { track: ["Bass"] } },
+  });
   const deadline = Date.now() + 15_000;
-  while (!(/"id":3/.test(stdout) && /"id":4/.test(stdout)) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
+  while (!(/"id":3/.test(stdout) && /"id":4/.test(stdout)) && Date.now() < deadline)
+    await new Promise((r) => setTimeout(r, 50));
   child.stdin.end();
   assert.equal(await exited, 0, stderr);
 
-  const messages = stdout.trim().split("\n").map((l) => JSON.parse(l) as { jsonrpc: string; id?: number; result?: any; error?: unknown });
+  const messages = stdout
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l) as { jsonrpc: string; id?: number; result?: any; error?: unknown });
   assert.ok(messages.every((m) => m.jsonrpc === "2.0"));
   const init = messages.find((m) => m.id === 1)!.result;
   assert.equal(init.serverInfo.name, "mpc-bridge");
   assert.match(init.instructions, /Call get_overview first/);
-  const tools = messages.find((m) => m.id === 2)!.result.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
+  const tools = messages.find((m) => m.id === 2)!.result.tools as {
+    name: string;
+    annotations: { readOnlyHint: boolean };
+  }[];
   assert.deepEqual(tools.map((t) => t.name).sort(), ["get_material", "get_overview", "get_sequence"]);
   assert.ok(tools.every((t) => t.annotations.readOnlyHint === true));
   // a call that fails the schema (scene missing) is rejected before any handler, so no ssh runs
@@ -243,22 +279,40 @@ test("016/D9: the schemas accept pads and, for get_material, bars", async () => 
   child.stdout.on("data", (c: Buffer) => (stdout += c));
   const send = (m: object) => child.stdin.write(JSON.stringify(m) + "\n");
   const exited = new Promise<number | null>((resolve) => child.on("close", resolve));
-  send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } } });
+  send({
+    jsonrpc: "2.0",
+    id: 1,
+    method: "initialize",
+    params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } },
+  });
   send({ jsonrpc: "2.0", method: "notifications/initialized" });
   send({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
   const deadline = Date.now() + 15_000;
   while (!/"id":2/.test(stdout) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
   child.stdin.end();
   await exited;
-  const messages = stdout.trim().split("\n").map((l) => JSON.parse(l) as { id?: number; result?: any });
-  const tools = messages.find((m) => m.id === 2)!.result.tools as { name: string; description: string; inputSchema: { properties: Record<string, { description?: string }> } }[];
+  const messages = stdout
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l) as { id?: number; result?: any });
+  const tools = messages.find((m) => m.id === 2)!.result.tools as {
+    name: string;
+    description: string;
+    inputSchema: { properties: Record<string, { description?: string }> };
+  }[];
   const props = (name: string) => tools.find((t) => t.name === name)!.inputSchema.properties;
   assert.ok(props("get_sequence").pads && props("get_material").pads && props("get_material").bars);
-  assert.match(props("get_sequence").pads!.description!, /label like A01, or the exact pad or sample name from an earlier result; no partial match, unlike tracks\./);
+  assert.match(
+    props("get_sequence").pads!.description!,
+    /label like A01, or the exact pad or sample name from an earlier result; no partial match, unlike tracks\./,
+  );
   assert.match(props("get_material").pads!.description!, /no partial match, unlike tracks/);
   assert.match(props("get_material").bars!.description!, /numbered as the result shows them/);
   assert.match(props("get_sequence").bars!.description!, /as the result shows them/);
-  assert.match(tools.find((t) => t.name === "get_material")!.description, /With one track in tracks, that track's clip in the scene alone\./);
+  assert.match(
+    tools.find((t) => t.name === "get_material")!.description,
+    /With one track in tracks, that track's clip in the scene alone\./,
+  );
   for (const name of ["get_sequence", "get_material"]) {
     const d = tools.find((t) => t.name === name)!.description;
     assert.match(d, /Drum kits get a block "Pad sound" under their grid/);

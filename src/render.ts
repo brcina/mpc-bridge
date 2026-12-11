@@ -31,7 +31,15 @@ import { sameNotes } from "./content.ts";
 import { padTitle, rowLabels, type PadFocus } from "./pads.ts";
 import { soundBlock } from "./sound.ts";
 import { WHOLE_SEQUENCE_MAX_BARS, barsText, type ChosenRange } from "./range.ts";
-import { chordName, describeKey, describeKeyOfClips, estimateKey, lengthName, usedPitchClasses, type KeyFacts } from "./theory.ts";
+import {
+  chordName,
+  describeKey,
+  describeKeyOfClips,
+  estimateKey,
+  lengthName,
+  usedPitchClasses,
+  type KeyFacts,
+} from "./theory.ts";
 
 // ---------------------------------------------------------------------------------------------
 // Lookup helpers
@@ -42,7 +50,9 @@ export function musicalTracks(p: Project): Track[] {
 }
 
 export function trackList(p: Project): string {
-  return musicalTracks(p).map((t) => `${t.index + 1} ${t.name}`).join(", ");
+  return musicalTracks(p)
+    .map((t) => `${t.index + 1} ${t.name}`)
+    .join(", ");
 }
 
 /** Find a track by 1-based number or by name (exact, then prefix, then substring; case-insensitive). */
@@ -65,7 +75,9 @@ export function resolveSequence(p: Project, ref?: string | number): Sequence | u
   if (!Number.isNaN(num)) return p.sequences.find((s) => s.index === num - 1);
   const q = String(ref).trim().toLowerCase();
   if (!q) return undefined;
-  return p.sequences.find((s) => s.name.toLowerCase() === q) ?? p.sequences.find((s) => s.name.toLowerCase().includes(q));
+  return (
+    p.sequences.find((s) => s.name.toLowerCase() === q) ?? p.sequences.find((s) => s.name.toLowerCase().includes(q))
+  );
 }
 
 /** The time signature the material views use: the one of the selected sequence. */
@@ -120,7 +132,12 @@ function trackTag(t: Track, seq?: Sequence): string {
   const preset = t.plugin?.preset ? `preset "${t.plugin.preset}"` : "";
   const what = isDrumTrack(t) ? "drums" : (t.plugin?.name ?? t.programName);
   const shift = pitchShift(t, seq).semitones;
-  const parts = [isDrumTrack(t) || what !== t.name ? what : "", preset, shift !== 0 ? `transpose ${signed(shift)}` : "", t.mute ? "MUTED" : ""].filter(Boolean);
+  const parts = [
+    isDrumTrack(t) || what !== t.name ? what : "",
+    preset,
+    shift !== 0 ? `transpose ${signed(shift)}` : "",
+    t.mute ? "MUTED" : "",
+  ].filter(Boolean);
   return parts.length ? ` (${parts.join(", ")})` : "";
 }
 
@@ -145,13 +162,16 @@ function shiftDiff(p: Project, seq: Sequence | undefined, track: Track | string,
     const t = typeof ref === "string" ? p.tracks.find((x) => x.name === ref) : ref;
     return t ? pitchShift(t, seq).semitones : 0;
   };
-  const a = shiftOf(track), b = shiftOf(first);
+  const a = shiftOf(track),
+    b = shiftOf(first);
   return a === b ? "" : `, but transpose ${signed(a)} vs ${signed(b)}`;
 }
 
 /** "Sub: same notes as Bass", for layered tracks. */
 function sameNotesText(p: Project, seq: Sequence | undefined, same: ReadonlyMap<string, string>): string {
-  return [...same].map(([track, first]) => `${track}: same notes as ${first}${shiftDiff(p, seq, track, first)}`).join(", ");
+  return [...same]
+    .map(([track, first]) => `${track}: same notes as ${first}${shiftDiff(p, seq, track, first)}`)
+    .join(", ");
 }
 
 const UNREAD_LABELS = [
@@ -182,8 +202,10 @@ function percent(share: number): string {
 
 function keyLine(facts: KeyFacts): string {
   const parts: string[] = [];
-  if (facts.declared && !facts.rootKnown) parts.push(`root "${facts.declared.root}" is not recognised, notes not checked against the scale`);
-  else if (facts.declared && !facts.scaleKnown) parts.push(`scale "${facts.declared.scale}" is not known, notes not checked against it`);
+  if (facts.declared && !facts.rootKnown)
+    parts.push(`root "${facts.declared.root}" is not recognised, notes not checked against the scale`);
+  else if (facts.declared && !facts.scaleKnown)
+    parts.push(`scale "${facts.declared.scale}" is not known, notes not checked against it`);
   else if (facts.declared && facts.outside.length === 0) parts.push("no notes outside the scale");
   else if (facts.declared) {
     const list = facts.outside.map((o) => {
@@ -209,14 +231,23 @@ export function renderOverview(p: Project): string {
   const out: string[] = [];
   const sig = ts(selected);
   const key = declaredKey(p);
-  out.push(`Project ${p.name ?? "(unnamed)"} · ${p.bpm} BPM · ${sig.beatsPerBar}/${(4 * PPQ) / sig.beatLength} · ${key}`);
-  const unread = pitchNotRead(tracksWithNotes(p, [...p.sequences.flatMap((s) => s.arrangement), ...p.scenes.flatMap((s) => s.clips)]), selected);
+  out.push(
+    `Project ${p.name ?? "(unnamed)"} · ${p.bpm} BPM · ${sig.beatsPerBar}/${(4 * PPQ) / sig.beatLength} · ${key}`,
+  );
+  const unread = pitchNotRead(
+    tracksWithNotes(p, [...p.sequences.flatMap((s) => s.arrangement), ...p.scenes.flatMap((s) => s.clips)]),
+    selected,
+  );
 
   const sampleKeys = new Map<string, number>();
-  for (const t of p.tracks) for (const s of t.samples) if (s.key && s.key !== "C Major") sampleKeys.set(s.key, (sampleKeys.get(s.key) ?? 0) + 1);
+  for (const t of p.tracks)
+    for (const s of t.samples)
+      if (s.key && s.key !== "C Major") sampleKeys.set(s.key, (sampleKeys.get(s.key) ?? 0) + 1);
   if (sampleKeys.size) {
     const list = [...sampleKeys].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} (${n}×)`);
-    out.push(`  key in sample metadata: ${list.slice(0, 3).join(", ")}${list.length > 3 ? ` (+${list.length - 3} more)` : ""}`);
+    out.push(
+      `  key in sample metadata: ${list.slice(0, 3).join(", ")}${list.length > 3 ? ` (+${list.length - 3} more)` : ""}`,
+    );
   }
 
   if (unread) out.push(unread);
@@ -227,9 +258,13 @@ export function renderOverview(p: Project): string {
     const locators = seq.locators.length ? seq.locators.map(locatorText).join(" · ") : "none";
     const tempo = effectiveBpm(p, seq) !== p.bpm ? ` · ${effectiveBpm(p, seq)} BPM` : "";
     const flag = seq.index === selected?.index ? " · selected on the MPC" : "";
-    out.push(`  ${seq.index + 1} "${seq.name}" · ${seq.lengthBars} bars${sequenceLoopText(seq, ts(seq))}${tempo} · locators: ${locators}${flag}`);
+    out.push(
+      `  ${seq.index + 1} "${seq.name}" · ${seq.lengthBars} bars${sequenceLoopText(seq, ts(seq))}${tempo} · locators: ${locators}${flag}`,
+    );
     const tracks = tracksWithNotes(p, seq.arrangement);
-    out.push(`     tracks with notes: ${tracks.length ? tracks.map((t) => t.name + trackTag(t, seq)).join(", ") : "none"}`);
+    out.push(
+      `     tracks with notes: ${tracks.length ? tracks.map((t) => t.name + trackTag(t, seq)).join(", ") : "none"}`,
+    );
     const same = sameNotes(seq.arrangement);
     if (same.size) out.push(`     ${sameNotesText(p, seq, same)}`);
     out.push(`     ${keyLine(describeKey(p, seq))}`);
@@ -241,7 +276,9 @@ export function renderOverview(p: Project): string {
   const nameW = Math.max(0, ...p.scenes.map((s) => s.name.length + 2));
   for (const sc of p.scenes) {
     const same = sameNotes(sc.clips);
-    const onTracks = [...new Map(sc.clips.map((c) => [c.trackIndex, c.trackName])).entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]);
+    const onTracks = [...new Map(sc.clips.map((c) => [c.trackIndex, c.trackName])).entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map((e) => e[1]);
     out.push(
       `  scene ${sc.number} ${`"${sc.name}"`.padEnd(nameW)} · ${plural(sc.clips.length, "clip")} on ${onTracks.join(", ")} · longest clip ${sc.lengthBars} bars` +
         (same.size ? ` · ${sameNotesText(p, selected, same)}` : ""),
@@ -306,7 +343,10 @@ function renderEntry(
   const head = e.track ? `${trackDescription(e.track)}${e.track.mute ? " · MUTED" : ""}` : "unknown track";
   const shift = e.track ? pitchShift(e.track, opts.seq).semitones : 0;
   const shiftText = shift !== 0 ? ` · transpose ${signed(shift)} (chords and key include it)` : "";
-  const velocityText = e.track && Math.round(e.track.velocityScale * 100) !== 100 ? ` · velocity ${Math.round(e.track.velocityScale * 100)}%` : "";
+  const velocityText =
+    e.track && Math.round(e.track.velocityScale * 100) !== 100
+      ? ` · velocity ${Math.round(e.track.velocityScale * 100)}%`
+      : "";
   const mutedCount = notes.filter((n) => n.muted).length;
   // past a loop end (header only) a count would read as silence
   const countText = headerOnly ? "" : ` · ${plural(notes.length, "note")}${mutedCount ? ` (${mutedCount} muted)` : ""}`;
@@ -317,7 +357,11 @@ function renderEntry(
   if (focus && !sameAs) out.push(...focusLines(focus, notes, w));
   else if (!focus && !sameAs && e.track?.kind === "drum") out.push(...sharedNoteLines(e.track, notes));
   if (notes.length > 0 && !sameAs) {
-    out.push(e.track && isDrumTrack(e.track) ? renderDrumGrid(e.track, notes, sig, w, opts, basis) : renderMelodic(notes, sig, shift));
+    out.push(
+      e.track && isDrumTrack(e.track)
+        ? renderDrumGrid(e.track, notes, sig, w, opts, basis)
+        : renderMelodic(notes, sig, shift),
+    );
   }
   out.push(...sound);
   return out;
@@ -404,12 +448,20 @@ function spanText(start: number, end: number, sig: TimeSignature): string {
   return barsText(from, Math.max(from, Math.ceil(end / ppb)));
 }
 
+const UNKNOWN_LINE = "Played part unknown: notes shown in full.";
+
 /** What a clip plays, for the clip line (019/D1, D2, D4a). */
 function clipRangeText(r: PlayRange, sig: TimeSignature): string {
   if (r.kind === "unknown") return `bars unknown (${r.reason})`;
   if (r.kind === "once") return `${spanText(r.start, r.end, sig)} once`;
   if (r.start === r.loopStart) return `${spanText(r.loopStart, r.loopEnd, sig)} looped`;
-  return `${spanText(r.start, r.loopEnd, sig)} once, then ${spanText(r.loopStart, r.loopEnd, sig).replace(/^bars? /, "")} looped`;
+  const ppb = pulsesPerBar(sig);
+  // a start inside the loop start's bar would read "bars 1–8 once, then 1–8 looped": name the position
+  const first =
+    Math.floor(r.start / ppb) === Math.floor(r.loopStart / ppb)
+      ? `from ${formatPosition(r.start, sig)}`
+      : spanText(r.start, r.loopEnd, sig);
+  return `${first} once, then ${spanText(r.loopStart, r.loopEnd, sig).replace(/^bars? /, "")} looped`;
 }
 
 /** " · sequence loop bars 1–4" when the sequence loop is on (019/D3), else "". */
@@ -420,7 +472,12 @@ function sequenceLoopText(seq: Sequence, sig: TimeSignature): string {
   return enabled && end > start && !whole ? ` · sequence loop ${spanText(start, end, sig)}` : "";
 }
 
-function hiddenText(clip: Clip, e: Entry, opts: RenderOptions, window?: { win: BarRange; sig: TimeSignature }): string[] {
+function hiddenText(
+  clip: Clip,
+  e: Entry,
+  opts: RenderOptions,
+  window?: { win: BarRange; sig: TimeSignature },
+): string[] {
   const focus = opts.focus && e.track === opts.focus.track ? opts.focus : undefined;
   const cut = (notes: Note[]) => (window ? inBars(notes, window.win, window.sig) : notes);
   const all = focus ? clip.notes.filter((n) => focus.notes.has(n.note)) : clip.notes;
@@ -458,7 +515,9 @@ export function renderSequence(
 
   const w: BarRange = { fromBar: sel.startBar, toBar: sel.endBar };
   const label = sel.label ? `${sel.label} · ` : "";
-  out.push(`${title} · ${label}${barsText(w.fromBar, w.toBar)}${sequenceLoopText(seq, sig)} · ${effectiveBpm(p, seq)} BPM`);
+  out.push(
+    `${title} · ${label}${barsText(w.fromBar, w.toBar)}${sequenceLoopText(seq, sig)} · ${effectiveBpm(p, seq)} BPM`,
+  );
   out.push(`Whole sequence: ${declaredKey(p)} · ${keyLine(describeKey(p, seq))}`);
   if (sel.notice) out.push(`notice: ${sel.notice}`);
   const entries = entriesFor(p, seq.arrangement, tracks);
@@ -482,8 +541,10 @@ export function renderSequence(
     if (e.track) shownTracks.push(e.track);
     const first = same.get(e.clip.trackName);
     const sameAs = first !== undefined && shown.has(first) ? sameAsText(p, seq, e, first, "shown above") : undefined;
+    const range = playRange(e.clip, sig);
     const extra = [
       ...octaveWarning(p, e, seq),
+      ...(range.kind === "unknown" ? [`Clip "${e.clip.name}" · ${clipRangeText(range, sig)}`, UNKNOWN_LINE] : []),
       ...hiddenText(e.clip, e, o),
       ...(first !== undefined && !sameAs ? [sameAsText(p, seq, e, first, "not selected")] : []),
     ];
@@ -521,19 +582,25 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
     const w = clipBars(e.clip, sig);
     const range = playRange(e.clip, sig);
     // the bars the entry shows: the clip's, cut to the asked range
-    const win: BarRange = bars ? { fromBar: Math.max(w.fromBar, bars.startBar), toBar: Math.min(w.toBar, bars.endBar) } : w;
+    const win: BarRange = bars
+      ? { fromBar: Math.max(w.fromBar, bars.startBar), toBar: Math.min(w.toBar, bars.endBar) }
+      : w;
     const clipLine = `Clip "${e.clip.name}" · ${clipRangeText(range, sig)}`;
+    // with bars, the loop is named when later bars repeat it or when it starts before the first pass (019/D5a)
     const loopLine =
-      bars && range.kind === "looped" && bars.endBar > w.toBar
-        ? `Clip loops ${spanText(range.loopStart, range.loopEnd, sig)}; later bars repeat them.`
+      bars && range.kind === "looped" && (bars.endBar > w.toBar || range.start !== range.loopStart)
+        ? `Clip loops ${spanText(range.loopStart, range.loopEnd, sig)}${bars.endBar > w.toBar ? "; later bars repeat them" : ""}.`
         : undefined;
-    const unknownLine = range.kind === "unknown" ? [`Played part unknown: all ${plural(e.clip.notes.length, "note")} shown.`] : [];
+    const unknownLine = range.kind === "unknown" ? [UNKNOWN_LINE] : [];
     if (win.fromBar > win.toBar) {
       if (!loopLine) {
         silent.push(e.name);
         continue;
       }
-      out.push("", ...renderEntry(e, [], win, sig, o, [clipLine, ...unknownLine, loopLine], undefined, undefined, true));
+      out.push(
+        "",
+        ...renderEntry(e, [], win, sig, o, [clipLine, ...unknownLine, loopLine], undefined, undefined, true),
+      );
       blocks++;
       if (e.track) shownTracks.push(e.track);
       continue;
@@ -557,7 +624,10 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
     ];
     if (first !== undefined && !sameAs) extra.push(sameAsText(p, seq, e, first, "not selected"));
     if (e.clip.automationEventCount) extra.push(`${e.clip.automationEventCount} automation events`);
-    out.push("", ...renderEntry(e, notes, win, sig, o, extra, sameAs, inBars(audibleNotes(e.clip), win, sig), false, sound));
+    out.push(
+      "",
+      ...renderEntry(e, notes, win, sig, o, extra, sameAs, inBars(audibleNotes(e.clip), win, sig), false, sound),
+    );
     blocks++;
     if (e.track) shownTracks.push(e.track);
     shown.add(e.clip.trackName);
@@ -595,7 +665,8 @@ export function renderMelodic(notes: readonly Note[], sig: TimeSignature, shift 
   const range = shift !== 0 ? `${noteRange(sounding)}, sounds ${noteRange(heardNotes)}` : noteRange(sounding);
   out.push(
     sounding.length
-      ? `Range ${range} · pitch classes by weight: ${usedPitchClasses(heardNotes).join(" ")}` + (key ? ` · sounds like ${key.name}` : "")
+      ? `Range ${range} · pitch classes by weight: ${usedPitchClasses(heardNotes).join(" ")}` +
+          (key ? ` · sounds like ${key.name}` : "")
       : "All notes muted.",
   );
   out.push("Format: beat[.tick] note(s) length vVelocity — beat 1–4, tick 0–959, C3 = MIDI 60");
@@ -614,7 +685,9 @@ export function renderMelodic(notes: readonly Note[], sig: TimeSignature, shift 
       const heard = sorted.filter((n) => !n.muted);
       const chord = heard.length > 1 ? chordName(heard.map((n) => n.note + shift)) : "";
       const lens = [...new Set((heard.length ? heard : sorted).map((n) => lengthName(n.length)))];
-      const vel = Math.round((heard.length ? heard : sorted).reduce((s, n) => s + n.velocity, 0) / (heard.length || sorted.length));
+      const vel = Math.round(
+        (heard.length ? heard : sorted).reduce((s, n) => s + n.velocity, 0) / (heard.length || sorted.length),
+      );
       item = `${beatPos(time, sig)} [${sorted.map((n) => noteName(n.note) + (noteFlags(n) ? `(${noteFlags(n).trim()})` : "")).join(" ")}]${chord ? " " + chord : ""} ${lens.join(",")} v${vel}`;
     }
     byBar.set(bar, [...(byBar.get(bar) ?? []), item]);
@@ -630,11 +703,13 @@ export function renderMelodic(notes: readonly Note[], sig: TimeSignature, shift 
 const ON_GRID_TOLERANCE = 20; // pulses
 
 function chooseSteps(notes: readonly Note[], ppb: number): 16 | 32 {
-  const off = (step: number) => notes.filter((n) => {
-    const d = n.time % step;
-    return Math.min(d, step - d) > ON_GRID_TOLERANCE;
-  }).length;
-  const s16 = ppb / 16, s32 = ppb / 32;
+  const off = (step: number) =>
+    notes.filter((n) => {
+      const d = n.time % step;
+      return Math.min(d, step - d) > ON_GRID_TOLERANCE;
+    }).length;
+  const s16 = ppb / 16,
+    s32 = ppb / 32;
   return off(s16) > notes.length * 0.15 && off(s32) < off(s16) / 2 ? 32 : 16;
 }
 
@@ -682,7 +757,9 @@ export function renderDrumGrid(
   }
 
   const out: string[] = [];
-  out.push(`Grid: ${steps}th notes, X = loud (≥100) · x = medium (≥60) · o = soft · r = ratchet${notes.some((n) => n.muted) ? " · m = muted (not heard)" : ""} · . = rest`);
+  out.push(
+    `Grid: ${steps}th notes, X = loud (≥100) · x = medium (≥60) · o = soft · r = ratchet${notes.some((n) => n.muted) ? " · m = muted (not heard)" : ""} · . = rest`,
+  );
   const perBeat = steps / sig.beatsPerBar;
   const ruler = Array.from({ length: sig.beatsPerBar }, (_, b) => String(b + 1).padEnd(perBeat, ".")).join("");
 
@@ -690,7 +767,8 @@ export function renderDrumGrid(
     const lineBars = Math.min(barsPerLine, bars - lineStart);
     out.push("");
     out.push(
-      " ".repeat(labelW) + "  " +
+      " ".repeat(labelW) +
+        "  " +
         Array.from({ length: lineBars }, (_, i) => `B${firstBar + lineStart + i + 1}`.padEnd(steps)).join(" "),
     );
     out.push(" ".repeat(labelW) + "  " + Array.from({ length: lineBars }, () => ruler).join(" "));
@@ -714,7 +792,10 @@ export function renderDrumGrid(
 
   if (offGrid.length) {
     const list = offGrid.slice(0, 10).map((n) => `${formatPosition(n.time, sig)} ${label(n.note)}`);
-    out.push("", `${plural(offGrid.length, "note")} ${offGrid.length === 1 ? "is" : "are"} off the grid (swing/triplets/free), rounded to the nearest step: ${list.join(", ")}${offGrid.length > 10 ? " …" : ""}`);
+    out.push(
+      "",
+      `${plural(offGrid.length, "note")} ${offGrid.length === 1 ? "is" : "are"} off the grid (swing/triplets/free), rounded to the nearest step: ${list.join(", ")}${offGrid.length > 10 ? " …" : ""}`,
+    );
   }
   return out.join("\n");
 }

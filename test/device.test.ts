@@ -5,7 +5,17 @@ import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildProjects, parseListing } from "../src/projects.ts";
-import { classify, discover, discoveryScript, parseSampleHeaders, readSampleHeaders, sampleHeadersScript, shellQuote, transfer, type SshRunner } from "../src/device.ts";
+import {
+  classify,
+  discover,
+  discoveryScript,
+  parseSampleHeaders,
+  readSampleHeaders,
+  sampleHeadersScript,
+  shellQuote,
+  transfer,
+  type SshRunner,
+} from "../src/device.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { FetchFailure } from "../src/errors.ts";
 import { fail, fakeMpc, listingText, ok, sampleStream, wavHeader } from "./helpers.ts";
@@ -16,25 +26,52 @@ test("003/D16: failure classification from exit code and stderr", () => {
   assert.deepEqual(classify(ok(""), host), undefined);
   assert.deepEqual(classify(fail(255, "Host key verification failed."), host), { kind: "hostKey", host });
   assert.deepEqual(classify(fail(255, "root@x: Permission denied (publickey)."), host), { kind: "loginRefused", host });
-  assert.deepEqual(classify(fail(255, "connect to host x port 22: Connection refused"), host), { kind: "connectionRefused", host });
-  assert.deepEqual(classify(fail(255, "ssh: connect to host x port 22: Operation timed out"), host), { kind: "offline", host });
+  assert.deepEqual(classify(fail(255, "connect to host x port 22: Connection refused"), host), {
+    kind: "connectionRefused",
+    host,
+  });
+  assert.deepEqual(classify(fail(255, "ssh: connect to host x port 22: Operation timed out"), host), {
+    kind: "offline",
+    host,
+  });
   assert.deepEqual(classify(fail(255, "Could not resolve hostname x"), host), { kind: "offline", host });
-  assert.deepEqual(classify(fail(255, "ssh: connect to host x port 22: No route to host"), host), { kind: "offline", host });
+  assert.deepEqual(classify(fail(255, "ssh: connect to host x port 22: No route to host"), host), {
+    kind: "offline",
+    host,
+  });
   assert.deepEqual(classify(fail(255, "Timeout, server x not responding."), host), { kind: "offline", host });
   // not a network problem: shown as it is, never the cache (D10)
   assert.deepEqual(classify(fail(255, "/home/u/.ssh/config line 3: Bad configuration option: foo\n"), host), {
-    kind: "device", stderr: "/home/u/.ssh/config line 3: Bad configuration option: foo",
+    kind: "device",
+    stderr: "/home/u/.ssh/config line 3: Bad configuration option: foo",
   });
   assert.deepEqual(classify(fail(1, " cat: no such file\n"), host), { kind: "device", stderr: "cat: no such file" });
 });
 
 test("003/D6: discovery is one ssh call with BatchMode, timeout and the script on stdin", async () => {
-  const mpc = fakeMpc(ok(listingText("/media/a/Projects/x.xpj", [["/media/a", "L"]], [{ path: "/media/a/Projects/x.xpj", mtime: 5 }])));
-  const listing = await discover(mpc.run, { ...DEFAULT_CONFIG, host, connectTimeoutSeconds: 7, extraProjectDirs: ["/it's"] });
+  const mpc = fakeMpc(
+    ok(listingText("/media/a/Projects/x.xpj", [["/media/a", "L"]], [{ path: "/media/a/Projects/x.xpj", mtime: 5 }])),
+  );
+  const listing = await discover(mpc.run, {
+    ...DEFAULT_CONFIG,
+    host,
+    connectTimeoutSeconds: 7,
+    extraProjectDirs: ["/it's"],
+  });
   assert.equal(listing.files.length, 1);
   assert.equal(mpc.calls.length, 1);
   assert.deepEqual(mpc.calls[0]!.args, [
-    "-o", "BatchMode=yes", "-o", "ConnectTimeout=7", "-o", "ServerAliveInterval=3", "-o", "ServerAliveCountMax=2", host, "sh", "-s",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=7",
+    "-o",
+    "ServerAliveInterval=3",
+    "-o",
+    "ServerAliveCountMax=2",
+    host,
+    "sh",
+    "-s",
   ]);
   assert.match(mpc.calls[0]!.input!, /\/media\/\*\/Projects '\/nvme\/MPC Documents' '\/it'\\''s'/);
   assert.match(mpc.calls[0]!.input!, /\/data\/Settings\/MPC\/CurrentProject/);
@@ -98,9 +135,16 @@ test("003/D18: the discovery script run with local sh lists the right files and 
   chmodSync(join(base, "media/disk-a/Projects/locked"), 0o000);
   mkdirSync(join(base, "settings"));
   const settings = join(base, "settings/CurrentProject");
-  writeFileSync(settings, `<?xml version="1.0"?>\n<PROPERTIES>\n  <VALUE name="lastProjectPath" val="${base}/media/disk-a/Projects/Tom&apos;s song.xpj"/>\n</PROPERTIES>\n`);
+  writeFileSync(
+    settings,
+    `<?xml version="1.0"?>\n<PROPERTIES>\n  <VALUE name="lastProjectPath" val="${base}/media/disk-a/Projects/Tom&apos;s song.xpj"/>\n</PROPERTIES>\n`,
+  );
 
-  const script = discoveryScript([], { media: join(base, "media"), nvme: join(base, "nvme"), currentProject: settings });
+  const script = discoveryScript([], {
+    media: join(base, "media"),
+    nvme: join(base, "nvme"),
+    currentProject: settings,
+  });
   try {
     const out = execFileSync("sh", ["-s"], { input: script, encoding: "utf8" });
     const listing = parseListing(out);
@@ -116,7 +160,10 @@ test("003/D18: the discovery script run with local sh lists the right files and 
       "nvme/MPC Documents/Projects/Internal.xpj",
     ]);
     assert.equal(listing.current, `${base}/media/disk-a/Projects/Tom's song.xpj`);
-    assert.deepEqual(listing.mounts.map((m) => m.path), [join(base, "media/disk-a")]);
+    assert.deepEqual(
+      listing.mounts.map((m) => m.path),
+      [join(base, "media/disk-a")],
+    );
     assert.equal(buildProjects(listing).open?.name, "Tom's song");
     assert.ok(listing.files.every((f) => f.size === 1));
   } finally {
@@ -136,12 +183,19 @@ test("017/D4: the script run with local sh gives each header, shorter and longer
   const dir = join(mkdtempSync(join(tmpdir(), "mpc-bridge-wav-")), "Tom's [x]_[ProjectData]");
   mkdirSync(dir);
   const small = wavHeader({ rate: 44100, frames: 7327 });
-  const big = Buffer.concat([wavHeader({ rate: 48000, frames: 687761, extra: ["atem", "smpl", "meta"] }), Buffer.alloc(9000, 7)]);
+  const big = Buffer.concat([
+    wavHeader({ rate: 48000, frames: 687761, extra: ["atem", "smpl", "meta"] }),
+    Buffer.alloc(9000, 7),
+  ]);
   writeFileSync(join(dir, "Kick one.wav"), small);
   writeFileSync(join(dir, "Keys $1.WAV"), big);
   writeFileSync(join(dir, "Garbage.wav"), Buffer.from("this is not a wav"));
   writeFileSync(join(dir, "notes.txt"), "ignored");
-  const run: SshRunner = async (_args, { input }) => ({ stdout: execFileSync("sh", ["-s"], { input }), stderr: "", code: 0 });
+  const run: SshRunner = async (_args, { input }) => ({
+    stdout: execFileSync("sh", ["-s"], { input }),
+    stderr: "",
+    code: 0,
+  });
   const files = await readSampleHeaders(run, { ...DEFAULT_CONFIG, host }, dir);
   assert.deepEqual(files, {
     "Kick one.wav": { rate: 44100, frames: 7327 },
@@ -152,7 +206,10 @@ test("017/D4: the script run with local sh gives each header, shorter and longer
 
 test("017/D4: no folder is undefined; the headers are read in one ssh call", async () => {
   const mpc = fakeMpc(ok(""), {}, ok("NODIR\n"));
-  assert.equal(await readSampleHeaders(mpc.run, { ...DEFAULT_CONFIG, host }, "/media/a/Projects/x_[ProjectData]"), undefined);
+  assert.equal(
+    await readSampleHeaders(mpc.run, { ...DEFAULT_CONFIG, host }, "/media/a/Projects/x_[ProjectData]"),
+    undefined,
+  );
   assert.equal(mpc.calls.length, 1);
   assert.deepEqual(mpc.calls[0]!.args.slice(-2), ["sh", "-s"]);
 });
@@ -160,8 +217,14 @@ test("017/D4: no folder is undefined; the headers are read in one ssh call", asy
 test("017/D4: a stream is split by the announced lengths; a cut-off stream throws, a short last body is unreadable", () => {
   const a = wavHeader({ rate: 48000, frames: 10 });
   const b = wavHeader({ rate: 44100, frames: 20 });
-  const stream = sampleStream([{ name: "a.wav", bytes: a }, { name: "b.wav", bytes: b }]);
-  assert.deepEqual(parseSampleHeaders(stream), { "a.wav": { rate: 48000, frames: 10 }, "b.wav": { rate: 44100, frames: 20 } });
+  const stream = sampleStream([
+    { name: "a.wav", bytes: a },
+    { name: "b.wav", bytes: b },
+  ]);
+  assert.deepEqual(parseSampleHeaders(stream), {
+    "a.wav": { rate: 48000, frames: 10 },
+    "b.wav": { rate: 44100, frames: 20 },
+  });
   // no END: cut off anywhere
   assert.throws(() => parseSampleHeaders(stream.subarray(0, stream.length - 4)));
   assert.throws(() => parseSampleHeaders(stream.subarray(0, stream.length - 9)));
