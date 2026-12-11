@@ -6,7 +6,7 @@ mode on, D4)
 ## Goal
 
 Foundation for every Lua path (006, 007, 008, 009): a custom controller script runs on the Live III. Afterwards
-`mpc-bridge` signs a script with the salt of the user's own MPC, copies it to the device, and removes it again; a
+`mpc-bridge` signs its own minimal script with the salt of the user's own MPC, copies it to the device, and removes it again; a
 minimal script proves it ran by a line in the journal.
 
 ## Facts (research 2026-12-11, device read-only check)
@@ -41,17 +41,27 @@ Settled with the user on 2026-12-11 (Q1–Q4, below as D1–D4). Open: Q5, the d
   with the tool: no `input=`/`output=` (runs without a controller), prints one line with its version to the journal
   when the MPC app starts. — _because_ a refused script is skipped silently, so a script that cannot be removed with
   one command is a trap; the journal line is the only proof it loaded.
-- **D2 Salt cached locally, verified.** The first deploy on a build reads `/usr/bin/MPC` (134 MB on 3.10.1.12) from the
-  device, finds the salt, and accepts it only if it reproduces the checksum of an Akai script shipped on the device
-  (`/usr/share/Akai/SME0/Devices/Akai/*.ini`). It is cached in the user's config folder
-  (`~/.config/mpc-bridge/`, mode 0600), keyed by the MPC build; the binary copy is deleted after use. A different
-  build reads it anew. Never in the repo, a commit, the output or an error message (ADR 0005). — _because_ the salt's
-  offset changes per build, and a check against Akai's own script needs no table of offsets.
+- **D2 Salt cached locally, verified.** The build key is the `sha256sum` of `/usr/bin/MPC`, computed on the device.
+  For a build without a cached salt, deploy first reads one Akai script shipped on the device (the first `.ini`/`.lua`
+  pair in `/usr/share/Akai/SME0/Devices/Akai/` that has a `checksum=`); if there is none, it stops before transferring
+  anything. Then it copies `/usr/bin/MPC` (134 MB on 3.10.1.12) into a temporary folder outside the repo, finds the
+  salt, and accepts it only if it reproduces that script's checksum. The copy is deleted in every case, also on an
+  error or an interrupted transfer. The salt is cached in the user's config folder (`~/.config/mpc-bridge/`, mode 0600) under the build key; a cached salt that no longer reproduces the Akai checksum is read anew. No salt found:
+  error `salt not found for this MPC build`, nothing cached. The salt is never in the repo, a commit, the output or an
+  error message (ADR 0005). — _because_ the salt's offset changes per build, and a check against Akai's own script
+  needs no table of offsets.
 - **D3 No restart without asking.** `deploy` and `remove` copy or delete the files and say that the MPC app must
-  restart to load them, which closes the open project. Only with `--restart` they run `systemctl restart acvs`.
+  restart to load them, which closes the open project. Only with `--restart` they run `systemctl restart acvs`; a
+  failing restart is an error of its own.
   — _because_ a restart loses unsaved work on the MPC, and the bridge cannot see whether there is any.
 - **D4 001 is not a precondition.** At home the open SSH of developer mode is the accepted state (README); 001 matters
   before travelling with developer mode on. — _because_ 005 adds no new network access, only uses the existing one.
+- **D6 Place and repeats.** The script goes to `/nvme/MPC Documents/Devices/mpc-bridge/` (the internal drive of
+  the Live III; scripts elsewhere are not read). `deploy` creates the folders it needs and overwrites an installed
+  version; `remove` deletes only `Devices/mpc-bridge/` and says so when it was not there. — _because_ the folder does
+  not exist on a fresh unit, and repeating a command must be safe.
+- **D7 After a firmware update** the salt may change, and an installed script would then be skipped silently: the
+  README says to run `deploy` again after an update; the new build key makes it read the salt anew.
 - **D5 Device check before the design** (Q5): with a hand-signed copy of the minimal script, check on our 3.10.1.12
   that (a) it loads and logs after a restart, (b) a wrong checksum is skipped silently, (c) removing the folder and
   restarting brings the app back cleanly. Every write command agreed with the user before it runs.
@@ -60,6 +70,8 @@ Settled with the user on 2026-12-11 (Q1–Q4, below as D1–D4). Open: Q5, the d
 
 - A controller (MIDI ports), messages from the laptop (007), project or exporter calls (006), native libraries.
 - Scripts on SD or USB drives (not read by the MPC).
+- Signing scripts other than the shipped one, several scripts, other MPC models; touching other folders in `Devices`.
+- Detecting a firmware update by itself (D7).
 
 ## Solution ideas
 
@@ -72,8 +84,35 @@ _Input for the design, not binding._
 - [ ] Deploy command in the CLI (`mpc-bridge script deploy`)
 - [ ] Finding the salt without an offset table: slide over the binary, XOR-decode 36 bytes with the known key, keep
       candidates that look like the salt's character set, test each against the Akai script's checksum
-- [ ] The build key: the version string in the binary (`3.10.1.12`) or a hash of `/usr/bin/MPC` (`sha256sum` exists on
-      the device), read without transferring the binary
+
+## Acceptance criteria
+
+Before approval of these requirements: the device check D5 is done and its result is under Facts, with the date.
+
+- [ ] D1: after `deploy --restart`, `journalctl -u acvs --since <restart>` shows the minimal script's line with its
+      version; after `remove --restart` the folder is gone and the line does not appear since that restart.
+- [ ] D2: with a fake binary holding a known test salt and a fake Akai script, the salt is found and verified; the
+      test salt is in no output, no error and no file outside the config folder; a second deploy on the same build
+      key does not transfer the binary; no Akai script → error before the transfer; no matching salt → error, nothing
+      cached; an interrupted transfer leaves no copy behind (tests).
+- [ ] D2 on the device: the salt is found for 3.10.1.12.
+- [ ] D3: without `--restart` nothing restarts and the output says what a restart does; a failing restart is
+      reported (tests).
+- [ ] D6: deploy creates missing folders and overwrites; remove on a missing folder says so (tests).
+- [ ] D7: README section on scripts, with the note on firmware updates.
+- [ ] `npm test`, `npm run typecheck`, `npm run format:check` pass.
+
+## Solution ideas
+
+_Input for the design, not binding._
+
+- [ ] Read the salt from the user's own MPC (local only, **never publish or commit**, ADR 0005)
+- [ ] `checksum = sha256(lua ‖ salt)`, correct `.ini` (`[info]` first line, `scriptVersion=1.0`) — see `../refs/mpc-controllers/docs/capabilities.md`
+- [ ] Location: `<user root>/MPC Documents/Devices`, restart needed
+- [ ] Minimal script that `print`s in its main chunk (no controller, so `OnLoad` never fires), `journalctl -u acvs`
+- [ ] Deploy command in the CLI (`mpc-bridge script deploy`)
+- [ ] Finding the salt without an offset table: slide over the binary, XOR-decode 36 bytes with the known key, keep
+      candidates that look like the salt's character set, test each against the Akai script's checksum
 
 ## Acceptance criteria
 
