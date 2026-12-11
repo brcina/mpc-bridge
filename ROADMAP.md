@@ -14,7 +14,7 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] [019 Clip play range](specs/019-clip-play-range/) · Phase: Idea
+- [ ] [019 Clip play range](specs/019-clip-play-range/) · Phase: Design
 - [ ] Go through the [Follow-ups](#follow-ups) with the user: fix, move into a spec or drop, before v2 starts
 
 ## Then (v2: Lua script on the MPC)
