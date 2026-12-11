@@ -63,6 +63,7 @@ export function selectPads(track: Track, refs: readonly string[]): PadSelection 
   const names = padNames(track);
   const selected = new Set<Pad>();
   const unknown: string[] = [];
+  const seen = new Set<string>();
   for (const raw of refs) {
     const ref = raw.trim();
     const index = parsePadLabel(ref);
@@ -71,7 +72,11 @@ export function selectPads(track: Track, refs: readonly string[]): PadSelection 
       index !== undefined
         ? track.pads.filter((p) => p.index === index)
         : track.pads.filter((p) => names.get(p.index)!.toLowerCase() === q || p.sampleNames.some((s) => s.toLowerCase() === q));
-    if (hits.length === 0 && !unknown.some((u) => u.toLowerCase() === q)) unknown.push(ref);
+    const key = index !== undefined ? `#${index}` : q;
+    if (hits.length === 0 && !seen.has(key)) {
+      seen.add(key);
+      unknown.push(ref);
+    }
     for (const p of hits) selected.add(p);
   }
   if (unknown.length) return { unknown };

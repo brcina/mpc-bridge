@@ -364,10 +364,11 @@ function focusedNotes(clip: Clip, e: Entry, opts: RenderOptions): Note[] {
   return focus ? audibleNotes(clip).filter((n) => focus.notes.has(n.note)) : audibleNotes(clip);
 }
 
-function hiddenText(clip: Clip, e: Entry, opts: RenderOptions): string[] {
+function hiddenText(clip: Clip, e: Entry, opts: RenderOptions, window?: { win: BarRange; sig: TimeSignature }): string[] {
   const focus = opts.focus && e.track === opts.focus.track ? opts.focus : undefined;
-  const past = clip.notes.length - audibleNotes(clip).length;
-  const hidden = focus ? clip.notes.filter((n) => focus.notes.has(n.note)).length - focusedNotes(clip, e, opts).length : past;
+  const cut = (notes: Note[]) => (window ? inBars(notes, window.win, window.sig) : notes);
+  const all = focus ? clip.notes.filter((n) => focus.notes.has(n.note)) : clip.notes;
+  const hidden = cut(all).length - cut(focusedNotes(clip, e, opts)).length;
   return hidden ? [`${plural(hidden, "more note")} past the clip end (not played)`] : [];
 }
 
@@ -480,7 +481,7 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
     }
     const first = same.get(e.clip.trackName);
     const sameAs = first !== undefined && shown.has(first) ? sameAsText(p, seq, e, first, "shown above") : undefined;
-    const extra = [...octaveWarning(p, e, seq), clipLine, ...(loopLine ? [loopLine] : []), ...hiddenText(e.clip, e, o)];
+    const extra = [...octaveWarning(p, e, seq), clipLine, ...(loopLine ? [loopLine] : []), ...hiddenText(e.clip, e, o, bars ? { win, sig } : undefined)];
     if (first !== undefined && !sameAs) extra.push(sameAsText(p, seq, e, first, "not selected"));
     if (e.clip.automationEventCount) extra.push(`${e.clip.automationEventCount} automation events`);
     out.push("", ...renderEntry(e, notes, win, sig, o, extra, sameAs, inBars(audibleNotes(e.clip), win, sig)));
@@ -490,7 +491,8 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
   }
   const unread = pitchNotRead(shownTracks, seq);
   if (unread) out.splice(2, 0, unread);
-  if (silent.length) out.push("", blocks === 0 ? "No notes in this range." : `No notes in this range: ${silent.join(", ")}`);
+  if (blocks === 0 && silent.length) out.push("No notes in this range.");
+  else if (silent.length) out.push("", `No notes in this range: ${silent.join(", ")}`);
   return out.join("\n");
 }
 

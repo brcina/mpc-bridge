@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { loadProject } from "../src/parse.ts";
+import { sequenceText } from "../src/views.ts";
+import { fixture } from "./fixture.ts";
 import { INSTRUCTIONS, toolHandlers } from "../src/mcp.ts";
 import { loadCurrentProject } from "../src/current.ts";
 import { runCli } from "../src/cli.ts";
@@ -221,10 +223,14 @@ test("016/D9, D10: the tools take pads and material bars, with the descriptions 
   assert.doesNotMatch(text(bad), /mpc-bridge|--/);
   const bars = await h.get_material({ scene: 1, bars: "1" });
   assert.match(text(bars), /· bar 1 ·/);
-  const source = readFileSync(new URL("../src/mcp.ts", import.meta.url), "utf8");
-  assert.match(source, /With one track in tracks, that track's clip in the scene alone\./);
-  assert.match(source, /numbered as the result shows them/);
-  assert.match(source, /label like A01, or the exact pad or sample name from an earlier result; no partial match, unlike tracks\./);
+  // a call with tracks and pads gives the view's text behind the source line
+  const real = loadProject(fixture("Berlin-35"));
+  const args = { bars: "1-2", tracks: ["TrapSoul"], pads: ["Kick", "A03"] };
+  const ph = toolHandlers(async () => ({ project: real, line: "Source: test" }));
+  const good = await ph.get_sequence(args);
+  assert.equal(good.isError, undefined);
+  const view = sequenceText(real, args);
+  assert.equal(text(good), `Source: test\n${"text" in view ? view.text : assert.fail(JSON.stringify(view))}`);
 });
 
 test("016/D9: the schemas accept pads and, for get_material, bars", async () => {
@@ -245,6 +251,7 @@ test("016/D9: the schemas accept pads and, for get_material, bars", async () => 
   const tools = messages.find((m) => m.id === 2)!.result.tools as { name: string; description: string; inputSchema: { properties: Record<string, { description?: string }> } }[];
   const props = (name: string) => tools.find((t) => t.name === name)!.inputSchema.properties;
   assert.ok(props("get_sequence").pads && props("get_material").pads && props("get_material").bars);
+  assert.match(props("get_sequence").pads!.description!, /label like A01, or the exact pad or sample name from an earlier result; no partial match, unlike tracks\./);
   assert.match(props("get_material").pads!.description!, /no partial match, unlike tracks/);
   assert.match(props("get_material").bars!.description!, /numbered as the result shows them/);
   assert.match(props("get_sequence").bars!.description!, /as the result shows them/);
