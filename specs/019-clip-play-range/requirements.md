@@ -67,8 +67,9 @@ None left after the grill phase (2026-12-11); answered in D1–D7.
   their own notes.
 - **D4** Notes outside the played range stay out of all song content (ADR 0003, now with the range from D1–D3) and are
   counted as today: `N more notes outside the played bars (not played)`, which covers notes before the start as well.
-  A note belongs to the range by its start, as today; its length is not cut at the range end. Whether the MPC cuts a
-  note at the loop end, or plays a note that starts before the range and reaches into it, is not checked (follow-up).
+  A note belongs to the range by its start, as today; its length is not cut at the range end. Checked in the device
+  session 022: the MPC cuts a note at the loop end (built in 023/D1), and a note that starts before the range does not
+  sound (as here).
 - **D4a** Ranges no decision covers are shown as unknown, not guessed (CONTRIBUTING "Unknown stays visible"): loop start
   at or after loop end, start at or after loop end with loop on, start at or after `endPulses` with loop off, and an
   Arrange clip with start after 0 (no fixture, not checked on the device). The clip line says `bars unknown (start bar 3
