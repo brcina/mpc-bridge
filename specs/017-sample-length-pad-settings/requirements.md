@@ -42,8 +42,8 @@ their WAVs)
   `warpEnable`, `bpmLock` (BPM Sync), pad `tempo`, `stretchPercentage`, `monophonic`/`polyphony`, pad `coarseTune` and
   `fineTune`. Berlin-34 TrapSoul: all 16 pads mono, polyphony 1; Berlin-34 Orch Snares: `monophonic` false,
   polyphony 0. Bible: 897 pads mono or polyphony 1, 698 polyphony 0, 116 polyphony 16; polyphony 2–4 only in the
-  Berlin projects (32 pads). `bpmLock` is true and `stretchPercentage` 100 on every pad seen. A kit lists up to 128 pads (21
-  in Bible D04 "The Ocean", track "Bass"); a `muteTargets` value above 16 was never seen.
+  Berlin projects (32 pads). `bpmLock` is true and `stretchPercentage` 100 on every pad in the projects. A kit lists
+  up to 128 pads (21 in Bible D04 "The Ocean", track "Bass"); a `muteTargets` value above 16 was never seen.
 - Sample loop per layer: `sliceInfo.LoopMode` (0 = Pad Loop off, 1–3 a direction; 1 on 243 Bible layers),
   `LoopStart`, `NumLoopRepeats` (Repeats), and on the layer `loop`, `loopMode`, `layerLoopModeOverridesSliceLoopMode`.
 - Tune per layer: `coarseTune`, `fineTune`, `pitch` (not 0 on 351 Bible layers); per pad (not 0 on 26 Bible pads).
