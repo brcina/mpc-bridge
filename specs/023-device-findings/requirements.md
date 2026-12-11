@@ -44,7 +44,8 @@ a tag in a sequence or scene name (D8), plus a line of fitting scales (D9).
   MPC cuts them (022 test 1).
 - **D2** The note list shows the played length and marks a cut note: `3 D3 1/2 v127 cut at loop end, written 1/1`
   (lengths as today, in whole notes). In a chord the cut length stands in the chord's length list and the mark
-  follows it: `[C3 G3] chord 1/2,1/2 v100 cut at loop end, written 1/1`. — _because_ the user enters notes by hand and needs the written length, while
+  follows it with the written lengths in the same form: `[C3 G3] chord 1/2,1/2 v100 cut at loop end, written 1/1,1/2`
+  (here only C3 was cut). — _because_ the user enters notes by hand and needs the written length, while
   advice needs the sounding one.
 - **D3** Clips with loop off, Arrange clips and sequence loops keep today's lengths. — _because_ only a scene clip with
   loop on was checked; the rest is a follow-up.
@@ -61,6 +62,8 @@ Persian, Major Bebop and Whole Tone`. The estimate from the notes stays as today
   `scaleType` (see open question on names).
 - **D6** A Note Off pad with Pad Loop on is treated like one with Pad Loop off: it starts at the note end and sounds for
   the sample length. `loops after note end, length unknown` goes away. — _because_ the MPC plays it once (022 test 5).
+- **D11** The MCP instructions name the third key source: a tag in a sequence or scene name is the user's own
+  statement of the key and goes before Pad Perform. — _because_ the assistant weighs the sources by these instructions.
 - **D7** 019/D4's note "not checked on the device" is replaced by the 022 facts; 017/D5 points to D6 here; the
   glossary entries on note length are checked against D1.
 
@@ -68,12 +71,18 @@ Persian, Major Bebop and Whole Tone`. The estimate from the notes stays as today
 [C# Hungarian Gypsy]`), sets the key for that sequence or scene. Root as in Pad Perform (C, C#, … B, flats accepted
   as today), scale a name from the table, case-insensitive. It goes before Pad Perform; the line names the source:
   `key A Dorian (scene name)`. A tag that cannot be read stays visible: `key tag "[A Dorien]" not read`, then the line
-  falls back to Pad Perform. The project line keeps Pad Perform only. — _because_ the MPC saves names reliably, a
+  falls back to Pad Perform: `key tag "[A Dorien]" not read · key unknown: Pad Perform saved as Chromatic, …`. The first
+  `[...]` in a name counts as a tag, whatever it holds. A scene line reads only the scene's name, a sequence line only
+  the sequence's; scenes are shared by all sequences, so a sequence tag does not reach them. The project line keeps
+  Pad Perform only. — _because_ the MPC saves names reliably, a
   bridge may well be in another scale than the verse, and Pad Perform holds one key for the whole project; brackets
   keep a title like "Late Night Blues" from being read as a key.
-- **D9** Where a key line is shown and there are enough notes for an estimate, a line names every scale in the table
+- **D9** Where a key line is shown (sequence, scene) and there are enough notes for an estimate (at least three pitch
+  classes, as today), a line names every scale in the table
   (all twelve roots) that holds all sounding notes: `notes fit: C Hungarian Gypsy, G Persian (+3 more)`, at most five,
-  then a count; ordered by how common the scale is (Major, Natural Minor first, the rest as in the MPC's list). None
+  then a count; ordered by how common the scale is (Major, Natural Minor first, the rest in the order of the MPC's list,
+  User Guide 3.10.1 p. 82, read by column; Melodic Minor, not in that list, last), roots C to B within a scale.
+  Aeolian is left out (same notes as Natural Minor). Blues counts with today's entry, whose notes are not checked. None
   fitting: `notes fit no scale in the table`. — _because_ with "Chromatic" in the file this is the only hint from the
   notes beyond major and minor, and several fits stay visible instead of one guess.
 
@@ -129,6 +138,7 @@ A16 Keys Lp · <sample length> · note off · starts at note end · mono
       Perform; an unreadable tag is shown and falls back; a title without brackets is not read (tests).
 - [ ] D9: the fit line lists every fitting scale and root, at most five plus a count, and says when none fits (tests).
 - [ ] D10: README section "Key and scales" as described; "What is not read" up to date.
+- [ ] D11: the MCP instructions mention the name tag.
 - [ ] D7: 019's and 017's requirements point to 022 and 023; glossary checked.
 - [ ] `npm test` and `npm run typecheck` pass.
 - [ ] Manual test in `manual-test.md` passed (reading `Berlin-34-t6` on the device for D4–D6; D1 and D2 by unit test
