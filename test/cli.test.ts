@@ -93,6 +93,16 @@ test("003/D9: usage errors exit 2, a local file makes no SSH call", async () => 
   assert.equal(mpc.calls.length, 0);
 });
 
+test("020/D3: an empty project name is a usage error and asks nothing of the MPC", async () => {
+  const mpc = online(b35.path);
+  for (const args of [["overview", ""], ["fetch", " "], ["sequence", ""], ["material", "", "1"]]) {
+    const r = await cli(args, mpc.run);
+    assert.equal(r.code, 2, args.join(" "));
+    assert.equal(r.stderr, "Project name is empty.\n");
+  }
+  assert.equal(mpc.calls.length, 0);
+});
+
 test("003/D3: no open project", async () => {
   const r = await cli(["overview"], online("").run);
   assert.equal(r.code, 1);

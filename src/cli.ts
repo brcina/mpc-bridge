@@ -71,8 +71,14 @@ interface NoteViewFlags {
   steps?: 16 | 32;
 }
 
+/** A blank name is almost always an empty variable in a script, not "the open project" (020/D3). */
+function checkProjectArg(arg: string | undefined): void {
+  if (arg !== undefined && arg.trim() === "") throw new Exit(2, "Project name is empty.");
+}
+
 /** Resolves the project (current one on the MPC, a name or a file) and loads it. */
 async function loadSong(sourceArg: string | undefined, deps: Deps) {
+  checkProjectArg(sourceArg);
   let source;
   try {
     source = await resolveSource(sourceArg, deps, "song");
@@ -126,6 +132,7 @@ function buildProgram(deps: Deps, io: Io): Command {
     .description("copy a project from the MPC to a local file; prints its path")
     .argument("[project]")
     .action(async (name?: string) => {
+      checkProjectArg(name);
       const source = await resolveSource(name, deps, "fetch");
       io.stderr(source.line + "\n");
       io.stdout(source.path + "\n");
