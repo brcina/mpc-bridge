@@ -35,17 +35,18 @@ _Outcome of the grill phase (user, 2026-12-11). What and why, no implementation.
 - **D2 Source, template, artifact.** The source is `<name>.lua`; the `.ini` template `<name>.ini.in` sits next to it
   with `checksum=PLACEHOLDER`. The build writes `<name>.lua` (minified) and `<name>.ini` (template with the real
   checksum) into `build/` of the current folder, or the folder of `--out`, and leaves the source and the template
-  untouched; an output folder that would overwrite the source is refused. Source and template must be valid UTF-8, since
-  decoding would otherwise replace bytes without a word. A syntax error from `luac` is reported with the line of the
-  source, not of the minified text. Every problem with an input (a file missing, a folder, unreadable) is an error with
-  the path and exit code 1. The checksum is `sha256(artifact bytes ‖ salt)`, over the minified `.lua`, not the source. —
-  _because_ the loader checks the `.lua` it actually reads (005 Facts), and a placeholder makes an unsigned template
-  impossible to deploy by accident.
+  untouched; an output folder that would overwrite the source (also through a link) is refused. Source and template must
+  be valid UTF-8 without a byte order mark, since decoding would otherwise replace or drop bytes without a word. A
+  syntax error from `luac` is reported with the line of the source, not of the minified text. Every problem with an
+  input (a file missing, a folder, unreadable) is an error with the path and exit code 1. The checksum is
+  `sha256(artifact bytes ‖ salt)`, over the minified `.lua`, not the source. — _because_ the loader checks the `.lua` it
+  actually reads (005 Facts), and a placeholder makes an unsigned template impossible to deploy by accident.
 - **D3 Minify like the community build.** Strip full-line comments, blank lines, leading indentation and trailing
   whitespace; nothing else. Where that would change the meaning, the build refuses instead: `[[` (long strings and long
-  comments, also inside a string or comment) and a backslash at the end of a line (string continuation, where
-  indentation and `--` belong to the string). — _because_ the MPC loads the whole script at startup and comments are
-  dead weight, and doing nothing smarter keeps the artifact easy to compare with the source.
+  comments, also inside a string or comment) and a backslash or `\z` at the end of a line (string continuation, where
+  indentation and `--` belong to the string; the check is conservative and also stops a trailing comment that ends in a
+  backslash). — _because_ the MPC loads the whole script at startup and comments are dead weight, and doing nothing
+  smarter keeps the artifact easy to compare with the source.
 - **D4 `.ini` guard.** The build refuses a template or artifact the loader would skip **silently**: first line `[info]`,
   `scriptVersion` single-dot `MAJOR.MINOR` and only `1.0` until another version is device-verified, `script=` names the
   `.lua`, `checksum` is `PLACEHOLDER` in the template and 64 lowercase hex in the artifact, `script=` names the

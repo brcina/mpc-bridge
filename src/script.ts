@@ -54,8 +54,8 @@ function minify(source: string, file: string): { text: string; lines: number[] }
         `${at}: [[ is not supported: long strings and long comments, also inside a string or comment`,
       );
     }
-    if (/(?<!\\)(\\\\)*\\$/.test(line)) {
-      throw new ScriptError(`${at}: a backslash at the end of a line (string continuation) is not supported`);
+    if (/(?<!\\)(\\\\)*\\z?$/.test(line)) {
+      throw new ScriptError(`${at}: a backslash or \\z at the end of a line (string continuation) is not supported`);
     }
     kept.push(line.replace(/^\s+/, ""));
     lines.push(i + 1);
@@ -76,7 +76,7 @@ export function checkIni(text: string, file: string, mode: "template" | "artifac
     if (i === 0 || line.trim() === "" || line.startsWith(";")) return;
     if (line.startsWith("#")) return void problems.push(`${at}: only ; starts a comment`);
     if (line.startsWith("[")) return void problems.push(`${at}: unexpected section ${line}, only [info] is read`);
-    const m = /^([A-Za-z]+)=(.*)$/.exec(line);
+    const m = /^([^=\s]+)=(.*)$/.exec(line);
     if (!m) return void problems.push(`${at}: not key=value (no space before the key or around =)`);
     const [, key = "", value = ""] = m;
     if (!INI_KEYS.has(key)) return void problems.push(`${at}: unknown key "${key}"`);
@@ -142,7 +142,9 @@ export function readSalt(env: Record<string, string | undefined>, saltFile?: str
 }
 
 function readSaltFile(file: string): string {
-  const mode = readable(file, () => statSync(file).mode);
+  const stat = readable(file, () => statSync(file));
+  if (!stat.isFile()) throw new ScriptError(`${file}: is not a file.`);
+  const mode = stat.mode;
   if (mode & 0o077) {
     throw new ScriptError(
       `Salt file ${file} is accessible by others (mode ${(mode & 0o777).toString(8)}); chmod 600 it.`,
@@ -165,7 +167,7 @@ function readable<T>(path: string, read: () => T): T {
 function readUtf8(path: string): string {
   const bytes = readable(path, () => readFileSync(path));
   try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch {
     throw new ScriptError(`${path}: not valid UTF-8.`);
   }
@@ -179,6 +181,18 @@ export function luacCheck(code: string): SyntaxResult {
     return run.status === 0 ? { ok: true } : { ok: false, message: run.stderr.trim() };
   }
   return { skipped: true };
+}
+
+/** The same path, or the same file through a link (the output folder or the source may be one). */
+function sameFile(a: string, b: string): boolean {
+  if (resolve(a) === resolve(b)) return true;
+  try {
+    const x = statSync(a);
+    const y = statSync(b);
+    return x.ino === y.ino && x.dev === y.dev;
+  } catch {
+    return false;
+  }
 }
 
 export function buildScript(opts: BuildOptions): BuildResult {
@@ -195,19 +209,25 @@ export function buildScript(opts: BuildOptions): BuildResult {
   if (problems.length) throw new ScriptError(problems.join("\n"));
 
   const sourceText = readUtf8(opts.source);
+  if (sourceText.startsWith("\ufeff")) {
+    throw new ScriptError(`${opts.source}: starts with a byte order mark (BOM); save it without.`);
+  }
   const { text: lua, lines } = minify(sourceText, opts.source);
   const luaPath = join(opts.outDir, luaName);
-  if (resolve(luaPath) === resolve(opts.source)) {
+  if (sameFile(luaPath, opts.source)) {
     throw new ScriptError(`${luaPath} would overwrite the source: choose another --out folder.`);
   }
   const warnings: string[] = [];
   const syntax = (opts.syntaxCheck ?? luacCheck)(lua);
   if ("skipped" in syntax) warnings.push("No Lua compiler (luac) found: the syntax was not checked.");
   else if (!syntax.ok) {
-    const where = syntax.message.replace(
-      /stdin:(\d+):/g,
-      (_, n: string) => `${opts.source}:${lines[Number(n) - 1] ?? n}:`,
-    );
+    const pieces = sourceText.split(/\r?\n/);
+    // luac reports an unclosed block at the line after the last one
+    const eof = (pieces.at(-1) === "" ? pieces.length - 1 : pieces.length) + 1;
+    const original = (n: string) => lines[Number(n) - 1] ?? eof;
+    const where = syntax.message
+      .replace(/stdin:(\d+):/g, (_, n: string) => `${opts.source}:${original(n)}:`)
+      .replace(/at line (\d+)/g, (_, n: string) => `at line ${original(n)}`);
     throw new ScriptError(`syntax error: ${where}`);
   }
 

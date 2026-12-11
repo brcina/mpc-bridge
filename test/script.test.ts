@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runCli } from "../src/cli.ts";
@@ -228,7 +228,7 @@ test("025/D4: ini check: a ; comment line like Akai's own scripts is fine, a dup
 });
 
 test("025/D3: minify: a backslash at the end of a line is refused, an even number is not", () => {
-  throwsScript(() => minifyLua('s = "abc\\\n  def"\n', "x.lua"), /^x\.lua:1: a backslash at the end of a line/);
+  throwsScript(() => minifyLua('s = "abc\\\n  def"\n', "x.lua"), /^x\.lua:1: a backslash or \\z at the end of a line/);
   assert.equal(minifyLua('s = "C:\\\\"\n', "x.lua"), 's = "C:\\\\"\n');
 });
 
@@ -289,6 +289,68 @@ test("025/D5: build: the salt is in no written file and in no error message", ()
     () => readSalt({ MPC_SALT: odd }),
     (e) => e instanceof ScriptError && !e.message.includes(odd),
   );
+});
+
+test("025/D2: build: an unclosed block is reported at the source lines, also inside 'to close at line N'", () => {
+  const luac =
+    (message: string): SyntaxCheck =>
+    () => ({ ok: false, message });
+  const run = (lua: string, message: string) => {
+    const { source, out } = folder(lua);
+    return () => buildScript({ source, outDir: out, env: { MPC_SALT: SALT }, syntaxCheck: luac(message) });
+  };
+  throwsScript(
+    run(
+      "-- a\n-- b\n-- c\nfunction f()\n",
+      "luac5.4: stdin:2: 'end' expected (to close 'function' at line 1) near <eof>",
+    ),
+    /hello\.lua:5: 'end' expected \(to close 'function' at line 4\) near <eof>/,
+  );
+  throwsScript(
+    run(
+      "-- a\n-- b\n-- c\nx = 1\nif x then\n",
+      "luac5.4: stdin:3: 'end' expected (to close 'if' at line 2) near <eof>",
+    ),
+    /hello\.lua:6: 'end' expected \(to close 'if' at line 5\) near <eof>/,
+  );
+});
+
+test("025/D2, D4: build: a BOM in the template or the source is refused, not dropped", () => {
+  const withBom = folder(LUA, "﻿" + INI);
+  throwsScript(
+    () => buildScript({ source: withBom.source, outDir: withBom.out, env: { MPC_SALT: SALT }, syntaxCheck: ok }),
+    /hello\.ini\.in:1: the first line must be exactly \[info\]/,
+  );
+  const bomSource = folder("﻿" + LUA);
+  throwsScript(
+    () => buildScript({ source: bomSource.source, outDir: bomSource.out, env: { MPC_SALT: SALT }, syntaxCheck: ok }),
+    /hello\.lua: starts with a byte order mark/,
+  );
+  assert.equal(existsSync(withBom.out) || existsSync(bomSource.out), false);
+});
+
+test("025/D2: build: an output folder that is a link to the source folder is refused", () => {
+  const { source, dir } = folder();
+  const link = join(dir, "link");
+  symlinkSync(dir, link, "dir");
+  throwsScript(
+    () => buildScript({ source, outDir: link, env: { MPC_SALT: SALT }, syntaxCheck: ok }),
+    /would overwrite the source/,
+  );
+  assert.equal(readFileSync(source, "utf8"), LUA);
+});
+
+test("025/D3: minify: a \\z at the end of a line continues a string too", () => {
+  throwsScript(() => minifyLua('s = "a\\z\n  -- b"\n', "x.lua"), /^x\.lua:1: a backslash or \\z at the end of a line/);
+  assert.equal(minifyLua('s = "a\\\\z"\n', "x.lua"), 's = "a\\\\z"\n');
+});
+
+test("025/D4: ini check: an unknown key with digits is named as such; 025/D5: a folder as salt file is not a salt file", () => {
+  assert.match(
+    checkIni(INI.replace("device=", "dev2="), "t.ini", "template", "hello.lua")[0] ?? "",
+    /unknown key "dev2"/,
+  );
+  throwsScript(() => readSalt({}, mkdtempSync(join(tmpdir(), "mpc-bridge-salt-"))), /is not a file/);
 });
 
 async function cli(args: string[], env: Record<string, string | undefined>, syntaxCheck: SyntaxCheck = ok) {
