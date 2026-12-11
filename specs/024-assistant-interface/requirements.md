@@ -28,7 +28,8 @@ follow-up on "notes fit".
   the instructions. Clients that drop the instructions (some do) then still get the tool parts.
 - **Q4 Shorter output.** The output feels long. Which lines repeat (the `Format:` line per track, the key line,
   "Pitch not read")? Cut repeats but keep labels in the lines.
-- **Q5 All scene and clip names in the overview,** nothing filtered (today default names are left out?), with a note in
+- **Q5 All scene and clip names in the overview.** Today (012/D5) the overview lists scenes with audible notes, with
+  the scene name but no clip names; empty scenes are left out. Show clip names too (and empty scenes?), with a note in
   the `get_overview` description that names may be defaults or copy leftovers.
 - **Q6 Chord name marked:** `[C#2 G#2] C#5` → `[C#2 G#2] (chord C#5)`.
 - **Q7 Transpose split:** `transpose +24 (track +12, sequence +12)`.
