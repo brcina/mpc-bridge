@@ -132,7 +132,9 @@ Sorted on 2026-12-11 into the three v1.1 groups; new entries go under "Unsorted"
 
 ### Unsorted
 
-(none)
+- [ ] Changed host key hint (020/D4) names `ssh-keygen -R <host name>`. With an SSH config alias or a port other than
+      22, `known_hosts` holds the real host name or `[host]:port`, so the hint removes nothing. Resolve the target with
+      `ssh -G <host>` or mention the cases. (Code review of 020, 2026-12-11)
 
 ## Under observation
 

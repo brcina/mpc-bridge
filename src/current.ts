@@ -15,7 +15,7 @@ export interface CurrentProject {
 
 /** Parses the resolved file; a damaged file is an `invalidFile` error. */
 export function loadSourceProject(source: ResolvedSource, bytes?: Buffer): Project {
-  // read errors are local errors (020/D5), only what is read can be an invalid file
+  // read errors are local errors; only what is read can be an invalid file
   const data = bytes ?? readFileSync(source.path);
   try {
     const project = parseProject(decodeXpj(data));

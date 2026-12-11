@@ -60,7 +60,9 @@ ssh <user@host>` / `Otherwise do not connect: another device may pose as the MPC
 - **D6** A character reference in `CurrentProject` that is no valid code point stays as written. The path then matches
   no file and the existing message "Open project … not found on the drives" follows. — _because_ the file is the
   device's, the tool only has to not crash.
-- **D7** Drives: the script lists only folders under `/media` that are mount points; unlabelled drives are numbered
+- **D7** Drives: the script lists only folders under `/media` that are mount points, and searches projects only on
+  them (a plain folder under `/media` would otherwise show its projects as internal and could hide an internal project
+  of the same name; found in the code review); unlabelled drives are numbered
   among the unlabelled ones only ("drive 1", "drive 2" …, sorted by mount path). Octal escapes in `/proc/mounts`
   (`\040` space, `\011` tab, `\012` newline, `\134` backslash) are decoded before matching. The cache key of a drive
   does not change (003/D17). — _because_ the only unlabelled drive should be "drive 1", and a label is the better name.

@@ -33,7 +33,7 @@ const UNREACHABLE =
 export function classify(result: SshResult, host: string): FetchError | undefined {
   if (result.code === 0) return undefined;
   if (result.code === 255) {
-    // ssh prints "Host key verification failed" for a changed key too, so this comes first (020/D4)
+    // ssh prints "Host key verification failed" for a changed key too, so this comes first
     if (result.stderr.includes("REMOTE HOST IDENTIFICATION HAS CHANGED")) return { kind: "hostKeyChanged", host };
     if (result.stderr.includes("Host key verification failed")) return { kind: "hostKey", host };
     if (result.stderr.includes("Permission denied")) return { kind: "loginRefused", host };
@@ -90,18 +90,19 @@ const DEVICE_ROOTS: DeviceRoots = {
 
 /** Script that runs on the MPC in one SSH call, so the MPC is not loaded more than needed. */
 export function discoveryScript(extraDirs: string[], roots: DeviceRoots = DEVICE_ROOTS): string {
-  const dirs = [
-    `${roots.media}/*/Projects`,
-    shellQuote(`${roots.nvme}/MPC Documents`),
-    ...extraDirs.map(shellQuote),
-  ].join(" ");
+  const dirs = [shellQuote(`${roots.nvme}/MPC Documents`), ...extraDirs.map(shellQuote)].join(" ");
   const q = shellQuote;
   return String.raw`T=$(printf '\t')
+xpj() {
+  [ -d "$1" ] || return 0
+  find "$1" \( -name Expansions -o -name '*_\[ProjectData\]' \) -prune -o -type f -name '*.xpj' -exec stat -c "XPJ$T%Y$T%s$T%n" {} + 2>/dev/null
+}
 v=$(sed -n 's/.*name="lastProjectPath"[[:space:]]*val="\([^"]*\)".*/\1/p' ${q(roots.currentProject)} 2>/dev/null | head -n 1)
 printf 'CURRENT\t%s\n' "$v"
 for d in ${q(roots.media)}/*; do
   [ -d "$d" ] || continue
-  # only mount points are drives; the mount table writes space, tab, newline, backslash as octal escapes (020/D7)
+  # only mount points are drives, and only their projects are listed: a plain folder under /media is no drive;
+  # the mount table writes space, tab, newline, backslash as octal escapes
   # the path goes in through the environment: awk -v would read a backslash in it as an escape
   dev=$(m="$d" awk '{ p=$2; gsub(/\\040/," ",p); gsub(/\\011/,"\t",p); gsub(/\\012/,"\n",p); gsub(/\\134/,"\\",p) } p==ENVIRON["m"] {print $1; exit}' ${q(roots.mounts)})
   [ -n "$dev" ] || continue
@@ -111,10 +112,10 @@ for d in ${q(roots.media)}/*; do
     if [ "$(readlink -f "$l")" = "$dev" ]; then label=$(basename "$l"); fi
   done
   printf 'MOUNT\t%s\t%s\n' "$d" "$label"
+  xpj "$d/Projects"
 done
 for d in ${dirs}; do
-  [ -d "$d" ] || continue
-  find "$d" \( -name Expansions -o -name '*_\[ProjectData\]' \) -prune -o -type f -name '*.xpj' -exec stat -c "XPJ$T%Y$T%s$T%n" {} + 2>/dev/null
+  xpj "$d"
 done
 exit 0
 `;
