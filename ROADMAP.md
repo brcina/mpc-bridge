@@ -14,7 +14,6 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] [017 Sample length and pad settings](specs/017-sample-length-pad-settings/) · Phase: Review
 - [ ] [019 Clip play range](specs/019-clip-play-range/) · Phase: Idea
 - [ ] Go through the [Follow-ups](#follow-ups) with the user: fix, move into a spec or drop, before v2 starts
 
@@ -143,6 +142,8 @@ not, and how to check. An entry leaves the list with a finding (→ Follow-ups o
 
 ## Done
 
+- [x] [017 Sample length and pad settings](specs/017-sample-length-pad-settings/) (2026-12-11, PR #8): "Pad sound"
+      block with length from the WAV header, trigger mode, mono/poly, mute groups
 - [x] [016 Narrower queries](specs/016-narrower-queries/) (2026-12-11, PR #7): `pads` on both note tools, `bars` on
       material
 - [x] [015 Sounding pitch](specs/015-sounding-pitch/) (2026-12-11, PR #6): sounding pitch from track, keygroup and
