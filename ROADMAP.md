@@ -14,7 +14,7 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] [020 Cleanup v1.1](specs/020-cleanup-v1.1/) · Phase: Build: [Follow-ups A](#a--cleanup-fixes-no-device), small
+- [ ] [020 Cleanup v1.1](specs/020-cleanup-v1.1/) · Phase: Review: [Follow-ups A](#a--cleanup-fixes-no-device), small
       fixes without the device
 - [ ] Device questions: [Follow-ups C](#c--device-questions-research-first-then-one-device-session); manual and
       file research first (chop slices need no device), then one device session for the rest

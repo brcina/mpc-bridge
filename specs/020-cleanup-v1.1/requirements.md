@@ -74,21 +74,25 @@ ssh <user@host>` / `Otherwise do not connect: another device may pose as the MPC
 
 ## Acceptance criteria
 
-- [ ] D1: a file without `padPerformSettings` shows `key unknown: Pad Perform settings missing in the file`;
+- [x] D1: a file without `padPerformSettings` shows `key unknown: Pad Perform settings missing in the file`;
       Chromatic shows `no key set in Pad Perform` (test).
-- [ ] D2: `track`/`sequence --track` and `get_sequence` with the number of a bus or output say "not found" with the
+- [x] D2: `track`/`sequence --track` and `get_sequence` with the number of a bus or output say "not found" with the
       track list (test).
-- [ ] D3: `overview ""` and `fetch " "` exit 2 with `Project name is empty.` (test).
-- [ ] D4: ssh output with "REMOTE HOST IDENTIFICATION HAS CHANGED" gives the changed-key message, exit 3; an unknown
+- [x] D3: `overview ""` and `fetch " "` exit 2 with `Project name is empty.` (test).
+- [x] D4: ssh output with "REMOTE HOST IDENTIFICATION HAS CHANGED" gives the changed-key message, exit 3; an unknown
       key keeps its message (test).
-- [ ] D5: unwritable cache and unreadable local file exit 5 with one line; a path through a file is "File not found"
+- [x] D5: unwritable cache and unreadable local file exit 5 with one line; a path through a file is "File not found"
       (exit 1); any other thrown
       error exits 5 with `Unexpected error: …` (test). README lists exit 5.
-- [ ] D6: a bad character reference in `CurrentProject` gives "Open project … not found" instead of a crash (test).
-- [ ] D7: the discovery script, run locally on fake folders, skips a folder that is no mount point and finds the label
+- [x] D6: a bad character reference in `CurrentProject` gives "Open project … not found" instead of a crash (test).
+- [x] D7: the discovery script, run locally on fake folders, skips a folder that is no mount point and finds the label
       of a mount path with a space; the only unlabelled drive is "drive 1" (test).
-- [ ] Manual test in `manual-test.md` passed.
+- [x] Manual test in `manual-test.md` passed.
 
 ## Outcome
 
-_After the build: findings, deviations._
+- A local path through a file was already "File not found" (exit 1); D5 covers only unreadable or unwritable files.
+- Found in the build: `awk -v` read backslashes in a mount path as escapes; the path now goes in through `ENVIRON`.
+- AI review: projects in a plain folder under `/media` were listed as internal and could hide an internal project of
+  the same name; projects are now searched only on mount points (D7). Deferred: the `ssh-keygen -R` hint with an SSH
+  alias or a port other than 22 (Follow-up).
