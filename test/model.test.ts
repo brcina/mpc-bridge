@@ -849,6 +849,11 @@ test("real 015: Berlin-35 Bass, Sub, Lead and the shifted estimate", () => {
 
 test("023/D8: keyTag reads [root scale] from a name, case and spaces aside", () => {
   assert.deepEqual(keyTag("Verse [C# Hungarian Gypsy]"), { key: { root: "C#", scale: "Hungarian Gypsy" } });
+  // the MPC's keyboard has no square brackets: ## marks a tag too, a sharp root inside is fine
+  assert.deepEqual(keyTag("Intro ##D# Hungarian Gypsy##"), { key: { root: "D#", scale: "Hungarian Gypsy" } });
+  assert.deepEqual(keyTag("##F# major## take 2"), { key: { root: "F#", scale: "Major" } });
+  assert.deepEqual(keyTag("Intro ##D# Hungarian Gipsy##"), { error: 'key tag "##D# Hungarian Gipsy##" not read' });
+  assert.equal(keyTag("Intro ##D# Hungarian Gypsy"), undefined);
   assert.deepEqual(keyTag("Bridge [a  dorian]"), { key: { root: "A", scale: "Dorian" } });
   assert.deepEqual(keyTag("Chorus [Eb Major]"), { key: { root: "Eb", scale: "Major" } });
   assert.equal(keyTag("Late Night Blues"), undefined);
@@ -864,7 +869,7 @@ test("023/D8: a tag in a scene or sequence name sets that line's key before Pad 
     pad: { baseNote: "C", scaleType: "Chromatic", startOctave: 2 },
     arrange: { Bass: notes },
     scenes: [
-      { name: "Bridge [C Natural Minor]", clips: { Bass: notes } },
+      { name: "Bridge ##C Natural Minor##", clips: { Bass: notes } },
       { name: "Intro [C Dorien]", clips: { Bass: notes } },
       { name: "Late Night Blues", clips: { Bass: notes } },
     ],

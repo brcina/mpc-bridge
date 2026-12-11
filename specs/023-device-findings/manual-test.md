@@ -23,14 +23,14 @@ What happened:
 
 ## Test 2: A key tag in a scene name
 
-1. On the MPC, rename scene 3 "Intro" to `Intro [D# Hungarian Gypsy]`. Note whether the keyboard has square brackets
-   and whether the whole name fits.
+1. On the MPC, rename scene 3 "Intro" to `Intro ##D# Hungarian Gypsy##`. Note whether the whole name fits.
 2. Save the project.
 3. Ask: "Welche Tonart hat das Intro, und passen die Noten dazu?"
 
 You should see:
 
-- [ ] Square brackets could be typed, and the name fits: \_\_\_\_ (if not: what was possible?)
+- [x] ~~Square brackets could be typed~~: the MPC's keyboard has none (user, 2026-12-11); the tag uses `##` instead.
+- [ ] The whole name fits: \_\_\_\_ (if not: how far does it go?)
 - [ ] The answer gives D# Hungarian Gypsy as the key of the intro, from the scene name, and says whether notes lie
       outside it.
 
@@ -38,7 +38,7 @@ What happened:
 
 ## Test 3: A tag with a typo
 
-1. Rename scene 3 to `Intro [D# Hungarian Gipsy]` (with i). Save.
+1. Rename scene 3 to `Intro ##D# Hungarian Gipsy##` (with i). Save.
 2. Ask the same question again.
 
 You should see:
@@ -72,7 +72,7 @@ What happened:
 
 - [x] Project line of `Berlin-34-t6` (saved 16:59) with the branch code:
       `key unknown: Pad Perform saved as Chromatic, which the MPC also stores for Blues, Flamenco, Gypsy, Hungarian
-    Gypsy, Persian, Major Bebop and Whole Tone`.
+  Gypsy, Persian, Major Bebop and Whole Tone`.
 - [x] A16 in scene 1: `note off · starts at note end · mono …`, no `loops after note end`.
 - [x] Notes cut at the loop end: unit tests only (the clip of 022 test 1 is not in the file); in the test fixture
       `Berlin-28` (scene 1) two notes of a looped clip show `cut at loop end, written 47/32` and `written 15/32`.
