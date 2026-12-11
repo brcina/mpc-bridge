@@ -6,7 +6,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod";
 import { loadCurrentProject, type CurrentProject } from "./current.ts";
-import { FetchFailure } from "./errors.ts";
+import { FetchFailure, localError } from "./errors.ts";
 import { describeError } from "./messages.ts";
 import type { Project } from "./model.ts";
 import type { Deps } from "./source.ts";
@@ -59,7 +59,8 @@ async function run(load: Loader, view: (project: Project) => ViewResult): Promis
     if ("invalid" in r) return result(r.invalid, true);
     return result(`${line}\n${"text" in r ? r.text : r.notFound}`);
   } catch (err) {
-    if (err instanceof FetchFailure) return result(describeError(err.error, "mcp").message, true);
+    const known = err instanceof FetchFailure ? err.error : localError(err);
+    if (known) return result(describeError(known, "mcp").message, true);
     return result(`Unexpected error: ${(err as Error).message}`, true);
   }
 }

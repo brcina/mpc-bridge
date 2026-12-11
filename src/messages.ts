@@ -54,6 +54,16 @@ export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
           ? `SSH does not know the host key of ${hostName(e.host)} yet.\nConnect once by hand and confirm: ssh ${e.host}`
           : `SSH does not know the host key of ${hostName(e.host)} yet. The user must connect once by hand: ssh ${e.host}`,
       };
+    case "hostKeyChanged": {
+      // a changed key may also be another device posing as the MPC: the hint keeps that condition
+      const name = hostName(e.host);
+      return {
+        code: 3,
+        message: cli
+          ? `The host key of ${name} has changed.\nIf the MPC was reflashed: ssh-keygen -R ${name}, then connect once by hand: ssh ${e.host}\nOtherwise do not connect: another device may pose as the MPC.`
+          : `The host key of ${name} has changed. If the MPC was reflashed, the user must remove the old key (ssh-keygen -R ${name}) and connect once by hand; otherwise do not connect, another device may pose as the MPC.`,
+      };
+    }
     case "loginRefused":
       return {
         code: 3,
@@ -72,6 +82,13 @@ export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
       };
     case "fileNotFound":
       return { code: 1, message: `File not found: ${e.path}` };
+    case "local":
+      return {
+        code: 5,
+        message: cli
+          ? `Local error: ${e.path ? `${e.path}: ` : ""}${e.problem}`
+          : `A file on this computer cannot be read or written (${e.problem}). The user should check disk space and file permissions.`,
+      };
     case "invalidFile":
       return { code: 4, message: cli ? `${e.path}: ${e.problem}` : `Project file is not valid: ${e.problem}` };
   }

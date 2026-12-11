@@ -55,11 +55,12 @@ export function trackList(p: Project): string {
     .join(", ");
 }
 
-/** Find a track by 1-based number or by name (exact, then prefix, then substring; case-insensitive). */
+/** Find a musical track by 1-based number or by name (exact, then prefix, then substring; case-insensitive). */
 export function resolveTrack(p: Project, ref: string | number): Track | undefined {
   const tracks = musicalTracks(p);
   const num = typeof ref === "number" ? ref : /^\d+$/.test(ref.trim()) ? Number(ref) : NaN;
-  if (!Number.isNaN(num)) return p.tracks[num - 1];
+  // only musical tracks count: buses and outputs have no notes
+  if (!Number.isNaN(num)) return tracks.find((t) => t.index === num - 1);
   const q = String(ref).trim().toLowerCase();
   if (!q) return undefined;
   return (
@@ -223,7 +224,8 @@ function keyLine(facts: KeyFacts): string {
 }
 
 function declaredKey(p: Project): string {
-  return p.padPerform ? `key ${p.padPerform.root} ${p.padPerform.scale} (Pad Perform)` : "no key set in Pad Perform";
+  if (p.padPerform) return `key ${p.padPerform.root} ${p.padPerform.scale} (Pad Perform)`;
+  return p.padPerformMissing ? "key unknown: Pad Perform settings missing in the file" : "no key set in Pad Perform";
 }
 
 export function renderOverview(p: Project): string {

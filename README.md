@@ -164,7 +164,8 @@ Each project has one local copy under `~/.cache/mpc-bridge/`; it is transferred 
 changed (size or time). Every command needs the MPC: when it is unreachable there is no song, only a message (exit 3);
 a copy from before is never used instead.
 
-Exit codes: 0 ok, 1 not found, 2 usage or invalid configuration, 3 MPC not reachable or SSH problem, 4 invalid `.xpj`.
+Exit codes: 0 ok, 1 not found, 2 usage or invalid configuration, 3 MPC not reachable or SSH problem, 4 invalid `.xpj`,
+5 local error (a file on this computer cannot be read or written) or an unexpected error.
 
 ### Connecting to the MPC
 

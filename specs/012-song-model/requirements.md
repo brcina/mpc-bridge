@@ -87,7 +87,8 @@ _Grill phase 2026-11-29, complete._
 - **D11** **Key**: the Pad Perform setting (`padPerformSettings.baseNote`, `scaleType`) is the key and scale the
   user intends to play in. It is a hint, not a constraint: notes outside it can be played anyway (e.g. from a MIDI
   keyboard). `mpc-bridge` delivers **facts, the assistant judges**:
-  - the declared key;
+  - the declared key; a missing Pad Perform block is reported as "key unknown", not as no key (changed by
+    [020/D1](../020-cleanup-v1.1/requirements.md));
   - the notes outside the declared scale: pitch class, share of note time, bars and tracks;
   - a key estimate from the audible notes, labelled as an estimate.
     Whether an out-of-scale note is a passing tone, a blue note, a borrowed chord or a mistake is a musical judgement;

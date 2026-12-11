@@ -54,7 +54,8 @@ test("003/D17: drive labels: label, internal, drive N", () => {
   ];
   const { projects } = buildProjects(parseListing(listingText("", withLabel, files)));
   const drives = new Set(projects.map((p) => p.drive));
-  assert.deepEqual([...drives].sort(), ["SSD Songs", "drive 2", "internal"]);
+  // 020/D7: numbered among the unlabelled drives only
+  assert.deepEqual([...drives].sort(), ["SSD Songs", "drive 1", "internal"]);
 });
 
 test("003/D2: open project by saved or AutoSave path; unknown path is openNotFound", () => {
@@ -121,4 +122,9 @@ test("003/D15: same name on two drives: the newest wins", () => {
     { name: "Berlin-35", mtime: 9 },
   ];
   assert.deepEqual(chooseByName(items, "berlin-35"), { kind: "found", item: items[1] });
+});
+
+test("020/D6: a character reference that is no code point stays as written", () => {
+  assert.equal(decodeXmlEntities("/a/x&#99999999;y&#x110000;.xpj"), "/a/x&#99999999;y&#x110000;.xpj");
+  assert.equal(decodeXmlEntities("/a/&#x1F600;"), "/a/\u{1F600}");
 });

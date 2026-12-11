@@ -38,7 +38,8 @@ export function decodeXmlEntities(s: string): string {
   return s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (m, e: string) => {
     if (e[0] === "#") {
       const code = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-      return Number.isNaN(code) ? m : String.fromCodePoint(code);
+      // no valid code point: kept as written, so the path matches no file instead of throwing
+      return Number.isNaN(code) || code > 0x10ffff ? m : String.fromCodePoint(code);
     }
     return { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }[e.toLowerCase()] ?? m;
   });
@@ -67,10 +68,11 @@ export function parseListing(text: string): Listing {
 
 export function driveInfo(path: string, mounts: Mount[]): { label: string; key: string } {
   const sorted = [...mounts].sort((a, b) => (a.path < b.path ? -1 : 1));
-  const i = sorted.findIndex((m) => path === m.path || path.startsWith(m.path + "/"));
-  if (i < 0) return { label: "internal", key: "internal" };
-  const m = sorted[i]!;
+  const m = sorted.find((m) => path === m.path || path.startsWith(m.path + "/"));
+  if (!m) return { label: "internal", key: "internal" };
   if (m.label) return { label: m.label, key: m.label };
+  // numbered among the unlabelled drives only, so the only one is "drive 1"
+  const i = sorted.filter((d) => !d.label).indexOf(m);
   // The position changes when a drive is unplugged, so the folder key comes from the mount name instead.
   const hash = createHash("sha256").update(basename(m.path)).digest("hex").slice(0, 8);
   return { label: `drive ${i + 1}`, key: `drive-${hash}` };

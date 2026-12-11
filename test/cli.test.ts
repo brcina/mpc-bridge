@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { runCli } from "../src/cli.ts";
@@ -91,6 +91,61 @@ test("003/D9: usage errors exit 2, a local file makes no SSH call", async () => 
   assert.equal(r.code, 0);
   assert.match(r.stdout, /^Source: file · /);
   assert.equal(mpc.calls.length, 0);
+});
+
+test("020/D3: an empty project name is a usage error and asks nothing of the MPC", async () => {
+  const mpc = online(b35.path);
+  for (const args of [["overview", ""], ["fetch", " "], ["sequence", ""], ["material", "", "1"]]) {
+    const r = await cli(args, mpc.run);
+    assert.equal(r.code, 2, args.join(" "));
+    assert.equal(r.stderr, "Project name is empty.\n");
+  }
+  assert.equal(mpc.calls.length, 0);
+});
+
+test("020/D5: a local file that cannot be read or written exits 5 with one line", async () => {
+  // cache path runs through a file: the local copy cannot be written
+  const env = tempEnv();
+  mkdirSync(dirname(env.XDG_CACHE_HOME!), { recursive: true });
+  writeFileSync(env.XDG_CACHE_HOME!, "not a folder");
+  const cache = await cli(["overview"], online(b35.path).run, env);
+  assert.equal(cache.code, 5);
+  assert.match(cache.stderr, /^Local error: .+: a part of the path is a file, not a folder\n$/);
+
+  // a local .xpj without read permission is no invalid .xpj
+  const dir = mkdtempSync(join(tmpdir(), "mpc-bridge-020-"));
+  const locked = join(dir, "Locked.xpj");
+  writeFileSync(locked, project);
+  chmodSync(locked, 0o000);
+  try {
+    const r = await cli(["overview", locked], offline().run);
+    assert.equal(r.code, 5);
+    assert.equal(r.stderr, `Local error: ${locked}: permission denied\n`);
+  } finally {
+    chmodSync(locked, 0o644);
+  }
+
+  const through = join(dir, "notes.txt");
+  writeFileSync(through, "x");
+  // a path through a file is simply not found (Node treats ENOTDIR like a missing file here)
+  const r = await cli(["overview", join(through, "x.xpj")], offline().run);
+  assert.equal(r.code, 1);
+  assert.equal(r.stderr, `File not found: ${join(through, "x.xpj")}\n`);
+});
+
+test("020/D5: any other unexpected error exits 5 with one line, no stack trace", async () => {
+  const boom: SshRunner = () => {
+    throw new Error("boom");
+  };
+  const r = await cli(["list"], boom);
+  assert.equal(r.code, 5);
+  assert.equal(r.stderr, "Unexpected error: boom\n");
+});
+
+test("020/D6: a bad character reference in CurrentProject means the open project is not found", async () => {
+  const r = await cli(["overview"], online(`${A}/Berlin&#99999999;.xpj`).run);
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /^Open project "Berlin&#99999999;" not found on the drives/);
 });
 
 test("003/D3: no open project", async () => {

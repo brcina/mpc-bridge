@@ -5,7 +5,7 @@
 import { Command, CommanderError, InvalidArgumentError, Option } from "commander";
 import { hostName } from "./config.ts";
 import { spawnSsh } from "./device.ts";
-import { FetchFailure, type FetchError } from "./errors.ts";
+import { FetchFailure, localError, type FetchError } from "./errors.ts";
 import { startMcpServer } from "./mcp.ts";
 import { loadSourceProject } from "./current.ts";
 import { loadSampleFiles } from "./samples.ts";
@@ -71,8 +71,14 @@ interface NoteViewFlags {
   steps?: 16 | 32;
 }
 
+/** A blank name is almost always an empty variable in a script, not "the open project". */
+function checkProjectArg(arg: string | undefined): void {
+  if (arg !== undefined && arg.trim() === "") throw new Exit(2, "Project name is empty.");
+}
+
 /** Resolves the project (current one on the MPC, a name or a file) and loads it. */
 async function loadSong(sourceArg: string | undefined, deps: Deps) {
+  checkProjectArg(sourceArg);
   let source;
   try {
     source = await resolveSource(sourceArg, deps, "song");
@@ -126,6 +132,7 @@ function buildProgram(deps: Deps, io: Io): Command {
     .description("copy a project from the MPC to a local file; prints its path")
     .argument("[project]")
     .action(async (name?: string) => {
+      checkProjectArg(name);
       const source = await resolveSource(name, deps, "fetch");
       io.stderr(source.line + "\n");
       io.stdout(source.path + "\n");
@@ -225,12 +232,15 @@ export async function runCli(argv: string[], deps: Deps, io: Io): Promise<number
       io.stderr(err.message + "\n");
       return err.code;
     }
-    if (err instanceof FetchFailure) {
-      const e = describe(err.error);
+    const known = err instanceof FetchFailure ? err.error : localError(err);
+    if (known) {
+      const e = describe(known);
       io.stderr(e.message + "\n");
       return e.code;
     }
-    throw err;
+    // one line instead of a stack trace; exit 1 would read as "not found"
+    io.stderr(`Unexpected error: ${err instanceof Error ? err.message : String(err)}\n`);
+    return 5;
   }
 }
 

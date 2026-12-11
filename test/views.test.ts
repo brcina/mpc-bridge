@@ -57,6 +57,15 @@ test("004/D17: not found is a normal result naming what exists", () => {
   );
 });
 
+test("020/D2: the number of an output or a return track is not found, like an unknown name", () => {
+  const data = songData() as { tracks: object[] };
+  data.tracks.push({ name: "Out 1,2", program: { name: "Out 1,2", type: 9 } });
+  const withOutput = parseProject(decodeXpj(makeXpj(data)));
+  for (const r of [sequenceText(withOutput, { tracks: [3] }), materialText(withOutput, { scene: 1, tracks: ["3"] })])
+    assert.match((r as { notFound: string }).notFound, /^Track "3" not found\. Tracks: 1 Kit, 2 Bass$/);
+  assert.match(text(sequenceText(withOutput, { tracks: [2] })), /Bass/);
+});
+
 test("004/D17: locator with bars, and unreadable bars, are invalid input", () => {
   assert.deepEqual(sequenceText(project, { locator: "a", bars: "1" }), {
     invalid: "locator and bars cannot be combined.",
@@ -91,17 +100,32 @@ test("004/D14: bars may be a number: that bar", () => {
   );
 });
 
+test("020/D4: a changed host key warns before it points to ssh-keygen", () => {
+  const e: FetchError = { kind: "hostKeyChanged", host: "root@mpc.example" };
+  assert.deepEqual(describeError(e, "cli"), {
+    code: 3,
+    message:
+      "The host key of mpc.example has changed.\nIf the MPC was reflashed: ssh-keygen -R mpc.example, then connect once by hand: ssh root@mpc.example\nOtherwise do not connect: another device may pose as the MPC.",
+  });
+  assert.equal(
+    describeError(e, "mcp").message,
+    "The host key of mpc.example has changed. If the MPC was reflashed, the user must remove the old key (ssh-keygen -R mpc.example) and connect once by hand; otherwise do not connect, another device may pose as the MPC.",
+  );
+});
+
 test("004/D5: MCP messages name no CLI commands and no cache", () => {
   const errors: FetchError[] = [
     { kind: "noCurrentProject" },
     { kind: "openNotFound", name: "X" },
     { kind: "offline", host: "root@mpc.example" },
     { kind: "hostKey", host: "root@mpc.example" },
+    { kind: "hostKeyChanged", host: "root@mpc.example" },
     { kind: "loginRefused", host: "root@mpc.example" },
     { kind: "connectionRefused", host: "root@mpc.example" },
     { kind: "device", stderr: "boom" },
     { kind: "config", file: "/c.json", problem: "bad" },
     { kind: "invalidFile", path: "a.xpj", problem: "bad gzip" },
+    { kind: "local", path: "/home/u/.cache/mpc-bridge/x.xpj", problem: "disk full" },
   ];
   for (const e of errors) assert.doesNotMatch(describeError(e, "mcp").message, /mpc-bridge|Cached|cache/, e.kind);
   assert.equal(

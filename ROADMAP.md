@@ -14,7 +14,8 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] Cleanup PR: [Follow-ups A](#a--cleanup-fixes-no-device), small fixes without the device
+- [ ] [020 Cleanup v1.1](specs/020-cleanup-v1.1/) · Phase: Review: [Follow-ups A](#a--cleanup-fixes-no-device), small
+      fixes without the device
 - [ ] Device questions: [Follow-ups C](#c--device-questions-research-first-then-one-device-session); manual and
       file research first (chop slices need no device), then one device session for the rest
 - [ ] Spec: assistant interface, [Follow-ups B](#b--assistant-interface-one-spec-ends-with-conversation-tests);
@@ -131,7 +132,9 @@ Sorted on 2026-12-11 into the three v1.1 groups; new entries go under "Unsorted"
 
 ### Unsorted
 
-(none)
+- [ ] Changed host key hint (020/D4) names `ssh-keygen -R <host name>`. With an SSH config alias or a port other than
+      22, `known_hosts` holds the real host name or `[host]:port`, so the hint removes nothing. Resolve the target with
+      `ssh -G <host>` or mention the cases. (Code review of 020, 2026-12-11)
 
 ## Under observation
 

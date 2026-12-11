@@ -82,6 +82,7 @@ export function parseProject(file: XpjFile): Project {
     sequences,
     scenes: (raw.sharedClipMatrixData ?? []).flatMap((r, i) => parseScene(r, i + 1, indexByName, current)),
     padPerform: parsePadPerform(raw.padPerformSettings),
+    padPerformMissing: !raw.padPerformSettings?.baseNote || !raw.padPerformSettings.scaleType,
     sampleFiles: { get: () => "missing" },
   };
 }
