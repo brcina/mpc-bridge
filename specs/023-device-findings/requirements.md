@@ -10,9 +10,8 @@ that no key is set; a Note Off pad with Pad Loop does not loop.
 
 ## Open questions
 
-- **Q1** Where else a key can come from while the MPC loses these scales: a tag in a name (e.g. a sequence named
-  `Verse [C# Hungarian Gypsy]`, read as the user's key), and/or a line listing every scale in the table that holds all
-  notes played. Pad Perform stays the source when it holds a name. To settle with the user.
+None left. Q1 (where else a key can come from while the MPC loses these scales) settled with the user, 2026-12-11:
+a tag in a sequence or scene name (D8), plus a line of fitting scales (D9).
 
 ## Requirements
 
@@ -63,10 +62,24 @@ Persian, Major Bebop and Whole Tone`. The estimate from the notes stays as today
 - **D7** 019/D4's note "not checked on the device" is replaced by the 022 facts; 017/D5 points to D6 here; the
   glossary entries on note length are checked against D1.
 
+- **D8** A key tag in square brackets in a sequence or scene name, `[root scale]` (e.g. `Bridge [A Dorian]`, `Verse
+[C# Hungarian Gypsy]`), sets the key for that sequence or scene. Root as in Pad Perform (C, C#, … B, flats accepted
+  as today), scale a name from the table, case-insensitive. It goes before Pad Perform; the line names the source:
+  `key A Dorian (scene name)`. A tag that cannot be read stays visible: `key tag "[A Dorien]" not read`, then the line
+  falls back to Pad Perform. The project line keeps Pad Perform only. — _because_ the MPC saves names reliably, a
+  bridge may well be in another scale than the verse, and Pad Perform holds one key for the whole project; brackets
+  keep a title like "Late Night Blues" from being read as a key.
+- **D9** Where a key line is shown and there are enough notes for an estimate, a line names every scale in the table
+  (all twelve roots) that holds all sounding notes: `notes fit: C Hungarian Gypsy, G Persian (+3 more)`, at most five,
+  then a count; ordered by how common the scale is (Major, Natural Minor first, the rest as in the MPC's list). None
+  fitting: `notes fit no scale in the table`. — _because_ with "Chromatic" in the file this is the only hint from the
+  notes beyond major and minor, and several fits stay visible instead of one guess.
+
 **Non-goals**
 
 - 16 Levels values (Velocity not recorded yet; follow-up in `ROADMAP.md`).
-- Recognising one of the seven lost scales from the notes.
+- Choosing one scale from the notes (D9 lists all fits, it does not pick).
+- A tag in a track or project name.
 - Notes past the end of a clip with loop off, an Arrange clip or a sequence loop (D3).
 - Toggle pads with Pad Loop (not checked).
 - Ratchets on a cut note: the `rN` flag stays as today; whether a ratchet divides the written or the played length is
@@ -106,6 +119,9 @@ A16 Keys Lp · <sample length> · note off · starts at note end · mono
 - [ ] D5: a project with Aeolian set gets a scale check like Natural Minor; the table holds the six lost scales with
       the notes from 022 (test); `docs/xpj-format.md` says what "Chromatic" means and that `type` "Scales" is "Notes".
 - [ ] D6: a Note Off pad with Pad Loop on shows `starts at note end` and a known length (test).
+- [ ] D8: a tag in a scene name and in a sequence name sets that key and names the source; it goes before Pad
+      Perform; an unreadable tag is shown and falls back; a title without brackets is not read (tests).
+- [ ] D9: the fit line lists every fitting scale and root, at most five plus a count, and says when none fits (tests).
 - [ ] D7: 019's and 017's requirements point to 022 and 023; glossary checked.
 - [ ] `npm test` and `npm run typecheck` pass.
 - [ ] Manual test in `manual-test.md` passed (reading `Berlin-34-t6` on the device for D4–D6; D1 and D2 by unit test
