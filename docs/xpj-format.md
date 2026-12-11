@@ -261,10 +261,18 @@ default names ("5", "6"). The top-level `locators` stay empty.
 
 ### 6.4 Pad Perform
 
-`padPerformSettings.baseNote` (e.g. `"C#"`) and `scaleType` (e.g. `"Natural Minor"`, `"Chromatic"` = none) are the
-key and scale the user intends to play in. A hint, not a constraint: notes outside it can still be recorded, e.g.
-from a MIDI keyboard. `padPerformSettings.type` (Chromatic/Scales/Harmonize) and `startOctave` only lay out the
-pads. The top-level `key` is always "C Major" so far and is ignored.
+`padPerformSettings.baseNote` (e.g. `"C#"`) and `scaleType` (e.g. `"Natural Minor"`) are the key and scale the user
+intends to play in. A hint, not a constraint: notes outside it can still be recorded, e.g. from a MIDI keyboard.
+`padPerformSettings.type` (`"Chromatic"`, `"Scales"` for the menu's "Notes", `"Harmonize"`) and `startOctave` only lay
+out the pads.
+
+`scaleType` `"Chromatic"` means Chromatic **or** one of seven scales the MPC does not save: with Blues, Flamenco,
+Gypsy, Hungarian Gypsy, Persian, Major Bebop or Whole Tone set, it writes `"Chromatic"` and the project reloads with
+Chromatic (device session of spec 022, MPC 3.10, 2026-12-11). Dorian, Phrygian, Aeolian, Natural Minor and Harmonic
+Minor are written by name; the other scales are assumed to be. The notes of the six recorded from the pads (root C,
+type Notes), in semitones from the root: Flamenco 0 1 4 5 7 8 11, Gypsy 0 2 3 6 7 8 10, Hungarian Gypsy 0 2 3 6 7 8
+11, Persian 0 1 4 5 6 8 11, Major Bebop 0 2 4 5 7 8 9 11, Whole Tone 0 2 4 6 8 10; Aeolian has the notes of Natural
+Minor. Blues was not recorded. The top-level `key` is always "C Major" so far and is ignored.
 
 ### 6.5 Song mode and clip player (work in progress, not evaluated)
 

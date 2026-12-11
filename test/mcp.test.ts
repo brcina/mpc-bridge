@@ -321,3 +321,9 @@ test("016/D9: the schemas accept pads and, for get_material, bars", async () => 
   }
   assert.doesNotMatch(tools.find((t) => t.name === "get_overview")!.description, /Pad sound/);
 });
+
+test("023/D11: the instructions name the key tag as the user's own statement and the fit line as no choice", () => {
+  assert.match(INSTRUCTIONS, /key tag in a sequence or scene name/);
+  assert.match(INSTRUCTIONS, /goes before Pad Perform/);
+  assert.match(INSTRUCTIONS, /"notes fit" lists every scale that holds all notes played, not a choice/);
+});
