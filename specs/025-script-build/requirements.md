@@ -4,24 +4,24 @@
 
 ## Goal
 
-`mpc-bridge script build <source.lua>` turns a readable Lua source into a deployable, signed pair `build/<name>.lua` +
-`build/<name>.ini` that the MPC app accepts. It is the build step every Lua path (006, 007, 008, 009) goes through, so
-it is its own tool. 005 proves by hand that a signed script loads; 026 copies the result to the device.
+`mpc-bridge script build <source.lua>` turns a Lua source into a signed pair `build/<name>.lua` + `build/<name>.ini`
+that the MPC app accepts. It is the build step every Lua path (006, 007, 008, 009) goes through, so it is its own tool.
+005 proves by hand that a signed script loads; 026 copies the result to the device.
 
-The model is the build step of the community controller projects in `../refs/mpc-controllers` (`script/build.sh`:
-minify, syntax check, sign, check the `.ini`), as a command of the existing CLI instead of a shell script.
+The model is the build step of the community controller projects in `../refs/mpc-controllers` (`script/build.sh`: syntax
+check, sign, check the `.ini`), as a command of the existing CLI instead of a shell script, without their minify step
+(D3).
 
 ## Open questions
 
 - Q1 Where the salt lives once 026 caches it per build key (026/D2): does `build` read that cache, or stay on the plain
   salt file below? Settled when 026 is designed; until then `--salt-file` / `MPC_SALT` is enough.
 - Q2 `luac` for the syntax check — **resolved (build, 2026-12-11):** optional. When `luac5.4` or `luac` is installed the
-  minified script is checked with `luac -p`, a syntax error stops the build; without one the build goes on and warns on
-  stderr. — _because_ a syntax error is otherwise found only after a restart that closes the open project, but a
-  required compiler would make the build fail on machines that have none.
-- Q3 Minify and long strings — **resolved (build, 2026-12-11):** a source with a long string or long comment (`[[ ]]`,
-  `--[[ ]]`) is refused with file and line. — _because_ the line-based minify cannot tell such text from code; refusing
-  is safer than corrupting it.
+  script is checked with `luac -p`, a syntax error stops the build; without one the build goes on and warns on stderr. —
+  _because_ a syntax error is otherwise found only after a restart that closes the open project, but a required compiler
+  would make the build fail on machines that have none.
+- Q3 Minify — **dropped (build, 2026-12-11):** a line-based minify cannot tell strings from code, and two review rounds
+  found its bugs (string continuation, `[[`, line numbers). See D3.
 
 ## Requirements
 
@@ -33,20 +33,19 @@ _Outcome of the grill phase (user, 2026-12-11). What and why, no implementation.
   with tests under `npm test`. — _because_ the project is a TypeScript CLI; a shell script would be a foreign body, and
   026 plans `mpc-bridge script deploy` / `remove` next to it.
 - **D2 Source, template, artifact.** The source is `<name>.lua`; the `.ini` template `<name>.ini.in` sits next to it
-  with `checksum=PLACEHOLDER`. The build writes `<name>.lua` (minified) and `<name>.ini` (template with the real
-  checksum) into `build/` of the current folder, or the folder of `--out`, and leaves the source and the template
-  untouched; an output folder that would overwrite the source (also through a link) is refused. Source and template must
-  be valid UTF-8 without a byte order mark, since decoding would otherwise replace or drop bytes without a word. A
-  syntax error from `luac` is reported with the line of the source, not of the minified text. Every problem with an
-  input (a file missing, a folder, unreadable) is an error with the path and exit code 1. The checksum is
-  `sha256(artifact bytes ‖ salt)`, over the minified `.lua`, not the source. — _because_ the loader checks the `.lua` it
-  actually reads (005 Facts), and a placeholder makes an unsigned template impossible to deploy by accident.
-- **D3 Minify like the community build.** Strip full-line comments, blank lines, leading indentation and trailing
-  whitespace; nothing else. Where that would change the meaning, the build refuses instead: `[[` (long strings and long
-  comments, also inside a string or comment) and a backslash or `\z` at the end of a line (string continuation, where
-  indentation and `--` belong to the string; the check is conservative and also stops a trailing comment that ends in a
-  backslash). — _because_ the MPC loads the whole script at startup and comments are dead weight, and doing nothing
-  smarter keeps the artifact easy to compare with the source.
+  with `checksum=PLACEHOLDER`. The build writes `<name>.lua` (a byte-for-byte copy of the source) and `<name>.ini`
+  (template with the real checksum) into `build/` of the current folder, or the folder of `--out`, and leaves the source
+  and the template untouched; an output folder that would overwrite the source (also through a link) is refused. The
+  source must not be empty and must not start with a byte order mark; the template must be valid UTF-8 without one,
+  since the build edits it as text. A syntax error from `luac` is reported with the file and line of the source. Every
+  problem with an input (a file missing, a folder, unreadable) is an error with the path and exit code 1. The checksum
+  is `sha256(source bytes ‖ salt)`. — _because_ the loader checks the `.lua` it actually reads (005 Facts), and a
+  placeholder makes an unsigned template impossible to deploy by accident.
+- **D3 No minify; the source is signed as it is.** — _because_ the benefit is unproven (a script of about 50 KB loads at
+  startup; nobody measured that comments cost anything), a correct minify needs a Lua parser, and with a hand-made one
+  the journal and `luac` would name lines of a file the user never wrote. Left for later: if size ever matters, measure
+  first, then add an optional step with an existing tool (for example LuaSrcDiet, which is written in Lua and runs with
+  `lua5.4`) in front of the signing; the toolchain does not have to be JavaScript.
 - **D4 `.ini` guard.** The build refuses a template or artifact the loader would skip **silently**: first line `[info]`,
   `scriptVersion` single-dot `MAJOR.MINOR` and only `1.0` until another version is device-verified, `script=` names the
   `.lua`, `checksum` is `PLACEHOLDER` in the template and 64 lowercase hex in the artifact, `script=` names the
@@ -68,7 +67,7 @@ _Outcome of the grill phase (user, 2026-12-11). What and why, no implementation.
 - Finding or caching the salt, copying to the device, restart, removal ([026](../026-script-deploy/requirements.md)).
 - A device: `build` never touches the MPC, so it is safe to run anywhere. — _because_ building needs no device once the
   salt is known.
-- A watch mode, bundling several Lua files into one, a real Lua minifier, a Lua formatter.
+- A watch mode, bundling several Lua files into one, minifying (D3), a Lua formatter.
 - Verifying that the script behaves on the device (that is the manual test of whatever script is built).
 - Controllers (`input=`/`output=`): the guard allows the keys but does not require a port, since the minimal script of
   005 has none.
@@ -77,7 +76,7 @@ User-visible behaviour:
 
 ```
 $ mpc-bridge script build scripts/hello.lua
-Built build/hello.lua (412 bytes, source 1031) and build/hello.ini
+Built build/hello.lua (1031 bytes) and build/hello.ini
 checksum <64 hex digits>
 ```
 
@@ -86,10 +85,12 @@ without writing anything to `build/`.
 
 ## Acceptance criteria
 
-- [ ] D2: build of a fixture source + template produces `build/<name>.lua` and `.ini`; the `.ini` checksum equals
-      `sha256(artifact ‖ test salt)`; source and template are unchanged (tests).
-- [ ] D3: comments, blank lines, indentation and trailing whitespace are stripped, code lines are kept unchanged
-      (tests).
+- [ ] D2: build of a fixture source + template produces `build/<name>.lua`, a byte-for-byte copy of the source, and
+      `.ini`; the `.ini` checksum equals `sha256(source ‖ test salt)`; source and template are unchanged; an empty
+      source and a source with a BOM are refused (tests).
+- [ ] D2: a syntax error from `luac` names the source file and its line (tests with a fake compiler, and by hand with
+      the real one).
+- [ ] D3: comments, blank lines and indentation of the source are still in the artifact (tests).
 - [ ] D4: each silent-refusal case is rejected with file, line and reason, and nothing is written to `build/` (tests).
 - [ ] D5: salt from file and from `MPC_SALT`; wrong length, non-ASCII, missing, and a file with open permissions are
       errors; the test salt appears in no output, error or file outside the test's temp folder (tests).
