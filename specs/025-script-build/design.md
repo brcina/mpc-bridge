@@ -41,5 +41,5 @@ of `Deps` throws, which proves `script build` never touches the device. One manu
 - [x] `buildScript` and the `luac` check (Q2)
 - [x] `script build` in the CLI
 - [x] tests for D2–D6
-- [ ] minify removed again (D3, 2026-12-11)
+- [x] minify removed again (D3, 2026-12-11)
 - [x] `build/` in `.gitignore`

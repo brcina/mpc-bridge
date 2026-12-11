@@ -1,4 +1,4 @@
-/** Builds a signed Lua device script without a device: minify, check the `.ini` for silent refusals, sign `sha256(lua ‖ salt)`. */
+/** Builds a signed Lua device script without a device: check the `.ini` for silent refusals, sign `sha256(lua ‖ salt)`. */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -10,7 +10,7 @@ import { localError } from "./errors.ts";
 export class ScriptError extends Error {}
 
 export type SyntaxResult = { ok: true } | { ok: false; message: string } | { skipped: true };
-export type SyntaxCheck = (code: string) => SyntaxResult;
+export type SyntaxCheck = (code: Buffer) => SyntaxResult;
 
 export interface BuildOptions {
   source: string;
@@ -24,8 +24,7 @@ export interface BuildResult {
   luaPath: string;
   iniPath: string;
   checksum: string;
-  sourceBytes: number;
-  artifactBytes: number;
+  bytes: number;
   warnings: string[];
 }
 
@@ -34,35 +33,6 @@ const PLACEHOLDER = "PLACEHOLDER";
 const INI_KEYS = new Set(["device", "manufacturer", "script", "scriptVersion", "input", "output", "checksum"]);
 /** Only versions seen to load on a device; the loader skips others without a word. */
 const SCRIPT_VERSIONS = ["1.0"];
-
-/** Strips full-line comments, blank lines, indentation and trailing whitespace; refuses what that cannot handle. */
-export function minifyLua(source: string, file: string): string {
-  return minify(source, file).text;
-}
-
-/** The minified text, and for each of its lines the line it came from (luac reports lines of the minified text). */
-function minify(source: string, file: string): { text: string; lines: number[] } {
-  const kept: string[] = [];
-  const lines: number[] = [];
-  source.split(/\r?\n/).forEach((raw, i) => {
-    const line = raw.replace(/\s+$/, "");
-    const at = `${file}:${i + 1}`;
-    if (/^\s*--\[=*\[/.test(line)) throw new ScriptError(`${at}: long comments (--[[ ]]) are not supported`);
-    if (/^\s*(--|$)/.test(line)) return;
-    if (/\[=*\[/.test(line)) {
-      throw new ScriptError(
-        `${at}: [[ is not supported: long strings and long comments, also inside a string or comment`,
-      );
-    }
-    if (/(?<!\\)(\\\\)*\\z?$/.test(line)) {
-      throw new ScriptError(`${at}: a backslash or \\z at the end of a line (string continuation) is not supported`);
-    }
-    kept.push(line.replace(/^\s+/, ""));
-    lines.push(i + 1);
-  });
-  if (kept.length === 0) throw new ScriptError(`${file}: no code, only comments or blank lines`);
-  return { text: kept.join("\n") + "\n", lines };
-}
 
 /** Everything in an `.ini` the loader might skip silently, as `file:line: problem`. Strict where the loader is unknown. */
 export function checkIni(text: string, file: string, mode: "template" | "artifact", script: string): string[] {
@@ -174,7 +144,7 @@ function readUtf8(path: string): string {
 }
 
 /** `luac -p` when a Lua compiler is installed; without one the check is skipped. */
-export function luacCheck(code: string): SyntaxResult {
+export function luacCheck(code: Buffer): SyntaxResult {
   for (const bin of ["luac5.4", "luac"]) {
     const run = spawnSync(bin, ["-p", "-"], { input: code, encoding: "utf8" });
     if (run.error) continue;
@@ -208,11 +178,11 @@ export function buildScript(opts: BuildOptions): BuildResult {
   const problems = checkIni(template, templatePath, "template", luaName);
   if (problems.length) throw new ScriptError(problems.join("\n"));
 
-  const sourceText = readUtf8(opts.source);
-  if (sourceText.startsWith("\ufeff")) {
+  const lua = readable(opts.source, () => readFileSync(opts.source));
+  if (lua.length === 0) throw new ScriptError(`${opts.source}: is empty.`);
+  if (lua.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf]))) {
     throw new ScriptError(`${opts.source}: starts with a byte order mark (BOM); save it without.`);
   }
-  const { text: lua, lines } = minify(sourceText, opts.source);
   const luaPath = join(opts.outDir, luaName);
   if (sameFile(luaPath, opts.source)) {
     throw new ScriptError(`${luaPath} would overwrite the source: choose another --out folder.`);
@@ -220,33 +190,22 @@ export function buildScript(opts: BuildOptions): BuildResult {
   const warnings: string[] = [];
   const syntax = (opts.syntaxCheck ?? luacCheck)(lua);
   if ("skipped" in syntax) warnings.push("No Lua compiler (luac) found: the syntax was not checked.");
-  else if (!syntax.ok) {
-    const pieces = sourceText.split(/\r?\n/);
-    // luac reports an unclosed block at the line after the last one
-    const eof = (pieces.at(-1) === "" ? pieces.length - 1 : pieces.length) + 1;
-    const original = (n: string) => lines[Number(n) - 1] ?? eof;
-    const where = syntax.message
-      .replace(/stdin:(\d+):/g, (_, n: string) => `${opts.source}:${original(n)}:`)
-      .replace(/at line (\d+)/g, (_, n: string) => `at line ${original(n)}`);
-    throw new ScriptError(`syntax error: ${where}`);
-  }
+  else if (!syntax.ok) throw new ScriptError(`syntax error: ${syntax.message.replace(/stdin:/g, `${opts.source}:`)}`);
 
-  const luaBytes = Buffer.from(lua, "utf8");
-  const checksum = createHash("sha256").update(luaBytes).update(readSalt(opts.env, opts.saltFile)).digest("hex");
+  const checksum = createHash("sha256").update(lua).update(readSalt(opts.env, opts.saltFile)).digest("hex");
   const iniPath = join(opts.outDir, `${name}.ini`);
   const ini = template.replace(/^checksum=.*$/m, `checksum=${checksum}`);
   const artifact = checkIni(ini, iniPath, "artifact", luaName);
   if (artifact.length) throw new ScriptError(artifact.join("\n"));
 
   mkdirSync(opts.outDir, { recursive: true });
-  writeFileSync(luaPath, luaBytes);
+  writeFileSync(luaPath, lua);
   writeFileSync(iniPath, ini);
   return {
     luaPath,
     iniPath,
     checksum,
-    sourceBytes: Buffer.byteLength(sourceText),
-    artifactBytes: luaBytes.length,
+    bytes: lua.length,
     warnings,
   };
 }
