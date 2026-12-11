@@ -47,14 +47,15 @@ kick at once.
 You should see:
 
 - [x] The answer still says 4 bars, now about 7.2 seconds (before: 9.6 s at 100 BPM).
-- [ ] What you hear matches: the sample still fills 4 bars.
+- [x] What you hear matches: the sample still fills 4 bars.
 
 Afterwards set the tempo back to 100 and save.
 
 What happened:
 
 Passes (2026-12-11): 7.2 s at 134 BPM, 9.6 s at 100 BPM, 4 bars both times. The assistant used `pads: ["A08"]`.
-Listening: see the open point above.
+Listening confirmed by the user. A08 is one long sample, not a loop: the assistant called it "Perc-Loop" on
+its own (the output says `one shot`, no `loops`).
 
 ## Test 3: Pads that cut each other off
 
@@ -64,7 +65,7 @@ You should see:
 
 - [x] Hat (A03), Hat 2 (A04) and Hat FX Hat (A12) are in mute group 1: one stops the other.
 - [x] Kick (A01) cuts the keys loop on A16 (a mute target).
-- [ ] Listen to check one of them: play A16, then the Kick; the loop stops.
+- [x] Listen to check one of them: play A16, then the Kick; the loop stops.
 
 Checked by the assistant:
 
@@ -72,8 +73,8 @@ Checked by the assistant:
 
 What happened:
 
-Passes (2026-12-11): mute group 1 (A03, A04, A12), Kick cuts A16, and also mute group 7 (A16 with A15). Listening:
-see the open point above.
+Passes (2026-12-11): mute group 1 (A03, A04, A12), Kick cuts A16, and also mute group 7 (A16 with A15). Listening
+confirmed by the user.
 
 ## Afterwards
 
