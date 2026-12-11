@@ -100,12 +100,26 @@ test("004/D14: bars may be a number: that bar", () => {
   );
 });
 
+test("020/D4: a changed host key warns before it points to ssh-keygen", () => {
+  const e: FetchError = { kind: "hostKeyChanged", host: "root@mpc.example" };
+  assert.deepEqual(describeError(e, "cli"), {
+    code: 3,
+    message:
+      "The host key of mpc.example has changed.\nIf the MPC was reflashed: ssh-keygen -R mpc.example, then connect once by hand: ssh root@mpc.example\nOtherwise do not connect: another device may pose as the MPC.",
+  });
+  assert.equal(
+    describeError(e, "mcp").message,
+    "The host key of mpc.example has changed. If the MPC was reflashed, the user must remove the old key (ssh-keygen -R mpc.example) and connect once by hand; otherwise do not connect, another device may pose as the MPC.",
+  );
+});
+
 test("004/D5: MCP messages name no CLI commands and no cache", () => {
   const errors: FetchError[] = [
     { kind: "noCurrentProject" },
     { kind: "openNotFound", name: "X" },
     { kind: "offline", host: "root@mpc.example" },
     { kind: "hostKey", host: "root@mpc.example" },
+    { kind: "hostKeyChanged", host: "root@mpc.example" },
     { kind: "loginRefused", host: "root@mpc.example" },
     { kind: "connectionRefused", host: "root@mpc.example" },
     { kind: "device", stderr: "boom" },

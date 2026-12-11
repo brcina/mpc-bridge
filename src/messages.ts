@@ -54,6 +54,16 @@ export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
           ? `SSH does not know the host key of ${hostName(e.host)} yet.\nConnect once by hand and confirm: ssh ${e.host}`
           : `SSH does not know the host key of ${hostName(e.host)} yet. The user must connect once by hand: ssh ${e.host}`,
       };
+    case "hostKeyChanged": {
+      // a changed key may also be another device posing as the MPC: the hint keeps that condition (020/D4)
+      const name = hostName(e.host);
+      return {
+        code: 3,
+        message: cli
+          ? `The host key of ${name} has changed.\nIf the MPC was reflashed: ssh-keygen -R ${name}, then connect once by hand: ssh ${e.host}\nOtherwise do not connect: another device may pose as the MPC.`
+          : `The host key of ${name} has changed. If the MPC was reflashed, the user must remove the old key (ssh-keygen -R ${name}) and connect once by hand; otherwise do not connect, another device may pose as the MPC.`,
+      };
+    }
     case "loginRefused":
       return {
         code: 3,
