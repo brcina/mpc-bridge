@@ -5,6 +5,9 @@ import { dirname, join } from "node:path";
 import { runCli } from "../src/cli.ts";
 import { configFile } from "../src/config.ts";
 import type { SshRunner } from "../src/device.ts";
+import { loadProject } from "../src/parse.ts";
+import { materialText, sequenceText } from "../src/views.ts";
+import { fixture } from "./fixture.ts";
 import { fail, fakeMpc, listingText, local, makeXpj, ok, tempEnv } from "./helpers.ts";
 
 const A = "/media/disk-a/Projects";
@@ -227,3 +230,35 @@ test("003/D8: a second fetch of an unchanged project prints the same path withou
   assert.equal(mpc.calls.filter((c) => !c.args.includes("sh")).length, 0);
 });
 
+
+test("016/D10, AC5, AC11: --pad and material --bars give the views' text; --pad needs one --track", async () => {
+  const file = fixture("Berlin-35");
+  const mpc = online(b35.path);
+  const ok = await cli(["sequence", file, "--bars", "1-2", "--track", "TrapSoul", "--pad", "Kick,A03"], mpc.run);
+  assert.equal(ok.code, 0);
+  const viewText = (r: object) => ("text" in r ? (r.text as string) : assert.fail(JSON.stringify(r)));
+  const [line] = ok.stdout.split("\n");
+  assert.match(line!, /Berlin-35/);
+  assert.equal(ok.stdout, `${line}\n${viewText(sequenceText(loadProject(file), { bars: "1-2", tracks: ["TrapSoul"], pads: ["Kick", "A03"] }))}\n`);
+  const noTrack = await cli(["sequence", file, "--pad", "Kick"], mpc.run);
+  assert.equal(noTrack.code, 2);
+  assert.equal(noTrack.stderr, "pads needs the drum kit in tracks.\n");
+  assert.equal((await cli(["sequence", file, "--track", "TrapSoul,Bass", "--pad", "Kick"], mpc.run)).code, 2);
+  const unknown = await cli(["sequence", file, "--track", "TrapSoul", "--pad", "Clap"], mpc.run);
+  assert.equal(unknown.code, 1);
+  assert.match(unknown.stderr, /^Pad "Clap" not found in TrapSoul-Kit-JS Pure Love 90 F#m\. Pads: A01 Kick, /);
+  assert.equal((await cli(["sequence", file, "--track", "Bass", "--pad", "A01"], mpc.run)).code, 1);
+  const material = await cli(["material", fixture("Berlin-32"), "2", "--track", "Bass-2", "--bars", "5-8"], mpc.run);
+  assert.equal(material.code, 0);
+  const [mline] = material.stdout.split("\n");
+  assert.match(mline!, /Berlin-32/);
+  assert.equal(material.stdout, `${mline}\n${viewText(materialText(loadProject(fixture("Berlin-32")), { scene: "2", tracks: ["Bass-2"], bars: "5-8" }))}\n`);
+  assert.match(material.stdout, /Clip loops bars 1–4; later bars repeat them\./);
+  const padded = await cli(["material", file, "1", "--track", "TrapSoul", "--pad", "Kick"], mpc.run);
+  assert.equal(padded.code, 0);
+  const [pline] = padded.stdout.split("\n");
+  assert.match(pline!, /Berlin-35/);
+  assert.equal(padded.stdout, `${pline}\n${viewText(materialText(loadProject(file), { scene: "1", tracks: ["TrapSoul"], pads: ["Kick"] }))}\n`);
+  assert.equal((await cli(["material", fixture("Berlin-32"), "2", "--bars", "x"], mpc.run)).code, 1);
+  assert.equal(mpc.calls.length, 0);
+});

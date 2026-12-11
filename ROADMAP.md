@@ -11,9 +11,9 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] [015 Sounding pitch](specs/015-sounding-pitch/) · Phase: Review
+- [ ] [016 Narrower queries](specs/016-narrower-queries/) · Phase: Review
 - [ ] [017 Sample length and pad settings](specs/017-sample-length-pad-settings/) · Phase: Idea
-- [ ] [016 Narrower queries](specs/016-narrower-queries/) · Phase: Idea
+- [ ] [019 Clip play range](specs/019-clip-play-range/) · Phase: Idea
 - [ ] Go through the [Follow-ups](#follow-ups) with the user: fix, move into a spec or drop, before v2 starts
 
 ## Then (v2: Lua script on the MPC)
@@ -71,7 +71,7 @@ Small fixes and untested cases found along the way, done together later. Each na
       format of 012. (Device test of #3, 2026-11-30)
 - [ ] The source line shows minutes only, so two saves within one minute look the same to the assistant. Add a short
       state id from the file content (`state 3f9a1c`); with it a tool could take the last id and answer "unchanged"
-      (like an HTTP ETag), which saves the text of large results. Needed for "only what changed" in 016. (Device
+      (like an HTTP ETag), which saves the text of large results. Would be needed for "only what changed", left out of 016 until daily use asks for it. (Device
       test of #3, 2026-11-30)
 - [ ] Claude Desktop with the README config (absolute node path): connection and one question not tested yet. (Device
       test of #3, postponed by the user, 2026-11-30)
@@ -91,12 +91,17 @@ Small fixes and untested cases found along the way, done together later. Each na
 - [ ] Transpose split: the track header shows only the sum (`transpose +24`); with a sequence transpose the assistant
       took it for a change on every track. Show `transpose +24 (track +12, sequence +12)`? (Manual test 015,
       2026-12-11)
-
 - [ ] Assistant texts: the server instructions and tool descriptions in `src/mcp.ts` steer how the assistant uses the
       tool, but are only visible as string literals. (1) Generate `docs/assistant-interface.md` from the code
       (`npm run docs`), a test fails when it is out of date, the README explains why the texts matter and links it.
       (2) Then shorten the instructions (grown sentence by sentence, grouped since 015) and check with a few test
       questions that the assistant behaves the same. A small spec after 017. (Review of 015, 2026-12-11)
+- [ ] 16 Levels (one pad spread over 16 pads with stepped velocity, tune, filter, attack or decay): not known how
+      notes played this way are stored, so the output may show them as plain notes of the source pad without the
+      change that makes them sound different. Every note in the fixtures has the same `articulation` (197) and
+      `modifierValue0…6`, so 16 Levels is not used there and the fields cannot be read from them (guess: the step is
+      in these fields). Check on the device: record one note per 16 Levels step for each type, save, compare the
+      events; then decide on a spec (likely next to 017 pad settings). (Daily use F4, 2026-12-05)
 
 ## Under observation
 
@@ -122,6 +127,8 @@ not, and how to check. An entry leaves the list with a finding (→ Follow-ups o
 
 ## Done
 
+- [x] [015 Sounding pitch](specs/015-sounding-pitch/) (2026-12-11, PR #6): sounding pitch from track, keygroup and
+      sequence transpose, track velocity, "Pitch not read" line
 - [x] [004 MCP server](specs/004-mcp-server/) (2026-11-30, PR #3): three read-only tools for the song open on the MPC;
       Claude Desktop not tested yet
 - [x] [003 CLI: `fetch` and `list` over SSH](specs/003-cli-fetch-list/) (2026-11-30, PR #2): `list`, `fetch`, project

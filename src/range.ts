@@ -1,7 +1,7 @@
 /**
  * Selecting a bar range of a sequence by locator or bar numbers.
  */
-import type { Sequence } from "./model.ts";
+import { clipBars, isLooped, type Clip, type Sequence, type TimeSignature } from "./model.ts";
 
 export const WHOLE_SEQUENCE_MAX_BARS = 16;
 
@@ -59,14 +59,43 @@ function selectLocator(seq: Sequence, ref: string): RangeSelection {
   };
 }
 
-function selectBars(seq: Sequence, text: string): RangeSelection {
+type RangeError = Extract<RangeSelection, { kind: "error" }>;
+
+/** "bar 3" or "bars 3–4". */
+export function barsText(from: number, to: number): string {
+  return from === to ? `bar ${from}` : `bars ${from}–${to}`;
+}
+
+/** `"17"` or `"17-32"`, 1-based and inclusive. */
+export function parseBars(text: string): { start: number; end: number } | RangeError {
   const m = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(text);
   if (!m) return { kind: "error", message: `Bars "${text}" not understood. Use 17 or 17-32.`, invalid: true };
   const start = Number(m[1]);
   const end = m[2] === undefined ? start : Number(m[2]);
   if (start < 1 || end < start) return { kind: "error", message: `Bars "${text}" is not a valid range (1-based, from <= to).`, invalid: true };
-  if (start > seq.lengthBars) {
-    return { kind: "error", message: `Bar ${start} is past the end: sequence "${seq.name}" has ${seq.lengthBars} bars.` };
+  return { start, end };
+}
+
+function selectBars(seq: Sequence, text: string): RangeSelection {
+  const r = parseBars(text);
+  if ("kind" in r) return r;
+  if (r.start > seq.lengthBars) {
+    return { kind: "error", message: `Bar ${r.start} is past the end: sequence "${seq.name}" has ${seq.lengthBars} bars.` };
   }
-  return { kind: "range", startBar: start, endBar: Math.min(end, seq.lengthBars), label: "" };
+  return { kind: "range", startBar: r.start, endBar: Math.min(r.end, seq.lengthBars), label: "" };
+}
+
+/**
+ * Bars of a scene's clips, numbered as the output shows them. The end is cut per clip in rendering. Not found only
+ * when no clip loops and the start is past the shown end of every one.
+ */
+export function selectMaterialBars(clips: readonly Clip[], sig: TimeSignature, text: string): RangeSelection {
+  const r = parseBars(text);
+  if ("kind" in r) return r;
+  const shown = clips.map((c) => ({ name: c.trackName, ...clipBars(c, sig), loops: isLooped(c) }));
+  if (shown.length && shown.every((c) => !c.loops && r.start > c.toBar)) {
+    const list = shown.map((c) => `${c.name} ${barsText(c.fromBar, c.toBar)}`).join(", ");
+    return { kind: "error", message: `Bar ${r.start} is past the end: ${list}.` };
+  }
+  return { kind: "range", startBar: r.start, endBar: r.end, label: "" };
 }

@@ -127,6 +127,7 @@ little.
 | 003          | 28 / 40                      | 15 / 15                  |
 | 004          | 21 / 25                      | 10 / 10                  |
 | 015          | 11 / 19                      | 12 / 12                  |
+| 016          | 13 / 19                      | 14 / 14                  |
 
 The review found real bugs the tests had missed in every pull request; the spec check is noisier but cheap to sort
 and catches contradictions between stacked specs before the build.

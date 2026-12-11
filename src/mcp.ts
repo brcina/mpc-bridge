@@ -65,6 +65,13 @@ const trackRefs = z
   .optional()
   .describe("Tracks by name (partial, case-insensitive) or 1-based number; omitted or empty means all tracks.");
 
+const padRefs = z
+  .array(z.string())
+  .optional()
+  .describe(
+    "Pads of one drum kit (needs exactly one track): label like A01, or the exact pad or sample name from an earlier result; no partial match, unlike tracks.",
+  );
+
 const schemas = {
   get_sequence: z.strictObject({
     sequence: z.union([z.number(), z.string()]).optional().describe("Sequence by 1-based number or name; default: the one selected on the MPC."),
@@ -72,12 +79,20 @@ const schemas = {
     bars: z
       .union([z.string(), z.number()])
       .optional()
-      .describe('Bar range, 1-based and inclusive: "17" or "17-32"; a number is that bar. Not together with locator.'),
+      .describe(
+        'Bar range, 1-based and inclusive, numbered as the result shows them: "17" or "17-32"; a number is that bar. Not together with locator.',
+      ),
     tracks: trackRefs,
+    pads: padRefs,
   }),
   get_material: z.strictObject({
     scene: z.union([z.number(), z.string()]).describe("Scene by number (as on the MPC, from 1) or name."),
+    bars: z
+      .union([z.string(), z.number()])
+      .optional()
+      .describe('Bar range of the clips, numbered as the result shows them: "3" or "3-4".'),
     tracks: trackRefs,
+    pads: padRefs,
   }),
 };
 
@@ -122,7 +137,8 @@ function createServer(load: Loader): McpServer {
     "get_material",
     {
       title: "Scene notes",
-      description: "Notes of the clips in a clip-matrix scene: material, not part of the song until recorded.",
+      description:
+        "Notes of the clips in a clip-matrix scene: material, not part of the song until recorded. With one track in tracks, that track's clip in the scene alone.",
       inputSchema: schemas.get_material,
       annotations,
     },
