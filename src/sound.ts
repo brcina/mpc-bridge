@@ -119,7 +119,7 @@ export interface Hit {
 }
 
 /** A Note Off hit of a note cut at the loop end: whether the MPC starts it at the loop end is not known. */
-const NOTE_OFF_CUT = "starts at note end, unknown when the note is cut at the loop end";
+const NOTE_OFF_CUT = "starts when the note ends, unknown when the note is cut at the loop end";
 
 /**
  * One hit per sounding note on the pad, in time order (D5). `notes` are all audible notes of the clip; `offset` moves
@@ -287,8 +287,8 @@ export function soundLine(
   if (folderMissing && !length.pulses && (length.notes[0] ?? NOT_FOUND) === NOT_FOUND) {
     // the "Sample lengths unknown" line states it once; the pad shows only what is known
   } else if (length.pulses) {
-    parts.push(lengthText(length, w.ts), ...length.notes);
-    if (length.tune) parts.push(tuneText(length.tune));
+    // the length already counts the tune: say so in the same part
+    parts.push(lengthText(length, w.ts) + (length.tune ? ` (${tuneText(length.tune)})` : ""), ...length.notes);
   } else {
     parts.push(`length unknown (${length.notes[0] ?? NOT_FOUND})`);
   }
@@ -309,7 +309,16 @@ export function soundLine(
       parts.push(`notes ${lo === hi ? lo : `${lo}–${hi}`} long`);
     }
   }
-  if (pad.triggerMode === 1) parts.push("starts at note end");
+  if (pad.triggerMode === 1) {
+    // a note cut at the loop end has an unknown start (023/D1): that wins over the plain text (024/D8)
+    // any cut hit of the pad, also one before the window: the start stays unknown rather than claimed
+    const cut = hs.some((h) => h.unknown === NOTE_OFF_CUT);
+    parts.push(
+      cut
+        ? NOTE_OFF_CUT
+        : `starts when the note ends, plays once${looping ? " (Pad Loop does not loop note off)" : ""}`,
+    );
+  }
   if (looping && (pad.triggerMode === 2 || pad.triggerMode === 3)) {
     parts.push(looping.loopRepeats > 0 ? `loops ${looping.loopRepeats}×` : "loops");
   }
@@ -387,11 +396,11 @@ export function soundBlock(i: SoundInput): string[] {
   return lines.length ? ["Pad sound:", ...lines] : [];
 }
 
-/** `tune -3`, `tune +0.7`, `tune -3 to +2`: semitones, at most two decimals. */
+/** `with tune -3`, `with tune +0.7`, `with tune -3 to +2`: semitones, at most two decimals. */
 function tuneText(t: { min: number; max: number }): string {
   const one = (n: number) => {
     const r = Math.round(n * 100) / 100;
     return r > 0 ? `+${r}` : String(r);
   };
-  return t.min === t.max ? `tune ${one(t.min)}` : `tune ${one(t.min)} to ${one(t.max)}`;
+  return t.min === t.max ? `with tune ${one(t.min)}` : `with tune ${one(t.min)} to ${one(t.max)}`;
 }

@@ -274,6 +274,14 @@ export function fittingScales(notes: readonly Note[]): string[] {
   return out;
 }
 
+/** The notes of a key's scale from its root, with sharps: `D# F F# A A# B D`; undefined for an unknown scale or root. */
+export function scaleNotes(key: PadPerform): string | undefined {
+  const steps = SCALES[key.scale];
+  const root = PITCH_CLASSES.indexOf((FLATS[key.root] ?? key.root) as (typeof PITCH_CLASSES)[number]);
+  if (!steps || root < 0) return undefined;
+  return steps.map((s) => PITCH_CLASSES[(root + s) % 12]).join(" ");
+}
+
 /**
  * A key tag in a sequence or scene name: the first `##...##` or `[...]`, e.g. `Verse ##C# Hungarian Gypsy##` (the
  * MPC's keyboard has no square brackets). undefined without one; `error` when it holds no root and scale from the table.
@@ -292,7 +300,7 @@ export function keyTag(name: string): { key: PadPerform } | { error: string } | 
     const scale = Object.keys(SCALES).find((s) => s.toLowerCase() === wanted);
     if (scale) return { key: { root: written, scale } };
   }
-  return { error: `key tag "${m[0]}" not read` };
+  return { error: `key tag "${m[0]}" not read: expected ##root scale## with a scale from the Pad Perform list` };
 }
 
 function mergeBars(sorted: number[]): [number, number][] {

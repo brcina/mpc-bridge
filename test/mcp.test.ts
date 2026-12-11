@@ -4,7 +4,11 @@ import { spawn } from "node:child_process";
 import { loadProject } from "../src/parse.ts";
 import { sequenceText } from "../src/views.ts";
 import { fixture } from "./fixture.ts";
-import { INSTRUCTIONS, toolHandlers } from "../src/mcp.ts";
+import { INSTRUCTIONS, TOOL_TEXTS, toolHandlers } from "../src/mcp.ts";
+import { assistantDocs } from "../src/docs.ts";
+
+/** What the assistant is told: the instructions and every tool description (024/D3). */
+const ALL_TEXTS = [INSTRUCTIONS, ...Object.values(TOOL_TEXTS).map((t) => t.description)].join("\n\n");
 import { loadCurrentProject } from "../src/current.ts";
 import { runCli } from "../src/cli.ts";
 import { FetchFailure } from "../src/errors.ts";
@@ -141,7 +145,7 @@ test("004/D16: the instructions do not take the changing age for a change of the
 test("004/D20: sequence and scene results name the key for the whole sequence or scene", async () => {
   const h = handlers(online().deps);
   const overview = text(await h.get_overview());
-  const declared = /(key \S+ [^·\n]+ \(Pad Perform\)|key unknown: [^\n]+?)(?= · |\n)/.exec(overview)![1]!;
+  const declared = /(key \S+ [^·\n]+ \(Pad Perform[^)]*\)|key unknown: [^\n]+?)(?= · |\n)/.exec(overview)![1]!;
   const seq = text(await h.get_sequence({ sequence: 2, locator: "Chorus", tracks: ["bass"] }));
   assert.ok(seq.includes(`Whole sequence: ${declared} · `), seq);
   assert.ok(text(await h.get_material({ scene: 1 })).includes(`Whole scene: ${declared} · `));
@@ -190,14 +194,16 @@ test("004/D11: tool text equals the CLI output for the same arguments", async ()
   assert.equal(text(await h.get_sequence({ tracks: [""] })) + "\n", await cli(["sequence", "--track", ""]));
 });
 
-test("004/D16: the instructions say what to do", () => {
-  assert.match(INSTRUCTIONS, /Call get_overview first/);
-  assert.match(INSTRUCTIONS, /Pad Perform/);
-  assert.match(INSTRUCTIONS, /"sounds" part of its range line/);
-  assert.match(INSTRUCTIONS, /"Pitch not read"/);
-  assert.match(INSTRUCTIONS, /how old/);
-  assert.match(INSTRUCTIONS, /do not load all notes/);
-  assert.match(INSTRUCTIONS, /Answer each new question .* from a fresh tool call/);
+test("004/D16: the instructions say what to do", async () => {
+  // 024/D3: checked in the generated document, which holds the instructions and the tool descriptions
+  const doc = await assistantDocs();
+  assert.match(doc, /Call get_overview first/);
+  assert.match(doc, /Pad Perform/);
+  assert.match(doc, /"sounds" part of its range line/);
+  assert.match(doc, /"Pitch not read"/);
+  assert.match(doc, /how old/);
+  assert.match(doc, /do not load all notes/);
+  assert.match(doc, /Answer each new question .* from a fresh tool call/);
 });
 
 test("004/D6: stdio smoke test: initialize and tools/list, only protocol on stdout", async () => {
@@ -322,8 +328,22 @@ test("016/D9: the schemas accept pads and, for get_material, bars", async () => 
   assert.doesNotMatch(tools.find((t) => t.name === "get_overview")!.description, /Pad sound/);
 });
 
-test("023/D11: the instructions name the key tag as the user's own statement and the fit line as no choice", () => {
-  assert.match(INSTRUCTIONS, /key tag in a sequence or scene name/);
-  assert.match(INSTRUCTIONS, /goes before Pad Perform/);
-  assert.match(INSTRUCTIONS, /"notes fit" lists every scale that holds all notes played, not a choice/);
+test("023/D11: the instructions name the key tag as the user's own statement and the fit line as no choice", async () => {
+  // 024/D3: checked in the generated document, which holds the instructions and the tool descriptions
+  const doc = await assistantDocs();
+  assert.match(doc, /key tag in a sequence or scene name/);
+  assert.match(doc, /goes before Pad Perform/);
+  assert.match(doc, /"notes fit" lists every scale that holds all notes played, not a choice/);
+});
+
+test("024/D3: what belongs to one tool is in its description; the server sends the texts of TOOL_TEXTS", () => {
+  assert.match(TOOL_TEXTS.get_overview.description, /overview is enough; do not load all notes/);
+  for (const t of [TOOL_TEXTS.get_sequence, TOOL_TEXTS.get_material]) {
+    assert.match(t.description, /"velocity N%"/);
+    assert.match(t.description, /Note off: the sound starts when the note ends and plays once\./);
+  }
+  assert.doesNotMatch(INSTRUCTIONS, /velocity N%|do not load all notes/);
+  // nothing lost: the sentences of 004/D16 and 023/D11 are still said somewhere
+  for (const re of [/Call get_overview first/, /"Pitch not read"/, /goes before Pad Perform/, /not a choice/])
+    assert.match(ALL_TEXTS, re);
 });

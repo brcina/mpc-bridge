@@ -14,8 +14,9 @@ Done. Open points: [Follow-ups](#follow-ups).
 
 Reading comes before writing: daily use showed gaps that make advice wrong without anyone noticing.
 
-- [ ] Spec: assistant interface, [Follow-ups B](#b--assistant-interface-one-spec-ends-with-conversation-tests);
-      output format changes and assistant texts, checked together by conversation tests
+- [ ] [024 Assistant interface](specs/024-assistant-interface/) · Phase: Requirements:
+      [Follow-ups B](#b--assistant-interface-one-spec-ends-with-conversation-tests); output format changes and
+      assistant texts, checked together by conversation tests
 
 ## Then (v2: Lua script on the MPC)
 
@@ -116,6 +117,14 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 
 ### Unsorted
 
+- [ ] The assistant takes the estimate D# minor as the song's key and calls a scene with an unread tag by the scale
+      in its name (024 conversation tests, before and after). Ideas: an overview line for an unread scene tag, and a
+      stronger "Chromatic: one of seven scales" wording. (2026-12-11)
+- [ ] A key tag with a flat root names the scale's notes in sharps (024/D7):
+      `key Eb Major (sequence name: D# F G G# A# C D)`. Spell the notes as the root is written, or add `= D#`. (AI
+      review of 024, 2026-12-11)
+- [ ] `hoistLegends` (024/D4) finds grids and note lists by their line text; let `renderEntry` say what it rendered.
+      (AI review of 024, 2026-12-11)
 - [ ] Changed host key hint (020/D4) names `ssh-keygen -R <host name>`. With an SSH config alias or a port other than
       22, `known_hosts` holds the real host name or `[host]:port`, so the hint removes nothing. Resolve the target with
       `ssh -G <host>` or mention the cases. (Code review of 020, 2026-12-11)
