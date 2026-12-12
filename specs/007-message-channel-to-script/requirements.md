@@ -87,7 +87,7 @@ _In progress (grill phase)._
 - **D3 (proposed) The assistant saves a copy only when the user asks for the current state** ("look again", "I changed the
   bass"), not on its own for every question. — _because_ saving is heavy work (1.3 s for 30 MB of samples, 006), and the
   saved file or AutoSave is enough for most questions.
-- **D4 (proposed) [026](../026-script-deploy/requirements.md) is built before 007.** — _because_ the script of 007 stays
+- **D4 [026](../026-script-deploy/requirements.md) is built before 007** (user, 2026-12-12), in its small form: copy and remove. — _because_ the script of 007 stays
   installed, unlike the probes, and has to be installed again when the salt changes with a firmware (026/D6).
 
 ## Solution ideas
