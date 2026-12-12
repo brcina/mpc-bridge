@@ -1209,6 +1209,16 @@
      "firmware": "3.10.1.12",
      "date": "2026-12-12",
      "spec": "007"
+    },
+    {
+     "call": "Save(\"/tmp/x.xpj\")",
+     "result": "Leaves the undo history and the unsaved mark of the open project alone and does not write `CurrentProject`.",
+     "status": "ok",
+     "by": "mpc-bridge",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12",
+     "date": "2026-12-12",
+     "spec": "007"
     }
    ],
    "GlobalAutomationFilterType": [

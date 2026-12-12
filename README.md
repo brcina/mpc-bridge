@@ -20,8 +20,8 @@ Tested with an MPC Live III on MPC OS 3.10.1. Unofficial, not affiliated with Ak
 
 ```
 MPC (developer mode, SSH)
- └─ save the project (.xpj)
-        │ SSH (list, fetch)
+ └─ saved project (.xpj), or a copy the script saves to /tmp
+        │ SSH (list, fetch, copy)
         ▼
 Computer
  ├─ xpj.ts     gzip → 5 header lines → JSON
@@ -30,7 +30,8 @@ Computer
  ├─ sound.ts   "Pad sound" block: sample length, trigger mode, mute groups per pad
  ├─ samples.ts sample files of a project (WAV headers from `<name>_[ProjectData]`), cached
  ├─ wav.ts     WAV header → sample rate and frames
- ├─ CLI        mpc-bridge list | fetch | overview | sequence | material
+ ├─ channel.ts commands to the script on the MPC: ping, save a copy
+ ├─ CLI        mpc-bridge list | fetch | overview | sequence | material | ping
  └─ MCP        mpc-bridge mcp: get_overview, get_sequence, get_material for the assistant
 ```
 
@@ -127,7 +128,8 @@ Everything the assistant is told (server instructions, tool descriptions, parame
 - Seven Pad Perform scales the MPC does not save (see [Key and scales](#key-and-scales)).
 - Mixer, effects, routing and automation (automation events are only counted).
 - Song mode and audio tracks.
-- Anything not saved: the tools read the project file as last saved on the MPC.
+- Anything not saved, unless the [script](#the-script-on-the-mpc) is installed: without it the tools read the project
+  file as last saved on the MPC.
 
 Details: [file format, not evaluated yet](docs/xpj-format.md#8-not-evaluated-yet); known gaps with a plan:
 [Follow-ups](ROADMAP.md#follow-ups).
@@ -141,6 +143,7 @@ and the drive label; error messages can contain the SSH host or the path of the 
 ```sh
 node src/cli.ts list                                                     # projects on the MPC, the open one marked
 node src/cli.ts fetch    [project]                                       # copy the project to a local file, print its path
+node src/cli.ts ping                                                     # does the script on the MPC answer?
 node src/cli.ts overview [project|file.xpj]                              # sequences, locators, key, material
 node src/cli.ts sequence [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--pad a,b] [--steps 16|32]
 node src/cli.ts material [project|file.xpj] <scene> [--bars 3-4] [--track a,b] [--pad a,b] [--steps 16|32]   # clips of a scene
@@ -157,8 +160,8 @@ from any folder.
 matched exactly, case-insensitively; an unknown name lists similar ones (`berlin` → Berlin-34, Berlin-35) but never
 picks one. An argument ending in `.xpj`, or naming an existing file, is read locally and makes no SSH connection.
 Every song output starts with a source line that says where the song came from and how old that state is, for example
-`Source: MPC · Berlin-35 · AutoSave of 14:02 (6 min ago) · drive 1`: unsaved changes on the MPC are never visible.
-The newer of the saved file and its AutoSave is used.
+`Source: MPC · Berlin-35 · AutoSave of 14:02 (6 min ago) · drive 1`. The newer of the saved file and its AutoSave is
+used. For the open project the [script](#the-script-on-the-mpc) comes first.
 
 `sequence` shows the arrangement of a sequence (default: the one selected on the MPC). A sequence over 16 bars needs
 `--locator` (name or slot 1–6) or `--bars` (`17` or `17-32`, 1-based); without them it lists its length and locators.
@@ -170,6 +173,29 @@ at 1) or by name (also partial, case-insensitive). Unknown names exit with statu
 Each project has one local copy under `~/.cache/mpc-bridge/`; it is transferred again only when the file on the MPC
 changed (size or time). Every command needs the MPC: when it is unreachable there is no song, only a message (exit 3);
 a copy from before is never used instead.
+
+### The script on the MPC
+
+With the script of `mpc-bridge` installed, reading the open project (with or without its name) shows its unsaved state:
+the script saves a copy to `/tmp` in the memory of the MPC, the computer fetches it and the copy is deleted again. The
+project of the user is not changed, undo history and the question about unsaved changes stay. The source line then says
+`copy of 14:02 (just now)`. Also a project that was never saved can be read this way (`unsaved project`).
+
+Install it once (salt and restart as described below):
+
+```sh
+node src/cli.ts script build script/mpcbridge.lua
+node src/cli.ts script deploy build/mpcbridge.lua --restart    # closes the open project, save first
+node src/cli.ts ping
+```
+
+No copy is taken while the MPC plays or records, while a dialog or menu is open, or when the script does not answer.
+Then the newest of the last copy, the saved file and the AutoSave is read, and the source line ends with the reason,
+such as `no copy: MPC is playing`. A copy younger than `copyMaxAgeSeconds` is used again, so several reads for one
+question save once; after the project is loaded again, older copies are not used.
+
+The script looks once a second for a command from the computer. What this and saving large projects cost the MPC is not
+measured yet ([031](specs/031-load-test/requirements.md)).
 
 `script build` is the one command that does not touch the MPC. It signs a Lua script, so the MPC app
 accepts it as a device script: `<name>.lua` and a template `<name>.ini.in` (with `checksum=PLACEHOLDER`) go in,
@@ -260,9 +286,11 @@ Optional configuration in `~/.config/mpc-bridge/config.json`; every key has a de
 | `host`                  | `root@mpc-live-iii.local` | SSH destination, also a `~/.ssh/config` alias    |
 | `extraProjectDirs`      | `[]`                      | Additional absolute folders on the MPC to search |
 | `connectTimeoutSeconds` | `5`                       | SSH connect timeout                              |
+| `copyMaxAgeSeconds`     | `30`                      | How long a copy is used again; `0` saves always  |
 
 Projects are searched in `Projects/` on every mounted drive and in `/nvme/MPC Documents`. The tool reads
-only when a command runs (no polling), and writes only with `script deploy` and `script remove`.
+only when a command runs (no polling). It writes with `script deploy` and `script remove`, and reading the open
+project has the script save a copy to `/tmp`, deleted right after.
 
 ### Preparing the MPC (developer mode)
 
@@ -293,7 +321,8 @@ mpc-bridge/
 │  ├─ ssh.ts       running ssh, failure classification, quoting
 │  ├─ device.ts    reading from the MPC: discovery, transfer, sample headers
 │  ├─ projects.ts  project list from discovery, AutoSave pairing, name matching
-│  ├─ copy.ts      the local copy of a project read from the MPC
+│  ├─ channel.ts   commands to the script on the MPC
+│  ├─ copy.ts      the local copies of projects read from the MPC
 │  ├─ source.ts    source argument, source line, project list
 │  ├─ errors.ts    typed errors
 │  ├─ current.ts   the open project, parsed once per content
@@ -314,6 +343,7 @@ mpc-bridge/
 │  ├─ script.ts    build and sign a Lua device script
 │  ├─ deploy.ts    install a built script on the MPC, remove it, restart the app
 │  └─ cli.ts       command line
+├─ script/         the Lua script that runs on the MPC, and its .ini template
 ├─ scripts/        generated documents (npm run docs, npm run lua-api), new specs (npm run new-spec)
 │  ├─ docs/        docs/assistant-interface.md from the tool texts
 │  ├─ lua-api/     the Lua API reference: *.py read it from the MPC program, reference.ts builds the document
