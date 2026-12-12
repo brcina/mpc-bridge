@@ -115,7 +115,7 @@ _In progress (grill phase)._
   project (up to 470 MB on this device) and would otherwise stay until the next restart. Saving without reuse of the
   samples costs hardly more (1.3 s against 1.2 s, 006).
 
-**What the user sees** (proposal, not yet approved)
+**What the user sees** (approved by the user 2026-12-12)
 
 ```text
 Source: MPC · Berlin-35 · copy of 14:02 (just now) · drive 1
