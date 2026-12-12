@@ -45,6 +45,9 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 ## Later
 
 - [ ] [009 Live state via Lua (v3)](specs/009-live-state/) · Phase: Idea
+- [ ] [029 Read notes from the running app, without the project file](specs/029-read-notes-from-app/) · Phase: Idea,
+      set aside by the user (2026-12-12): possible with the community addin MPC Clip Bridge; only worth it if 006 finds
+      no way to save a copy
 - [ ] [010 Mixdown analysis (v4)](specs/010-mixdown-analysis/) · Phase: Idea
 - [ ] [011 Performance on the device](specs/011-performance/) · Phase: Idea
 - [ ] [013 Content-based naming of clips and scenes](specs/013-content-based-naming/) · Phase: Idea
@@ -125,6 +128,10 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 
 ### Unsorted
 
+- [ ] Rename the repo: the name `mpc-bridge` is already used by others and easy to confuse with them. Find a new one,
+      then change the GitHub repo, the command, the package, the config and cache folders (`~/.config/mpc-bridge`,
+      `~/.cache/mpc-bridge`), the MCP entry and the docs in one go. Best before anything is offered to the community
+      (028/D6). (User, 2026-12-12)
 - [ ] The assistant takes the estimate D# minor as the song's key and calls a scene with an unread tag by the scale
       in its name (024 conversation tests, before and after). Ideas: an overview line for an unread scene tag, and a
       stronger "Chromatic: one of seven scales" wording. (2026-12-11)

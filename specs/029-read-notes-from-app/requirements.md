@@ -1,0 +1,50 @@
+# 029 Read notes from the running app, without the project file
+
+**Area:** both · **Version:** later, no date · **Depends on:** outcome of 006 (a saved copy may be enough)
+
+## Goal
+
+The assistant sees the notes as they are on the MPC right now. Today it reads the saved `.xpj`, so every change needs a
+save first. Asked for in daily use (2026-12-04, see [009](../009-live-state/requirements.md)); set aside by the user on
+2026-12-12 as "some day".
+
+## Facts
+
+- A Lua script alone cannot do it: it can add, change and delete notes, but no function returns the notes of a clip
+  (006, 028).
+- [MPC Clip Bridge](https://github.com/stampman3000-jpg/mpc-clip-bridge) (MIT, by stampman3000-jpg) can. From its
+  documentation, version 1.4.0, commit `ac45182`; not tried, the source not reviewed:
+  - It is a native library that is loaded into the MPC app (`LD_PRELOAD`) and hooks three of its functions.
+  - Programs on the MPC talk to it over the socket `/run/mpc-ext.sock`. Its command-line tool `mpc-clip-ctl` can be run
+    over SSH: `hello`, `tracks`, `list`, `pos`, `read <col> <row>`. So the laptop needs no helper of its own there.
+  - `READ` returns tick, note, velocity, length and probability; 960 ticks per quarter note, at most 2048 notes per
+    clip, without a sign that notes were left out. The count in `LIST` shows it.
+  - `HELLO` has a counter that changes with the project, so "has anything changed?" is cheap to ask.
+  - It works only with app builds it knows, otherwise it does nothing. 3.10.1.12 is supported; on a Live III reading was
+    reported to work, but with a build from source, not with the released archive.
+
+## Open questions
+
+- Is it still needed? If `project.Save(path)` can write the current state to a second file (006), reading that file
+  gives the same without foreign code in the app.
+- Is the risk acceptable? A fault in the library can take the app down, with everything that is not saved. A firmware
+  update switches it off until a new version is out.
+- How does it behave next to the other libraries and scripts on the MPC, and does removing it leave no trace?
+- The notes alone are not the whole picture: mutes, transpose, loops, probability of rows and pad settings come from the
+  project file today. Mix live notes with the saved rest, or show notes only?
+
+## Requirements
+
+_Open: outcome of the grill phase._
+
+## Solution ideas
+
+_Input for the design, not binding._
+
+- [ ] Optional second source next to the project file: use it if `mpc-clip-ctl hello` answers, fall back to the file,
+      and say in the source line which one it was
+- [ ] Reading only; the bridge could also write notes, launch clips and change lengths, which belongs to 008
+
+**Non-goals**
+
+- An own native library in the MPC app.
