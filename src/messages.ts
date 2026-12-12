@@ -29,13 +29,8 @@ export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
             : "";
       return { code: 1, message: `Project "${e.name}" not found.${hint}` };
     }
-    case "noCurrentProject":
-      return {
-        code: 1,
-        message: cli
-          ? "No open project detected (new and not saved yet?).\nName a project: mpc-bridge overview <name> · all projects: mpc-bridge list"
-          : "No open project detected on the MPC (new and not saved yet?). Ask the user to save it once.",
-      };
+    case "noUnsavedCopy":
+      return { code: 1, message: `No copy of the unsaved project: ${e.reason}.` };
     case "openNotFound":
       return { code: 1, message: `Open project "${e.name}" not found on the drives (drive removed?).` };
     case "offline": {

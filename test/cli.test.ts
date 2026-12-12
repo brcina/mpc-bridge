@@ -46,7 +46,7 @@ const offline = () => fakeMpc(fail(255, "ssh: connect to host x port 22: Operati
 test("003/D9: overview of the current project starts with the source line", async () => {
   const r = await cli(["overview"], online(b35.path).run);
   assert.equal(r.code, 0);
-  assert.match(r.stdout, /^Source: MPC · Berlin-35 · saved 2026-11-28 11:21 \(2 days ago\) · drive 1\n/);
+  assert.match(r.stdout, /^Source: MPC · Berlin-35 · saved 2026-11-28 11:21 \(2 days ago\) · drive 1 · no copy: script not installed\n/);
   assert.match(r.stdout, /Berlin-35/);
 });
 
@@ -159,7 +159,7 @@ test("003/D3: no open project", async () => {
   assert.equal(r.stdout, "");
   assert.equal(
     r.stderr,
-    "No open project detected (new and not saved yet?).\nName a project: mpc-bridge overview <name> · all projects: mpc-bridge list\n",
+    "No copy of the unsaved project: script not installed.\n",
   );
 });
 

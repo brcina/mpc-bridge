@@ -1,14 +1,32 @@
 import { statSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import { decodeXpj } from "./xpj.ts";
-import { cacheDir, loadConfig } from "./config.ts";
+import { takeCopy, type NoCopy } from "./channel.ts";
+import { cacheDir, loadConfig, type Config } from "./config.ts";
 import { discover, transfer } from "./device.ts";
-import { FetchFailure } from "./errors.ts";
-import { copyIsCurrent, copyPath, saveCopy } from "./copy.ts";
+import { FetchFailure, localError } from "./errors.ts";
+import {
+  copyIsCurrent,
+  copyPath,
+  readScriptCopy,
+  saveCopy,
+  scriptCopyPath,
+  writeScriptCopy,
+  type ScriptCopy,
+} from "./copy.ts";
 import { samplesDirName } from "./samples.ts";
 import type { SshRunner } from "./ssh.ts";
 import type { SyntaxCheck } from "./script.ts";
-import { buildProjects, chooseByName, projectNameOf, type DeviceProject, type Projects } from "./projects.ts";
+import {
+  buildProjects,
+  chooseByName,
+  driveInfo,
+  projectNameOf,
+  type DeviceProject,
+  type Listing,
+  type Projects,
+} from "./projects.ts";
+import type { WavInfo } from "./wav.ts";
 
 export interface Deps {
   run: SshRunner;
@@ -31,7 +49,11 @@ export interface ResolvedSource {
 
 export type SamplesSource =
   | { kind: "local"; xpjPath: string }
-  | { kind: "device"; cacheFile: string; dir: string; xpj: { mtime: number; size: number } };
+  | { kind: "device"; cacheFile: string; dir: string; xpj: { mtime: number; size: number } }
+  /** Read together with a copy the script saved; null when the copy has no sample folder. */
+  | { kind: "copy"; files: Record<string, WavInfo | "unreadable"> | null };
+
+export const UNSAVED_NAME = "unsaved project";
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
@@ -96,19 +118,72 @@ export async function resolveSource(
 
   const config = loadConfig(deps.env);
   const listing = await discover(deps.run, config);
-
   const { projects, open, openNotFound } = buildProjects(listing);
-  let project: DeviceProject;
-  if (arg === undefined) {
-    if (open) project = open;
-    else if (openNotFound !== undefined) throw new FetchFailure({ kind: "openNotFound", name: openNotFound });
-    else throw new FetchFailure({ kind: "noCurrentProject" });
-  } else {
-    const match = chooseByName(projects, arg);
-    if (match.kind === "notFound") throw new FetchFailure({ kind: "notFound", name: arg, similar: match.similar });
-    project = match.item;
+
+  // the open project is read by way of a copy, whether it is named or not
+  const openName = open?.name ?? openNotFound;
+  if (arg === undefined || arg.toLowerCase() === openName?.toLowerCase())
+    return openSource(deps, config, listing, open, openNotFound);
+
+  const match = chooseByName(projects, arg);
+  if (match.kind === "notFound") throw new FetchFailure({ kind: "notFound", name: arg, similar: match.similar });
+  return fileSource(deps, config, match.item);
+}
+
+/** A copy the script has saved: a young one, else a new one, else whatever is newest of the old ones (007/D3 to D9). */
+async function openSource(
+  deps: Deps,
+  config: Config,
+  listing: Listing,
+  open: DeviceProject | undefined,
+  openNotFound: string | undefined,
+): Promise<ResolvedSource> {
+  const unsaved = listing.current === "";
+  const name = unsaved ? UNSAVED_NAME : (open?.name ?? openNotFound!);
+  const drive = unsaved ? undefined : (open?.drive ?? driveInfo(listing.current, listing.mounts).label);
+  const path = scriptCopyPath(cacheDir(deps.env), listing.current);
+  const now = listing.now ? new Date(listing.now * 1000) : deps.now();
+
+  const copySource = (meta: ScriptCopy, reason?: NoCopy): ResolvedSource => {
+    const parts = ["Source: MPC", name, `copy of ${stamped(meta.takenAt, now)}`];
+    if (drive) parts.push(drive);
+    if (reason) parts.push(`no copy: ${reason}`);
+    return { path, name, label: `copy of ${name}`, line: parts.join(" · "), samples: { kind: "copy", files: meta.samples } };
+  };
+
+  // one that was taken before the MPC last wrote `CurrentProject` may hold discarded changes, or another project
+  const kept = unsaved ? undefined : readScriptCopy(path);
+  const old = kept && kept.currentMtime === listing.currentMtime ? kept : undefined;
+  if (old && now.getTime() / 1000 - old.takenAt < config.copyMaxAgeSeconds) return copySource(old);
+
+  let reason: NoCopy = "script not installed";
+  if (listing.script) {
+    try {
+      const result = await takeCopy(deps.run, config);
+      if (result.kind === "copy") {
+        const { xpj, ...meta } = result.copy;
+        decodeXpj(xpj);
+        writeScriptCopy(path, xpj, meta);
+        return copySource(meta);
+      }
+      reason = result.reason;
+    } catch (err) {
+      // a command that fails on the MPC, or a copy that cannot be read, leaves the older states
+      if (err instanceof FetchFailure && err.error.kind !== "device") throw err;
+      if (!(err instanceof FetchFailure) && localError(err)) throw err;
+      reason = "saving failed";
+    }
   }
 
+  if (unsaved) throw new FetchFailure({ kind: "noUnsavedCopy", reason });
+  if (old && (!open || old.takenAt >= open.state.file.mtime)) return copySource(old, reason);
+  if (!open) throw new FetchFailure({ kind: "openNotFound", name });
+  const source = await fileSource(deps, config, open);
+  return { ...source, line: `${source.line} · no copy: ${reason}` };
+}
+
+/** The newer of the saved file and its AutoSave. */
+async function fileSource(deps: Deps, config: Config, project: DeviceProject): Promise<ResolvedSource> {
   const dev = project.state.file;
   const line = deviceLine(project, deps.now());
   const path = copyPath(cacheDir(deps.env), project.driveKey, project.name);
