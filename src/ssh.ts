@@ -8,7 +8,7 @@ export interface SshResult {
   stderr: string;
   code: number;
 }
-export type SshRunner = (args: string[], options: { input?: string }) => Promise<SshResult>;
+export type SshRunner = (args: string[], options: { input?: string | Buffer }) => Promise<SshResult>;
 
 export const spawnSsh: SshRunner = (args, { input }) =>
   new Promise((resolve) => {
@@ -46,7 +46,7 @@ export function classify(result: SshResult, host: string): FetchError | undefine
 const ALIVE_INTERVAL_SECONDS = 3;
 const ALIVE_COUNT = 2;
 
-export async function ssh(run: SshRunner, config: Config, remote: string[], input?: string): Promise<Buffer> {
+export async function ssh(run: SshRunner, config: Config, remote: string[], input?: string | Buffer): Promise<Buffer> {
   const args = [
     "-o",
     "BatchMode=yes",

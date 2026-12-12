@@ -145,6 +145,8 @@ node src/cli.ts overview [project|file.xpj]                              # seque
 node src/cli.ts sequence [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--pad a,b] [--steps 16|32]
 node src/cli.ts material [project|file.xpj] <scene> [--bars 3-4] [--track a,b] [--pad a,b] [--steps 16|32]   # clips of a scene
 node src/cli.ts script build <source.lua> [--out folder] [--salt-file file]   # sign a Lua device script (no MPC needed)
+node src/cli.ts script deploy <build/name.lua> [--restart]                # copy a built script to the MPC
+node src/cli.ts script remove [--restart]                                # take it off the MPC again
 node src/cli.ts mcp                                                      # MCP server on stdio (see above)
 ```
 
@@ -177,7 +179,16 @@ The salt belongs to Akai and is never printed or committed ([ADR 0005](docs/adr/
 The build refuses what the loader would skip silently (a wrong `scriptVersion`, a missing `[info]` line) and checks the
 syntax with `luac` when it is installed.
 
-Exit codes: 0 ok, 1 not found, 2 usage or invalid configuration, 3 MPC not reachable or SSH problem, 4 invalid `.xpj`,
+`script deploy` copies the two built files to the internal drive of the MPC, into `MPC Documents/Devices/mpc-bridge/`.
+That folder holds one script: whatever was in it before is deleted first. `script remove` deletes the folder. No other
+folder on the MPC is written. The MPC app reads scripts only when it starts, and a restart closes the open project, so
+neither command restarts it on its own: save the project, then add `--restart`. `deploy --restart` waits up to 30 seconds
+for the first line of the script and shows it; a script that stays silent is an error (exit 1).
+
+**After a firmware update** the app may skip the script, because the salt can change. Read the salt again
+([find_salt.py](specs/005-script-signing/tools/README.md)), then `script build` and `script deploy --restart`.
+
+Exit codes: 0 ok, 1 not found or a problem with a script, 2 usage or invalid configuration, 3 MPC not reachable or SSH problem, 4 invalid `.xpj`,
 5 local error (a file on this computer cannot be read or written) or an unexpected error.
 
 ### Key and scales
@@ -250,8 +261,8 @@ Optional configuration in `~/.config/mpc-bridge/config.json`; every key has a de
 | `extraProjectDirs`      | `[]`                      | Additional absolute folders on the MPC to search |
 | `connectTimeoutSeconds` | `5`                       | SSH connect timeout                              |
 
-Projects are searched in `Projects/` on every mounted drive and in `/nvme/MPC Documents`. The tool only reads, and
-only when a command runs (no polling).
+Projects are searched in `Projects/` on every mounted drive and in `/nvme/MPC Documents`. The tool reads
+only when a command runs (no polling), and writes only with `script deploy` and `script remove`.
 
 ### Preparing the MPC (developer mode)
 
@@ -279,7 +290,8 @@ mpc-bridge/
 ├─ src/
 │  ├─ xpj.ts       decode .xpj (gzip, header, JSON)
 │  ├─ config.ts    config file, XDG paths
-│  ├─ device.ts    ssh: discovery, transfer, failure classification
+│  ├─ ssh.ts       running ssh, failure classification, quoting
+│  ├─ device.ts    reading from the MPC: discovery, transfer, sample headers
 │  ├─ projects.ts  project list from discovery, AutoSave pairing, name matching
 │  ├─ copy.ts      the local copy of a project read from the MPC
 │  ├─ source.ts    source argument, source line, project list
@@ -300,6 +312,7 @@ mpc-bridge/
 │  ├─ samples.ts   sample files of a project: WAV headers, cache
 │  ├─ wav.ts       WAV header → rate and frames
 │  ├─ script.ts    build and sign a Lua device script
+│  ├─ deploy.ts    install a built script on the MPC, remove it, restart the app
 │  └─ cli.ts       command line
 ├─ scripts/        generated documents (npm run docs, npm run lua-api), new specs (npm run new-spec)
 │  ├─ docs/        docs/assistant-interface.md from the tool texts

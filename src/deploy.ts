@@ -1,0 +1,156 @@
+/** Installs a built Lua device script on the MPC and takes it off again. One script, in a folder of its own. */
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import type { Config } from "./config.ts";
+import { checkIni, readable, readUtf8, ScriptError } from "./script.ts";
+import { shellQuote, ssh, type SshRunner } from "./ssh.ts";
+
+/** What every script of ours prints first when it loads. */
+export const LOAD_MARK = "[mpc-bridge]";
+const WAIT_SECONDS = 30;
+/** After this long the app has read its scripts and would have gone down again if it could not start. */
+const SETTLE_SECONDS = 5;
+
+export interface ScriptRoots {
+  /** Holds `Devices`, where the app looks for scripts. */
+  documents: string;
+  /** The new files on their way; the app does not look here. */
+  staging: string;
+}
+const SCRIPT_ROOTS: ScriptRoots = { documents: "/nvme/MPC Documents", staging: "/tmp/mpc-bridge-deploy" };
+
+const target = (roots: ScriptRoots) => shellQuote(`${roots.documents}/Devices/mpc-bridge`);
+const sha256 = (data: Buffer) => createHash("sha256").update(data).digest("hex");
+
+/** As a function, so that a script cut off on its way does nothing instead of half of it. */
+const whole = (body: string) => `main() {\n${body}\n}\nmain\n`;
+
+export interface BuiltScript {
+  name: string;
+  lua: Buffer;
+  ini: Buffer;
+}
+
+/** The pair `script build` wrote, checked as far as possible without the salt. */
+export function readBuiltScript(luaPath: string): BuiltScript {
+  if (!luaPath.endsWith(".lua")) throw new ScriptError(`${luaPath}: must be the .lua file that script build wrote.`);
+  const name = basename(luaPath, ".lua");
+  const iniPath = join(dirname(luaPath), `${name}.ini`);
+  if (!existsSync(luaPath)) throw new ScriptError(`${luaPath}: not found.`);
+  if (!existsSync(iniPath)) throw new ScriptError(`${iniPath}: not found; run script build first.`);
+  const ini = readUtf8(iniPath);
+  const problems = checkIni(ini, iniPath, "artifact", `${name}.lua`);
+  if (problems.length) throw new ScriptError(problems.join("\n"));
+  return { name, lua: readable(luaPath, () => readFileSync(luaPath)), ini: Buffer.from(ini, "utf8") };
+}
+
+export function prepareScript(roots: ScriptRoots = SCRIPT_ROOTS): string {
+  return whole(String.raw`new=${shellQuote(roots.staging)}
+[ -d ${shellQuote(roots.documents)} ] || { echo NOFOLDER; return 0; }
+rm -rf "$new" && mkdir "$new" || return 1
+echo OK`);
+}
+
+/** Nothing installed is touched before both files have arrived whole. The .ini comes last: without it nothing loads. */
+export function installScript(script: BuiltScript, roots: ScriptRoots = SCRIPT_ROOTS): string {
+  return whole(String.raw`new=${shellQuote(roots.staging)}
+to=${target(roots)}
+lua=${shellQuote(`${script.name}.lua`)}
+ini=${shellQuote(`${script.name}.ini`)}
+sum() { sha256sum < "$1" | cut -d ' ' -f 1; }
+arrived() { [ "$(sum "$1/$lua")" = ${sha256(script.lua)} ] && [ "$(sum "$1/$ini")" = ${sha256(script.ini)} ]; }
+arrived "$new" || { echo BADSUM; return 0; }
+rm -rf "$to" || return 1
+if mkdir -p "$to" && cp "$new/$lua" "$to/$lua" && cp "$new/$ini" "$to/$ini" && sync && arrived "$to"; then
+  rm -rf "$new"
+  echo OK
+else
+  rm -rf "$to"
+  echo NOTWRITTEN
+fi`);
+}
+
+export function uninstallScript(roots: ScriptRoots = SCRIPT_ROOTS): string {
+  return whole(String.raw`to=${target(roots)}
+[ -e "$to" ] || { echo NONE; return 0; }
+name=
+for f in "$to"/*.lua; do
+  [ -f "$f" ] && name=$(basename "$f" .lua)
+done
+rm -rf "$to" && sync || return 1
+echo "REMOVED $name"`);
+}
+
+/** Looks only at the journal of the start it caused, so a line from before does not count. */
+export function restartScript(waitFor: "script" | "app"): string {
+  const done =
+    waitFor === "script"
+      ? String.raw`id=$(systemctl show acvs -p InvocationID --value)
+  line=
+  [ -n "$id" ] && line=$(journalctl --no-pager -o cat "_SYSTEMD_INVOCATION_ID=$id" | grep -m 1 -F ${shellQuote(LOAD_MARK)})
+  [ -n "$line" ] && { echo "LOADED $line"; return 0; }`
+      : String.raw`[ $i -ge ${SETTLE_SECONDS} ] && systemctl is-active --quiet acvs && { echo UP; return 0; }`;
+  return whole(String.raw`systemctl restart acvs || { echo DOWN; return 0; }
+i=0
+while [ $i -lt ${WAIT_SECONDS} ]; do
+  sleep 1
+  i=$((i + 1))
+  ${done}
+done
+if systemctl is-active --quiet acvs; then echo SILENT; else echo DOWN; fi`);
+}
+
+/** Runs a script on the MPC and returns its answer, the last line, as word and rest. */
+async function ask(run: SshRunner, config: Config, script: string): Promise<{ word: string; rest: string }> {
+  const out = (await ssh(run, config, ["sh", "-s"], script)).toString("utf8").trimEnd();
+  const [, word = "", rest = ""] = /^(\S*) ?(.*)$/.exec(out.slice(out.lastIndexOf("\n") + 1)) ?? [];
+  return { word, rest };
+}
+
+const PROBLEMS: Record<string, string> = {
+  NOFOLDER: `No "MPC Documents" folder on the internal drive of the MPC.`,
+  BADSUM: "The copy on the MPC is damaged, nothing was changed. Try again.",
+  NOTWRITTEN: "The script could not be written to the drive of the MPC. No script is installed now.",
+  SILENT: "The MPC app runs, but the script did not load. Is it signed with the salt of this firmware?",
+  DOWN: `The MPC app did not come back within ${WAIT_SECONDS} seconds.`,
+};
+
+const problem = (word: string) => new ScriptError(PROBLEMS[word] ?? `Unexpected answer from the MPC: "${word}".`);
+
+/** Replaces whatever script of ours is installed. Takes effect at the next start of the app. */
+export async function deployScript(run: SshRunner, config: Config, script: BuiltScript): Promise<void> {
+  const ready = await ask(run, config, prepareScript());
+  if (ready.word !== "OK") throw problem(ready.word);
+  for (const [file, data] of [
+    [`${script.name}.lua`, script.lua],
+    [`${script.name}.ini`, script.ini],
+  ] as const) {
+    await ssh(run, config, [`cat > ${shellQuote(`${SCRIPT_ROOTS.staging}/${file}`)}`], data);
+  }
+  const done = await ask(run, config, installScript(script));
+  if (done.word !== "OK") throw problem(done.word);
+}
+
+/** The name of the script taken off ("" when the folder held none); undefined when there was nothing. */
+export async function removeScript(run: SshRunner, config: Config): Promise<string | undefined> {
+  const { word, rest } = await ask(run, config, uninstallScript());
+  if (word === "NONE") return undefined;
+  if (word !== "REMOVED") throw problem(word);
+  return rest;
+}
+
+/** Restarts the app, which closes the open project, and returns the first line of the script. */
+export async function restartWithScript(run: SshRunner, config: Config): Promise<string> {
+  const { word, rest } = await ask(run, config, restartScript("script"));
+  if (word === "LOADED") return rest;
+  const e = problem(word);
+  throw word === "DOWN"
+    ? new ScriptError(`${e.message}\nTake the script off again: mpc-bridge script remove --restart`)
+    : e;
+}
+
+export async function restartWithoutScript(run: SshRunner, config: Config): Promise<void> {
+  const { word } = await ask(run, config, restartScript("app"));
+  if (word !== "UP") throw problem(word);
+}
