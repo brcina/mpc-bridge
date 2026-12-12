@@ -19,7 +19,7 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-12
 
 **Before anything is copied:** `<name>.lua` and `<name>.ini` are read, and `checkIni` of 025 checks the `.ini` as an
 artifact for `<name>.lua`. The signature itself cannot be checked without the salt; whether it fits shows after the start
-(D4).
+(D4). An `.ini` from an older build of the same script is not noticed here either, for the same reason.
 
 **On the MPC**, two folders:
 
@@ -37,8 +37,10 @@ artifact for `<name>.lua`. The signature itself cannot be checked without the sa
    anew, copy the `.lua` and then the `.ini` into it, compare again, `sync`, empty the folder in `/tmp`.
 
 By step 4 everything is on the MPC, so the Wi-Fi no longer matters. If the power goes off in that moment, at worst a `.lua`
-without its `.ini` or an incomplete file is left. The app loads neither, so that counts as "no script" (D6), and the next
-`deploy` cleans it up.
+without its `.ini` or an incomplete file is left. The app should load neither (it starts from the `.ini` and checks the signature; not tried on the
+device), and the next `deploy` cleans it up.
+
+`Devices` is created when it is missing: a fresh MPC has none.
 
 **`remove`**, one call: names the `.lua` in the folder, deletes the folder, `sync`; or answers that there is none.
 
@@ -47,12 +49,16 @@ without its `.ini` or an incomplete file is left. The app loads neither, so that
 count.
 
 - After `deploy`: wait for the first line with `[mpc-bridge]`.
-- After `remove`: wait 5 seconds and check that the app is active.
+- After `remove`: from the fifth second on, check that the app is active. That the script is gone follows from the deleted
+  folder.
 
 Every script on the MPC ends with one answer line that `deploy.ts` reads: `OK`, `REMOVED <name>`, `NONE`, `NOFOLDER`,
-`BADSUM`, `NOTWRITTEN`, `LOADED <line>`, `SILENT`, `DOWN`. Anything else is an error.
+`BADSUM`, `NOTWRITTEN`, `LOADED <line>`, `UP`, `SILENT`, `DOWN`. Anything else is an error.
 
 ## Errors
+
+Answers of the MPC that mean a failure become a `ScriptError`, like the errors of `script build`; the texts are in
+`deploy.ts`. SSH problems stay `FetchFailure`s from `ssh.ts`.
 
 | What                                          | Message                                                                                          | Exit |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------ | ---- |
@@ -78,9 +84,9 @@ On the device, with the user, in `manual-test.md`: `deploy --restart` and `remov
 
 ## Tasks
 
-- [ ] `ssh.ts` moved out of `device.ts`, in a commit of its own without other changes; then input as a `Buffer`
-- [ ] `deploy.ts`: check of the pair, `deployScript`, `removeScript`, `restartApp`
-- [ ] `script deploy` and `script remove` in the CLI
-- [ ] tests
-- [ ] README: both commands, what to do after a firmware update (D7)
-- [ ] `manual-test.md`
+- [x] `ssh.ts` moved out of `device.ts`, in a commit of its own without other changes; then input as a `Buffer`
+- [x] `deploy.ts`: check of the pair, `deployScript`, `removeScript`, `restartApp`
+- [x] `script deploy` and `script remove` in the CLI
+- [x] tests
+- [x] README: both commands, what to do after a firmware update (D7)
+- [x] `manual-test.md`

@@ -36,7 +36,8 @@ _Approved by the user 2026-12-12._
   _because_ repeating a command must be safe.
 - **D6 Every `deploy` removes the old script first** (user, 2026-12-12): the whole folder goes, then the new one takes its
   place. Nothing is merged. The new files are copied completely and checked before the old ones are deleted, so a broken
-  connection leaves the old script or none, never a mix. — _because_ a leftover file, such as a script under an old name,
+  connection leaves the old script as it was. If the power goes off while the files are put in place, no working script is
+  left; old and new files never lie side by side. — _because_ a leftover file, such as a script under an old name,
   would go on running without anyone noticing.
 - **D7 After a firmware update** a script may be skipped, because the salt can change. The README says what to do: read the
   salt again (032, until then `find_salt.py` of 005), build, deploy.
@@ -63,6 +64,9 @@ Removed hello from the MPC. Restarting the MPC app ...
 The MPC app is running again, without the script.
 
 $ mpc-bridge script remove
+Removed hello from the MPC. It stops at the next start of the MPC app; a restart closes the open project, so save first.
+
+$ mpc-bridge script remove
 There is no script of mpc-bridge on the MPC.
 ```
 
@@ -77,7 +81,7 @@ or the app did not come back: exit code 1.
 - [ ] D4: with the line in the journal → "Loaded"; without it → a message and exit 1 (test).
 - [ ] D5: other folders in `Devices` stay as they are; `remove` without a script says so (test).
 - [ ] D6: after `deploy` the folder holds only the two new files, also when a script with another name was there; a copy
-      that breaks off leaves the old script as it was (test).
+      that breaks off on the way leaves the old script as it was (test).
 - [ ] On the device: `deploy --restart` with the minimal script of 005 says "Loaded"; `remove --restart` takes it away, and
       its line does not come again after that start.
 - [ ] README: both commands, and D7.
