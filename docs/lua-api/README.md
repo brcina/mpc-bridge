@@ -121,7 +121,7 @@ laptop** and listens. On the MPC nothing is run; the program file is copied once
 5. **Assign them to tables.** `Press` exists for buttons, pads and the data dial. A registration goes to the tables it
    shares the most names with. If nothing fits well enough, the gap stays visible.
 
-**Step 2: build the document** (TypeScript, `src/lua-api.ts`, after every change of a description)
+**Step 2: build the document** (TypeScript, `scripts/lua-api/reference.ts`, after every change of a description)
 
 ```
 api.json    names, arguments, types (generated)    ─┐
