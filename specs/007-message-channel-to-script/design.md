@@ -4,16 +4,28 @@ How [requirements.md](requirements.md) is built. **Status:** draft
 
 ## Modules
 
-| File                               | Responsibility                                                                                  |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `script/mpcbridge.lua`, `.ini.in`  | The script (D2, D11). The name has no hyphen: the loader makes a global table of the file name. |
-| `src/channel.ts` (new)             | The shell scripts that run on the MPC, and reading their answers (`ping`, `copy`)               |
-| `src/copy.ts`                      | Also the local copy taken by the script, with what it belongs to and when it was taken          |
-| `src/source.ts`                    | Decides which state is read (D3, D5, D6, D7, D9) and words the source line                      |
-| `src/device.ts`, `src/projects.ts` | Discovery also reports the time of `CurrentProject` and the clock of the MPC                    |
-| `src/current.ts`, `src/samples.ts` | Take the sample lengths that came with the copy                                                 |
-| `src/cli.ts`, `src/mcp.ts`         | `ping`; the new instructions (D13)                                                              |
-| `src/config.ts`                    | `copyMaxAgeSeconds`, an integer from 0, default 30                                              |
+| File                               | Responsibility                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------------------- |
+| `script/mpcbridge.lua`, `.ini.in`  | The script in the MPC app, and the template of its signed `.ini` (D2, D11, see below)  |
+| `src/channel.ts` (new)             | Runs on the laptop: holds the shell script it sends to the MPC, and reads the answer   |
+| `src/copy.ts`                      | Also the local copy taken by the script, with what it belongs to and when it was taken |
+| `src/source.ts`                    | Decides which state is read (D3, D5, D6, D7, D9) and words the source line             |
+| `src/device.ts`, `src/projects.ts` | Discovery also reports the time of `CurrentProject` and the clock of the MPC           |
+| `src/current.ts`, `src/samples.ts` | Take the sample lengths that came with the copy                                        |
+| `src/cli.ts`, `src/mcp.ts`         | `ping`; the new instructions (D13)                                                     |
+| `src/config.ts`                    | `copyMaxAgeSeconds`, an integer from 0, default 30                                     |
+
+## Two programs on the MPC
+
+|        | Lua script (`script/mpcbridge.lua`)                                       | Shell script (text in `src/channel.ts`)                           |
+| ------ | ------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Runs   | inside the MPC app, all the time                                          | in the Linux below it, once per call over SSH                     |
+| Does   | looks once a second for a command, answers `ping`, calls `Save` to `/tmp` | writes the command file, sends the copy to the laptop, deletes it |
+| Cannot | write or delete files                                                     | make the app save                                                 |
+
+Neither can do the job alone. The shell script is used the same way as for discovery and deploy today. The `.ini` next
+to the Lua script carries the signature; without it the MPC does not load the script. The file name has no hyphen,
+because the loader makes a global table of it.
 
 ## Interfaces and data
 
