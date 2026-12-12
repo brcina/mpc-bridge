@@ -68,6 +68,9 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       (007 review)
 - [ ] Waiting for the lock of a copy has no limit: after the Wi-Fi drops while a large copy is being sent, the next read
       can hang until the old connection times out (007 review)
+- [ ] The overview names the selected clip and track, and they can be asked for directly (daily use, 2026-12-12: "what
+      is in the clip I have selected?" could not be answered). The project file has `currentTrackIndex` and
+      `currentClipRow`, meaning not checked
 - [ ] State id in the source line (`state 3f9a1c`), only when daily use asks for it; moved from the Follow-ups
       (2026-12-11). Two saves within one minute look the same to the assistant; with an id a tool could answer
       "unchanged" (like an HTTP ETag). (Device test of #3, 2026-11-30)
