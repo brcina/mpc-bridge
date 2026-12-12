@@ -100,12 +100,13 @@ D7 asked for, since most needed only a few words.
 
 - 006: `project.Save(filepath: string) → boolean`. `ExportSettings` is an object argument of all three exporter
   functions, as the crash reports said.
-- 008: the event functions are complete (`CreateNoteEvent(note, timeCode, velocity, length, probability) → string`),
-  with velocity 0 to 1 in `SetNoteVelocity`. How a created event gets into a clip is not visible: there is no insert
-  function.
+- 008: the event functions are complete, with velocity 0 to 1 and positions in pulses from the start of the clip. The
+  community found that `CreateNoteEvent(note, timeCode, velocity, length, probability)` also inserts the note into the
+  selected clip, although the program text does not say so, and uses it on a Live III. So 008 has a way to write notes.
 - 007: `ui.popups.ShowInfoPopup` and `ui.ShowTUIFeedback` can show a message on the MPC. The program has functions to
   read and write files, but `mpc.filesystem` is empty for a script.
-- 009: nothing returns the notes of a clip.
+- 009: nothing returns the notes of a clip; the community reads them with native code only. The saved file stays the
+  source for notes.
 
 **Checks**
 
