@@ -54,6 +54,10 @@ ideas).
 - How much memory does a copy of the largest project need, and does 007 have to check before saving that it fits? Left
   out of 007 (user, 2026-12-12): the largest project has 470 MB, 5.8 GB of memory were free.
 
+- Research: where does a large project come from? The user has none, so the own songs do not show what a large one
+  costs (user, 2026-12-12). Look for better test data: a project from elsewhere (its licence decides whether it may go
+  into the public repo), or one made for the test, e.g. with long audio recordings.
+
 ## Requirements
 
 _Open: outcome of the grill phase._
