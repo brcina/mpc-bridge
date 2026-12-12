@@ -51,6 +51,9 @@ ideas).
 - Does saving while the MPC plays do any harm? If not, 007 need not fall back to an older state during playback
   (007/D6).
 
+- How much memory does a copy of the largest project need, and does 007 have to check before saving that it fits? Left
+  out of 007 (user, 2026-12-12): the largest project has 470 MB, 5.8 GB of memory were free.
+
 ## Requirements
 
 _Open: outcome of the grill phase._

@@ -114,24 +114,19 @@ _In progress (grill phase)._
   the ones on the laptop. — _because_ `/tmp` lies in memory, which the app needs; a copy holds all samples of the
   project (up to 470 MB on this device) and would otherwise stay until the next restart. Saving without reuse of the
   samples costs hardly more (1.3 s against 1.2 s, 006).
-- **D9 A copy is taken only if it fits** (user, 2026-12-12). Before saving, the tool looks up the size of the project's
-  sample folder and the free memory; if less than 1 GB would stay free (an estimate), D6 applies with the reason
-  `project too large`. The size is part of the source line. A never-saved project has no folder to measure and is saved
-  without the check. — _because_ the copy lies in memory. The folder shows the saved state, not samples added since,
-  hence the wide margin. Other ways to deal with memory come later, once the load test (031) has numbers.
 
 **What the user sees** (proposal, not yet approved)
 
 ```text
-Source: MPC · Berlin-35 (47 MB) · copy of 14:02 (just now) · drive 1
-Source: MPC · Berlin-35 (47 MB) · saved 11:21 (3 h ago) · drive 1 · no copy: MPC is playing
+Source: MPC · Berlin-35 · copy of 14:02 (just now) · drive 1
+Source: MPC · Berlin-35 · saved 11:21 (3 h ago) · drive 1 · no copy: MPC is playing
 Source: MPC · unsaved project · copy of 14:02 (just now)
 
 $ mpc-bridge ping
 The script on the MPC answers, script version 1.
 ```
 
-- Reasons after `no copy:`: `MPC is playing`, `MPC is recording`, `a dialog is open on the MPC`, `project too large`,
+- Reasons after `no copy:`: `MPC is playing`, `MPC is recording`, `a dialog is open on the MPC`,
   `script not installed`, `script does not answer`.
 - An unsaved project without a copy: `No copy of the unsaved project: <reason>.`, exit 1.
 - `ping` without an answer says which of the last two reasons applies, exit 1; MPC not reachable as for every command.
@@ -143,7 +138,6 @@ The script on the MPC answers, script version 1.
 
 _Input for the design, not binding._
 
-- [ ] The name of the copy carries the size, e.g. `copy-47mb.xpj` (wish of the user, 2026-12-12)
 - [ ] First choice: command file in `/tmp`, read with `loadfile` in text mode and an empty
       environment, so that it can hold data but call nothing; each command has an id, so that it runs once
 - [ ] Only if the load test fails: small helper on the MPC that opens a virtual ALSA sequencer port ("mpc-bridge"); started over SSH
@@ -154,7 +148,6 @@ _Input for the design, not binding._
 
 ## Acceptance criteria
 
-- D9: a project that does not fit is not copied, and the source line says why and names the size.
 - D8: after a question, and after one that was interrupted and then repeated, no copy is left on the MPC.
 - D7: a project that was never saved is read, and named `unsaved project`.
 - `mpc-bridge ping` reaches the script and gets a reply.

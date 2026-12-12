@@ -62,8 +62,6 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       assistant. No spec yet; removed from 003 as out of scope for v1 (003/D8, D10, 2026-11-30).
 - [ ] Claude Desktop with the README config (absolute node path): connection and one question not tested yet.
       Moved out of v1.1 by the user (2026-12-11). (Device test of #3, 2026-11-30)
-- [ ] Other ways to deal with the memory a copy needs, beyond the check of 007/D9 (user, 2026-12-12): after the load
-      test (031) has numbers for large projects
 - [ ] State id in the source line (`state 3f9a1c`), only when daily use asks for it; moved from the Follow-ups
       (2026-12-11). Two saves within one minute look the same to the assistant; with an id a tool could answer
       "unchanged" (like an HTTP ETag). (Device test of #3, 2026-11-30)
