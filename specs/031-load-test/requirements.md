@@ -46,6 +46,11 @@ ideas).
 - Where do the results live, so that a run can be compared with the last one?
 - Does a dropout really show as a new `trigger_time`? Concluded, not seen. A test that cannot fail proves nothing.
 
+- How long does saving a copy take with the largest project on the device, and does the screen or the sound suffer?
+  Moved here from 007 (user, 2026-12-12), which saves a copy on every question (007/D3).
+- Does saving while the MPC plays do any harm? If not, 007 need not fall back to an older state during playback
+  (007/D6).
+
 ## Requirements
 
 _Open: outcome of the grill phase._

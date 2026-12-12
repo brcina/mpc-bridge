@@ -93,11 +93,19 @@ _In progress (grill phase)._
 - **D2 The script knows a short, fixed list of commands** (at first `ping` and saving a copy); everything that needs
   thinking happens on the laptop. — _because_ a fault in the script can take the whole app down, and every change to it
   costs a restart.
-- **D3 The assistant saves a copy only when the user asks for the current state** (user, 2026-12-12) ("look again", "I changed the
-  bass"), not on its own for every question. — _because_ saving is heavy work (1.3 s for 30 MB of samples, 006), and the
-  saved file or AutoSave is enough for most questions.
+- **D3 Every read of the open project asks for a fresh copy first** (user, 2026-12-12; applies to the CLI and the MCP
+  tools alike). — _because_ the answer then rests on the unsaved state without the user saving or asking for it. It means
+  saving far more often than first planned (1.2 s to the same path with 30 MB of samples, 006); how the MPC copes with
+  large projects is not measured, a risk the user accepts until the load test (031).
 - **D4 [026](../026-script-deploy/requirements.md) is built before 007** (user, 2026-12-12), in its small form: copy and remove. — _because_ the script of 007 stays
   installed, unlike the probes, and has to be installed again when the salt changes with a firmware (026/D6).
+- **D5 A copy younger than 30 s is used again** instead of saving a new one, if it belongs to the same project. The age
+  is configurable (user, 2026-12-12). — _because_ one question often reads several times in a row, which would mean
+  several saves and possibly different states within one answer. The 30 s are an estimate.
+- **D6 Without a new copy, the newest of the last copy, the saved file and the AutoSave is read** (changes 003/D11), and
+  the source line says why there is no new one. No new copy while the MPC plays or records or a dialog is open, or when
+  the script does not answer. — _because_ reading works over SSH without a script, and a question while a loop plays
+  must still get an answer.
 
 ## Solution ideas
 
@@ -114,3 +122,7 @@ _Input for the design, not binding._
 ## Acceptance criteria
 
 - `mpc-bridge ping` reaches the script and gets a reply.
+- D3: after an unsaved change on the MPC, the next question shows it.
+- D5: two reads within the set age save once; the age can be changed in the configuration.
+- D6: while the MPC plays, and without the script, the question is answered and the source line says why the state may
+  be old.
