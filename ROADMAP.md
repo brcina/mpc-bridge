@@ -128,6 +128,9 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 
 ### Unsorted
 
+- [ ] Two tracks with the same name: which one do the functions of `mpc.tracks` reach, which want a name? Unknown.
+      Device check the next time a script is installed anyway: two tracks of one name, read and set the colour by name.
+      (User review of 028, 2026-12-12)
 - [ ] Rename the repo: the name `mpc-bridge` is already used by others and easy to confuse with them. Find a new one,
       then change the GitHub repo, the command, the package, the config and cache folders (`~/.config/mpc-bridge`,
       `~/.cache/mpc-bridge`), the MCP entry and the docs in one go. Best before anything is offered to the community
