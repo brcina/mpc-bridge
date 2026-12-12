@@ -19,3 +19,4 @@ CLAUDE.md
 
 # Signed Lua scripts built by `mpc-bridge script build`
 build/
+__pycache__/

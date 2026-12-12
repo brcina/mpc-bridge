@@ -5,7 +5,7 @@ import { loadProject } from "../src/parse.ts";
 import { sequenceText } from "../src/views.ts";
 import { fixture } from "./fixture.ts";
 import { INSTRUCTIONS, TOOL_TEXTS, toolHandlers } from "../src/mcp.ts";
-import { assistantDocs } from "../src/docs.ts";
+import { assistantDocs } from "../scripts/docs/assistant-interface.ts";
 
 /** What the assistant is told: the instructions and every tool description (024/D3). */
 const ALL_TEXTS = [INSTRUCTIONS, ...Object.values(TOOL_TEXTS).map((t) => t.description)].join("\n\n");

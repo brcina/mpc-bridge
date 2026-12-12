@@ -30,4 +30,5 @@ would only add a merge button: the text is reviewed locally anyway, and the chec
 - "On `main`" no longer means "approved"; whoever builds has to look at the phase.
 - If the build shows that the spec is wrong, the correction is part of the build branch. A change of scope goes back to
   the user first.
-- 006 and 028 were started before and finish on their branches. 026 is the first spec that follows this.
+- 028 was started before and was finished on its branch. The findings of 006 moved to `main`, its scripts to
+  `research/006-probe-exporter-save`. 026 is the first spec that follows this from the start.
