@@ -24,7 +24,7 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       #18): the signing salt is found and stays local, a signed script runs on the Live III and can be removed cleanly
 - [x] [025 Build and sign a Lua script](specs/025-script-build/) · Phase: Done (2026-12-11, PR #17): `script build`
       checks, signs and writes the `.lua` and `.ini`
-- [ ] 🚧 028 Lua API reference: document first, then try · Phase: Idea (draft on the branch
+- [ ] 🚧 028 Lua API reference: document first, then try · Phase: Review (on the branch
       `spec/028-lua-api-reference`): functions, arguments and what is known about them, from the help texts in the
       program, the code, a runtime dump and own tests; later offered to the community
 - [ ] ⏸ [006 Probe: `mpc.exporter`, `project.Save` and reading notes](specs/006-probe-exporter-save/) · Phase: Build, on
