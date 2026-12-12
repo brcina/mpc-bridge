@@ -1,5 +1,6 @@
 {
  "dev": {
+  "short": "start, stop and incoming MIDI of your script",
   "about": "The device table. It is a global named after the script file, not `dev`. The `Handle…` and `On…` functions are written by the script; the MPC calls them.",
   "text": {
    "HandleMIDICC": "Called for a mapped controller message. The arguments arrive as channel, controller number, value; the program names the last two like those of a note.",
@@ -24,6 +25,7 @@
   }
  },
  "dev.midiOut": {
+  "short": "send MIDI to your controller",
   "about": "Sends MIDI to the device of the script. `outputIndex` counts the `output=` lines of the `.ini`; an index that does not exist is ignored.",
   "text": {
    "SendMIDICC": "Controller message, value 0 to 127.",
@@ -33,6 +35,7 @@
   }
  },
  "dev.clipMatrixAperture": {
+  "short": "your own window on the clip matrix",
   "about": "The window of this script on the clip matrix. It follows the window on the MPC screen until `SetFollowsTUI(false)`. Only one script window can be drawn on the screen at a time.",
   "text": {
    "ActiveMatrix": "`Normal` or `Master`. Writable only while the window does not follow the screen.",
@@ -87,6 +90,7 @@
   }
  },
  "dev.clipMatrixAperture.trackProperties[i]": {
+  "short": "one column of the window",
   "about": "One entry per window column.",
   "text": {
    "Colour": "Track colour.",
@@ -97,6 +101,7 @@
   }
  },
  "dev.clipMatrixAperture.sceneProperties[i]": {
+  "short": "one row of the window",
   "about": "One entry per window row.",
   "text": {
    "Colour": "Row colour.",
@@ -107,6 +112,7 @@
   }
  },
  "dev.timer": {
+  "short": "call your script again and again",
   "about": "Calls `HandleTimer` of the device table again and again. The only trigger that works without a MIDI device.",
   "text": {
    "Now": "Clock in milliseconds since 1970.",
@@ -129,6 +135,7 @@
   }
  },
  "dev.mappings.script": {
+  "short": "choose which MIDI reaches your script",
   "about": "Only what is mapped here reaches the `HandleMIDI…` functions.",
   "text": {
    "AddCCToScript": "Sends a controller to `HandleMIDICC`.",
@@ -141,6 +148,7 @@
   }
  },
  "dev.mappings.pads": {
+  "short": "notes play pads",
   "about": "Lets incoming notes play pads directly.",
   "text": {
    "AddNoteToForcePad": "Note plays a pad of the Force layout.",
@@ -158,6 +166,7 @@
   }
  },
  "dev.mappings.controlSurface": {
+  "short": "MIDI operates buttons of the MPC",
   "about": "Lets incoming MIDI operate buttons of the MPC. `controlKey` is the display name of the control.",
   "text": {
    "AddCCToControl": "Controller operates a button.",
@@ -168,6 +177,7 @@
   }
  },
  "dev.mappings.controlSurface.qlinks": {
+  "short": "controllers move the Q-Links",
   "about": "Lets incoming controllers move the Q-Links.",
   "text": {
    "AddAbsoluteCCToQLink": "The controller value becomes the Q-Link value.",
@@ -192,6 +202,7 @@
   }
  },
  "dev.mappings.tracks.mutes": {
+  "short": "notes mute tracks",
   "text": {
    "AddNoteToTrackMute": "Note toggles the mute of a track.",
    "IsTrackMuteMappedFromNote": "Whether a track mute has a note.",
@@ -199,6 +210,7 @@
   }
  },
  "mpc.tracks": {
+  "short": "everything about a track, by its name",
   "about": "The functions address a track by its **name**, not by a number. Names can occur twice in a project.",
   "text": {
    "Count": "Number of all tracks, normal and master.",
@@ -456,11 +468,13 @@
   }
  },
  "mpc.tracks.normalTracks": {
+  "short": "how many tracks there are",
   "text": {
    "Count": "Number of normal tracks in the project."
   }
  },
  "mpc.tracks.normalTracks[i]": {
+  "short": "one track, by number",
   "about": "Always 128 slots; see `Count` for the ones in use.",
   "text": {
    "Colour": "Track colour.",
@@ -499,11 +513,13 @@
   }
  },
  "mpc.tracks.masterTracks": {
+  "short": "how many master tracks there are",
   "text": {
    "Count": "Number of master tracks in the project."
   }
  },
  "mpc.tracks.masterTracks[i]": {
+  "short": "one master track, by number",
   "text": {
    "Colour": "Track colour.",
    "Mute": "Mute.",
@@ -521,6 +537,7 @@
   }
  },
  "mpc.tracks.currentTrack": {
+  "short": "the selected track",
   "about": "The selected track.",
   "text": {
    "Colour": "Colour, read-only.",
@@ -539,6 +556,7 @@
   }
  },
  "mpc.tracks.currentTrack.currentInstrument": {
+  "short": "its selected instrument",
   "about": "The selected instrument of the selected track, presumably its pad or keygroup.",
   "text": {
    "Index": "Its number.",
@@ -548,6 +566,7 @@
   }
  },
  "mpc.clipMatrix": {
+  "short": "clips by column and row",
   "about": "Clips by column (track) and row. Row 0 is the sequence (arrangement) of the track, the clips start at row 1. `mpc.masterClipMatrix` has the same functions for the master tracks.",
   "text": {
    "AllClipsStopped": "Whether nothing plays.",
@@ -662,6 +681,7 @@
   }
  },
  "mpc.clipMatrix.selectedClip.events": {
+  "short": "write notes and other events into the selected clip",
   "about": "Events of the selected clip. Positions and lengths are in pulses, 960 per quarter note, counted from the start of the clip. An event is a long string that only the MPC can make: the `Create…` functions return it, the others take it and return the changed one. The program text says that `Create…` only makes the string; for `CreateNoteEvent` the community found that it also **inserts** the note. Whether the other `Create…` functions insert is open. `mpc.currentSequence.events` and `mpc.masterClipMatrix.selectedClip.events` have the same functions. No function here returns the notes that are already in a clip.",
   "text": {
    "CreateAudioEvent": "Makes an audio event from a sample file and returns it.",
@@ -739,6 +759,7 @@
   }
  },
  "mpc.clipMatrixAperture": {
+  "short": "the window that the MPC screen shows",
   "about": "The window on the clip matrix that the MPC screen shows. Same meaning as in `dev.clipMatrixAperture`.",
   "text": {
    "BankDown": "Down by whole window heights.",
@@ -780,6 +801,7 @@
   }
  },
  "mpc.sequencer": {
+  "short": "play, record, loop, metronome, playhead",
   "text": {
    "BarBack": "Playhead one bar back.",
    "BarForward": "Playhead one bar forward.",
@@ -835,6 +857,7 @@
   }
  },
  "mpc.sequencer.recorderProperties": {
+  "short": "punch-in",
   "text": {
    "EnablePunchIn": "Turns punch-in on or off.",
    "SetPunchInEndBBP": "End of the punch-in range as bar, beat, pulse.",
@@ -842,6 +865,7 @@
   }
  },
  "mpc.sequencer.arpeggiator": {
+  "short": "arpeggiator",
   "about": "The arpeggiator of the MPC. The values are properties; a script sees only their `Get…` and `Set…` functions.",
   "text": {
    "GetAccentProbability": "How often a note is accented, 0 to 1.",
@@ -865,6 +889,7 @@
   }
  },
  "mpc.sequencer.quantiser": {
+  "short": "timing correction",
   "about": "The timing correction. It only acts while it is enabled.",
   "text": {
    "Enabled": "On or off.",
@@ -877,6 +902,7 @@
   }
  },
  "mpc.currentSequence": {
+  "short": "the selected sequence",
   "about": "The selected sequence.",
   "text": {
    "GetBPM": "Tempo of the sequence.",
@@ -885,6 +911,7 @@
   }
  },
  "mpc.song": {
+  "short": "steps of the current song",
   "about": "The steps of the current song.",
   "text": {
    "Clear": "Removes all steps.",
@@ -898,11 +925,13 @@
   }
  },
  "mpc.controlSurface": {
+  "short": "name of the attached controller",
   "text": {
    "GetAttachedDevice": "Name of the attached control surface, empty if there is none."
   }
  },
  "mpc.controlSurface.<button>": {
+  "short": "press any other button",
   "about": "Presses buttons of the MPC as if by hand.",
   "text": {
    "DoublePress": "Two quick presses.",
@@ -926,11 +955,13 @@
   }
  },
  "mpc.controlSurface.qlinks": {
+  "short": "how many Q-Links there are",
   "text": {
    "GetNumQLinks": "Number of Q-Links."
   }
  },
  "mpc.controlSurface.qlinks[i]": {
+  "short": "one Q-Link",
   "text": {
    "GetPosition": "Knob position, 0 to 127.",
    "GetValue": "Value of the target in its own unit.",
@@ -954,6 +985,7 @@
   }
  },
  "mpc.controlSurface.dataDial": {
+  "short": "data dial",
   "text": {
    "DoublePress": "Two quick presses.",
    "Hold": "Holds the dial until `Release`.",
@@ -963,6 +995,7 @@
   }
  },
  "mpc.controlSurface.pads": {
+  "short": "pads of the current bank",
   "about": "Pads 1 to 16 of the current bank; the `…Virtual` functions count 1 to 64 over the banks.",
   "text": {
    "CurrentBank": "Selected pad bank.",
@@ -1023,11 +1056,13 @@
   }
  },
  "mpc.controlSurface.pads[i]": {
+  "short": "one pad",
   "text": {
    "Colour": "Colour of the pad."
   }
  },
  "mpc.controlSurface.touchStrip": {
+  "short": "touch strip",
   "text": {
    "Hold": "Puts a finger on the strip at `where` and leaves it there.",
    "Move": "Moves the finger to `where`.",
@@ -1035,6 +1070,7 @@
   }
  },
  "mpc.controlSurface.stepSequencer": {
+  "short": "the 16 step buttons",
   "about": "The 16 step buttons.",
   "text": {
    "GetCurrentMode": "Mode of the step buttons.",
@@ -1047,6 +1083,7 @@
   }
  },
  "mpc.force.<button>": {
+  "short": "press any other button",
   "about": "The buttons of the Akai Force. Whether one does anything on another model is open.",
   "text": {
    "DoublePress": "Two quick presses.",
@@ -1056,6 +1093,7 @@
   }
  },
  "mpc.force.pads": {
+  "short": "pads",
   "about": "The pads of the Akai Force.",
   "text": {
    "IsPressed": "Whether the pad is held.",
@@ -1068,11 +1106,13 @@
   }
  },
  "mpc.force.qlinks": {
+  "short": "how many Q-Links there are",
   "text": {
    "GetNumQLinks": "Number of Q-Links."
   }
  },
  "mpc.force.qlinks[i]": {
+  "short": "one Q-Link",
   "text": {
    "GetPosition": "Knob position, 0 to 127.",
    "GetValue": "Value of the target in its own unit.",
@@ -1085,11 +1125,13 @@
   }
  },
  "mpc.force.crossfader": {
+  "short": "crossfader",
   "text": {
    "Move": "Moves the crossfader to a position."
   }
  },
  "mpc.force.dataDial": {
+  "short": "data dial",
   "text": {
    "DoublePress": "Two quick presses.",
    "Hold": "Holds the dial until `Release`.",
@@ -1099,6 +1141,7 @@
   }
  },
  "mpc.project": {
+  "short": "open, save, import, tempo",
   "text": {
    "AdvanceGlobalAutomationFilterType": "Next automation mode: read, write, off.",
    "BPM": "Tempo.",
@@ -1138,6 +1181,7 @@
   }
  },
  "mpc.engine": {
+  "short": "model, firmware version, quit the app",
   "text": {
    "GetHardwareProduct": "Hardware model.",
    "GetProduct": "Product name.",
@@ -1148,6 +1192,7 @@
   }
  },
  "mpc.engineMode": {
+  "short": "which screen or dialog is open, switch screens",
   "text": {
    "CurrentMode": "Name of the screen that is open.",
    "CurrentPopup": "Name of the open dialog.",
@@ -1178,6 +1223,7 @@
   }
  },
  "mpc.ui": {
+  "short": "show a short message on the screen",
   "text": {
    "ShowTUIFeedback": "Shows two short lines on the screen for a moment."
   },
@@ -1194,6 +1240,7 @@
   }
  },
  "mpc.ui.popups": {
+  "short": "dialogs",
   "about": "The dialogs of the MPC screen.",
   "text": {
    "CloseCurrentPopup": "Closes the open dialog.",
@@ -1203,12 +1250,14 @@
   }
  },
  "mpc": {
+  "short": "device or desktop app?",
   "text": {
    "IsDesktop": "Runs in the desktop app?",
    "IsStandalone": "Runs on a device?"
   }
  },
  "mpc.tui": {
+  "short": "touch the screen",
   "about": "Touches on the screen, in screen coordinates.",
   "text": {
    "MouseDown": "Finger down.",
@@ -1217,6 +1266,7 @@
   }
  },
  "mpc.commandManager": {
+  "short": "undo and redo",
   "about": "The undo history.",
   "text": {
    "CanRedo": "Whether there is something to redo.",
@@ -1229,6 +1279,7 @@
   }
  },
  "mpc.features": {
+  "short": "which optional features this MPC has",
   "about": "Which optional features this MPC has.",
   "text": {
    "CVModulationFeatureEnabled": "CV modulation.",
@@ -1239,6 +1290,7 @@
   }
  },
  "mpc.exporter": {
+  "short": "render audio; 💥 crashes the app",
   "about": "Renders **audio**, no MIDI. Relative paths start in the folder of the script. The settings are said to be ignored in favour of defaults (16 bit). There is no known way to make an `ExportSettings` object in Lua, and the argument is not checked: without it the app crashes. **Do not call these from a script.**",
   "text": {
    "ExportClip": "Renders one clip of a track to a file. An unknown track name is an error.",
@@ -1273,6 +1325,7 @@
   }
  },
  "mpc.samples": {
+  "short": "samples of the project",
   "about": "The samples of the project.",
   "text": {
    "AddSample": "Loads a sample file under a name.",
@@ -1283,6 +1336,7 @@
   }
  },
  "ScriptableFileHandler": {
+  "short": "read, write and delete files",
   "about": "Reads and writes files. `mpc.filesystem`, where it would belong, holds only `Help` for a script on 3.10.1.12 (tested 2026-12-11), so these functions are out of reach.",
   "text": {
    "Delete": "Deletes a file or folder for good.",
@@ -1292,18 +1346,30 @@
   }
  },
  "ScriptableControlSurfaceWrapper": {
+  "short": "type of the control surface",
   "text": {
    "SetTypeTo": "Switches the type of the control surface."
   }
  },
  "ScriptableEngineMode": {
+  "short": "set the screen",
   "text": {
    "SetCurrentMode": "Sets the screen. Scripts see `RequestModeChange` instead."
   }
  },
  "unknown": {
+  "short": "compare two states of the app",
   "text": {
    "DiffStates": "Compares two states of the app."
   }
+ },
+ "mpc.masterClipMatrix": {
+  "short": "the same for the master tracks"
+ },
+ "mpc.masterClipMatrix.selectedClip.events": {
+  "short": "events of the selected master clip"
+ },
+ "mpc.currentSequence.events": {
+  "short": "its events"
  }
 }
