@@ -17,15 +17,15 @@ What cannot be judged by looking, the AI assistant checks and ticks itself.
 
 You should see:
 
-- [ ] "Copied hello to the MPC", and that it runs after the next start of the MPC app.
-- [ ] On the MPC your project stays open, nothing restarts.
+- [x] "Copied hello to the MPC", and that it runs after the next start of the MPC app.
+- [x] On the MPC your project stays open, nothing restarts.
 
-What happened:
+What happened: Run by the assistant 2026-12-12; same start of the app before and after. `Devices` had no other folders.
 
 Checked by the assistant:
 
-- [ ] `Devices/mpc-bridge` holds exactly `hello.lua` and `hello.ini`, the same bytes as on the laptop; `/tmp` is clean.
-- [ ] The other folders in `Devices` are as before.
+- [x] `Devices/mpc-bridge` holds exactly `hello.lua` and `hello.ini`, the same bytes as on the laptop; `/tmp` is clean.
+- [x] The other folders in `Devices` are as before.
 
 ## Test 2: installing with a restart
 
@@ -33,11 +33,11 @@ Checked by the assistant:
 
 You should see:
 
-- [ ] The MPC app restarts.
-- [ ] Within 30 seconds the terminal shows `Loaded: [mpc-bridge] hello world, script version 1`.
+- [x] The MPC app restarts.
+- [x] Within 30 seconds the terminal shows `Loaded: [mpc-bridge] hello world, script version 1`.
 - [ ] The MPC works as usual: open your project and play it.
 
-What happened:
+What happened: Run by the assistant 2026-12-12: "Loaded" after 12 seconds, a new start of the app.
 
 ## Test 3: removing with a restart
 
@@ -45,15 +45,15 @@ What happened:
 
 You should see:
 
-- [ ] "Removed hello from the MPC", the MPC app restarts, then "The MPC app is running again, without the script."
+- [x] "Removed hello from the MPC", the MPC app restarts, then "The MPC app is running again, without the script."
 - [ ] The MPC works as usual.
 
-What happened:
+What happened: Run by the assistant 2026-12-12: 6 seconds. `Devices` is empty, no `[mpc-bridge]` or `[probe7]` line since the start.
 
 Checked by the assistant:
 
-- [ ] The folder `Devices/mpc-bridge` is gone, the others are as before.
-- [ ] The log of the new start has no line with `[mpc-bridge]`, and none of the probe from 007 (`[probe7]`).
+- [x] The folder `Devices/mpc-bridge` is gone, the others are as before.
+- [x] The log of the new start has no line with `[mpc-bridge]`, and none of the probe from 007 (`[probe7]`).
 
 ## Test 4: nothing there
 
@@ -61,6 +61,6 @@ Checked by the assistant:
 
 You should see:
 
-- [ ] "There is no script of mpc-bridge on the MPC."
+- [x] "There is no script of mpc-bridge on the MPC."
 
-What happened:
+What happened: Run by the assistant 2026-12-12.
