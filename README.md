@@ -266,6 +266,7 @@ npm test            # tests
 npm run typecheck   # type check
 npm run docs        # regenerate docs/assistant-interface.md after changing texts in src/mcp.ts
 npm run lua-api     # regenerate docs/lua-api/reference.md after changing notes.json or api.json
+npm run new-spec    # next free spec number; with "-- short-title" it creates the spec folder
 ```
 
 Workflow (specs, ADRs), conventions and rules for contributions: [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -300,9 +301,10 @@ mpc-bridge/
 │  ├─ wav.ts       WAV header → rate and frames
 │  ├─ script.ts    build and sign a Lua device script
 │  └─ cli.ts       command line
-├─ scripts/        builds generated documents: npm run docs, npm run lua-api
+├─ scripts/        generated documents (npm run docs, npm run lua-api), new specs (npm run new-spec)
 │  ├─ docs/        docs/assistant-interface.md from the tool texts
-│  └─ lua-api/     the Lua API reference: *.py read it from the MPC program, reference.ts builds the document
+│  ├─ lua-api/     the Lua API reference: *.py read it from the MPC program, reference.ts builds the document
+│  └─ specs/       next spec number and folder from the template
 ├─ test/           node:test, fixtures/ with real projects
 ├─ specs/          one folder per piece of work: requirements, design
 ├─ docs/adr/       architecture decisions

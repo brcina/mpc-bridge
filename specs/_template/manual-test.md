@@ -1,9 +1,8 @@
 # NNN Manual test
 
-What to try by hand before this is merged. Tick what works. If something does not, leave it open and write down what
-happened; a few words are enough.
-
-What cannot be judged by looking, the AI assistant checks and ticks itself.
+What is tried by hand before this is merged: what to do and what should be seen, in order. The user and the AI
+assistant go through it together. Nothing is ticked or written here; the result goes into "Outcome" of
+[requirements.md](requirements.md).
 
 ## Before you start
 
@@ -15,10 +14,8 @@ What cannot be judged by looking, the AI assistant checks and ticks itself.
 
 You should see:
 
-- [ ] …
+- …
 
-What happened:
+The assistant checks:
 
-Checked by the assistant:
-
-- [ ] …
+- …

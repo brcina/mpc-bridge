@@ -31,12 +31,17 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       (research, 2026-12-12): `project.Save(filepath)` writes the current, unsaved state to a second file and leaves the
       open project alone; a script cannot read notes; the exporter gives audio only and crashes the app. Scripts for
       007 and 030 in its `tools/`
-- [ ] [026 Deploy and remove a Lua script](specs/026-script-deploy/) · Phase: Idea (draft, not reviewed)
 - [x] ~~[027 Reverse-engineer the export settings from the MPC binary](specs/027-exporter-binary-analysis/)~~ · Closed
       without a build (2026-12-12), replaced by 028 (028/D11)
-- [ ] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Idea, next; first
-      command: save a copy for the assistant to read (006)
+- [ ] [026 Deploy and remove a Lua script](specs/026-script-deploy/) · Phase: Build 🚧; copying and removing only, the salt is 032
+- [ ] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Idea, after 026; the check
+      on the device (2026-12-12) showed that a script can read a command file; first command: save a copy for the
+      assistant to read (006)
 - [ ] [008 Write notes into clips](specs/008-write-notes/) · Phase: Idea
+- [ ] [031 Load test: our changes do not disturb the MPC](specs/031-load-test/) · Phase: Idea (2026-12-12): repeated after
+      changes to our script and after firmware updates; first run after 008 (user: writing notes matters more for daily use)
+- [ ] [032 Read the signing salt from the MPC with a command](specs/032-read-salt/) · Phase: Idea (split off from 026,
+      2026-12-12): needed at the latest when a firmware changes the salt
 
 ## Later
 
@@ -127,6 +132,9 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 
 ### Unsorted
 
+- [ ] Write a part as a file instead of note by note: `LoadTrack` and `LoadSequence` of the Lua API load `.xtk` and `.sxq`
+      files, and the app also knows `.mid` and `.mpcpattern`. Could take one undo step, or change notes that are already
+      there. Nothing tried. Look at it when 007 and 008 run, as an improvement. (User, 2026-12-12)
 - [ ] Two tracks with the same name: which one do the functions of `mpc.tracks` reach, which want a name? Unknown.
       Device check the next time a script is installed anyway: two tracks of one name, read and set the colour by name.
       (User review of 028, 2026-12-12)

@@ -14,7 +14,8 @@
     "format": "prettier --write \"**/*.md\"",
     "format:check": "prettier --check \"**/*.md\"",
     "docs": "node scripts/docs.ts",
-    "lua-api": "node scripts/lua-api.ts"
+    "lua-api": "node scripts/lua-api.ts",
+    "new-spec": "node scripts/new-spec.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
