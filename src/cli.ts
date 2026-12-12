@@ -105,16 +105,6 @@ function printView(io: Io, source: { line: string }, result: ViewResult): void {
   io.stdout(`${source.line}\n${result.text}\n`);
 }
 
-/** Problems with a script, worded for the user, end with exit code 1. */
-async function scriptStep<T>(step: () => T | Promise<T>): Promise<T> {
-  try {
-    return await step();
-  } catch (err) {
-    if (err instanceof ScriptError) throw new Exit(1, err.message);
-    throw err;
-  }
-}
-
 const RESTART_NOTE = "Restarting closes the open project, so save first:";
 
 /** The command tree; a new one per run, since commander keeps parse state. */
@@ -225,15 +215,13 @@ function buildProgram(deps: Deps, io: Io): Command {
     .option("--out <folder>", "where the signed pair is written", "build")
     .option("--salt-file <file>", "file with the salt (default: MPC_SALT, else the salt file in the config folder)")
     .action(async (source: string, o: { out: string; saltFile?: string }) => {
-      const r = await scriptStep(() =>
-        buildScript({
-          source,
-          outDir: o.out,
-          saltFile: o.saltFile,
-          env: deps.env,
-          syntaxCheck: deps.syntaxCheck,
-        }),
-      );
+      const r = buildScript({
+        source,
+        outDir: o.out,
+        saltFile: o.saltFile,
+        env: deps.env,
+        syntaxCheck: deps.syntaxCheck,
+      });
       r.warnings.forEach((w) => io.stderr(`${w}\n`));
       io.stdout(`Built ${r.luaPath} (${r.bytes} bytes) and ${r.iniPath}\nchecksum ${r.checksum}\n`);
     });
@@ -243,9 +231,9 @@ function buildProgram(deps: Deps, io: Io): Command {
     .argument("<name.lua>", "the .lua file that script build wrote, with its .ini next to it")
     .option("--restart", "restart the MPC app so that the script runs; closes the open project")
     .action(async (file: string, o: { restart?: boolean }) => {
-      const built = await scriptStep(() => readBuiltScript(file));
+      const built = readBuiltScript(file);
       const config = loadConfig(deps.env);
-      await scriptStep(() => deployScript(deps.run, config, built));
+      await deployScript(deps.run, config, built);
       if (!o.restart) {
         io.stdout(
           `Copied ${built.name} to the MPC. It runs after the next start of the MPC app.\n${RESTART_NOTE} mpc-bridge script deploy ${/^[\w./-]+$/.test(file) ? file : shellQuote(file)} --restart\n`,
@@ -253,7 +241,7 @@ function buildProgram(deps: Deps, io: Io): Command {
         return;
       }
       io.stdout(`Copied ${built.name} to the MPC. Restarting the MPC app ...\n`);
-      io.stdout(`Loaded: ${await scriptStep(() => restartWithScript(deps.run, config))}\n`);
+      io.stdout(`Loaded: ${await restartWithScript(deps.run, config)}\n`);
     });
   script
     .command("remove")
@@ -261,7 +249,7 @@ function buildProgram(deps: Deps, io: Io): Command {
     .option("--restart", "restart the MPC app so that the script stops; closes the open project")
     .action(async (o: { restart?: boolean }) => {
       const config = loadConfig(deps.env);
-      const name = await scriptStep(() => removeScript(deps.run, config));
+      const name = await removeScript(deps.run, config);
       const removed =
         name === undefined
           ? "There is no script of mpc-bridge on the MPC."
@@ -278,7 +266,7 @@ function buildProgram(deps: Deps, io: Io): Command {
         return;
       }
       io.stdout(`${removed} Restarting the MPC app ...\n`);
-      await scriptStep(() => restartWithoutScript(deps.run, config));
+      await restartWithoutScript(deps.run, config);
       io.stdout("The MPC app is running again, without the script.\n");
     });
 
@@ -310,6 +298,11 @@ export async function runCli(argv: string[], deps: Deps, io: Io): Promise<number
     if (err instanceof Exit) {
       io.stderr(err.message + "\n");
       return err.code;
+    }
+    // a problem with a script, already worded for the user
+    if (err instanceof ScriptError) {
+      io.stderr(err.message + "\n");
+      return 1;
     }
     const known = err instanceof FetchFailure ? err.error : localError(err);
     if (known) {

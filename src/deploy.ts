@@ -120,7 +120,10 @@ async function ask(run: SshRunner, config: Config, script: string): Promise<{ wo
   return { word, rest };
 }
 
-const PROBLEMS: Record<string, string> = {
+/** Answer words of the scripts above that mean a failure. */
+type Failure = "NOFOLDER" | "BADSUM" | "NOTWRITTEN" | "SILENT" | "CRASHED" | "DOWN";
+
+export const PROBLEMS: Record<Failure, string> = {
   NOFOLDER: `No "MPC Documents" folder on the internal drive of the MPC.`,
   BADSUM: "The copy on the MPC is damaged, nothing was changed. Try again.",
   NOTWRITTEN: "The script could not be written to the drive of the MPC. No script is installed now.",
@@ -129,7 +132,9 @@ const PROBLEMS: Record<string, string> = {
   DOWN: `The MPC app did not come back within ${WAIT_SECONDS} seconds.`,
 };
 
-const problem = (word: string) => new ScriptError(PROBLEMS[word] ?? `Unexpected answer from the MPC: "${word}".`);
+const isFailure = (word: string): word is Failure => word in PROBLEMS;
+const problem = (word: string) =>
+  new ScriptError(isFailure(word) ? PROBLEMS[word] : `Unexpected answer from the MPC: "${word}".`);
 
 /** Replaces whatever script of ours is installed. Takes effect at the next start of the app. */
 export async function deployScript(run: SshRunner, config: Config, script: BuiltScript): Promise<void> {

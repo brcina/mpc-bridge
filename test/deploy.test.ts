@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { runCli } from "../src/cli.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
+import { installScript, prepareScript, PROBLEMS, restartScript, uninstallScript } from "../src/deploy.ts";
 import type { SshRunner } from "../src/ssh.ts";
 import { fail, tempEnv } from "./helpers.ts";
 
@@ -109,6 +110,20 @@ function put(mpc: FakeDevice, path: string, content = "old"): void {
 const ls = (mpc: FakeDevice, path: string) =>
   existsSync(join(mpc.root, path)) ? readdirSync(join(mpc.root, path)).sort() : undefined;
 
+test("026: every answer word of the scripts is a success or has a message", () => {
+  const script = { name: "hello", lua: LUA, ini: Buffer.from("x") };
+  const texts = [
+    prepareScript(),
+    installScript(script),
+    uninstallScript(),
+    restartScript("script"),
+    restartScript("app"),
+  ];
+  const words = new Set(texts.flatMap((t) => [...t.matchAll(/echo "?([A-Z]+)/g)].map((m) => m[1] ?? "")));
+  const successes = ["OK", "NONE", "REMOVED", "LOADED", "UP"];
+  assert.deepEqual([...words].sort(), [...successes, ...Object.keys(PROBLEMS)].sort());
+});
+
 test("026/D1, D3: a first deploy copies both files unchanged, restarts nothing and says what a restart does", async () => {
   const mpc = device();
   const file = built();
@@ -187,7 +202,6 @@ test("026/D6: a drive that cannot be written leaves no script and says so", asyn
 test("026: a script for the MPC that is cut off on its way does nothing", async () => {
   const mpc = device();
   put(mpc, `${OURS}/old.lua`);
-  const { uninstallScript } = await import("../src/deploy.ts");
   const text = uninstallScript({ documents: join(mpc.root, "nvme/MPC Documents"), staging: join(mpc.root, STAGING) });
   for (let n = 0; n < text.length - "main\n".length; n += 7) spawnSync("sh", ["-s"], { input: text.slice(0, n) });
   assert.deepEqual(ls(mpc, OURS), ["old.lua"]);
