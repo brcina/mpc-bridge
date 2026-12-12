@@ -69,6 +69,7 @@ One term = one meaning, in conversations, specs and code. Code names in `backtic
 | **Controller script** | Lua script (`.ini` + `.lua`) in `MPC Documents/Devices`, runs inside MPC. Only with a valid checksum. |
 | **Checksum / salt**   | `sha256(lua ‖ salt)`; the salt stays on the device (ADR 0005).                                        |
 | **Copy**              | The open project as the script saves it to `/tmp` on the MPC, unsaved changes included (spec 007).    |
+| **Local copy**        | The one `.xpj` per project kept on the computer, fetched from the saved file or the AutoSave.         |
 | **Command file**      | File the computer writes on the MPC and the script reads once a second (spec 007).                    |
 | **Unsaved project**   | Open project that was never saved: no name and no file on the drives, read from a copy only.          |
 

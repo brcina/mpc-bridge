@@ -108,6 +108,12 @@ test("007/D9: once CurrentProject was written again, the copy is gone", async ()
   assert.equal(await t.line(), "Source: MPC · Berlin-35 · saved 2026-11-28 11:21 (2 days ago) · drive 1 · no copy: MPC is playing");
 });
 
+test("007/D9: a project loaded between discovery and the save: the copy is not used", async () => {
+  const t = setup();
+  t.world.answer = ok(copyStream(xpj, START, 999));
+  assert.match(await t.line(), /· saved .* · no copy: saving failed$/);
+});
+
 test("007/D6: without a new copy the newest of copy and saved file, with the reason", async () => {
   const t = setup();
   await t.line();

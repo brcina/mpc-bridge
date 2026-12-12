@@ -1,7 +1,9 @@
+import type { NoCopy } from "./channel.ts";
+
 export type FetchError =
   | { kind: "config"; file: string; problem: string }
   | { kind: "notFound"; name: string; similar: string[] }
-  | { kind: "noUnsavedCopy"; reason: string }
+  | { kind: "noUnsavedCopy"; reason: NoCopy }
   | { kind: "openNotFound"; name: string }
   | { kind: "offline"; host: string }
   | { kind: "hostKey"; host: string }
