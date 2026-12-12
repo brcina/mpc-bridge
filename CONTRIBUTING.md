@@ -171,6 +171,9 @@ artificially small).
    git diff <commit> spec/NNN-name -- . ':!specs' ':!ROADMAP.md' | difit  # only what changed since a commit
    ```
 
+   What was settled about a comment is not shown to the user again: the assistant makes the change, runs the checks and
+   goes on. Only a really large change, or one the user asks to see, gets another round in difit.
+
 6. Pull request, after asking the user. Only when every step of `manual-test.md` has passed and every acceptance
    criterion is ticked; what does not apply is named with the reason. The same commit round fills in "Outcome" and the
    phase in `ROADMAP.md`.
