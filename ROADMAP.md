@@ -4,7 +4,8 @@ Order and status of all work. Each entry links its spec folder in [`specs/`](spe
 Phases: Idea → Requirements → Design → Ready → Build → Review → Done ([CONTRIBUTING.md](CONTRIBUTING.md#workflow)).
 
 **Ready** means: nothing left to decide. Once the user starts the build, it runs without further input up to the
-manual test. ✅ marks these entries. 🚧 marks the entry being worked on now.
+manual test. ✅ marks these entries. 🚧 marks the entry being worked on now, ⏸ an entry on
+hold.
 
 ## Now (v1)
 
@@ -23,19 +24,21 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       #18): the signing salt is found and stays local, a signed script runs on the Live III and can be removed cleanly
 - [x] [025 Build and sign a Lua script](specs/025-script-build/) · Phase: Done (2026-12-11, PR #17): `script build`
       checks, signs and writes the `.lua` and `.ini`
-- [ ] 🚧 [006 Probe: `mpc.exporter`, `project.Save` and reading notes](specs/006-probe-exporter-save/) · Phase: Build
-      (device runs, on the branch `spec/006-probe-exporter-save`)
+- [ ] 🚧 028 Lua API reference: document first, then try · Phase: Idea (draft on the branch
+      `spec/028-lua-api-reference`): functions, arguments and what is known about them, from the help texts in the
+      program, the code, a runtime dump and own tests; later offered to the community
+- [ ] ⏸ [006 Probe: `mpc.exporter`, `project.Save` and reading notes](specs/006-probe-exporter-save/) · Phase: Build, on
+      hold until 028 gives the arguments (on the branch `spec/006-probe-exporter-save`)
   - [x] Stage 1, read-only: API names listed, a timer works as trigger, no way found to read notes from a script
-  - [x] `ExportSequence()` without arguments crashes the app; `project.Save()` without arguments returns `false` and
-        writes nothing
+  - [x] The exporter writes audio, not MIDI; `ExportSequence` and `ExportSong` crash the app, because a script cannot
+        create the settings object they expect
+  - [x] `project.Save()` without arguments returns `false` and writes nothing
   - [x] The Save button can be pressed by a script; it opens the save dialog, which still needs a confirmation
-  - [x] Parameters found in the help texts of the program; the exporter writes audio, not MIDI
-  - [ ] `ExportSong` with a path (script ready)
   - [ ] `project.Save` with a path: the current state as a second file without writing over the project?
   - [ ] Recommendation for 007 to 009, review, PR
 - [ ] 026 Deploy and remove a Lua script · Phase: Idea (draft on the branch `spec/026-script-deploy`, not reviewed)
-- [ ] 027 Reverse-engineer the export settings from the MPC binary · Phase: Idea, on hold (draft on the branch
-      `spec/027-exporter-binary-analysis`); probably not needed, 006 found the parameters in the help texts
+- [ ] ⏸ 027 Reverse-engineer the export settings from the MPC binary · Phase: Idea (draft on the branch
+      `spec/027-exporter-binary-analysis`), to be merged into 028
 - [ ] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Idea
 - [ ] [008 Write notes into clips](specs/008-write-notes/) · Phase: Idea
 
