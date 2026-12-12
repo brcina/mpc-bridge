@@ -90,7 +90,7 @@ Settled by 006: never on a schedule, not while the MPC plays or records, not whi
 
 ## Requirements
 
-_Grill phase and requirements review done, not yet approved._
+_Approved by the user 2026-12-12._
 
 **Decisions**
 
@@ -146,7 +146,7 @@ _Grill phase and requirements review done, not yet approved._
   the user to save. The tools stay marked as read-only. — _because_ today's instructions rest on the save time, and the
   project of the user is not changed.
 
-**What the user sees** (approved by the user 2026-12-12)
+**What the user sees**
 
 ```text
 Source: MPC · Berlin-35 · copy of 14:02 (just now) · drive 1
