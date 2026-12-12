@@ -33,6 +33,8 @@ export function saveCopy(file: string, bytes: Uint8Array, mtime: number): void {
 export interface ScriptCopy {
   takenAt: number;
   currentMtime: number;
+  /** The start of the MPC app it was taken in. */
+  app: string;
   samples: Record<string, WavInfo | "unreadable"> | null;
 }
 

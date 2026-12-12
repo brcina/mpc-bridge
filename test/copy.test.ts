@@ -31,6 +31,7 @@ interface World {
   currentMtime: number;
   now: number;
   script: boolean;
+  app: string;
   /** What the channel script answers; default: a copy. */
   answer?: SshResult;
   savedMtime: number;
@@ -42,6 +43,7 @@ function setup(over: Partial<World> = {}, config?: object) {
     currentMtime: 100,
     now: START,
     script: true,
+    app: "start-1",
     savedMtime: local(2026, 11, 28, 11, 21),
     ...over,
   };
@@ -64,7 +66,7 @@ function setup(over: Partial<World> = {}, config?: object) {
       if (args.includes("sh")) {
         const files = [{ path: open, mtime: world.savedMtime, size: xpj.length }];
         const listing = listingText(world.current, [["/media/a", ""]], files);
-        return ok(listing + stateLine(world.currentMtime, world.now, world.script));
+        return ok(listing + stateLine(world.currentMtime, world.now, world.script, world.app));
       }
       return ok(xpj);
     },
@@ -106,6 +108,14 @@ test("007/D9: once CurrentProject was written again, the copy is gone", async ()
   t.world.currentMtime = 101;
   t.world.answer = noCopy("playing");
   assert.equal(await t.line(), "Source: MPC · Berlin-35 · saved 2026-11-28 11:21 (2 days ago) · drive 1 · no copy: MPC is playing");
+});
+
+test("007/D9: after a start of the app an older copy is gone, also when CurrentProject stayed", async () => {
+  const t = setup();
+  await t.line();
+  t.world.app = "start-2";
+  t.world.answer = noCopy("playing");
+  assert.match(await t.line(), /· saved .* · no copy: MPC is playing$/);
 });
 
 test("007/D9: a project loaded between discovery and the save: the copy is not used", async () => {
