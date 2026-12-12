@@ -28,6 +28,14 @@ emptied by a restart of the MPC. The sample folders of the largest projects on t
 100 MB. `list` and the project search look only into `Projects/` on the drives (003/D4), so a copy in `/tmp` would not
 show up there.
 
+**What can be measured on the MPC** (seen with the app running, real-time kernel `6.18.44-rt6`, 8 cores). The sound is made
+in threads of its own (`Audio Processin…`, `AudioWorker0` to `3`) with real-time priority 20; the main thread and the
+thread called `scripting` have normal priority. So a script competes with the screen rather than with the sound, unless
+both wait for the same lock. The sound card works in blocks of 128 frames (2.9 ms) and holds 384 for playback (8.7 ms).
+`/proc/asound/card0/pcm0p/sub0/status` shows `trigger_time`, the start of the stream, and `hw_ptr`, which counts on.
+A stream that had to be restarted after a dropout gets a new `trigger_time` (concluded from how ALSA works, not yet
+seen on the device). `/proc/<pid>/task/` gives the processor time of each thread.
+
 ## Research question
 
 Can a script on the Live III read a file that the laptop has just written, again and again, without a MIDI device?
@@ -36,6 +44,29 @@ Can a script on the Live III read a file that the laptop has just written, again
   written over the first, without a restart of the app in between.
 - **No** is: `loadfile` is nil, returns an error for a file that exists, or keeps giving the first content. Then the helper
   program with a virtual MIDI port (below) is next.
+
+### Load test
+
+The second question: does looking for a command every second disturb the device? Measured like other real-time systems:
+the same situation without and with the change, the worst case instead of the average, more load than planned, and a
+long run at the end.
+
+| Run | What runs                                                              | Length |
+| --- | ---------------------------------------------------------------------- | ------ |
+| 1   | Without the script: a demanding project plays                          | 10 min |
+| 2   | With the script, one look per second: the same project plays           | 10 min |
+| 3   | With the script, ten looks per second: the same project plays          | 10 min |
+| 4   | With the script, one look per second: the user works as they always do | 1 h    |
+
+Passed when all of this holds:
+
+- no restart of the audio stream in runs 2 to 4, and the user hears no dropout;
+- the processor time of the audio threads in run 2 is not higher than in run 1 by more than one percentage point of a core;
+- the main thread needs less than one percentage point of a core more in run 2 than in run 1;
+- a single look takes less than 1 ms on average.
+
+If it fails: first look less often or not at all during playback, then the helper program that wakes the script (solution
+ideas). The limits are a proposal, not from a standard.
 
 In the same session, since every installation costs a restart: the open questions on `Save` below.
 
@@ -58,7 +89,18 @@ Settled by 006: never on a schedule, not while the MPC plays or records, not whi
 
 ## Requirements
 
-_Open: outcome of the grill phase._
+_In progress (grill phase)._
+
+**Decisions**
+
+- **D1 The script looks for a command file once a second; nothing else runs on the MPC.** No process of its own, no
+  service. Holds only if the research says yes and the load test passes. — _because_ the other way, a helper program that
+  wakes the script through a virtual MIDI port, runs nothing in between but has to be built and maintained, and more
+  can break. The user prefers nothing that runs all the time, and accepts the look once a second if it is measured to be
+  harmless (2026-12-12).
+- **D2 The script knows a short, fixed list of commands** (at first `ping` and saving a copy); everything that needs
+  thinking happens on the laptop. — _because_ a fault in the script can take the whole app down, and every change to it
+  costs a restart.
 
 ## Solution ideas
 
