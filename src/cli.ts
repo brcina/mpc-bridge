@@ -262,11 +262,15 @@ function buildProgram(deps: Deps, io: Io): Command {
     .action(async (o: { restart?: boolean }) => {
       const config = loadConfig(deps.env);
       const name = await scriptStep(() => removeScript(deps.run, config));
-      if (name === undefined) {
-        io.stdout("There is no script of mpc-bridge on the MPC.\n");
+      const removed =
+        name === undefined
+          ? "There is no script of mpc-bridge on the MPC."
+          : `Removed ${name || "the script folder"} from the MPC.`;
+      if (name === undefined && !o.restart) {
+        io.stdout(`${removed}\n`);
         return;
       }
-      const removed = `Removed ${name || "the script folder"} from the MPC.`;
+      // also restarts when there was nothing to delete: a script removed before runs until the next start
       if (!o.restart) {
         io.stdout(
           `${removed} It stops at the next start of the MPC app; a restart closes the open project, so save first.\n`,
