@@ -33,10 +33,11 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       007 and 030 in its `tools/`
 - [x] ~~[027 Reverse-engineer the export settings from the MPC binary](specs/027-exporter-binary-analysis/)~~ · Closed
       without a build (2026-12-12), replaced by 028 (028/D11)
-- [ ] [026 Deploy and remove a Lua script](specs/026-script-deploy/) · Phase: Idea (draft, not
-      reviewed), next after the short check of 007 on the device; copying and removing only, the salt is 032
-- [ ] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Idea, short
-      check on the device first (can a script read a command file?), then 026, then this; first command: save a copy for the assistant to read (006)
+- [ ] [026 Deploy and remove a Lua script](specs/026-script-deploy/) · Phase: Idea (draft, not reviewed), next; copying
+      and removing only, the salt is 032
+- [ ] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Idea, after 026; the check
+      on the device (2026-12-12) showed that a script can read a command file; first command: save a copy for the
+      assistant to read (006)
 - [ ] [008 Write notes into clips](specs/008-write-notes/) · Phase: Idea
 - [ ] [031 Load test: our changes do not disturb the MPC](specs/031-load-test/) · Phase: Idea (2026-12-12): repeated after
       changes to our script and after firmware updates; first run after 008 (user: writing notes matters more for daily use)

@@ -7,7 +7,23 @@
 The AI assistant writes suggestions (bassline, chords, drum variation) straight into a clip; they are audible
 immediately and can be iterated on.
 
+## Facts (2026-12-12, firmware 3.10.1.12)
+
+Tried with the script of the short check of [007](../007-message-channel-to-script/requirements.md), in a new project that
+was never saved, on a plugin track with a piano, nothing playing.
+
+- **A script can make a clip and write notes into it.** `CreateClip(column, row)` with the selected slot made a clip of
+  four bars. Four calls of `CreateNoteEvent(note, pulse, velocity, length, probability)` wrote four notes. The user saw
+  and heard them, and a saved copy holds exactly the values given.
+- **Velocity is 0 to 1** (0.25, 0.5, 0.75, 1.0 are stored as such and shown as 32, 64, 95, 127). Positions and lengths are
+  in pulses, 960 per quarter note. Probability 100 is stored as 100.
+- **Every note is an undo step of its own.** One press of Undo removed the last note only (seen by the user, confirmed in a
+  copy). A bassline with 16 notes would need 16 presses. `mpc.commandManager` has `NumCommands` and `UndoToIndex` (not
+  tried), and `DeleteClip` removes a clip of our own as a whole (used by the community).
+
 ## Open questions
+
+- How does the user get rid of a suggestion in one go, when Undo takes one note at a time?
 
 - Where do suggestions go: new clip in a new scene, a dedicated "AI" track, or freely selectable?
 - How much may be written at once: one clip, several tracks, a whole scene?

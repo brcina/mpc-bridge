@@ -677,6 +677,18 @@
      "device": "MPC Live III",
      "firmware": "3.10.1.12"
     }
+   ],
+   "CreateClip": [
+    {
+     "call": "CreateClip(3, 3)",
+     "result": "Clip of four bars in the empty, selected slot.",
+     "status": "ok",
+     "by": "mpc-bridge",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12",
+     "date": "2026-12-12",
+     "spec": "007"
+    }
    ]
   }
  },
@@ -686,7 +698,7 @@
   "text": {
    "CreateAudioEvent": "Makes an audio event from a sample file and returns it.",
    "CreateInstrumentAutomationEvent": "Makes an automation point for a pad or keygroup and returns it.",
-   "CreateNoteEvent": "Adds a note to the selected clip and returns it. Velocity presumably 0 to 1 as in `SetNoteVelocity`; the range of `probability` is not known.",
+   "CreateNoteEvent": "Adds a note to the selected clip and returns it. Velocity from 0 to 1, `probability` presumably in percent.",
    "CreateProgramAutomationEvent": "Makes an automation point for the program and returns it.",
    "CreateSequenceTempoChangeEvent": "Makes a tempo change and returns it.",
    "CreateTrackAutomationEvent": "Makes an automation point for the track and returns it.",
@@ -745,6 +757,16 @@
      "by": "open-mpc force-link",
      "device": "MPC Live III",
      "firmware": "3.10.1.8"
+    },
+    {
+     "call": "CreateNoteEvent(60, 0, 0.25, 240, 100)",
+     "result": "Adds the note; velocity is 0 to 1 and probability 100 is stored as 100. Every note is an undo step of its own.",
+     "status": "ok",
+     "by": "mpc-bridge",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12",
+     "date": "2026-12-12",
+     "spec": "007"
     }
    ],
    "DeleteEvent": [
@@ -1177,6 +1199,16 @@
      "firmware": "3.10.1.12",
      "date": "2026-12-12",
      "spec": "006"
+    },
+    {
+     "call": "Save(\"/tmp/x.xpj\")",
+     "result": "`true` after 0.9 s (47 MB of samples): the memory of the MPC works as a place too. Also saves a project that was never saved.",
+     "status": "ok",
+     "by": "mpc-bridge",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12",
+     "date": "2026-12-12",
+     "spec": "007"
     }
    ],
    "GlobalAutomationFilterType": [

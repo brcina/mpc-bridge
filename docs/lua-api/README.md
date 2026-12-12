@@ -27,6 +27,19 @@ from the program itself. Firmware 3.10.1.12 on an MPC Live III unless noted.
 `print` goes to the journal: `journalctl -u acvs` over SSH. The journal does not survive a restart of the MPC, so copy
 what is needed right away.
 
+## Reading a file
+
+`io` and `os` are missing, but `loadfile` works. With it a script can read data that something else has written, such as a
+command from a computer over SSH (mpc-bridge 007, 3.10.1.12):
+
+```lua
+local chunk = loadfile("/tmp/my-script/command.lua", "t", {})  -- text only, and no names the file could call
+local command = chunk and chunk()                              -- the file says: return { cmd = "ping" }
+```
+
+A look at a missing file takes about 0.01 ms, so a timer can do it every second. Writing is not possible this way;
+`print` and the journal are the way back.
+
 ## Properties
 
 Most state is a property: an object, not the value itself.
@@ -81,7 +94,7 @@ Functions are called with a dot: `mpc.project.Save(path)`.
 - **Saving.** `mpc.controlSurface.save.Press()` opens the save dialog like the button does, and confirming it writes
   over the project. `mpc.project.Save(filepath)` writes the current state to a second file instead and leaves the open
   project alone. It overwrites without asking, so never give it the path of a project that matters.
-- **Velocities** are 0 to 1 in `SetNoteVelocity`, presumably also in `CreateNoteEvent`, and 0 to 127 in MIDI functions.
+- **Velocities** are 0 to 1 in `SetNoteVelocity` and `CreateNoteEvent`, and 0 to 127 in MIDI functions.
 
 ## After a crash
 

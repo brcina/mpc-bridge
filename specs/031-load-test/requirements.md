@@ -12,7 +12,7 @@ during the grill phase of 007 (2026-12-12): the full test was too much before th
 ## Facts
 
 What can be measured is in [007](../007-message-channel-to-script/requirements.md#facts-2026-12-12-firmware-310112-read-only)
-("What can be measured on the MPC"). `measure.sh` on the branch `research/007-command-file` reads it over SSH and ran for
+("What can be measured on the MPC"). [`measure.sh`](../007-message-channel-to-script/tools/README.md) reads it over SSH and ran for
 20 seconds on the device (2026-12-12). What the measuring itself costs was not looked at.
 
 ## Idea of the test

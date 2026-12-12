@@ -20,8 +20,7 @@ without `snd-virmidi`. SysEx would also lose messages with certain bytes (`docs/
 
 **A file may be enough.** `io` and `os` are nil in a script, but `loadfile` belongs to the basic functions of Lua, like
 `print` and `pcall`, which work. It is in the program file, and nothing was found that takes it away from scripts. With
-it, a script could look once a second for a command file that the laptop writes over SSH. **Not proven:** no script has
-called it yet. The way back exists: `print` goes to the journal, and the saved copy is a file.
+it, a script can look once a second for a command file that the laptop writes over SSH. Proven by the short check below. The way back exists: `print` goes to the journal, and the saved copy is a file.
 
 **Room for the copy.** `/tmp` lies in memory (3.9 GB, empty; 5.8 GB of memory available with the app running) and is
 emptied by a restart of the MPC. The sample folders of the largest projects on the device have 470 MB, most have under
@@ -51,21 +50,32 @@ Whether looking for a command every second disturbs the device is measured in a 
 [031](../031-load-test/requirements.md), which is repeated for later changes as well (user, 2026-12-12). 007 is Done
 without it.
 
-### Before the build: the short check
+### Answer of the short check (2026-12-12, firmware 3.10.1.12)
 
-About ten minutes and one restart of the app. It answers the research question and, with the script installed anyway, the
-first two open questions on `Save` below. Without it the whole build would rest on a function that no script has called
-yet.
+**Yes.** One installation of the trial script ([`tools/mailbox`](tools/README.md)), steps in its
+README. What the script did for 008 is recorded [there](../008-write-notes/requirements.md#facts-2026-12-12-firmware-310112).
+
+| Question                                          | Result                                                                                                                |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Does a script read a file the laptop has written? | yes: `loadfile` is there; a second command written over the first was read too, no restart, no MIDI device            |
+| How long from sending to the answer?              | about 1.5 s, with one look per second and the answer read from the journal                                            |
+| What does a look cost?                            | 0.012 ms without a command file, 0.034 ms with one (average of 1000, nothing playing)                                 |
+| Does `Save` accept a path in `/tmp`?              | yes: `true` after 0.9 s for 47 MB with 32 samples; the original and all other files on the drives stayed as they were |
+| Is the copy readable?                             | yes, `overview` and `material` read it like any project                                                               |
+| A project that was never saved?                   | yes: `true` after 0.8 s; the tool itself finds no open project then, since the MPC names none                         |
+| A new project on the MPC?                         | the app ended cleanly and started again, and the script with it; the last command was not repeated                    |
+
+Once a tick came 0.3 s late, in four minutes that included two saves; which of the things done at that time caused it is
+not known.
+
+Not tried: a project with hundreds of megabytes of samples; anything during playback; whether a new project restarts the
+app without our script as well (the user knows it as normal).
 
 ## Open questions
 
-For the device:
-
-- Does `Save` accept a path in `/tmp`?
-- Does saving a copy work for a project that was never saved? There it would help most, since it has no AutoSave.
-- How long does it take for a large project?
 - Do samples of another project stay behind when the same path is used again? Does not matter if the laptop empties the
   folder first.
+- How does the assistant learn the name of a project that was never saved? The copy has the name of the command.
 
 Settled by 006: never on a schedule, not while the MPC plays or records, not while a dialog is open.
 
@@ -76,14 +86,13 @@ _In progress (grill phase)._
 **Decisions**
 
 - **D1 The script looks for a command file once a second; nothing else runs on the MPC.** No process of its own, no
-  service. Holds only if the research says yes, and is looked at again if the load test (031) fails. — _because_ the other way, a helper program that
+  service. The research said yes (2026-12-12); looked at again if the load test (031) fails. — _because_ the other way, a helper program that
   wakes the script through a virtual MIDI port, runs nothing in between but has to be built and maintained, and more
   can break. The user prefers nothing that runs all the time, and accepts the look once a second if it is measured to be
   harmless (2026-12-12).
 - **D2 The script knows a short, fixed list of commands** (at first `ping` and saving a copy); everything that needs
   thinking happens on the laptop. — _because_ a fault in the script can take the whole app down, and every change to it
   costs a restart.
-
 - **D3 (proposed) The assistant saves a copy only when the user asks for the current state** ("look again", "I changed the
   bass"), not on its own for every question. — _because_ saving is heavy work (1.3 s for 30 MB of samples, 006), and the
   saved file or AutoSave is enough for most questions.
@@ -94,11 +103,12 @@ _In progress (grill phase)._
 
 _Input for the design, not binding._
 
-- [ ] First choice, if the research says yes: command file in `/tmp`, read with `loadfile` in text mode and an empty
+- [ ] First choice: command file in `/tmp`, read with `loadfile` in text mode and an empty
       environment, so that it can hold data but call nothing; each command has an id, so that it runs once
-- [ ] Otherwise: small helper on the MPC that opens a virtual ALSA sequencer port ("mpc-bridge"); started over SSH
+- [ ] Only if the load test fails: small helper on the MPC that opens a virtual ALSA sequencer port ("mpc-bridge"); started over SSH
       (aarch64, statically built, or via `package.loadlib` from the script)
 - [ ] With the helper: protocol SysEx with command + data, reply via `SendMIDISysex` (`SetHandleSysex(true)`)
+- [ ] Define `OnUnload` as well as `OnLoad`: without it the journal shows an error when the app ends
 - [ ] Ping/pong test
 
 ## Acceptance criteria
