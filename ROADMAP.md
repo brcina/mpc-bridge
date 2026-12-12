@@ -4,7 +4,8 @@ Order and status of all work. Each entry links its spec folder in [`specs/`](spe
 Phases: Idea → Requirements → Design → Ready → Build → Review → Done ([CONTRIBUTING.md](CONTRIBUTING.md#workflow)).
 
 **Ready** means: nothing left to decide. Once the user starts the build, it runs without further input up to the
-manual test. ✅ marks these entries.
+manual test. ✅ marks these entries. 🚧 marks the entry being worked on now, ⏸ an entry on
+hold.
 
 ## Now (v1)
 
@@ -19,17 +20,37 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 
 ## Then (v2: Lua script on the MPC)
 
-- [ ] [005 Hello World: a signed Lua script runs on the MPC](specs/005-script-signing/) · Phase: Review (device check
-      passed 2026-12-11)
-- [x] [025 Build and sign a Lua script](specs/025-script-build/) · Phase: Done (merged 2026-12-11)
+- [x] [005 Hello World: a signed Lua script runs on the MPC](specs/005-script-signing/) · Phase: Done (2026-12-11, PR
+      #18): the signing salt is found and stays local, a signed script runs on the Live III and can be removed cleanly
+- [x] [025 Build and sign a Lua script](specs/025-script-build/) · Phase: Done (2026-12-11, PR #17): `script build`
+      checks, signs and writes the `.lua` and `.ini`
+- [ ] 🚧 028 Lua API reference: document first, then try · Phase: Review (on the branch
+      `spec/028-lua-api-reference`): functions, arguments and what is known about them, from the help texts in the
+      program, the code, a runtime dump and own tests; later offered to the community
+- [ ] ⏸ [006 Probe: `mpc.exporter`, `project.Save` and reading notes](specs/006-probe-exporter-save/) · Phase: Build, on
+      hold until 028 gives the arguments (on the branch `spec/006-probe-exporter-save`)
+  - [x] Stage 1, read-only: API names listed, a timer works as trigger, no way found to read notes from a script
+  - [x] The exporter writes audio, not MIDI; `ExportSequence` and `ExportSong` crash the app, because a script cannot
+        create the settings object they expect
+  - [x] `project.Save()` without arguments returns `false` and writes nothing
+  - [x] The Save button can be pressed by a script; it opens the save dialog, which still needs a confirmation
+  - [ ] `project.Save` with a path: the current state as a second file without writing over the project?
+  - [ ] Recommendation for 007 to 009, review, PR
 - [ ] [026 Deploy and remove a Lua script](specs/026-script-deploy/) · Phase: Idea (draft, not reviewed)
-- [ ] [006 Probe: `mpc.exporter` and `project.Save`](specs/006-probe-exporter-save/) · Phase: Idea
+- [ ] ⏸ 027 Reverse-engineer the export settings from the MPC binary · Phase: Idea (draft on the branch
+      `spec/027-exporter-binary-analysis`), to be merged into 028
 - [ ] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Idea
 - [ ] [008 Write notes into clips](specs/008-write-notes/) · Phase: Idea
 
 ## Later
 
 - [ ] [009 Live state via Lua (v3)](specs/009-live-state/) · Phase: Idea
+- [ ] [029 Read notes from the running app, without the project file](specs/029-read-notes-from-app/) · Phase: Idea,
+      set aside by the user (2026-12-12): possible with the community addin MPC Clip Bridge; only worth it if 006 finds
+      no way to save a copy
+- [ ] [030 Own list of Lua names, as an exchangeable input of the extraction](specs/030-own-list-of-lua-names/) · Phase:
+      Idea, some day (2026-12-12): `extract.py` (028) reads a names file instead of the community page, and a script of
+      ours can make that file on the MPC; worth it with the next firmware
 - [ ] [010 Mixdown analysis (v4)](specs/010-mixdown-analysis/) · Phase: Idea
 - [ ] [011 Performance on the device](specs/011-performance/) · Phase: Idea
 - [ ] [013 Content-based naming of clips and scenes](specs/013-content-based-naming/) · Phase: Idea
@@ -110,6 +131,13 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 
 ### Unsorted
 
+- [ ] Two tracks with the same name: which one do the functions of `mpc.tracks` reach, which want a name? Unknown.
+      Device check the next time a script is installed anyway: two tracks of one name, read and set the colour by name.
+      (User review of 028, 2026-12-12)
+- [ ] Rename the repo: the name `mpc-bridge` is already used by others and easy to confuse with them. Find a new one,
+      then change the GitHub repo, the command, the package, the config and cache folders (`~/.config/mpc-bridge`,
+      `~/.cache/mpc-bridge`), the MCP entry and the docs in one go. Best before anything is offered to the community
+      (028/D6). (User, 2026-12-12)
 - [ ] The assistant takes the estimate D# minor as the song's key and calls a scene with an unread tag by the scale
       in its name (024 conversation tests, before and after). Ideas: an overview line for an unread scene tag, and a
       stronger "Chromatic: one of seven scales" wording. (2026-12-11)

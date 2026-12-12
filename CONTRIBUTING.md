@@ -1,7 +1,7 @@
 # Contributing
 
 How work on `mpc-bridge` is organised: from an idea to merged code. Why it works this way:
-[ADR 0007](docs/adr/0007-spec-driven-workflow.md).
+[ADR 0007](docs/adr/0007-spec-driven-workflow.md), [ADR 0008](docs/adr/0008-spec-on-main-pr-for-build.md).
 
 ## Setup
 
@@ -20,26 +20,64 @@ files there to try things out.
 ## Workflow
 
 Spec-driven development: every piece of work starts as an idea, becomes requirements, then a design, then code.
-Approving a design does not start the build: specs can be prepared ahead, the build starts on explicit request.
+The same as pictures, to get the overview first: [docs/workflow.md](docs/workflow.md).
 
-```
-idea ──▶ requirements.md ──▶ design.md ──▶ code ──▶ review ──▶ pull request ──▶ merged
-          (grill phase)       (tasks at the end)    (AI review, manual test, user review)
-```
+It has two halves:
 
-| Phase            | What happens                                                                                                                                                             | Result                                    |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
-| **Idea**         | Copy `specs/_template/requirements.md` to `specs/NNN-short-title/requirements.md` (next free number, never reused): goal and open questions. Add a line to `ROADMAP.md`. | `requirements.md` with goal and questions |
-| **Requirements** | Grill phase: work through the open questions until nothing essential is left open. Then the requirements review (below). The user approves.                              | `requirements.md`: what and why           |
-| **Design**       | Derive the technical plan from the requirements. The user approves.                                                                                                      | `design.md`: how, ending with the tasks   |
-| **Ready**        | Requirements and design approved. Nothing happens until the build is explicitly started.                                                                                 | –                                         |
-| **Build**        | On a branch `spec/NNN-short-title`: code and tests against requirements and design, tasks ticked off                                                                     | Code, tests                               |
-| **Review**       | See [Review](#review)                                                                                                                                                    | Pull request, merged by the user          |
-| **Done**         | Findings under "Outcome", deviations written back into the spec, checkbox in `ROADMAP.md`                                                                                | –                                         |
+- **Spec phase, on `main`, without a pull request.** The spec is text; the user reads and edits it in a Markdown editor
+  until they approve it.
+- **Build phase, on a branch, one pull request.** The AI assistant builds on its own; the user comes back in for the
+  manual test, the code review and the merge.
+
+| Phase            | What happens                                                                                                                                                             | Where    | Result                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ----------------------------------------- |
+| **Idea**         | Copy `specs/_template/requirements.md` to `specs/NNN-short-title/requirements.md` (next free number, never reused): goal and open questions. Add a line to `ROADMAP.md`. | `main`   | `requirements.md` with goal and questions |
+| **Requirements** | Grill phase: work through the open questions until nothing essential is left open. Then the requirements review (below). The user [edits and approves](#editing-a-spec). | `main`   | `requirements.md`: what and why           |
+| **Design**       | Derive the technical plan from the approved requirements. The user [edits and approves](#editing-a-spec).                                                                | `main`   | `design.md`: how, ending with the tasks   |
+| **Ready**        | Requirements and design approved. Nothing happens until the user explicitly starts the build, so specs can be prepared ahead.                                            | –        | –                                         |
+| **Build**        | Code and tests against requirements and design, tasks ticked off                                                                                                         | a branch | Code, tests                               |
+| **Review**       | See [Review](#review)                                                                                                                                                    | a branch | Pull request, merged by the user          |
+| **Done**         | Findings under "Outcome", deviations written back into the spec, checkbox in `ROADMAP.md`                                                                                | a branch | –                                         |
+
+The build branch is called `spec/NNN-short-title`. A spec on `main` is not necessarily approved: only its phase in
+`ROADMAP.md` says so.
 
 Shortcuts are fine: small pieces of work may skip the design, pure probes need no long grill phase.
 
+### Editing a spec
+
+Requirements and design go back and forth as files, one round at a time, until the user approves:
+
+1. The assistant writes the file, commits it on `main` and opens it for the user. The commit comes first, so that
+   `git diff` shows exactly what the user changes afterwards.
+2. The user edits the text directly, in any language. A question or note that is not text for the spec gets a line of
+   its own that starts with `> ?`.
+3. When the user says they are finished, the assistant reads the diff, answers every `> ?` line, works the result into
+   the text in English, removes the line and commits. The repo is public, so a `> ?` line is never committed.
+
+The approval is the user's explicit word, not the absence of further notes. The assistant then sets the phase in
+`ROADMAP.md`.
+
+### Research
+
+An optional side trip from the requirements or the design, for a question that thinking and reading cannot settle
+("can the MPC do this at all?", "does this way work?"). Elsewhere this is called a spike.
+
+1. **The question first.** `requirements.md` says what should be found out, and how the answer will be recognised.
+2. **The cheapest source first:** manuals and the web, then a trial on the laptop, the device last.
+3. **The result is the answer, not the code.** It goes into the spec on `main`, with date and firmware, also if it is
+   "does not work". What matters beyond the spec goes into [docs/research.md](docs/research.md).
+4. **Trial code stays on a branch `research/NNN-short-title`** that is not merged. If it is needed later, the build
+   makes it again properly, with tests and review.
+5. **Raw output is saved off the device right away.** The journal of the MPC does not survive a restart; the API dump of
+   006 was lost that way. What may be public goes onto the research branch, the rest stays in a local, ignored folder.
+
+If several specs wait for the answer, the research gets a spec of its own. It ends with the answer and a recommendation,
+without design, build and pull request.
+
 ### Device checks in the grill phase
+
+The most common form of [research](#research): a look at the device, usually without code.
 
 Every decision that rests on how the device behaves (what a setting does, how values combine, what is shown where) is
 checked on the real device during the grill phase, before the requirements are approved, unless the user explicitly
@@ -76,8 +114,8 @@ Introduced with 015 (2026-12-05): 20 findings, 17 real, on a spec that had just 
 
 ### From build to manual test
 
-Once the build is started, the AI assistant works on its own until the manual test: spec check, clarifications
-written into the spec, build, AI review, fixing findings, checking the tests, writing `manual-test.md`. It asks only
+Once the build is started, the AI assistant works on its own until the manual test: branch, spec check, clarifications
+written into the spec (from here on the spec changes on the branch, not on `main`), build, AI review, fixing findings, checking the tests, writing `manual-test.md`. It asks only
 if the scope would change or something would be written on a device. Each step is its own commit (spec
 clarifications, build, review fixes), so the history shows what changed. The user comes back in at the manual test.
 
@@ -157,8 +195,8 @@ and catches contradictions between stacked specs before the build.
 #### Merge rule
 
 GitHub ruleset on `main`: no force pushes, no deletion. Direct pushes are allowed (one-person project, changed
-2026-12-11). A spec still goes through one pull request, merged only when the check `test` (type check, tests,
-Markdown format) is green. Small changes without code (roadmap, docs, typos) go straight to `main`; `test` runs on
+2026-12-11). Code goes through a pull request, one per spec, merged only when the check `test` (type check, tests,
+Markdown format) is green. Everything without code (specs until they are ready, roadmap, docs) goes straight to `main`; `test` runs on
 every push to `main` as well, so a red check shows up there. Whether the manual test is done is not checked by GitHub:
 step 6 is the safeguard.
 
@@ -172,6 +210,7 @@ step 6 is the safeguard.
 | Manual test  | `specs/NNN-title/manual-test.md`         | What to try by hand, and the results.                                                                                    |
 | ADR          | [docs/adr/](docs/adr/README.md)          | A decision that outlives a single spec.                                                                                  |
 | Glossary     | [GLOSSARY.md](GLOSSARY.md)               | Fixed terms.                                                                                                             |
+| Workflow     | [docs/workflow.md](docs/workflow.md)     | This workflow as diagrams. The rules are here, not there.                                                                |
 | Research     | [docs/research.md](docs/research.md)     | Research, rejected paths, device findings.                                                                               |
 | Format       | [docs/xpj-format.md](docs/xpj-format.md) | The `.xpj` file format, verified on the device.                                                                          |
 

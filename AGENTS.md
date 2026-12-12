@@ -15,12 +15,17 @@ applies as well, if present; for anything about this repo, this file and `CONTRI
 What to do depends on the phase:
 
 - **Idea:** run the grill phase with the user, including the device checks (`CONTRIBUTING.md`); record the outcome
-  in `requirements.md`. Then start the requirements review (`CONTRIBUTING.md`), settle its findings with the user,
-  and only then ask for approval.
-- **Requirements** approved: write `design.md`, then let the user review it.
+  in `requirements.md`, on `main`. Then start the requirements review (`CONTRIBUTING.md`), settle its findings with the
+  user, and only then hand the file over for editing and approval.
+- **Requirements** approved: write `design.md`, on `main`, and hand it over in the same way.
+- **Handing over a spec file:** commit, then open it for the user. When they are finished, `git diff` shows their edits.
+  Answer every `> ?` line, work it into the text in English and commit without it. Repeat until the user approves in
+  words ("Editing a spec" in `CONTRIBUTING.md`).
+- **A question that reading cannot settle**, in either phase: "Research" in `CONTRIBUTING.md`. The answer goes into the
+  spec on `main`, trial code stays on `research/NNN-…`, raw output is saved at once.
 - **Ready** (design approved): wait. The build starts only when the user explicitly asks for it.
-- **Ready → Build:** first the spec check with a small model, then build on a branch `spec/NNN-…` (models: see
-  `CONTRIBUTING.md`), tick off the tasks.
+- **Ready → Build:** create the branch `spec/NNN-…` from `main`, run the spec check with a small model, then build
+  (models: see `CONTRIBUTING.md`), tick off the tasks.
 - **Review:** run the AI review from `CONTRIBUTING.md` (a separate agent with only diff, spec and standards, e.g. a
   code-review skill), fix the findings (a fix with new logic gets a short review of that commit, step 4 in
   `CONTRIBUTING.md`), write `manual-test.md` and hand over to the user. After the manual test: tick the acceptance

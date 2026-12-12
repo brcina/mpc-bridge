@@ -1,0 +1,155 @@
+# The workflow in pictures
+
+From an idea to merged code, for people who want the overview first. The rules behind it are in
+[CONTRIBUTING.md](../CONTRIBUTING.md#workflow); if the two differ, the rules count.
+
+Colours in all diagrams: **orange** is the user, **blue** is the AI assistant, **green** is a result,
+**grey** is set aside.
+
+## 1. Bird's-eye view
+
+First the text, then the code. The spec is written on `main`, only the build gets a branch and a pull request.
+
+```mermaid
+flowchart TB
+  subgraph spec["SPEC PHASE · on main, no pull request"]
+    direction LR
+    idea["Idea"] --> req["Requirements<br/>what and why"]
+    req --> okreq{{"User<br/>approves"}}
+    okreq --> design["Design<br/>how"]
+    design --> okdes{{"User<br/>approves"}}
+    okdes --> ready(["Ready"])
+  end
+  subgraph build["BUILD PHASE · on a branch, one pull request"]
+    direction LR
+    go{{"User says<br/>build it"}} --> code["Code, tests,<br/>AI review"]
+    code --> test{{"User tests<br/>by hand"}}
+    test --> review{{"User reviews<br/>the code"}}
+    review --> merge{{"User<br/>merges"}}
+    merge --> done(["Done"])
+  end
+  spec --> build
+
+  classDef user fill:#f59e0b,stroke:#92400e,color:#000
+  classDef ai fill:#3b82f6,stroke:#1e3a8a,color:#fff
+  classDef result fill:#22c55e,stroke:#14532d,color:#000
+  class okreq,okdes,go,test,review,merge user
+  class idea,req,design,code ai
+  class ready,done result
+```
+
+Between "Ready" and "build it" any amount of time can pass. Several specs can be ready and wait.
+
+## 2. Spec phase: how a text gets approved
+
+The same round for `requirements.md` and then for `design.md`, as often as needed.
+
+```mermaid
+flowchart TB
+  write["Write the file,<br/>commit on main,<br/>open it in the editor"] --> read["Read and edit.<br/>Questions as a line with > ?"]
+  read --> ok{"Approved?"}
+  ok -- "not yet" --> work["Read the changes,<br/>answer every > ? line,<br/>commit"]
+  work --> read
+  ok -- "yes" --> next(["Next phase<br/>in ROADMAP.md"])
+
+  classDef user fill:#f59e0b,stroke:#92400e,color:#000
+  classDef ai fill:#3b82f6,stroke:#1e3a8a,color:#fff
+  classDef result fill:#22c55e,stroke:#14532d,color:#000
+  class read,ok user
+  class write,work ai
+  class next result
+```
+
+Before the user reads the requirements, both go through the open questions together (grill phase), and a second AI
+looks for contradictions and gaps.
+
+## 3. Research: the optional side trip
+
+Only if a question cannot be settled by thinking. It can start from the requirements or from the design, and it always
+comes back with an answer.
+
+```mermaid
+flowchart TB
+  q["Open question in the spec"] --> doc["1. Manuals and web"]
+  doc --> a1{"Answered?"}
+  a1 -- "no" --> lap["2. Trial on the laptop"]
+  lap --> a2{"Answered?"}
+  a2 -- "no" --> dev["3. Trial on the MPC,<br/>agreed with the user"]
+  a1 -- "yes" --> ans(["Answer with date<br/>goes into the spec on main"])
+  a2 -- "yes" --> ans
+  dev --> ans
+  lap -.-> trial["Trial code stays on<br/>research/NNN, never merged"]
+  dev -.-> trial
+
+  classDef user fill:#f59e0b,stroke:#92400e,color:#000
+  classDef ai fill:#3b82f6,stroke:#1e3a8a,color:#fff
+  classDef result fill:#22c55e,stroke:#14532d,color:#000
+  classDef side fill:#9ca3af,stroke:#374151,color:#000
+  class dev user
+  class q,doc,lap,a1,a2 ai
+  class ans result
+  class trial side
+```
+
+"It does not work" is an answer too. If several specs wait for it, the research gets a spec of its own, which ends here.
+
+## 4. Build phase: from "build it" to the merge
+
+The assistant works alone until the manual test. It asks only if the scope would change or something would be written
+on the MPC.
+
+```mermaid
+flowchart TB
+  go["Build it"] --> check["Spec check by a small AI model:<br/>what is unclear?"]
+  check --> code["Code and tests"]
+  code --> air["Review by a second AI,<br/>fix the findings"]
+  air --> hand["Test by hand<br/>along manual-test.md"]
+  hand -- "something is wrong" --> fix["Fix on the branch"]
+  fix --> hand
+  hand -- "all fine" --> difit["Code review in difit"]
+  difit -- "comments" --> fix2["Work in the comments"]
+  fix2 --> difit
+  difit -- "all fine" --> push["Push"]
+  push --> pr["Open the pull request,<br/>after asking"]
+  pr --> ci["Automatic checks on GitHub"]
+  ci --> merge["Merge"]
+  merge --> done(["Done, on main"])
+
+  classDef user fill:#f59e0b,stroke:#92400e,color:#000
+  classDef ai fill:#3b82f6,stroke:#1e3a8a,color:#fff
+  classDef result fill:#22c55e,stroke:#14532d,color:#000
+  class go,hand,difit,push,merge user
+  class check,code,air,fix,fix2,pr,ci ai
+  class done result
+```
+
+## 5. What this looks like in Git
+
+Text goes straight onto `main`. Trial code stays on its branch and ends there. Only the build comes back.
+
+```mermaid
+gitGraph
+  commit id: "Idea"
+  commit id: "Requirements"
+  branch "research/NNN"
+  commit id: "Trial code"
+  checkout main
+  commit id: "Answer in the spec"
+  commit id: "Design: Ready"
+  branch "spec/NNN"
+  commit id: "Code + tests"
+  commit id: "Review fixes"
+  checkout main
+  merge "spec/NNN" id: "Pull request"
+```
+
+## Where do I look?
+
+| Question                                   | File                                                                                            |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Which phase is a spec in? What comes next? | [ROADMAP.md](../ROADMAP.md)                                                                     |
+| What do we build, and why?                 | `specs/NNN-title/requirements.md`                                                               |
+| How is it built?                           | `specs/NNN-title/design.md`                                                                     |
+| What do I have to try out?                 | `specs/NNN-title/manual-test.md`                                                                |
+| What are the exact rules?                  | [CONTRIBUTING.md](../CONTRIBUTING.md#workflow)                                                  |
+| Why do we work like this?                  | [ADR 0007](adr/0007-spec-driven-workflow.md), [ADR 0008](adr/0008-spec-on-main-pr-for-build.md) |
