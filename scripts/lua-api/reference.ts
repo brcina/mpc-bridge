@@ -1,10 +1,11 @@
 /**
- * Writes the document docs/lua-api/reference.md (028), so that nobody has to keep 715 functions up to date by hand.
- * A tool for whoever maintains the reference; the CLI and the MCP server do not use it.
+ * Step 2 of the Lua API reference (028): builds the document docs/lua-api/reference.md from two files.
  *
- * It puts two files together: the facts read from the program (`api.json`, written by `scripts/lua-api/extract.py`) and
- * the descriptions and test results written by hand (`notes.json`). `npm run lua-api` runs it and saves the result; the
- * tests run it too, to check that the saved document is up to date.
+ *   api.json     names, arguments, types. Step 1 made it: `extract.py`, once per firmware
+ *   notes.json   descriptions and test results, by hand
+ *
+ * It only reads these files and does not start Python. `npm run lua-api` runs it after a change of `notes.json`; the
+ * tests run it to check that the saved document is up to date.
  *
  * Both have the same shape, table name → function name. For `mpc.project` and `Save`:
  *   api.json    {"params": [{"name": "filepath", "type": "string"}], "returns": "boolean"}
@@ -15,7 +16,7 @@ import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { format, resolveConfig } from "prettier";
 
-export const REFERENCE_PATH = new URL("../docs/lua-api/reference.md", import.meta.url);
+export const REFERENCE_PATH = new URL("../../docs/lua-api/reference.md", import.meta.url);
 
 interface Func {
   /** Missing if the program gave no arguments for a function that scripts see. */
@@ -65,7 +66,7 @@ export type Notes = Record<
   }
 >;
 
-const load = (name: string) => JSON.parse(readFileSync(new URL(`../docs/lua-api/${name}`, import.meta.url), "utf8"));
+const load = (name: string) => JSON.parse(readFileSync(new URL(`../../docs/lua-api/${name}`, import.meta.url), "utf8"));
 export const loadApi = () => load("api.json") as Api;
 export const loadNotes = () => load("notes.json") as Notes;
 

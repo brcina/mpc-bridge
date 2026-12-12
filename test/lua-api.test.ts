@@ -3,7 +3,15 @@ import { existsSync, globSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
-import { type Api, loadApi, loadNotes, luaReference, type Notes, REFERENCE_PATH, staleNotes } from "../src/lua-api.ts";
+import {
+  type Api,
+  loadApi,
+  loadNotes,
+  luaReference,
+  type Notes,
+  REFERENCE_PATH,
+  staleNotes,
+} from "../scripts/lua-api/reference.ts";
 
 const api: Api = {
   firmware: "2",
