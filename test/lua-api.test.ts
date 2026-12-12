@@ -72,10 +72,20 @@ test("028: a table equal to an earlier one refers to it", async () => {
   assert.ok((await flat()).includes("## `mpc.c`\n\nThe same functions as `mpc.b`."));
 });
 
-test("028/D3: a note for something that does not exist stops the generator", async () => {
-  const stale: Notes = { "mpc.a": { text: { Gone: "x" } }, "mpc.gone": {}, Files: { tests: { Old: [] } } };
-  assert.deepEqual(staleNotes(api, stale), ["mpc.a: Gone", "mpc.gone", "Files: Old"]);
-  await assert.rejects(luaReference(api, stale), /mpc\.a: Gone/);
+test("028/D3: a note for something that does not exist is reported and left out", async () => {
+  const stale: Notes = {
+    "mpc.a": {
+      text: { Gone: "x" },
+      tests: { Lost: [{ result: "Stale result", status: "ok", by: "x", device: "x", firmware: "x" }] },
+    },
+    "mpc.gone": { about: "Stale table" },
+    Files: { tests: { Old: [] } },
+  };
+  assert.deepEqual(staleNotes(api, stale), ["mpc.a: Gone", "mpc.a: Lost", "mpc.gone", "Files: Old"]);
+  assert.doesNotMatch(await luaReference(api, stale), /Gone|Lost|Stale/);
+});
+
+test("028/D3: notes.json describes nothing that is gone", () => {
   assert.deepEqual(staleNotes(loadApi(), loadNotes()), []);
 });
 

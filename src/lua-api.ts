@@ -1,6 +1,11 @@
 /**
  * The reference of the Lua API (028): the facts read from the program (`api.json`, written by
  * `scripts/lua-api/extract.py`) together with what is written by hand (`notes.json`).
+ *
+ * Both have the same shape, table name → function name. For `mpc.project` and `Save`:
+ *   api.json    {"params": [{"name": "filepath", "type": "string"}], "returns": "boolean"}
+ *   notes.json  "Saves the project ..."
+ *   together    | `Save(filepath: string) → boolean` | Saves the project ... | seen, program, tested |
  */
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
@@ -60,6 +65,7 @@ const STATUS = { ok: "", contradicts: "⚠️ **Differs:** ", crash: "💥 **Cra
 
 const cell = (s: string) => s.replaceAll("|", "\\|");
 
+/** `Save(filepath: string) → boolean`, or `Save(…)` if the arguments are not known. */
 function signature(name: string, f: Func): string {
   if (!f.params) return `\`${name}(…)\``;
   const params = f.params.map((p) => (p.name ?? "?") + (p.type ? `: ${p.type}` : ""));
@@ -81,8 +87,10 @@ export function staleNotes(api: Api, notes: Notes): string[] {
   return stale;
 }
 
-function tests(note: Notes[string] | undefined): string[] {
-  return Object.entries(note?.tests ?? {}).flatMap(([name, list]) =>
+/** One line per test result, e.g. "💥 Crash: `ExportSequence()`: App crashes ... (who, device, firmware, date)". */
+function tests(note: Notes[string] | undefined, t: Table): string[] {
+  const known = Object.entries(note?.tests ?? {}).filter(([name]) => name in t.functions || name in t.properties);
+  return known.flatMap(([name, list]) =>
     list.map((t) => {
       const where = [t.by + (t.spec ? ` ${t.spec}` : ""), t.device, t.firmware, t.date].filter(Boolean).join(", ");
       return `- ${STATUS[t.status]}\`${t.call ?? name}\`: ${t.result} _(${where})_`;
@@ -99,6 +107,7 @@ function rows(t: Table, note: Notes[string] | undefined): string[] {
       `| ${cell(what)} | ${cell(note?.text?.[name] ?? fallback)} | ${[...marks, tested].filter(Boolean).join(", ")} |`,
     );
   };
+  // Property → its functions: BPM → GetBPM, SetBPM
   const accessors = new Map<string, string[]>();
   for (const [name, f] of Object.entries(t.functions))
     if (f.property) accessors.set(f.property, [...(accessors.get(f.property) ?? []), name]);
@@ -133,8 +142,6 @@ const HEAD = ["| Name | What it does | Known from |", "| --- | --- | --- |"];
 
 /** The Markdown, formatted with the repo's Prettier config. */
 export async function luaReference(api: Api, notes: Notes): Promise<string> {
-  const stale = staleNotes(api, notes);
-  if (stale.length > 0) throw new Error(`notes.json describes what api.json does not have: ${stale.join("; ")}`);
   const out = [
     `# Lua API of the MPC, firmware ${api.firmware}`,
     "",
@@ -153,6 +160,7 @@ export async function luaReference(api: Api, notes: Notes): Promise<string> {
     "`?` is an argument without a name in the program, `(…)` means the arguments are not known. `integer` is a whole " +
       "number. A function without `→` returns nothing, or its type is not known.",
   ];
+  // Some tables are the same under two names (`clipMatrix`, `masterClipMatrix`): list them once, then refer to it
   const done: [string, Table][] = [];
   for (const [name, t] of Object.entries(api.tables)) {
     const note = notes[name];
@@ -162,7 +170,7 @@ export async function luaReference(api: Api, notes: Notes): Promise<string> {
     const same = done.find(([, d]) => isDeepStrictEqual([d.functions, d.properties], [t.functions, t.properties]));
     if (same && !note?.text) out.push(`The same functions as \`${same[0]}\`.`);
     else out.push(...HEAD, ...rows(t, note));
-    const tested = tests(note);
+    const tested = tests(note, t);
     if (tested.length > 0) out.push("", "Tested:", "", ...tested);
     done.push([name, t]);
   }

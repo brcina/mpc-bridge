@@ -44,8 +44,10 @@ Found during 006 (2026-12-11 and 2026-12-12, firmware 3.10.1.12, MPC Live III):
   result). A test result that contradicts the description, or a crash, stands out in the entry. The document says at the
   top that everything without _tested_ is unverified. — _because_ 006 showed that a described call can still crash.
 - **D3 Descriptions and test results are written by hand in a file of their own** that the generator merges in,
-  including what does not work. A note for a function that no longer exists stops the generator. — _because_ a
-  regenerated file must not lose them, and a stale note must not survive unnoticed.
+  including what does not work. A note for a function that no longer exists is skipped and listed, and a test fails
+  until it is gone (changed in the user review, 2026-12-12; before, it stopped the generator). — _because_ a regenerated
+  file must not lose them, a stale note must not survive unnoticed, and a new firmware must not block the whole
+  reference.
 - **D4 Nothing is installed on the MPC and nothing is called.** The only access is reading the program file. A runtime
   dump of 3.10.1.12 is a follow-up for the next time a script is installed anyway. — _because_ it costs the user a
   restart, and the list of 3.10.1.8 is close enough to start with.
@@ -80,8 +82,8 @@ Found during 006 (2026-12-11 and 2026-12-12, firmware 3.10.1.12, MPC Live III):
 - [x] D9: one documented command reads a local copy of the program, one builds the reference from the result.
 - [x] D2/D8: every function and property of the community list of 3.10.1.8 is in the reference with its marks; missing
       arguments are visible; what only the program knows is in its own section.
-- [x] D3: a note for an unknown function stops the generator (automatic test), and a test fails when `reference.md` is
-      older than its sources.
+- [x] D3: a note for an unknown function is left out and listed, and a test fails as long as there is one; a test also
+      fails when `reference.md` is older than its sources.
 - [x] D7: `mpc.project`, `mpc.exporter`, the event functions, `mpc.clipMatrix`, `mpc.sequencer`, `mpc.tracks`,
       `mpc.engineMode` and `mpc.ui.popups` have a description for every function that the program describes.
 - [x] D1/D2: the findings of 005 and 006 are in it, including the three crashes with firmware, date and cause, and how
