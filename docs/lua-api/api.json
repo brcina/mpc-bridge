@@ -5,13 +5,43 @@
   "dev": {
    "functions": {
     "HandleMIDICC": {
-     "params": []
+     "params": [
+      {
+       "name": "channel"
+      },
+      {
+       "name": "note"
+      },
+      {
+       "name": "velocity"
+      }
+     ]
     },
     "HandleMIDINoteOff": {
-     "params": []
+     "params": [
+      {
+       "name": "channel"
+      },
+      {
+       "name": "note"
+      },
+      {
+       "name": "velocity"
+      }
+     ]
     },
     "HandleMIDINoteOn": {
-     "params": []
+     "params": [
+      {
+       "name": "channel"
+      },
+      {
+       "name": "note"
+      },
+      {
+       "name": "velocity"
+      }
+     ]
     },
     "HandleMIDISysex": {},
     "HandleTimer": {
@@ -28,7 +58,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "dev.midiOut": {
    "functions": {
@@ -109,7 +139,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "dev.clipMatrixAperture": {
    "functions": {
@@ -488,15 +518,29 @@
      "returns": "nothing"
     }
    },
-   "properties": [
-    "ActiveMatrix",
-    "CanMoveDown",
-    "CanMoveLeft",
-    "CanMoveRight",
-    "CanMoveUp",
-    "OriginX",
-    "OriginY"
-   ]
+   "properties": {
+    "ActiveMatrix": {
+     "program": true
+    },
+    "CanMoveDown": {
+     "program": true
+    },
+    "CanMoveLeft": {
+     "program": true
+    },
+    "CanMoveRight": {
+     "program": true
+    },
+    "CanMoveUp": {
+     "program": true
+    },
+    "OriginX": {
+     "program": true
+    },
+    "OriginY": {
+     "program": true
+    }
+   }
   },
   "dev.clipMatrixAperture.trackProperties[i]": {
    "functions": {
@@ -516,13 +560,23 @@
      "property": "Type"
     }
    },
-   "properties": [
-    "Colour",
-    "Name",
-    "Selected",
-    "State",
-    "Type"
-   ]
+   "properties": {
+    "Colour": {
+     "program": true
+    },
+    "Name": {
+     "program": true
+    },
+    "Selected": {
+     "program": true
+    },
+    "State": {
+     "program": true
+    },
+    "Type": {
+     "program": true
+    }
+   }
   },
   "dev.clipMatrixAperture.sceneProperties[i]": {
    "functions": {
@@ -542,13 +596,23 @@
      "property": "State"
     }
    },
-   "properties": [
-    "Colour",
-    "IsArrangement",
-    "Name",
-    "Selected",
-    "State"
-   ]
+   "properties": {
+    "Colour": {
+     "program": true
+    },
+    "IsArrangement": {
+     "program": true
+    },
+    "Name": {
+     "program": true
+    },
+    "Selected": {
+     "program": true
+    },
+    "State": {
+     "program": true
+    }
+   }
   },
   "dev.timer": {
    "functions": {
@@ -570,7 +634,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "dev.mappings.script": {
    "functions": {
@@ -662,7 +726,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "dev.mappings.pads": {
    "functions": {
@@ -831,7 +895,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "dev.mappings.controlSurface": {
    "functions": {
@@ -905,7 +969,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "dev.mappings.controlSurface.qlinks": {
    "functions": {
@@ -1006,7 +1070,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "dev.mappings.tracks.mutes": {
    "functions": {
@@ -1050,7 +1114,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.tracks": {
    "functions": {
@@ -1861,9 +1925,11 @@
      "returns": "boolean"
     }
    },
-   "properties": [
-    "Count"
-   ]
+   "properties": {
+    "Count": {
+     "program": true
+    }
+   }
   },
   "mpc.tracks.normalTracks": {
    "functions": {
@@ -1871,9 +1937,11 @@
      "property": "Count"
     }
    },
-   "properties": [
-    "Count"
-   ]
+   "properties": {
+    "Count": {
+     "program": true
+    }
+   }
   },
   "mpc.tracks.normalTracks[i]": {
    "functions": {
@@ -1881,13 +1949,7 @@
      "property": "Colour"
     },
     "GetMute": {
-     "params": [
-      {
-       "name": "trackName",
-       "type": "string"
-      }
-     ],
-     "returns": "boolean"
+     "property": "Mute"
     },
     "GetName": {
      "property": "Name"
@@ -1911,13 +1973,7 @@
      "property": "Send4"
     },
     "GetSolo": {
-     "params": [
-      {
-       "name": "trackName",
-       "type": "string"
-      }
-     ],
-     "returns": "boolean"
+     "property": "Solo"
     },
     "GetType": {
      "property": "Type"
@@ -1932,17 +1988,7 @@
      "property": "Colour"
     },
     "SetMute": {
-     "params": [
-      {
-       "name": "trackName",
-       "type": "string"
-      },
-      {
-       "name": "isMute",
-       "type": "boolean"
-      }
-     ],
-     "returns": "nothing"
+     "property": "Mute"
     },
     "SetName": {
      "property": "Name"
@@ -1966,37 +2012,53 @@
      "property": "Send4"
     },
     "SetSolo": {
-     "params": [
-      {
-       "name": "trackName",
-       "type": "string"
-      },
-      {
-       "name": "isSolo",
-       "type": "boolean"
-      }
-     ],
-     "returns": "nothing"
+     "property": "Solo"
     },
     "SetVolume": {
      "property": "Volume"
     }
    },
-   "properties": [
-    "Colour",
-    "Mute",
-    "Name",
-    "Pan",
-    "RecArm",
-    "Send1",
-    "Send2",
-    "Send3",
-    "Send4",
-    "Solo",
-    "Type",
-    "Volume",
-    "VolumeDB"
-   ]
+   "properties": {
+    "Colour": {
+     "program": true
+    },
+    "Mute": {
+     "program": false
+    },
+    "Name": {
+     "program": true
+    },
+    "Pan": {
+     "program": true
+    },
+    "RecArm": {
+     "program": false
+    },
+    "Send1": {
+     "program": false
+    },
+    "Send2": {
+     "program": false
+    },
+    "Send3": {
+     "program": false
+    },
+    "Send4": {
+     "program": false
+    },
+    "Solo": {
+     "program": false
+    },
+    "Type": {
+     "program": true
+    },
+    "Volume": {
+     "program": true
+    },
+    "VolumeDB": {
+     "program": true
+    }
+   }
   },
   "mpc.tracks.masterTracks": {
    "functions": {
@@ -2004,9 +2066,11 @@
      "property": "Count"
     }
    },
-   "properties": [
-    "Count"
-   ]
+   "properties": {
+    "Count": {
+     "program": true
+    }
+   }
   },
   "mpc.tracks.masterTracks[i]": {
    "functions": {
@@ -2014,13 +2078,7 @@
      "property": "Colour"
     },
     "GetMute": {
-     "params": [
-      {
-       "name": "trackName",
-       "type": "string"
-      }
-     ],
-     "returns": "boolean"
+     "property": "Mute"
     },
     "GetName": {
      "property": "Name"
@@ -2044,13 +2102,7 @@
      "property": "Send4"
     },
     "GetSolo": {
-     "params": [
-      {
-       "name": "trackName",
-       "type": "string"
-      }
-     ],
-     "returns": "boolean"
+     "property": "Solo"
     },
     "GetType": {
      "property": "Type"
@@ -2065,17 +2117,7 @@
      "property": "Colour"
     },
     "SetMute": {
-     "params": [
-      {
-       "name": "trackName",
-       "type": "string"
-      },
-      {
-       "name": "isMute",
-       "type": "boolean"
-      }
-     ],
-     "returns": "nothing"
+     "property": "Mute"
     },
     "SetName": {
      "property": "Name"
@@ -2099,37 +2141,53 @@
      "property": "Send4"
     },
     "SetSolo": {
-     "params": [
-      {
-       "name": "trackName",
-       "type": "string"
-      },
-      {
-       "name": "isSolo",
-       "type": "boolean"
-      }
-     ],
-     "returns": "nothing"
+     "property": "Solo"
     },
     "SetVolume": {
      "property": "Volume"
     }
    },
-   "properties": [
-    "Colour",
-    "Mute",
-    "Name",
-    "Pan",
-    "RecArm",
-    "Send1",
-    "Send2",
-    "Send3",
-    "Send4",
-    "Solo",
-    "Type",
-    "Volume",
-    "VolumeDB"
-   ]
+   "properties": {
+    "Colour": {
+     "program": true
+    },
+    "Mute": {
+     "program": false
+    },
+    "Name": {
+     "program": true
+    },
+    "Pan": {
+     "program": true
+    },
+    "RecArm": {
+     "program": false
+    },
+    "Send1": {
+     "program": false
+    },
+    "Send2": {
+     "program": false
+    },
+    "Send3": {
+     "program": false
+    },
+    "Send4": {
+     "program": false
+    },
+    "Solo": {
+     "program": false
+    },
+    "Type": {
+     "program": true
+    },
+    "Volume": {
+     "program": true
+    },
+    "VolumeDB": {
+     "program": true
+    }
+   }
   },
   "mpc.tracks.currentTrack": {
    "functions": {
@@ -2192,16 +2250,32 @@
      "property": "Volume"
     }
    },
-   "properties": [
-    "Colour",
-    "Index",
-    "Name",
-    "PluginPresetIndex",
-    "PluginPresetName",
-    "Type",
-    "Volume",
-    "VolumeDB"
-   ]
+   "properties": {
+    "Colour": {
+     "program": true
+    },
+    "Index": {
+     "program": true
+    },
+    "Name": {
+     "program": true
+    },
+    "PluginPresetIndex": {
+     "program": true
+    },
+    "PluginPresetName": {
+     "program": true
+    },
+    "Type": {
+     "program": true
+    },
+    "Volume": {
+     "program": true
+    },
+    "VolumeDB": {
+     "program": true
+    }
+   }
   },
   "mpc.tracks.currentTrack.currentInstrument": {
    "functions": {
@@ -2224,12 +2298,20 @@
      "property": "Volume"
     }
    },
-   "properties": [
-    "Index",
-    "Pan",
-    "Volume",
-    "VolumeDB"
-   ]
+   "properties": {
+    "Index": {
+     "program": true
+    },
+    "Pan": {
+     "program": true
+    },
+    "Volume": {
+     "program": true
+    },
+    "VolumeDB": {
+     "program": true
+    }
+   }
   },
   "mpc.clipMatrix": {
    "functions": {
@@ -2759,7 +2841,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.clipMatrix.selectedClip.events": {
    "functions": {
@@ -3142,7 +3224,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.masterClipMatrix": {
    "functions": {
@@ -3672,7 +3754,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.masterClipMatrix.selectedClip.events": {
    "functions": {
@@ -4055,7 +4137,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.clipMatrixAperture": {
    "functions": {
@@ -4322,14 +4404,26 @@
      "returns": "integer"
     }
    },
-   "properties": [
-    "CanMoveDown",
-    "CanMoveLeft",
-    "CanMoveRight",
-    "CanMoveUp",
-    "OriginX",
-    "OriginY"
-   ]
+   "properties": {
+    "CanMoveDown": {
+     "program": true
+    },
+    "CanMoveLeft": {
+     "program": true
+    },
+    "CanMoveRight": {
+     "program": true
+    },
+    "CanMoveUp": {
+     "program": true
+    },
+    "OriginX": {
+     "program": true
+    },
+    "OriginY": {
+     "program": true
+    }
+   }
   },
   "mpc.sequencer": {
    "functions": {
@@ -4346,7 +4440,8 @@
      "params": []
     },
     "GetBPM": {
-     "property": "BPM"
+     "property": "BPM",
+     "program": true
     },
     "GetCountInEnable": {
      "params": [],
@@ -4507,13 +4602,23 @@
      "params": []
     }
    },
-   "properties": [
-    "Loop",
-    "MetronomeEnabled",
-    "OverdubState",
-    "Playing",
-    "RecordState"
-   ]
+   "properties": {
+    "Loop": {
+     "program": true
+    },
+    "MetronomeEnabled": {
+     "program": true
+    },
+    "OverdubState": {
+     "program": true
+    },
+    "Playing": {
+     "program": true
+    },
+    "RecordState": {
+     "program": true
+    }
+   }
   },
   "mpc.sequencer.recorderProperties": {
    "functions": {
@@ -4561,120 +4666,156 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.sequencer.arpeggiator": {
    "functions": {
     "GetAccentProbability": {
-     "property": "AccentProbability"
+     "property": "AccentProbability",
+     "program": true
     },
     "GetAccentVelocity": {
-     "property": "AccentVelocity"
+     "property": "AccentVelocity",
+     "program": true
     },
     "GetAction": {
-     "property": "Action"
+     "property": "Action",
+     "program": true
     },
     "GetAftertouchAction": {
-     "property": "AftertouchAction"
+     "property": "AftertouchAction",
+     "program": true
     },
     "GetArpIndex": {
-     "property": "ArpIndex"
+     "property": "ArpIndex",
+     "program": true
     },
     "GetEnabled": {
-     "property": "Enabled"
+     "property": "Enabled",
+     "program": true
     },
     "GetLatch": {
-     "property": "Latch"
+     "property": "Latch",
+     "program": true
     },
     "GetLatchMode": {
-     "property": "LatchMode"
+     "property": "LatchMode",
+     "program": true
     },
     "GetNonAccentProbability": {
-     "property": "NonAccentProbability"
+     "property": "NonAccentProbability",
+     "program": true
     },
     "GetNonAccentVelocity": {
-     "property": "NonAccentVelocity"
+     "property": "NonAccentVelocity",
+     "program": true
     },
     "GetNoteLength": {
-     "property": "NoteLength"
+     "property": "NoteLength",
+     "program": true
     },
     "GetOctaves": {
-     "property": "Octaves"
+     "property": "Octaves",
+     "program": true
     },
     "GetPatternIndex": {
-     "property": "PatternIndex"
+     "property": "PatternIndex",
+     "program": true
     },
     "GetRhythmIndex": {
-     "property": "RhythmIndex"
+     "property": "RhythmIndex",
+     "program": true
     },
     "GetSustainPedalLatches": {
-     "property": "SustainPedalLatches"
+     "property": "SustainPedalLatches",
+     "program": true
     },
     "GetSwing": {
-     "property": "Swing"
+     "property": "Swing",
+     "program": true
     },
     "GetVariation": {
-     "property": "Variation"
+     "property": "Variation",
+     "program": true
     },
     "GetVelocity": {
-     "property": "Velocity"
+     "property": "Velocity",
+     "program": true
     },
     "SetAccentProbability": {
-     "property": "AccentProbability"
+     "property": "AccentProbability",
+     "program": true
     },
     "SetAccentVelocity": {
-     "property": "AccentVelocity"
+     "property": "AccentVelocity",
+     "program": true
     },
     "SetAction": {
-     "property": "Action"
+     "property": "Action",
+     "program": true
     },
     "SetAftertouchAction": {
-     "property": "AftertouchAction"
+     "property": "AftertouchAction",
+     "program": true
     },
     "SetArpIndex": {
-     "property": "ArpIndex"
+     "property": "ArpIndex",
+     "program": true
     },
     "SetEnabled": {
-     "property": "Enabled"
+     "property": "Enabled",
+     "program": true
     },
     "SetLatch": {
-     "property": "Latch"
+     "property": "Latch",
+     "program": true
     },
     "SetLatchMode": {
-     "property": "LatchMode"
+     "property": "LatchMode",
+     "program": true
     },
     "SetNonAccentProbability": {
-     "property": "NonAccentProbability"
+     "property": "NonAccentProbability",
+     "program": true
     },
     "SetNonAccentVelocity": {
-     "property": "NonAccentVelocity"
+     "property": "NonAccentVelocity",
+     "program": true
     },
     "SetNoteLength": {
-     "property": "NoteLength"
+     "property": "NoteLength",
+     "program": true
     },
     "SetOctaves": {
-     "property": "Octaves"
+     "property": "Octaves",
+     "program": true
     },
     "SetPatternIndex": {
-     "property": "PatternIndex"
+     "property": "PatternIndex",
+     "program": true
     },
     "SetRhythmIndex": {
-     "property": "RhythmIndex"
+     "property": "RhythmIndex",
+     "program": true
     },
     "SetSustainPedalLatches": {
-     "property": "SustainPedalLatches"
+     "property": "SustainPedalLatches",
+     "program": true
     },
     "SetSwing": {
-     "property": "Swing"
+     "property": "Swing",
+     "program": true
     },
     "SetVariation": {
-     "property": "Variation"
+     "property": "Variation",
+     "program": true
     },
     "SetVelocity": {
-     "property": "Velocity"
+     "property": "Velocity",
+     "program": true
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.sequencer.quantiser": {
    "functions": {
@@ -4682,32 +4823,39 @@
      "property": "Enabled"
     },
     "GetShift": {
-     "property": "Shift"
+     "property": "Shift",
+     "program": true
     },
     "GetStrength": {
-     "property": "Strength"
+     "property": "Strength",
+     "program": true
     },
     "GetSwing": {
-     "property": "Swing"
+     "property": "Swing",
+     "program": true
     },
     "GetTimeDivision": {
      "params": [],
      "returns": "string"
     },
     "GetWindow": {
-     "property": "Window"
+     "property": "Window",
+     "program": true
     },
     "SetEnabled": {
      "property": "Enabled"
     },
     "SetShift": {
-     "property": "Shift"
+     "property": "Shift",
+     "program": true
     },
     "SetStrength": {
-     "property": "Strength"
+     "property": "Strength",
+     "program": true
     },
     "SetSwing": {
-     "property": "Swing"
+     "property": "Swing",
+     "program": true
     },
     "SetTimeDivision": {
      "params": [
@@ -4719,17 +4867,21 @@
      "returns": "nothing"
     },
     "SetWindow": {
-     "property": "Window"
+     "property": "Window",
+     "program": true
     }
    },
-   "properties": [
-    "Enabled"
-   ]
+   "properties": {
+    "Enabled": {
+     "program": true
+    }
+   }
   },
   "mpc.currentSequence": {
    "functions": {
     "GetBPM": {
-     "property": "BPM"
+     "property": "BPM",
+     "program": true
     },
     "SetBPM": {
      "params": [
@@ -4750,7 +4902,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.currentSequence.events": {
    "functions": {
@@ -5133,7 +5285,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.song": {
    "functions": {
@@ -5225,13 +5377,13 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.controlSurface": {
    "functions": {
     "GetAttachedDevice": {}
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.controlSurface.qlinks": {
    "functions": {
@@ -5240,7 +5392,7 @@
      "returns": "integer"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.controlSurface.qlinks[i]": {
    "functions": {
@@ -5294,10 +5446,14 @@
      "returns": "nothing"
     }
    },
-   "properties": [
-    "TargetName",
-    "ValueString"
-   ]
+   "properties": {
+    "TargetName": {
+     "program": true
+    },
+    "ValueString": {
+     "program": true
+    }
+   }
   },
   "mpc.controlSurface.dataDial": {
    "functions": {
@@ -5327,7 +5483,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.controlSurface.pads": {
    "functions": {
@@ -5480,9 +5636,11 @@
      "returns": "number"
     }
    },
-   "properties": [
-    "CurrentBank"
-   ]
+   "properties": {
+    "CurrentBank": {
+     "program": false
+    }
+   }
   },
   "mpc.controlSurface.pads[i]": {
    "functions": {
@@ -5490,9 +5648,11 @@
      "property": "Colour"
     }
    },
-   "properties": [
-    "Colour"
-   ]
+   "properties": {
+    "Colour": {
+     "program": true
+    }
+   }
   },
   "mpc.controlSurface.touchStrip": {
    "functions": {
@@ -5516,7 +5676,7 @@
     },
     "Release": {}
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.controlSurface.stepSequencer": {
    "functions": {
@@ -5579,7 +5739,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.controlSurface.<button>": {
    "functions": {
@@ -5600,7 +5760,7 @@
      "returns": "nothing"
     }
    },
-   "properties": [],
+   "properties": {},
    "buttons": [
     "acvfStrip",
     "acvmMix",
@@ -5786,7 +5946,7 @@
      "returns": "number"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.force.qlinks": {
    "functions": {
@@ -5795,7 +5955,7 @@
      "returns": "integer"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.force.qlinks[i]": {
    "functions": {
@@ -5849,16 +6009,20 @@
      "returns": "nothing"
     }
    },
-   "properties": [
-    "TargetName",
-    "ValueString"
-   ]
+   "properties": {
+    "TargetName": {
+     "program": true
+    },
+    "ValueString": {
+     "program": true
+    }
+   }
   },
   "mpc.force.crossfader": {
    "functions": {
     "Move": {}
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.force.dataDial": {
    "functions": {
@@ -5888,7 +6052,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.force.<button>": {
    "functions": {
@@ -5909,7 +6073,7 @@
      "returns": "nothing"
     }
    },
-   "properties": [],
+   "properties": {},
    "buttons": [
     "arp",
     "assignA",
@@ -6097,10 +6261,14 @@
      "property": "GlobalAutomationFilterType"
     }
    },
-   "properties": [
-    "BPM",
-    "GlobalAutomationFilterType"
-   ]
+   "properties": {
+    "BPM": {
+     "program": true
+    },
+    "GlobalAutomationFilterType": {
+     "program": true
+    }
+   }
   },
   "mpc.engine": {
    "functions": {
@@ -6138,7 +6306,7 @@
      "returns": "string"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.engineMode": {
    "functions": {
@@ -6158,10 +6326,14 @@
      "returns": "nothing"
     }
    },
-   "properties": [
-    "CurrentMode",
-    "CurrentPopup"
-   ]
+   "properties": {
+    "CurrentMode": {
+     "program": true
+    },
+    "CurrentPopup": {
+     "program": true
+    }
+   }
   },
   "mpc.ui": {
    "functions": {
@@ -6179,7 +6351,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.ui.popups": {
    "functions": {
@@ -6218,7 +6390,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc": {
    "functions": {
@@ -6231,7 +6403,7 @@
      "returns": "boolean"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.tui": {
    "functions": {
@@ -6275,7 +6447,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.commandManager": {
    "functions": {
@@ -6313,7 +6485,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.features": {
    "functions": {
@@ -6333,13 +6505,23 @@
      "property": "UseClipWorkflow"
     }
    },
-   "properties": [
-    "CVModulationFeatureEnabled",
-    "EnhancedKeygroupsFeatureEnabled",
-    "EnvelopeFollowersFeatureEnabled",
-    "SuperWarpFeatureEnabled",
-    "UseClipWorkflow"
-   ]
+   "properties": {
+    "CVModulationFeatureEnabled": {
+     "program": true
+    },
+    "EnhancedKeygroupsFeatureEnabled": {
+     "program": true
+    },
+    "EnvelopeFollowersFeatureEnabled": {
+     "program": true
+    },
+    "SuperWarpFeatureEnabled": {
+     "program": true
+    },
+    "UseClipWorkflow": {
+     "program": true
+    }
+   }
   },
   "mpc.exporter": {
    "functions": {
@@ -6399,7 +6581,7 @@
      "returns": "nothing"
     }
    },
-   "properties": []
+   "properties": {}
   },
   "mpc.samples": {
    "functions": {
@@ -6443,7 +6625,7 @@
      "returns": "boolean"
     }
    },
-   "properties": []
+   "properties": {}
   }
  },
  "unseen": {
