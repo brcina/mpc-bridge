@@ -24,8 +24,8 @@ after it in TypeScript like the rest of the repo.
    "Fresh" means written since the previous registration, so leftovers on the stack do not count as parameters.
 5. The call after it names a manager function whose type name holds the argument and return types.
 6. Properties are set without such a call: there a name is followed by its text among the strings written.
-7. A table gets the registering functions that have the most names in common with it. One counts only if at least half
-   of its names belong to the table, so a common name such as `Move` does not get the arguments of another table.
+7. A registering function belongs to the tables it fits best, and only if at least half of its names are in them, so a
+   common name such as `Move` or `Colour` is not taken from another table. If it names a table itself, that counts.
 
 Checks on the result: the number of argument names equals the number of C++ types for every function where both are
 known, and `test/lua-api.test.ts` compares the published files with the local help texts (runs of seven words) and the

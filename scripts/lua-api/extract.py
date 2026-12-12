@@ -250,31 +250,40 @@ def accessor_of(name):
 def assign(tables, found):
     """Table -> registering functions, those with the most names in common first.
 
-    A function counts only if at least half of what it registers is in the table. Otherwise a name like `Move` would
-    get the arguments of some other table.
+    A function counts only for the tables it fits best, and only if at least half of what it registers is in them.
+    Otherwise a name like `Move` or `Colour` would be taken from some other table.
     """
     has = {f: {e["name"] for e in v["entries"] + v["texts"]} for f, v in found.items()}
+    need = {table: set(m["functions"]) | set(m["properties"]) for table, m in tables.items()}
+    last = {table: table.split(".")[-1] for table in tables}
+
+    def fit(f, table):
+        """Share of the names of a function that are in the table, then, for a single name, how small the table is.
+
+        The share is 0 if the function names another table.
+        """
+        named = {name for name, _ in found[f]["tables"]} & set(last.values())
+        if not has[f] or (named and last[table] not in named):
+            return 0, 0
+        wanted = need[table]
+        share = sum(n in wanted or "Get" + n in wanted or "Set" + n in wanted for n in has[f]) / len(has[f])
+        return share, -len(wanted) if len(has[f]) == 1 else 0
+
+    best_fit = {f: max(fit(f, table) for table in tables) for f in has}
     result = {}
-    for table, members in tables.items():
-        need = set(members["functions"]) | set(members["properties"])
-        cover, inside = {}, {}
-        for f, names in has.items():
-            cover[f] = {n for n in need if n in names or accessor_of(n) in names}
-            inside[f] = {n for n in names if n in need or "Get" + n in need or "Set" + n in need}
-        chosen, open_ = [], set(need)
-        while True:
-            score = {
-                f: (len(cover[f] & open_), len(inside[f]) / len(has[f]))
-                for f in has
-                if cover[f] & open_ and 2 * len(inside[f]) >= len(has[f])
-            }
-            if not score:
-                break
+    for table in tables:
+        cover = {
+            f: {n for n in need[table] if n in names or accessor_of(n) in names}
+            for f, names in has.items()
+            if fit(f, table)[0] >= 0.5 and fit(f, table) == best_fit[f]
+        }
+        chosen, open_ = [], set(need[table])
+        while score := {f: len(names & open_) for f, names in cover.items() if names & open_}:
             best = max(score.values())
             chosen.append([f for f, v in score.items() if v == best])
             open_ -= set().union(*(cover[f] for f in chosen[-1]))
         # Names that say enough on their own: several words, and only one place registers them
-        for name in sorted(n for n in open_ if accessor_of(n) not in members["properties"]):
+        for name in sorted(n for n in open_ if accessor_of(n) not in tables[table]["properties"]):
             places = [f for f, names in has.items() if name in names]
             if len(places) == 1 and re.search(r"[a-z][A-Z]", name):
                 chosen.append(places)

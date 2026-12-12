@@ -19,11 +19,15 @@ The device table. It is a global named after the script file, not `dev`. The `Ha
 | `HandleMIDICC(channel, note, velocity)`      | Called for a mapped controller message. The arguments arrive as channel, controller number, value; the program names the last two like those of a note. | seen, program |
 | `HandleMIDINoteOff(channel, note, velocity)` | Called for a mapped note-off.                                                                                                                           | seen, program |
 | `HandleMIDINoteOn(channel, note, velocity)`  | Called for a mapped note-on.                                                                                                                            | seen, program |
-| `HandleMIDISysex(…)`                         | _Arguments not found in the program._ Called for incoming SysEx after `mappings.script.SetHandleSysex(true)`.                                           | seen          |
+| `HandleMIDISysex(…)`                         | _Arguments not found in the program._ Called for incoming SysEx after `mappings.script.SetHandleSysex(true)`.                                           | seen, tested  |
 | `HandleTimer()`                              | Called at every tick of `timer`.                                                                                                                        | seen, program |
-| `OnLoad()`                                   | Called when the MIDI device connects; the place to set up mappings.                                                                                     | seen, program |
+| `OnLoad()`                                   | Called once the script is loaded and its MIDI device is there; the place to set up mappings.                                                            | seen, program |
 | `OnUnload()`                                 | Called when the MIDI device goes away; the place to undo them.                                                                                          | seen, program |
 | `ResetControls()`                            | Drops every mapping of the script.                                                                                                                      | seen, program |
+
+Tested:
+
+- ⚠️ **Differs:** `HandleMIDISysex`: The bytes 0A, 0D, 27 and 5C (hex) in a message break the call, and the message is lost. _(open-mpc FINDINGS 36, MPC Live III, 3.10.1.12)_
 
 ## `dev.midiOut`
 
@@ -96,13 +100,13 @@ The window of this script on the clip matrix. It follows the window on the MPC s
 
 One entry per window column.
 
-| Name                                    | What it does                               | Known from    |
-| --------------------------------------- | ------------------------------------------ | ------------- |
-| `Colour` property, also `GetColour`     | Track colour.                              | seen, program |
-| `Name` property, also `GetName`         | Track name.                                | seen, program |
-| `Selected` property, also `GetSelected` | Whether the track is selected.             | seen, program |
-| `State` property, also `GetState`       | Play state, the same numbers as for clips. | seen, program |
-| `Type` property, also `GetType`         | Track type.                                | seen, program |
+| Name                                    | What it does                                                                       | Known from    |
+| --------------------------------------- | ---------------------------------------------------------------------------------- | ------------- |
+| `Colour` property, also `GetColour`     | Track colour.                                                                      | seen, program |
+| `Name` property, also `GetName`         | Track name.                                                                        | seen, program |
+| `Selected` property, also `GetSelected` | Whether the track is selected.                                                     | seen, program |
+| `State` property, also `GetState`       | Play state. The numbers are presumably those of the clips (see `sceneProperties`). | seen, program |
+| `Type` property, also `GetType`         | Track type.                                                                        | seen, program |
 
 ## `dev.clipMatrixAperture.sceneProperties[i]`
 
@@ -192,7 +196,7 @@ Lets incoming controllers move the Q-Links.
 
 Tested:
 
-- `AddInfiniteCCToQLink`: 16 of 16 encoders mapped. _(open-mpc LCXL3, MPC Live III, 3.10.1.8)_
+- `AddInfiniteCCToQLink`: 16 of 16 encoders mapped; the script tries two argument orders, and which one worked was not recorded. _(open-mpc LCXL3, MPC Live III, 3.10.1.8)_
 
 ## `dev.mappings.tracks.mutes`
 
@@ -220,7 +224,7 @@ The functions address a track by its **name**, not by a number. Names can occur 
 | `GetSolo(trackName: string) → boolean`                                    | Whether the track is soloed.                                                                                                         | seen, program, tested |
 | `GetSoloMute(trackName: string) → boolean`                                | Whether the track is silent because another one is soloed.                                                                           | seen, program         |
 | `GetTrackCVPort(trackName: string) → integer`                             | CV port.                                                                                                                             | seen, program         |
-| `GetTrackColour(trackName: string) → integer`                             | Colour as ARGB number.                                                                                                               | seen, program, tested |
+| `GetTrackColour(trackName: string) → integer`                             | Colour as a number, presumably RGB.                                                                                                  | seen, program, tested |
 | `GetTrackGatePort(trackName: string) → integer`                           | Gate port.                                                                                                                           | seen, program         |
 | `GetTrackIndependentLength(trackName: string) → integer or nil`           | Own length of the track if it does not follow the sequence, otherwise -1.                                                            | seen, program         |
 | `GetTrackInputChannel(trackName: string) → integer`                       | Input channel.                                                                                                                       | seen, program, tested |
@@ -248,7 +252,7 @@ The functions address a track by its **name**, not by a number. Names can occur 
 | `IsTrackMidiTriggered(trackName: string) → boolean`                       | Can MIDI play it?                                                                                                                    | seen, program         |
 | `IsTrackMixable(trackName: string) → boolean`                             | Does it have a mixer channel?                                                                                                        | seen, program         |
 | `IsTrackPadBased(trackName: string) → boolean`                            | Do its sounds sit on pads?                                                                                                           | seen, program         |
-| `Remove(trackName)`                                                       | Deletes the track.                                                                                                                   | seen, program         |
+| `Remove(trackName)`                                                       | Deletes a track that the user created.                                                                                               | seen, program         |
 | `RemoveAll()`                                                             | Deletes every track the user created.                                                                                                | seen, program         |
 | `ResetTrackChannelStrip(trackName)`                                       | Puts the mixer channel back to its defaults.                                                                                         | seen, program         |
 | `SetAutomationFilterType(trackName: string, automationType: string)`      | Automation mode of the track.                                                                                                        | seen, program         |
@@ -259,7 +263,7 @@ The functions address a track by its **name**, not by a number. Names can occur 
 | `SetSendLevel(trackName: string, send: integer, level: number)`           | Level of one send.                                                                                                                   | seen, program         |
 | `SetSolo(trackName: string, isSolo: boolean)`                             | Solos the track.                                                                                                                     | seen, program, tested |
 | `SetTrackCVPort(trackName: string, port: integer)`                        | CV port.                                                                                                                             | seen, program         |
-| `SetTrackColour(trackName: string, colour: integer)`                      | Colour, presumably ARGB as in the getter.                                                                                            | seen, program         |
+| `SetTrackColour(trackName: string, colour: integer)`                      | Colour as a number, as the getter returns it.                                                                                        | seen, program         |
 | `SetTrackGatePort(trackName: string, port: integer)`                      | Gate port.                                                                                                                           | seen, program         |
 | `SetTrackIndependentLength(trackName: string, length: integer)`           | Gives the track its own length.                                                                                                      | seen, program         |
 | `SetTrackInputChannel(trackName: string, channel: integer)`               | Input channel.                                                                                                                       | seen, program, tested |
@@ -293,7 +297,7 @@ The functions address a track by its **name**, not by a number. Names can occur 
 Tested:
 
 - ⚠️ **Differs:** `SetCurrentTrack`: Takes the number over all tracks; returns nothing. _(open-mpc C7, MPC Live III, 3.10.1.8)_
-- `GetTrackRecordArmed`: Works with the name, fails with a number. _(open-mpc C13, MPC Live II, 3.10.1)_
+- `GetTrackRecordArmed`: Works with the name. _(open-mpc C13, MPC Live II, 3.10.1)_
 - `SetTrackRecordArmed`: Works with the name. _(open-mpc C13, MPC Live II, 3.10.1)_
 - `GetSolo`: Works with the name. _(open-mpc C13, MPC Live II, 3.10.1)_
 - `GetTrackInputPort`: Works with the name. _(open-mpc FINDINGS 34, MPC Live III, 3.10.1.12)_
@@ -322,25 +326,26 @@ Tested:
 
 Always 128 slots; see `Count` for the ones in use.
 
-| Name                                             | What it does                         | Known from    |
-| ------------------------------------------------ | ------------------------------------ | ------------- |
-| `Colour` property, also `GetColour`, `SetColour` | Track colour.                        | seen, program |
-| `Mute` property, also `GetMute`, `SetMute`       | Mute.                                | seen          |
-| `Name` property, also `GetName`, `SetName`       | Track name.                          | seen, program |
-| `Pan` property, also `GetPan`, `SetPan`          | Pan, 0 left, 0.5 centre, 1 right.    | seen, program |
-| `RecArm` property, also `GetRecArm`, `SetRecArm` | Record arm.                          | seen          |
-| `Send1` property, also `GetSend1`, `SetSend1`    | Level of send 1.                     | seen          |
-| `Send2` property, also `GetSend2`, `SetSend2`    | Level of send 2.                     | seen          |
-| `Send3` property, also `GetSend3`, `SetSend3`    | Level of send 3.                     | seen          |
-| `Send4` property, also `GetSend4`, `SetSend4`    | Level of send 4.                     | seen          |
-| `Solo` property, also `GetSolo`, `SetSolo`       | Solo.                                | seen, tested  |
-| `Type` property, also `GetType`                  | Track type.                          | seen, program |
-| `Volume` property, also `GetVolume`, `SetVolume` | Fader position, 0 to 1.              | seen, program |
-| `VolumeDB` property, also `GetVolumeDB`          | Fader in decibels, -100 for silence. | seen, program |
+| Name                                             | What it does                         | Known from   |
+| ------------------------------------------------ | ------------------------------------ | ------------ |
+| `Colour` property, also `GetColour`, `SetColour` | Track colour.                        | seen         |
+| `Mute` property, also `GetMute`, `SetMute`       | Mute.                                | seen         |
+| `Name` property, also `GetName`, `SetName`       | Track name.                          | seen         |
+| `Pan` property, also `GetPan`, `SetPan`          | Pan, 0 left, 0.5 centre, 1 right.    | seen         |
+| `RecArm` property, also `GetRecArm`, `SetRecArm` | Record arm.                          | seen, tested |
+| `Send1` property, also `GetSend1`, `SetSend1`    | Level of send 1.                     | seen         |
+| `Send2` property, also `GetSend2`, `SetSend2`    | Level of send 2.                     | seen         |
+| `Send3` property, also `GetSend3`, `SetSend3`    | Level of send 3.                     | seen         |
+| `Send4` property, also `GetSend4`, `SetSend4`    | Level of send 4.                     | seen         |
+| `Solo` property, also `GetSolo`, `SetSolo`       | Solo.                                | seen, tested |
+| `Type` property, also `GetType`                  | Track type.                          | seen         |
+| `Volume` property, also `GetVolume`, `SetVolume` | Fader position, 0 to 1.              | seen         |
+| `VolumeDB` property, also `GetVolumeDB`          | Fader in decibels, -100 for silence. | seen         |
 
 Tested:
 
 - `Solo`: On the Force only while its SOLO preference is "solo tracks". _(open-mpc C10, Akai Force, 3.10.1.12)_
+- `RecArm`: `SetRecArm(true)` works and can be read back at once. _(open-mpc FINDINGS 39, MPC Live III, 3.10.1.12)_
 
 ## `mpc.tracks.masterTracks`
 
@@ -350,21 +355,21 @@ Tested:
 
 ## `mpc.tracks.masterTracks[i]`
 
-| Name                                             | What it does                         | Known from    |
-| ------------------------------------------------ | ------------------------------------ | ------------- |
-| `Colour` property, also `GetColour`, `SetColour` | Track colour.                        | seen, program |
-| `Mute` property, also `GetMute`, `SetMute`       | Mute.                                | seen          |
-| `Name` property, also `GetName`, `SetName`       | Track name.                          | seen, program |
-| `Pan` property, also `GetPan`, `SetPan`          | Pan, 0 left, 0.5 centre, 1 right.    | seen, program |
-| `RecArm` property, also `GetRecArm`, `SetRecArm` | Record arm.                          | seen          |
-| `Send1` property, also `GetSend1`, `SetSend1`    | Level of send 1.                     | seen          |
-| `Send2` property, also `GetSend2`, `SetSend2`    | Level of send 2.                     | seen          |
-| `Send3` property, also `GetSend3`, `SetSend3`    | Level of send 3.                     | seen          |
-| `Send4` property, also `GetSend4`, `SetSend4`    | Level of send 4.                     | seen          |
-| `Solo` property, also `GetSolo`, `SetSolo`       | Solo.                                | seen          |
-| `Type` property, also `GetType`                  | Track type.                          | seen, program |
-| `Volume` property, also `GetVolume`, `SetVolume` | Fader position, 0 to 1.              | seen, program |
-| `VolumeDB` property, also `GetVolumeDB`          | Fader in decibels, -100 for silence. | seen, program |
+| Name                                             | What it does                         | Known from |
+| ------------------------------------------------ | ------------------------------------ | ---------- |
+| `Colour` property, also `GetColour`, `SetColour` | Track colour.                        | seen       |
+| `Mute` property, also `GetMute`, `SetMute`       | Mute.                                | seen       |
+| `Name` property, also `GetName`, `SetName`       | Track name.                          | seen       |
+| `Pan` property, also `GetPan`, `SetPan`          | Pan, 0 left, 0.5 centre, 1 right.    | seen       |
+| `RecArm` property, also `GetRecArm`, `SetRecArm` | Record arm.                          | seen       |
+| `Send1` property, also `GetSend1`, `SetSend1`    | Level of send 1.                     | seen       |
+| `Send2` property, also `GetSend2`, `SetSend2`    | Level of send 2.                     | seen       |
+| `Send3` property, also `GetSend3`, `SetSend3`    | Level of send 3.                     | seen       |
+| `Send4` property, also `GetSend4`, `SetSend4`    | Level of send 4.                     | seen       |
+| `Solo` property, also `GetSolo`, `SetSolo`       | Solo.                                | seen       |
+| `Type` property, also `GetType`                  | Track type.                          | seen       |
+| `Volume` property, also `GetVolume`, `SetVolume` | Fader position, 0 to 1.              | seen       |
+| `VolumeDB` property, also `GetVolumeDB`          | Fader in decibels, -100 for silence. | seen       |
 
 ## `mpc.tracks.currentTrack`
 
@@ -399,7 +404,7 @@ The selected instrument of the selected track, presumably its pad or keygroup.
 
 ## `mpc.clipMatrix`
 
-Clips by column (track) and row. `mpc.masterClipMatrix` has the same functions for the master tracks.
+Clips by column (track) and row. Row 0 is the sequence (arrangement) of the track, the clips start at row 1. `mpc.masterClipMatrix` has the same functions for the master tracks.
 
 | Name                                                                                 | What it does                                          | Known from            |
 | ------------------------------------------------------------------------------------ | ----------------------------------------------------- | --------------------- |
@@ -427,7 +432,7 @@ Clips by column (track) and row. `mpc.masterClipMatrix` has the same functions f
 | `FlattenClipElastique(column: integer, row: integer)`                                | The same with the Elastique stretching.               | seen, program         |
 | `GetClipColour(column: integer, row: integer) → integer`                             | Colour as ARGB number.                                | seen, program         |
 | `GetClipName(column: integer, row: integer) → string`                                | Name of a clip.                                       | seen, program         |
-| `GetColumns()`                                                                       | Number of columns.                                    | seen, program         |
+| `GetColumns()`                                                                       | Number of columns.                                    | seen, program, tested |
 | `GetRows()`                                                                          | Number of rows.                                       | seen, program         |
 | `GetSelectedClipColumn()`                                                            | Column of the selected clip.                          | seen, program         |
 | `GetSelectedClipRow()`                                                               | Row of the selected clip.                             | seen, program         |
@@ -453,7 +458,7 @@ Clips by column (track) and row. `mpc.masterClipMatrix` has the same functions f
 | `TrackIsRecording(trackIndex: integer) → boolean`                                    | Whether a track records.                              | seen, program         |
 | `TrackIsStopped(trackIndex: integer) → boolean`                                      | Whether a track is stopped.                           | seen, program         |
 | `TriggerArrangeTrack(trackIndex: integer)`                                           | Lets a track play its arrangement again.              | seen, program         |
-| `TriggerClip(column: integer, row: integer)`                                         | Launches a clip.                                      | seen, program         |
+| `TriggerClip(column: integer, row: integer)`                                         | Launches a clip.                                      | seen, program, tested |
 | `TriggerRow(rowIndex: integer)`                                                      | Launches a row.                                       | seen, program         |
 
 Tested:
@@ -462,47 +467,49 @@ Tested:
 - `DeleteClip`: In use in a script. _(open-mpc C16, MPC Live II, 3.10.1)_
 - `InsertRows`: In use in a script. _(open-mpc C16, MPC Live II, 3.10.1)_
 - `CopyRow`: In use in a script. _(open-mpc C16, MPC Live II, 3.10.1)_
+- ⚠️ **Differs:** `TriggerClip(1, 0)`: Returned `true` and switched the track to its arrangement: row 0 is not a clip. _(open-mpc FINDINGS 40, MPC Live III, 3.10.1.12)_
+- ⚠️ **Differs:** `GetColumns`: Missed an added track once; not a reliable number of tracks. _(open-mpc FINDINGS 38, MPC Live III, 3.10.1.12)_
 
 ## `mpc.clipMatrix.selectedClip.events`
 
-Events of the selected clip. Positions and lengths are in pulses, 960 per quarter note, counted from the start of the clip. An event is a long string that only the MPC can make: the `Create…` functions return it, the others take it and return the changed one. The program text says that `Create…` only makes the string; according to the community it also **inserts** the event. `mpc.currentSequence.events` and `mpc.masterClipMatrix.selectedClip.events` have the same functions. No function here returns the notes that are already in a clip.
+Events of the selected clip. Positions and lengths are in pulses, 960 per quarter note, counted from the start of the clip. An event is a long string that only the MPC can make: the `Create…` functions return it, the others take it and return the changed one. The program text says that `Create…` only makes the string; for `CreateNoteEvent` the community found that it also **inserts** the note. Whether the other `Create…` functions insert is open. `mpc.currentSequence.events` and `mpc.masterClipMatrix.selectedClip.events` have the same functions. No function here returns the notes that are already in a clip.
 
-| Name                                                                                                                                           | What it does                                                                                            | Known from            |
-| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------- |
-| `CreateAudioEvent(samplePath: string, timeCode: integer) → string`                                                                             | Adds an audio event with a sample file.                                                                 | seen, program         |
-| `CreateInstrumentAutomationEvent(instrumentIndex: integer, paramIndex: integer, paramName: string, timeCode: integer, value: number) → string` | Adds an automation point for a pad or keygroup.                                                         | seen, program         |
-| `CreateNoteEvent(note: integer, timeCode: integer, velocity: number, length: integer, probability: integer) → string`                          | Adds a note and returns it. Velocity 0 to 1, `timeCode` and `length` in pulses, probability in percent. | seen, program, tested |
-| `CreateProgramAutomationEvent(paramIndex: integer, paramName: string, timeCode: integer, value: number) → string`                              | Adds an automation point for the program.                                                               | seen, program         |
-| `CreateSequenceTempoChangeEvent(timeCode: integer, bpm: number) → string`                                                                      | Adds a tempo change.                                                                                    | seen, program         |
-| `CreateTrackAutomationEvent(paramIndex: integer, paramName: string, timeCode: integer, value: number) → string`                                | Adds an automation point for the track.                                                                 | seen, program         |
-| `DeleteEvent(encodedEvent: string)`                                                                                                            | Deletes the event that the string stands for.                                                           | seen, program, tested |
-| `GetAudioEventAtTime(time: integer) → string`                                                                                                  | The audio event at a position as a string, empty if there is none. Notes are not returned.              | seen, program, tested |
-| `GetSize() → integer`                                                                                                                          | Number of events.                                                                                       | seen, program, tested |
-| `MoveEvent(encodedEvent: string, newPosition: integer) → string`                                                                               | Moves an event to a new start in pulses, the length stays.                                              | seen, program         |
-| `SetAudioCoarseTune(encodedEvent: string, coarseTune: integer) → string`                                                                       | Tuning in semitones.                                                                                    | seen, program         |
-| `SetAudioFadeIn(encodedEvent: string, fadeIn: integer) → string`                                                                               | Fade-in in milliseconds.                                                                                | seen, program         |
-| `SetAudioFadeOut(encodedEvent: string, fadeOut: integer) → string`                                                                             | Fade-out in milliseconds.                                                                               | seen, program         |
-| `SetAudioFineTune(encodedEvent: string, fineTune: integer) → string`                                                                           | Tuning in cents.                                                                                        | seen, program         |
-| `SetAudioMute(encodedEvent: string, mute: boolean) → string`                                                                                   | Mutes an audio event.                                                                                   | seen, program         |
-| `SetAudioReverse(encodedEvent: string, reverse: boolean) → string`                                                                             | Plays an audio event backwards.                                                                         | seen, program         |
-| `SetAudioVolume(encodedEvent: string, volume: number) → string`                                                                                | Level, 0 to 1.                                                                                          | seen, program         |
-| `SetAudioWarpEnabled(encodedEvent: string, warpEnabled: boolean) → string`                                                                     | Turns warping on or off.                                                                                | seen, program         |
-| `SetAutomationValue(encodedEvent: string, value: number) → string`                                                                             | Value of an automation point, 0 to 1.                                                                   | seen, program         |
-| `SetEventEnd(encodedEvent: string, newEnd: integer) → string`                                                                                  | New end in pulses, the start stays.                                                                     | seen, program         |
-| `SetEventStart(encodedEvent: string, newStart: integer) → string`                                                                              | New start in pulses, the end stays.                                                                     | seen, program         |
-| `SetEventTempo(encodedEvent: string, tempo: number) → string`                                                                                  | Tempo in BPM, for audio events and tempo changes.                                                       | seen, program         |
-| `SetNote(encodedEvent: string, note: integer) → string`                                                                                        | Note number.                                                                                            | seen, program         |
-| `SetNoteOnModifier(encodedEvent: string, modifier: string, value: number) → string`                                                            | Sets a per-note modifier by name, 0 to 1.                                                               | seen, program         |
-| `SetNoteRatchet(encodedEvent: string, ratchet: integer) → string`                                                                              | Ratchet, 1 to 8.                                                                                        | seen, program         |
-| `SetNoteVelocity(encodedEvent: string, velocity: number) → string`                                                                             | Velocity from 0 to 1, not 0 to 127.                                                                     | seen, program         |
-| `SplitEvents(into: integer, onlySelectedEvents: boolean)`                                                                                      | Cuts events into `into` parts, all or only the selected ones.                                           | seen, program         |
+| Name                                                                                                                                           | What it does                                                                                                                                  | Known from            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `CreateAudioEvent(samplePath: string, timeCode: integer) → string`                                                                             | Makes an audio event from a sample file and returns it.                                                                                       | seen, program         |
+| `CreateInstrumentAutomationEvent(instrumentIndex: integer, paramIndex: integer, paramName: string, timeCode: integer, value: number) → string` | Makes an automation point for a pad or keygroup and returns it.                                                                               | seen, program         |
+| `CreateNoteEvent(note: integer, timeCode: integer, velocity: number, length: integer, probability: integer) → string`                          | Adds a note to the selected clip and returns it. Velocity presumably 0 to 1 as in `SetNoteVelocity`; the range of `probability` is not known. | seen, program, tested |
+| `CreateProgramAutomationEvent(paramIndex: integer, paramName: string, timeCode: integer, value: number) → string`                              | Makes an automation point for the program and returns it.                                                                                     | seen, program         |
+| `CreateSequenceTempoChangeEvent(timeCode: integer, bpm: number) → string`                                                                      | Makes a tempo change and returns it.                                                                                                          | seen, program         |
+| `CreateTrackAutomationEvent(paramIndex: integer, paramName: string, timeCode: integer, value: number) → string`                                | Makes an automation point for the track and returns it.                                                                                       | seen, program         |
+| `DeleteEvent(encodedEvent: string)`                                                                                                            | Deletes the event that the string stands for.                                                                                                 | seen, program, tested |
+| `GetAudioEventAtTime(time: integer) → string`                                                                                                  | The audio event at a position as a string, empty if there is none. Notes are not returned.                                                    | seen, program, tested |
+| `GetSize() → integer`                                                                                                                          | Number of events.                                                                                                                             | seen, program, tested |
+| `MoveEvent(encodedEvent: string, newPosition: integer) → string`                                                                               | Moves an event to a new start in pulses, the length stays.                                                                                    | seen, program         |
+| `SetAudioCoarseTune(encodedEvent: string, coarseTune: integer) → string`                                                                       | Tuning in semitones.                                                                                                                          | seen, program         |
+| `SetAudioFadeIn(encodedEvent: string, fadeIn: integer) → string`                                                                               | Fade-in in milliseconds.                                                                                                                      | seen, program         |
+| `SetAudioFadeOut(encodedEvent: string, fadeOut: integer) → string`                                                                             | Fade-out in milliseconds.                                                                                                                     | seen, program         |
+| `SetAudioFineTune(encodedEvent: string, fineTune: integer) → string`                                                                           | Tuning in cents.                                                                                                                              | seen, program         |
+| `SetAudioMute(encodedEvent: string, mute: boolean) → string`                                                                                   | Mute of an audio event, `true` or `false`.                                                                                                    | seen, program         |
+| `SetAudioReverse(encodedEvent: string, reverse: boolean) → string`                                                                             | Backwards playback of an audio event, `true` or `false`.                                                                                      | seen, program         |
+| `SetAudioVolume(encodedEvent: string, volume: number) → string`                                                                                | Level, 0 to 1.                                                                                                                                | seen, program         |
+| `SetAudioWarpEnabled(encodedEvent: string, warpEnabled: boolean) → string`                                                                     | Warping of an audio event, `true` or `false`.                                                                                                 | seen, program         |
+| `SetAutomationValue(encodedEvent: string, value: number) → string`                                                                             | Value of an automation point, 0 to 1.                                                                                                         | seen, program         |
+| `SetEventEnd(encodedEvent: string, newEnd: integer) → string`                                                                                  | New end in pulses, the start stays.                                                                                                           | seen, program         |
+| `SetEventStart(encodedEvent: string, newStart: integer) → string`                                                                              | New start in pulses, the end stays.                                                                                                           | seen, program         |
+| `SetEventTempo(encodedEvent: string, tempo: number) → string`                                                                                  | Tempo in BPM, for audio events and tempo changes.                                                                                             | seen, program         |
+| `SetNote(encodedEvent: string, note: integer) → string`                                                                                        | Note number.                                                                                                                                  | seen, program         |
+| `SetNoteOnModifier(encodedEvent: string, modifier: string, value: number) → string`                                                            | Sets a per-note modifier by name, 0 to 1.                                                                                                     | seen, program         |
+| `SetNoteRatchet(encodedEvent: string, ratchet: integer) → string`                                                                              | Ratchet, 1 to 8.                                                                                                                              | seen, program         |
+| `SetNoteVelocity(encodedEvent: string, velocity: number) → string`                                                                             | Velocity from 0 to 1, not 0 to 127.                                                                                                           | seen, program         |
+| `SplitEvents(into: integer, onlySelectedEvents: boolean)`                                                                                      | Cuts events into `into` parts, all or only the selected ones.                                                                                 | seen, program         |
 
 Tested:
 
 - `GetSize()`: Number of events of a clip with notes; `events.GetSize()` and `events:GetSize()` both work. _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-11)_
 - `GetAudioEventAtTime(0)`: Empty text in a clip with notes. _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-11)_
-- `CreateNoteEvent(note, pulse, velocity / 127, 120, 100)`: Adds the note to the selected clip and returns its string. Without a clip to write into, a number comes back. _(open-mpc force-link, MPC Live III, 3.10.1)_
-- `DeleteEvent`: In use with the string that `CreateNoteEvent` returned. _(open-mpc force-link, MPC Live III, 3.10.1)_
+- `CreateNoteEvent(note, pulse, velocity / 127, 120, 100)`: Adds the note to the selected clip. According to a comment in the script a number comes back when there is no clip. _(open-mpc force-link, MPC Live III, 3.10.1.8)_
+- `DeleteEvent`: In use with the string that `CreateNoteEvent` returned. _(open-mpc force-link, MPC Live III, 3.10.1.8)_
 
 ## `mpc.masterClipMatrix`
 
@@ -723,31 +730,32 @@ Tested:
 
 Pads 1 to 16 of the current bank; the `…Virtual` functions count 1 to 64 over the banks.
 
-| Name                                                            | What it does                             | Known from            |
-| --------------------------------------------------------------- | ---------------------------------------- | --------------------- |
-| `CurrentBank` property, also `GetCurrentBank`, `SetCurrentBank` | Selected pad bank.                       | seen, tested          |
-| `EnsurePadVisible(pad: integer)`                                | Switches to the bank that holds the pad. | seen, program         |
-| `IsPadVisible(pad: integer) → boolean`                          | Whether the pad is in the current bank.  | seen, program         |
-| `IsPressed(pad: integer) → boolean`                             | Whether the pad is held.                 | seen, program         |
-| `IsPressedVirtual(pad: integer) → boolean`                      | Whether the pad is held.                 | seen, program, tested |
-| `LastHitPad() → integer`                                        | Number of the pad hit last.              | seen, program         |
-| `LightBrightness(pad: integer) → number`                        | Brightness of the pad light, 0 to 1.     | seen, program         |
-| `LightRGBColor(pad: integer) → string`                          | Colour of the pad light as hex text.     | seen, program         |
-| `Press(pad: integer, velocity: number)`                         | Presses and holds a pad.                 | seen, program         |
-| `PressVirtual(pad: integer, velocity: number)`                  | Presses and holds a pad.                 | seen, program         |
-| `Release(pad: integer)`                                         | Lets a pad go.                           | seen, program         |
-| `ReleaseAll()`                                                  | Lets all pads go.                        | seen, program         |
-| `ReleaseVirtual(pad: integer)`                                  | Lets a pad go.                           | seen, program         |
-| `Tap(pad: integer)`                                             | Taps a pad.                              | seen, program, tested |
-| `TapVirtual(pad: integer)`                                      | Taps a pad.                              | seen, program         |
-| `Velocity(pad: integer) → number`                               | Velocity of the pad.                     | seen, program         |
-| `VelocityVirtual(pad: integer) → number`                        | Velocity of the pad.                     | seen, program         |
+| Name                                                            | What it does                                    | Known from            |
+| --------------------------------------------------------------- | ----------------------------------------------- | --------------------- |
+| `CurrentBank` property, also `GetCurrentBank`, `SetCurrentBank` | Selected pad bank.                              | seen, tested          |
+| `EnsurePadVisible(pad: integer)`                                | Switches to the bank that holds the pad.        | seen, program         |
+| `IsPadVisible(pad: integer) → boolean`                          | Whether the pad is in the current bank.         | seen, program, tested |
+| `IsPressed(pad: integer) → boolean`                             | Whether the pad is held.                        | seen, program         |
+| `IsPressedVirtual(pad: integer) → boolean`                      | Whether the pad is held.                        | seen, program, tested |
+| `LastHitPad() → integer`                                        | Number of the pad hit last.                     | seen, program         |
+| `LightBrightness(pad: integer) → number`                        | Brightness of the light of pad 1 to 64, 0 to 1. | seen, program         |
+| `LightRGBColor(pad: integer) → string`                          | Colour of the light of pad 1 to 64 as hex text. | seen, program         |
+| `Press(pad: integer, velocity: number)`                         | Presses and holds a pad.                        | seen, program         |
+| `PressVirtual(pad: integer, velocity: number)`                  | Presses and holds a pad.                        | seen, program         |
+| `Release(pad: integer)`                                         | Lets a pad go.                                  | seen, program         |
+| `ReleaseAll()`                                                  | Lets all pads go.                               | seen, program         |
+| `ReleaseVirtual(pad: integer)`                                  | Lets a pad go.                                  | seen, program         |
+| `Tap(pad: integer)`                                             | Taps a pad.                                     | seen, program, tested |
+| `TapVirtual(pad: integer)`                                      | Taps a pad.                                     | seen, program         |
+| `Velocity(pad: integer) → number`                               | Velocity of the pad.                            | seen, program         |
+| `VelocityVirtual(pad: integer) → number`                        | Velocity of the pad.                            | seen, program         |
 
 Tested:
 
-- `IsPressedVirtual`: Never sees a press made by a script. _(open-mpc C14, MPC Live II, 3.10.1)_
-- ⚠️ **Differs:** `CurrentBank`: Setting it does nothing in Step Sequence. _(open-mpc C15, MPC Live II, 3.10.1)_
+- `IsPressedVirtual`: `false` in all 861 calls while a script pressed pads. _(open-mpc C14, MPC Live II, 3.10.1)_
+- ⚠️ **Differs:** `CurrentBank`: `SetCurrentBank` does nothing in Step Sequence; read the value back before relying on it. _(open-mpc C15, MPC Live II, 3.10.1)_
 - `Tap`: May ignore the velocity; `Press` and `Release` do not. _(open-mpc C8, MPC Live III, 3.10.1.8)_
+- `IsPadVisible`: Does not tell drum programs from others reliably. _(open-mpc FINDINGS 37, MPC Live III, 3.10.1.12)_
 
 ## `mpc.controlSurface.pads[i]`
 
