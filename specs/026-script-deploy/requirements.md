@@ -1,7 +1,7 @@
 # 026 Deploy and remove a Lua script
 
 **Area:** both (MPC restart needed) · **Version:** v2 · **Depends on:** 005 (a signed script runs on the device), 025
-(build) · **Design:** –
+(build) · **Design:** [design.md](design.md)
 
 ## Goal
 
@@ -14,6 +14,8 @@ the salt went to [032](../032-read-salt/requirements.md) on 2026-12-12.
 None.
 
 ## Requirements
+
+_Approved by the user 2026-12-12._
 
 **Decisions**
 
