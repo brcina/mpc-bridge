@@ -104,8 +104,9 @@ _In progress (grill phase)._
   several saves and possibly different states within one answer. The 30 s are an estimate.
 - **D6 Without a new copy, the newest of the last copy, the saved file and the AutoSave is read** (changes 003/D11), and
   the source line says why there is no new one. No new copy while the MPC plays or records or a dialog is open, or when
-  the script does not answer. — _because_ reading works over SSH without a script, and a question while a loop plays
-  must still get an answer.
+  the script does not answer. — _because_ reading works over SSH without a script, and a question must get an answer
+  even then. The tool is a helper between takes, not a real-time application; asking while playing is the exception
+  (user, 2026-12-12).
 
 ## Solution ideas
 
