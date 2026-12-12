@@ -33,7 +33,7 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       007 and 030 in its `tools/`
 - [x] ~~[027 Reverse-engineer the export settings from the MPC binary](specs/027-exporter-binary-analysis/)~~ · Closed
       without a build (2026-12-12), replaced by 028 (028/D11)
-- [x] [026 Deploy and remove a Lua script](specs/026-script-deploy/) · Phase: Done (2026-12-12): `script deploy` and
+- [x] [026 Deploy and remove a Lua script](specs/026-script-deploy/) · Phase: Done (2026-12-12, PR #20): `script deploy` and
       `script remove`, tried on the device; copying and removing only, the salt is 032
 - [ ] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Idea, after 026; the check
       on the device (2026-12-12) showed that a script can read a command file; first command: save a copy for the
