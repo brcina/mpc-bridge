@@ -73,8 +73,7 @@ app without our script as well (the user knows it as normal).
 
 ## Open questions
 
-- Do samples of another project stay behind when the same path is used again? Does not matter if the laptop empties the
-  folder first.
+None.
 
 Settled by 006: never on a schedule, not while the MPC plays or records, not while a dialog is open.
 
@@ -110,6 +109,11 @@ _In progress (grill phase)._
   `unsaved project`. Every question takes a new copy (D5 does not apply), and without one there is no answer (D6 does
   not apply). — _because_ help is wanted while an idea starts, and two unsaved projects cannot be told apart, so an older
   copy may belong to another one.
+- **D8 No copy stays on the MPC** (user, 2026-12-12). Project and samples are deleted as soon as the laptop has the
+  project file, and leftovers of an interrupted run before the next save. The reuse of D5 and the last copy of D6 are
+  the ones on the laptop. — _because_ `/tmp` lies in memory, which the app needs; a copy holds all samples of the
+  project (up to 470 MB on this device) and would otherwise stay until the next restart. Saving without reuse of the
+  samples costs hardly more (1.3 s against 1.2 s, 006).
 
 **What the user sees** (proposal, not yet approved)
 
@@ -144,6 +148,7 @@ _Input for the design, not binding._
 
 ## Acceptance criteria
 
+- D8: after a question, and after one that was interrupted and then repeated, no copy is left on the MPC.
 - D7: a project that was never saved is read, and named `unsaved project`.
 - `mpc-bridge ping` reaches the script and gets a reply.
 - D3: after an unsaved change on the MPC, the next question shows it.
