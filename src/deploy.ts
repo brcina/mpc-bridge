@@ -89,7 +89,16 @@ export function restartScript(waitFor: "script" | "app"): string {
       ? String.raw`id=$(systemctl show acvs -p InvocationID --value)
   line=
   [ -n "$id" ] && line=$(journalctl --no-pager -o cat "_SYSTEMD_INVOCATION_ID=$id" | grep -m 1 -F ${shellQuote(LOAD_MARK)})
-  [ -n "$line" ] && { echo "LOADED $line"; return 0; }`
+  if [ -n "$line" ]; then
+    # a script can also take the app down: the same start must still run a little later
+    sleep ${SETTLE_SECONDS}
+    if systemctl is-active --quiet acvs && [ "$(systemctl show acvs -p InvocationID --value)" = "$id" ]; then
+      echo "LOADED $line"
+    else
+      echo CRASHED
+    fi
+    return 0
+  fi`
       : String.raw`[ $i -ge ${SETTLE_SECONDS} ] && systemctl is-active --quiet acvs && { echo UP; return 0; }`;
   return whole(String.raw`systemctl restart acvs || { echo DOWN; return 0; }
 i=0
@@ -113,6 +122,7 @@ const PROBLEMS: Record<string, string> = {
   BADSUM: "The copy on the MPC is damaged, nothing was changed. Try again.",
   NOTWRITTEN: "The script could not be written to the drive of the MPC. No script is installed now.",
   SILENT: "The MPC app runs, but the script did not load. Is it signed with the salt of this firmware?",
+  CRASHED: "The script loaded, but the MPC app stopped right after it.",
   DOWN: `The MPC app did not come back within ${WAIT_SECONDS} seconds.`,
 };
 
@@ -145,7 +155,7 @@ export async function restartWithScript(run: SshRunner, config: Config): Promise
   const { word, rest } = await ask(run, config, restartScript("script"));
   if (word === "LOADED") return rest;
   const e = problem(word);
-  throw word === "DOWN"
+  throw word === "DOWN" || word === "CRASHED"
     ? new ScriptError(`${e.message}\nTake the script off again: mpc-bridge script remove --restart`)
     : e;
 }

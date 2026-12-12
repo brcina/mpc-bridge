@@ -35,6 +35,7 @@ function device(
     cutFile?: string;
     noCopy?: boolean;
     documents?: boolean;
+    crashed?: boolean;
   } = {},
 ): FakeDevice {
   const root = mkdtempSync(join(tmpdir(), "mpc-bridge-deploy-"));
@@ -57,7 +58,8 @@ esac`,
   );
   // each journal line starts with the id of the start it belongs to
   fake("journalctl", `for a; do id=$a; done\nsed -n "s/^\${id#_SYSTEMD_INVOCATION_ID=} //p" '${root}/journal'`);
-  fake("sleep", "exit 0");
+  // after a crash the unit is started again, under a new invocation id
+  fake("sleep", o.crashed ? `[ "$1" -gt 1 ] && echo x >> '${root}/restarts'; exit 0` : "exit 0");
   if (o.noCopy) fake("cp", "exit 1");
   const calls: string[] = [];
   const local = (text: string) => text.replace(/'\/(nvme|tmp)\//g, (_, top) => `'${root}/${top}/`);
@@ -223,7 +225,7 @@ test("026: an app that does not come back is an error, with the way to take the 
   );
 });
 
-test("026/D1, D5: remove deletes only our folder; without a script it says so and restarts nothing", async () => {
+test("026/D1, D5: remove deletes only our folder; without a script it says so and restarts nothing without --restart", async () => {
   const mpc = device();
   put(mpc, `${OURS}/hello.lua`);
   put(mpc, `${DEVICES}/Other Controller/a.lua`);
@@ -231,10 +233,24 @@ test("026/D1, D5: remove deletes only our folder; without a script it says so an
   assert.equal(r.code, 0);
   assert.match(r.stdout, /^Removed hello from the MPC\. It stops at the next start of the MPC app; a restart closes/);
   assert.deepEqual(ls(mpc, DEVICES), ["Other Controller"]);
-  const again = await cli(mpc, "remove", "--restart");
+  const again = await cli(mpc, "remove");
   assert.equal(again.code, 0);
   assert.equal(again.stdout, "There is no script of mpc-bridge on the MPC.\n");
   assert.equal(mpc.restarts(), 0);
+  const stop = await cli(mpc, "remove", "--restart");
+  assert.equal(stop.code, 0);
+  assert.match(stop.stdout, /^There is no script of mpc-bridge on the MPC\. Restarting the MPC app \.\.\.\n/);
+  assert.equal(mpc.restarts(), 1, "a script deleted before stops only with a restart");
+});
+
+test("026/D4: an app that stops right after the script loaded is an error", async () => {
+  const journal = "id-1 [mpc-bridge] hello 1\n";
+  for (const broken of [{ active: false }, { crashed: true }]) {
+    const r = await cli(device({ journal, ...broken }), "deploy", built(), "--restart");
+    assert.equal(r.code, 1);
+    assert.doesNotMatch(r.stdout, /Loaded/);
+    assert.match(r.stderr, /stopped right after it\.\nTake the script off again/);
+  }
 });
 
 test("026/D3: remove --restart restarts and waits for the app", async () => {

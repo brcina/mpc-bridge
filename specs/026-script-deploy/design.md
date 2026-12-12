@@ -48,27 +48,30 @@ device), and the next `deploy` cleans it up.
 **this start only** (by its invocation id, tried read-only on the device 2026-12-12), so that a line from before does not
 count.
 
-- After `deploy`: wait for the first line with `[mpc-bridge]`.
+- After `deploy`: wait for the first line with `[mpc-bridge]`, then 5 seconds more. The same start must still be active,
+  so that a script that takes the app down is not reported as loaded.
+- `remove --restart` also restarts when there is nothing to delete: a script removed before runs until the next start.
 - After `remove`: from the fifth second on, check that the app is active. That the script is gone follows from the deleted
   folder.
 
 Every script on the MPC ends with one answer line that `deploy.ts` reads: `OK`, `REMOVED <name>`, `NONE`, `NOFOLDER`,
-`BADSUM`, `NOTWRITTEN`, `LOADED <line>`, `UP`, `SILENT`, `DOWN`. Anything else is an error.
+`BADSUM`, `NOTWRITTEN`, `LOADED <line>`, `CRASHED`, `UP`, `SILENT`, `DOWN`. Anything else is an error.
 
 ## Errors
 
 Answers of the MPC that mean a failure become a `ScriptError`, like the errors of `script build`; the texts are in
 `deploy.ts`. SSH problems stay `FetchFailure`s from `ssh.ts`.
 
-| What                                          | Message                                                                                          | Exit |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------ | ---- |
-| `.lua` or `.ini` missing, `.ini` does not fit | `ScriptError` with the file, nothing copied                                                      | 1    |
-| `NOFOLDER`                                    | `No "MPC Documents" folder on the internal drive of the MPC.`                                    | 1    |
-| `BADSUM`                                      | `The copy on the MPC is damaged, nothing was changed. Try again.`                                | 1    |
-| `NOTWRITTEN`                                  | `The script could not be written to the drive of the MPC. No script is installed now.`           | 1    |
-| `SILENT`                                      | `The MPC app runs, but the script did not load. Is it signed with the salt of this firmware?`    | 1    |
-| `DOWN`                                        | `The MPC app did not come back within 30 seconds.` With the command to take the script off again | 1    |
-| MPC not reachable, SSH problems               | as in all commands                                                                               | 3    |
+| What                                          | Message                                                                                              | Exit |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---- |
+| `.lua` or `.ini` missing, `.ini` does not fit | `ScriptError` with the file, nothing copied                                                          | 1    |
+| `NOFOLDER`                                    | `No "MPC Documents" folder on the internal drive of the MPC.`                                        | 1    |
+| `BADSUM`                                      | `The copy on the MPC is damaged, nothing was changed. Try again.`                                    | 1    |
+| `NOTWRITTEN`                                  | `The script could not be written to the drive of the MPC. No script is installed now.`               | 1    |
+| `SILENT`                                      | `The MPC app runs, but the script did not load. Is it signed with the salt of this firmware?`        | 1    |
+| `CRASHED`                                     | `The script loaded, but the MPC app stopped right after it.` With the command to take the script off | 1    |
+| `DOWN`                                        | `The MPC app did not come back within 30 seconds.` With the command to take the script off again     | 1    |
+| MPC not reachable, SSH problems               | as in all commands                                                                                   | 3    |
 
 The CLI prints each step when it is done. So if the connection breaks during the restart, "Copied hello to the MPC" is
 already on the screen.
