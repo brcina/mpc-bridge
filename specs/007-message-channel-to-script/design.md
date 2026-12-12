@@ -112,10 +112,10 @@ SSH errors stay as today (offline, exit 3). `describeError` brings back the mess
 
 ## Tasks
 
-- [ ] Script, its `.ini.in` and its test
-- [ ] `channel.ts` with tests
-- [ ] Discovery: time of `CurrentProject`, clock of the MPC
-- [ ] Local copy and the choice of the state, `copyMaxAgeSeconds`
-- [ ] Sample lengths from the copy
-- [ ] `ping`, MCP instructions, `docs/assistant-interface.md`
-- [ ] README (build, deploy, what a question does on the MPC), ADR, glossary, Lua API reference
+- [x] Script, its `.ini.in` and its test
+- [x] `channel.ts` with tests
+- [x] Discovery: time of `CurrentProject`, clock of the MPC
+- [x] Local copy and the choice of the state, `copyMaxAgeSeconds`
+- [x] Sample lengths from the copy
+- [x] `ping`, MCP instructions, `docs/assistant-interface.md`
+- [x] README (build, deploy, what a question does on the MPC), ADR, glossary, Lua API reference
