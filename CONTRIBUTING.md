@@ -67,8 +67,9 @@ An optional side trip from the requirements or the design, for a question that t
 2. **The cheapest source first:** manuals and the web, then a trial on the laptop, the device last.
 3. **The result is the answer, not the code.** It goes into the spec on `main`, with date and firmware, also if it is
    "does not work". What matters beyond the spec goes into [docs/research.md](docs/research.md).
-4. **Trial code stays on a branch `research/NNN-short-title`** that is not merged. If it is needed later, the build
-   makes it again properly, with tests and review.
+4. **Trial code lives on a branch `research/NNN-short-title`** until the question is answered. Then the few scripts that
+   will be used again go into `specs/NNN-short-title/tools/` on `main`, and the branch is deleted without a merge. They
+   stay trial code: what becomes part of the tool is made again in the build, with tests and review.
 5. **Raw output is saved off the device right away.** The journal of the MPC does not survive a restart; the API dump of
    006 was lost that way. What may be public goes onto the research branch, the rest stays in a local, ignored folder.
 

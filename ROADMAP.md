@@ -29,8 +29,8 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       from the program and described by hand. Offering it to the community is a separate step (028/D6)
 - [x] [006 Probe: `mpc.exporter`, `project.Save` and reading notes](specs/006-probe-exporter-save/) · Phase: Done
       (research, 2026-12-12): `project.Save(filepath)` writes the current, unsaved state to a second file and leaves the
-      open project alone; a script cannot read notes; the exporter gives audio only and crashes the app. Trial scripts on
-      the branch `research/006-probe-exporter-save`
+      open project alone; a script cannot read notes; the exporter gives audio only and crashes the app. Scripts for
+      007 and 030 in its `tools/`
 - [ ] [026 Deploy and remove a Lua script](specs/026-script-deploy/) · Phase: Idea (draft, not reviewed)
 - [x] ~~[027 Reverse-engineer the export settings from the MPC binary](specs/027-exporter-binary-analysis/)~~ · Closed
       without a build (2026-12-12), replaced by 028 (028/D11)

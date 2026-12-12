@@ -18,7 +18,7 @@ script of ours that asks the MPC. Asked for by the user in the review of 028 (20
 - The community list comes from a dump by `fuzboxz` ([LUA-API-DUMP.md](https://github.com/fuzboxz/mpc-launchpad-pro-mk3/blob/main/docs/LUA-API-DUMP.md)):
   a script walks through `mpc` and its own device table and prints every key with its type, four levels deep. A tool of
   `open-mpc/mpc-controllers` turns it into the page that `extract.py` reads.
-- 006 has a script that does the same (`tools/dump/probe.lua`, on the branch `research/006-probe-exporter-save`). It ran on
+- 006 has a script that does the same ([`tools/dump/probe.lua`](../006-probe-exporter-save/tools/dump/probe.lua)). It ran on
   3.10.1.12 on 2026-12-11, six levels deep, calls no function and needs no open project. Its output is lost, because
   the journal does not survive a reboot; only a summary is in 006.
 - A dump costs the user a restart of the app to load the script, and another one to get rid of it.

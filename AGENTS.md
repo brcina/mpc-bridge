@@ -22,7 +22,8 @@ What to do depends on the phase:
   Answer every `> ?` line, work it into the text in English and commit without it. Repeat until the user approves in
   words ("Editing a spec" in `CONTRIBUTING.md`).
 - **A question that reading cannot settle**, in either phase: "Research" in `CONTRIBUTING.md`. The answer goes into the
-  spec on `main`, trial code stays on `research/NNN-…`, raw output is saved at once.
+  spec on `main`, trial code lives on `research/NNN-…` until then; afterwards copy what will be used again to
+  `specs/NNN-…/tools/` and ask to delete the branch. Raw output is saved at once.
 - **Ready** (design approved): wait. The build starts only when the user explicitly asks for it.
 - **Ready → Build:** create the branch `spec/NNN-…` from `main`, run the spec check with a small model, then build
   (models: see `CONTRIBUTING.md`), tick off the tasks.

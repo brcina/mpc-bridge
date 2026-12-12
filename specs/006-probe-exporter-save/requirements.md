@@ -4,8 +4,8 @@
 [025](../025-script-build/requirements.md) · **Design:** –
 
 > **Research, not a build** ([CONTRIBUTING.md](../../CONTRIBUTING.md#research)): it ends with an answer and a
-> recommendation for 007 to 009. The scripts named here (`tools/stage1`, `tools/stage2`, `tools/dump`) are on the branch
-> `research/006-probe-exporter-save`, which is not merged.
+> recommendation for 007 to 009. Of the scripts named here, `tools/save` (run 5) and `tools/dump` are kept for
+> 007 and 030; `tools/stage1` and `tools/stage2` were dropped.
 >
 > **Answer (2026-12-12):** a script cannot read notes, and the exporter crashes the app, but
 > `mpc.project.Save(filepath)` writes the current, unsaved state to a second file and leaves the open project alone.
@@ -331,7 +331,7 @@ copied right after a run.
 
 ### Stage 2, run 5: `mpc.project.Save(filepath)` (2026-12-12)
 
-Script `tools/save`, steps for the user in `manual-test.md`, both on the research branch. The path was
+Script `tools/save`, steps for the user in [manual-test.md](manual-test.md). The path was
 `/nvme/MPC Documents/Projects/probe-save.xpj`; the open project was a copy on the SSD, 81 samples, 30 MB. Before the
 first call the user had renamed a track and changed the tempo without saving.
 

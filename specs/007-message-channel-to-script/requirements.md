@@ -9,7 +9,7 @@ there, and a reply back.
 
 First command, from the outcome of [006](../006-probe-exporter-save/requirements.md) (recommendation there): save a copy
 of the open project with `mpc.project.Save(filepath)` and report when it is done, so that the assistant reads the current
-state without the user saving.
+state without the user saving. A tried script to start from: [`tools/save`](../006-probe-exporter-save/tools/save/).
 
 ## Open questions
 
