@@ -87,6 +87,8 @@ export function restartScript(waitFor: "script" | "app"): string {
   const done =
     waitFor === "script"
       ? String.raw`id=$(systemctl show acvs -p InvocationID --value)
+  # another start than the one asked for: the app has stopped, whether or not the script got to print
+  [ "$id" = "$first" ] || { echo CRASHED; return 0; }
   line=
   [ -n "$id" ] && line=$(journalctl --no-pager -o cat "_SYSTEMD_INVOCATION_ID=$id" | grep -m 1 -F ${shellQuote(LOAD_MARK)})
   if [ -n "$line" ]; then
@@ -101,6 +103,7 @@ export function restartScript(waitFor: "script" | "app"): string {
   fi`
       : String.raw`[ $i -ge ${SETTLE_SECONDS} ] && systemctl is-active --quiet acvs && { echo UP; return 0; }`;
   return whole(String.raw`systemctl restart acvs || { echo DOWN; return 0; }
+first=$(systemctl show acvs -p InvocationID --value)
 i=0
 while [ $i -lt ${WAIT_SECONDS} ]; do
   sleep 1
@@ -122,7 +125,7 @@ const PROBLEMS: Record<string, string> = {
   BADSUM: "The copy on the MPC is damaged, nothing was changed. Try again.",
   NOTWRITTEN: "The script could not be written to the drive of the MPC. No script is installed now.",
   SILENT: "The MPC app runs, but the script did not load. Is it signed with the salt of this firmware?",
-  CRASHED: "The script loaded, but the MPC app stopped right after it.",
+  CRASHED: "The MPC app stopped again after the restart, probably because of the script.",
   DOWN: `The MPC app did not come back within ${WAIT_SECONDS} seconds.`,
 };
 
