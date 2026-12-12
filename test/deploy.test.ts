@@ -35,7 +35,7 @@ function device(
     cutFile?: string;
     noCopy?: boolean;
     documents?: boolean;
-    crashed?: boolean;
+    crashed?: "loading" | "after";
   } = {},
 ): FakeDevice {
   const root = mkdtempSync(join(tmpdir(), "mpc-bridge-deploy-"));
@@ -59,7 +59,8 @@ esac`,
   // each journal line starts with the id of the start it belongs to
   fake("journalctl", `for a; do id=$a; done\nsed -n "s/^\${id#_SYSTEMD_INVOCATION_ID=} //p" '${root}/journal'`);
   // after a crash the unit is started again, under a new invocation id
-  fake("sleep", o.crashed ? `[ "$1" -gt 1 ] && echo x >> '${root}/restarts'; exit 0` : "exit 0");
+  const when = o.crashed === "after" ? "-gt" : "-eq"; // the settle time, or the first second of waiting
+  fake("sleep", o.crashed ? `[ "$1" ${when} 1 ] && echo x >> '${root}/restarts'; exit 0` : "exit 0");
   if (o.noCopy) fake("cp", "exit 1");
   const calls: string[] = [];
   const local = (text: string) => text.replace(/'\/(nvme|tmp)\//g, (_, top) => `'${root}/${top}/`);
@@ -245,11 +246,15 @@ test("026/D1, D5: remove deletes only our folder; without a script it says so an
 
 test("026/D4: an app that stops right after the script loaded is an error", async () => {
   const journal = "id-1 [mpc-bridge] hello 1\n";
-  for (const broken of [{ active: false }, { crashed: true }]) {
-    const r = await cli(device({ journal, ...broken }), "deploy", built(), "--restart");
+  for (const broken of [
+    { journal, active: false },
+    { journal, crashed: "after" as const },
+    { journal: "", crashed: "loading" as const }, // gone again before a line of it could be read
+  ]) {
+    const r = await cli(device(broken), "deploy", built(), "--restart");
     assert.equal(r.code, 1);
     assert.doesNotMatch(r.stdout, /Loaded/);
-    assert.match(r.stderr, /stopped right after it\.\nTake the script off again/);
+    assert.match(r.stderr, /stopped again after the restart.*\nTake the script off again/);
   }
 });
 
