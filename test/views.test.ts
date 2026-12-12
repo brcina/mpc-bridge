@@ -115,7 +115,7 @@ test("020/D4: a changed host key warns before it points to ssh-keygen", () => {
 
 test("004/D5: MCP messages name no CLI commands and no cache", () => {
   const errors: FetchError[] = [
-    { kind: "noCurrentProject" },
+    { kind: "noUnsavedCopy", reason: "script not installed" },
     { kind: "openNotFound", name: "X" },
     { kind: "offline", host: "root@mpc.example" },
     { kind: "hostKey", host: "root@mpc.example" },
@@ -129,8 +129,8 @@ test("004/D5: MCP messages name no CLI commands and no cache", () => {
   ];
   for (const e of errors) assert.doesNotMatch(describeError(e, "mcp").message, /mpc-bridge|Cached|cache/, e.kind);
   assert.equal(
-    describeError({ kind: "noCurrentProject" }, "mcp").message,
-    "No open project detected on the MPC (new and not saved yet?). Ask the user to save it once.",
+    describeError({ kind: "noUnsavedCopy", reason: "MPC is playing" }, "mcp").message,
+    "No copy of the unsaved project: MPC is playing.",
   );
   assert.equal(
     describeError({ kind: "offline", host: "root@mpc.example" }, "mcp").message,

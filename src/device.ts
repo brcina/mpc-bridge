@@ -31,6 +31,9 @@ xpj() {
 }
 v=$(sed -n 's/.*name="lastProjectPath"[[:space:]]*val="\([^"]*\)".*/\1/p' ${q(roots.currentProject)} 2>/dev/null | head -n 1)
 printf 'CURRENT\t%s\n' "$v"
+installed=0
+[ -f ${q(`${roots.nvme}/MPC Documents/Devices/mpc-bridge/mpcbridge.lua`)} ] && installed=1
+printf 'STATE\t%s\t%s\t%s\n' "$(stat -c %Y ${q(roots.currentProject)} 2>/dev/null)" "$(date +%s)" "$installed"
 for d in ${q(roots.media)}/*; do
   [ -d "$d" ] || continue
   # only mount points are drives, and only their projects are listed: a plain folder under /media is no drive;

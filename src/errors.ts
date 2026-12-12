@@ -1,7 +1,7 @@
 export type FetchError =
   | { kind: "config"; file: string; problem: string }
   | { kind: "notFound"; name: string; similar: string[] }
-  | { kind: "noCurrentProject" }
+  | { kind: "noUnsavedCopy"; reason: string }
   | { kind: "openNotFound"; name: string }
   | { kind: "offline"; host: string }
   | { kind: "hostKey"; host: string }

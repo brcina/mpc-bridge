@@ -1,0 +1,158 @@
+/** Commands to the script on the MPC: one SSH call runs a shell script there, which talks to it through a file. */
+import { randomUUID } from "node:crypto";
+import type { Config } from "./config.ts";
+import { parseSampleHeaders, sampleHeadersScript } from "./device.ts";
+import { ssh, shellQuote, type SshRunner } from "./ssh.ts";
+import type { WavInfo } from "./wav.ts";
+
+/** Of the protocol between the script and this tool. */
+export const PROTOCOL = 1;
+/** First line of every script below, so that it can be told apart from the other calls. */
+export const CHANNEL_MARK = "# mpc-bridge channel";
+
+export interface ChannelRoots {
+  script: string;
+  currentProject: string;
+  /** Emptied before and after every command. */
+  work: string;
+  /** Outside `work`, so that emptying it does not take the lock away. */
+  lock: string;
+  takeSeconds: number;
+  saveSeconds: number;
+}
+export const CHANNEL_ROOTS: ChannelRoots = {
+  script: "/nvme/MPC Documents/Devices/mpc-bridge/mpcbridge.lua",
+  currentProject: "/data/Settings/MPC/CurrentProject",
+  work: "/tmp/mpc-bridge",
+  lock: "/tmp/mpc-bridge.lock",
+  takeSeconds: 10,
+  saveSeconds: 60,
+};
+
+/** Why there is no new copy, as the source line says it. */
+export type NoCopy =
+  | "MPC is playing"
+  | "MPC is recording"
+  | "a dialog or menu is open on the MPC"
+  | "script not installed"
+  | "script does not answer"
+  | "script is outdated"
+  | "saving failed";
+
+const REFUSED: Record<string, NoCopy> = {
+  playing: "MPC is playing",
+  recording: "MPC is recording",
+  dialog: "a dialog or menu is open on the MPC",
+  outdated: "script is outdated",
+  failed: "saving failed",
+};
+
+/**
+ * The whole exchange in one shell script, so that lock, deleting and checks cannot come apart. It is a function, so
+ * that a script cut off on its way does nothing. `after` runs once the script has answered.
+ */
+function channelScript(cmd: "ping" | "save", id: string, roots: ChannelRoots, after: string): string {
+  const q = shellQuote;
+  return `${CHANNEL_MARK}
+main() {
+work=${q(roots.work)}
+[ -f ${q(roots.script)} ] || { echo NOTINSTALLED; return 0; }
+exec 9>${q(roots.lock)} && flock 9 || return 1
+trap 'rm -rf "$work"' EXIT
+trap 'exit 1' HUP INT TERM
+rm -rf "$work" && mkdir "$work" || return 1
+before=$(stat -c %Y ${q(roots.currentProject)} 2>/dev/null)
+echo 'return { id = "${id}", cmd = "${cmd}", protocol = ${PROTOCOL} }' > "$work/command.new" && mv "$work/command.new" "$work/command.lua" || return 1
+said() { journalctl -u acvs --no-pager -o cat -n 1000 | grep -F "[mpc-bridge] $1 ${id}" | tail -n 1; }
+pause() { sleep 0.2 2>/dev/null || sleep 1; }
+end=$(($(date +%s) + ${roots.takeSeconds}))
+until [ -n "$(said taken)" ] || [ -n "$(said answer)" ]; do
+  [ "$(date +%s)" -lt $end ] || { echo NOANSWER; return 0; }
+  pause
+done
+end=$(($(date +%s) + ${roots.saveSeconds}))
+line=
+until line=$(said answer); [ -n "$line" ]; do
+  [ "$(date +%s)" -lt $end ] || { echo TIMEOUT; return 0; }
+  pause
+done
+rm -f "$work/command.lua"
+answer=\${line#*"answer ${id} "}
+${after}
+}
+main
+`;
+}
+
+export type PingResult = { kind: "pong"; version: number } | { kind: "failed"; reason: NoCopy };
+
+const NO_ANSWER: Record<string, NoCopy> = {
+  NOTINSTALLED: "script not installed",
+  NOANSWER: "script does not answer",
+  TIMEOUT: "saving failed",
+  SWITCHED: "saving failed",
+};
+
+export async function ping(run: SshRunner, config: Config, roots = CHANNEL_ROOTS): Promise<PingResult> {
+  const script = channelScript("ping", randomUUID(), roots, `echo "ANSWER $answer"`);
+  const out = (await ssh(run, config, ["sh", "-s"], script)).toString("utf8").trim();
+  const [word = "", a, b] = out.split(" ");
+  if (word === "ANSWER" && a === "pong") return { kind: "pong", version: Number(b) };
+  return { kind: "failed", reason: NO_ANSWER[word] ?? "script does not answer" };
+}
+
+export interface Copy {
+  /** Clock of the MPC. */
+  takenAt: number;
+  currentMtime: number;
+  xpj: Buffer;
+  /** Null when the copy has no sample folder. */
+  samples: Record<string, WavInfo | "unreadable"> | null;
+}
+
+export type CopyResult = { kind: "copy"; copy: Copy } | { kind: "failed"; reason: NoCopy };
+
+/** A project saved by the script, fetched with its sample headers and deleted on the MPC again. */
+export async function takeCopy(run: SshRunner, config: Config, roots = CHANNEL_ROOTS): Promise<CopyResult> {
+  const xpj = `${roots.work}/copy.xpj`;
+  const script = channelScript(
+    "save",
+    randomUUID(),
+    roots,
+    `[ "$answer" = saved ] || { echo "ANSWER $answer"; return 0; }
+after=$(stat -c %Y ${shellQuote(roots.currentProject)} 2>/dev/null)
+[ "$before" = "$after" ] || { echo SWITCHED; return 0; }
+size=$(stat -c %s ${shellQuote(xpj)}) || return 1
+echo "COPY $(date +%s) \${after:-0} $size"
+cat ${shellQuote(xpj)} || return 1
+(
+${sampleHeadersScript(`${roots.work}/copy_[ProjectData]`)}
+)`,
+  );
+  const out = await ssh(run, config, ["sh", "-s"], script);
+  return parseCopy(out);
+}
+
+/** The first line says what follows; a stream that is cut off counts as a failed save. */
+export function parseCopy(out: Buffer): CopyResult {
+  const failed = (reason: NoCopy): CopyResult => ({ kind: "failed", reason });
+  const eol = out.indexOf(10);
+  const [word = "", a, b, c] = out
+    .subarray(0, eol < 0 ? out.length : eol)
+    .toString("utf8")
+    .split(" ");
+  if (word === "ANSWER") return failed(a === "refused" ? (REFUSED[b ?? ""] ?? "saving failed") : "saving failed");
+  if (word !== "COPY") return failed(NO_ANSWER[word] ?? "saving failed");
+  const size = Number(c);
+  const start = eol + 1;
+  if (!Number.isInteger(size) || out.length < start + size) return failed("saving failed");
+  try {
+    const samples = parseSampleHeaders(out.subarray(start + size)) ?? null;
+    return {
+      kind: "copy",
+      copy: { takenAt: Number(a), currentMtime: Number(b), xpj: out.subarray(start, start + size), samples },
+    };
+  } catch {
+    return failed("saving failed");
+  }
+}

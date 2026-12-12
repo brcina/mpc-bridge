@@ -58,13 +58,13 @@ test("003/D12: times are HH:MM today, else date and time", () => {
 test("003/D11: source line says AutoSave of HH:MM (age) when AutoSave is newer", async () => {
   const { deps } = setup(saved.path, [saved, auto]);
   const s = await resolveSource(undefined, deps, "song");
-  assert.equal(s.line, "Source: MPC · Berlin-35 · AutoSave of 14:02 (6 min ago) · drive 1");
+  assert.equal(s.line, "Source: MPC · Berlin-35 · AutoSave of 14:02 (6 min ago) · drive 1 · no copy: script not installed");
 });
 
 test("003/D11: source line says newer than AutoSave when the saved file wins", async () => {
   const { deps } = setup(saved.path, [saved, { ...auto, mtime: local(2026, 11, 28, 10, 0) }]);
   const s = await resolveSource("berlin-35", deps, "song");
-  assert.equal(s.line, "Source: MPC · Berlin-35 · saved 2026-11-28 11:21 (2 days ago) · drive 1 · newer than AutoSave");
+  assert.equal(s.line, "Source: MPC · Berlin-35 · saved 2026-11-28 11:21 (2 days ago) · drive 1 · newer than AutoSave · no copy: script not installed");
 });
 
 test("003/D11: a saved file without AutoSave has no suffix", async () => {
@@ -75,9 +75,12 @@ test("003/D11: a saved file without AutoSave has no suffix", async () => {
   );
 });
 
-test("003/D3: no current project is an error, not a guess", async () => {
+test("003/D3, 007/D7: without a path and without a copy it is an error, not a guess", async () => {
   const { deps } = setup("", [saved]);
-  assert.deepEqual(await errorOf(resolveSource(undefined, deps, "song")), { kind: "noCurrentProject" });
+  assert.deepEqual(await errorOf(resolveSource(undefined, deps, "song")), {
+    kind: "noUnsavedCopy",
+    reason: "script not installed",
+  });
 });
 
 test("003/D2: open project not on the drives", async () => {

@@ -30,7 +30,7 @@ test("003/D13: no config file means defaults", () => {
 
 test("003/D13: keys are read, the rest keeps defaults", () => {
   const c = loadConfig(withConfig(JSON.stringify({ host: "mpc", extraProjectDirs: ["/x/y"] })));
-  assert.deepEqual(c, { host: "mpc", extraProjectDirs: ["/x/y"], connectTimeoutSeconds: 5 });
+  assert.deepEqual(c, { host: "mpc", extraProjectDirs: ["/x/y"], connectTimeoutSeconds: 5, copyMaxAgeSeconds: 30 });
 });
 
 test("003/D5: MPC_HOST overrides the config file", () => {
@@ -50,4 +50,6 @@ test("003/D13: invalid config names the file and the problem", () => {
   assert.match(problem(withConfig(`{"hots":"x"}`))!.problem, /unknown key "hots"/);
   assert.match(problem(withConfig(`{"constructor":1}`))!.problem, /unknown key "constructor"/);
   assert.match(problem(withConfig(`[]`))!.problem, /JSON object/);
+  assert.match(problem(withConfig(`{"copyMaxAgeSeconds":-1}`))!.problem, /copyMaxAgeSeconds/);
+  assert.equal(loadConfig(withConfig(`{"copyMaxAgeSeconds":0}`)).copyMaxAgeSeconds, 0, "007/D5");
 });
