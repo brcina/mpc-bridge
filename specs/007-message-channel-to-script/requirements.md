@@ -47,6 +47,10 @@ Can a script on the Live III read a file that the laptop has just written, again
 
 ### Load test
 
+**Moved to the end of the build, as part of the manual test** (user, 2026-12-12: two hours are too much before anything
+is built, and the signs are good). Without it 007 is not Done. Scripts for it: `measure.sh` and `send.sh` on the branch
+`research/007-command-file`; they move to `tools/` when the research ends.
+
 The second question: does looking for a command every second disturb the device? Measured like other real-time systems:
 the same situation without and with the change, the worst case instead of the average, more load than planned, and a
 long run at the end.
@@ -68,7 +72,11 @@ Passed when all of this holds:
 If it fails: first look less often or not at all during playback, then the helper program that wakes the script (solution
 ideas). The limits are a proposal, not from a standard.
 
-In the same session, since every installation costs a restart: the open questions on `Save` below.
+### Before the build: the short check
+
+About ten minutes and one restart of the app. It answers the research question and, with the script installed anyway, the
+first two open questions on `Save` below. Without it the whole build would rest on a function that no script has called
+yet.
 
 ## Open questions
 
@@ -80,11 +88,6 @@ For the device:
 - Do samples of another project stay behind when the same path is used again? Does not matter if the laptop empties the
   folder first.
 
-For the user:
-
-- When may the assistant save a copy: on its own when it needs the state, or only when the user asks for it?
-- Is 026 (install and remove with a command) built before 007? The script of 007 stays installed, unlike the probes.
-
 Settled by 006: never on a schedule, not while the MPC plays or records, not while a dialog is open.
 
 ## Requirements
@@ -94,13 +97,19 @@ _In progress (grill phase)._
 **Decisions**
 
 - **D1 The script looks for a command file once a second; nothing else runs on the MPC.** No process of its own, no
-  service. Holds only if the research says yes and the load test passes. — _because_ the other way, a helper program that
+  service. Holds only if the research says yes (before the build) and the load test passes (at its end). — _because_ the other way, a helper program that
   wakes the script through a virtual MIDI port, runs nothing in between but has to be built and maintained, and more
   can break. The user prefers nothing that runs all the time, and accepts the look once a second if it is measured to be
   harmless (2026-12-12).
 - **D2 The script knows a short, fixed list of commands** (at first `ping` and saving a copy); everything that needs
   thinking happens on the laptop. — _because_ a fault in the script can take the whole app down, and every change to it
   costs a restart.
+
+- **D3 (proposed) The assistant saves a copy only when the user asks for the current state** ("look again", "I changed the
+  bass"), not on its own for every question. — _because_ saving is heavy work (1.3 s for 30 MB of samples, 006), and the
+  saved file or AutoSave is enough for most questions.
+- **D4 (proposed) [026](../026-script-deploy/requirements.md) is built before 007.** — _because_ the script of 007 stays
+  installed, unlike the probes, and has to be installed again when the salt changes with a firmware (026/D6).
 
 ## Solution ideas
 
@@ -116,3 +125,4 @@ _Input for the design, not binding._
 ## Acceptance criteria
 
 - `mpc-bridge ping` reaches the script and gets a reply.
+- The load test above passed on the device, with its numbers recorded here.
