@@ -65,14 +65,15 @@ A missing `END` at the end of the output means a cut-off stream: nothing is kept
 
 ### Local copy
 
-`<cache>/copies/<sha256 of the full path of the project>/copy.xpj` and `copy.json`:
+`<cache>/copies/<sha256 of the full path of the project>/copy.xpj` and `copy.json` (which also holds `app`, the
+`InvocationID` of the app's unit, reported by discovery):
 
 ```json
 { "takenAt": 1797113365, "currentMtime": 1797113511, "samples": { "kick.wav": {} } }
 ```
 
 Both times are the clock of the MPC, as the times of saved files are. Valid as long as the time of `CurrentProject`
-reported by discovery equals `currentMtime` (D9); reused while `now - takenAt < copyMaxAgeSeconds` (D5). An unsaved
+and the `InvocationID` reported by discovery equal those of the copy (D9); reused while `now - takenAt < copyMaxAgeSeconds` (D5). An unsaved
 project uses a folder of its own that is written again on every call and never read back (D7).
 
 ### Which state is read

@@ -129,9 +129,11 @@ _Approved by the user 2026-12-12._
   project file and what it reads from the samples (their lengths, 017). Leftovers of an interrupted run go before the
   next save or with a restart. The reuse of D5 and the last copy of D6 are the ones on the laptop. — _because_ `/tmp`
   lies in memory, which the app needs; a copy holds all samples of the project (up to 470 MB on this device).
-- **D9 A copy is dropped once the MPC has written `CurrentProject` after it was taken:** it is neither reused (D5) nor
-  read as the last copy (D6), and a copy during which this happened is not used. — _because_ the MPC writes that file
-  when a project is loaded, so a copy from before may hold changes the user has discarded, or belong to another project.
+- **D9 A copy is dropped once the MPC has written `CurrentProject` after it was taken, or the MPC app has started again**
+  (the second part: user, 2026-12-13, from the manual test). It is neither reused (D5) nor read as the last copy (D6),
+  and a copy during which the file was written is not used. — _because_ the MPC writes that file when a project is
+  loaded, but not when the same project is opened again after a start of the app: a copy from before may then hold
+  changes that were discarded or lost in a crash, or belong to another project.
 - **D10 The script gets 10 s to take a command and 60 s to save** (both estimates). After that, or when saving fails,
   D6 applies; a command that was given up never runs later. — _because_ a large project may take long, and a command
   left behind would run at a moment nobody chose.
