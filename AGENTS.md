@@ -30,7 +30,7 @@ What to do depends on the phase:
 - **Review:** run the AI review from `CONTRIBUTING.md` (a separate agent with only diff, spec and standards, e.g. a
   code-review skill), fix the findings (a fix with new logic gets a short review of that commit, step 4 in
   `CONTRIBUTING.md`), then hand
-  `manual-test.md` over to the user. After the manual test: tick the acceptance
+  `manual-test.md` over to the user. After the manual test (gone through together): write the result into "Outcome", tick the acceptance
   criteria, start difit for the user's review. Only then ask before opening the pull request.
   Nothing from the reviews goes onto GitHub. Never merge.
 - The spec changes during the build: commit it on `main`, apart from the code (`CONTRIBUTING.md` says when the user

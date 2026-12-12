@@ -140,7 +140,7 @@ on `main`, rebase the branch and go on. How much the user has to approve depends
 - **Internals** of `design.md` or a small improvement already settled in the conversation: the assistant commits it and
   names it before the code review. In doubt it asks.
 
-Only the record of the build is written on the branch: ticked tasks, test results, ticked criteria and "Outcome".
+Only the record of the build is written on the branch: ticked tasks, ticked criteria and "Outcome".
 
 ### Review
 
@@ -171,8 +171,9 @@ artificially small).
    git diff <commit> spec/NNN-name -- . ':!specs' ':!ROADMAP.md' | difit  # only what changed since a commit
    ```
 
-6. Pull request, after asking the user. Only when every point in `manual-test.md` and every acceptance criterion is
-   ticked, or struck through with a reason. The same commit round fills in "Outcome" and the phase in `ROADMAP.md`.
+6. Pull request, after asking the user. Only when every step of `manual-test.md` has passed and every acceptance
+   criterion is ticked; what does not apply is named with the reason. The same commit round fills in "Outcome" and the
+   phase in `ROADMAP.md`.
    Description: what it delivers in one sentence and the link to the spec; no checklist, no review findings.
 7. `test` runs on the pull request. If it fails, the fix goes onto the branch and the user looks at that difference
    in difit.
@@ -187,12 +188,14 @@ in plain words. It belongs to the spec phase: written together with the design, 
 this test a spec is not Done. Code it finds wrong is fixed on the branch; a wrong step or expectation goes back to the
 spec phase.
 
-- The user ticks what can be judged by looking: the answer, the screen, the device.
-- What cannot be seen (tool calls, what was loaded, read-only checks on the device) the AI assistant checks and ticks
-  under "Checked by the assistant". It reads conversation logs only with the user's permission.
-- Afterwards the assistant ticks the acceptance criteria in `requirements.md` from the results.
-- A point that does not apply stays unticked and is struck through, with the reason after it:
-  `- [ ] ~~MPC off: offline message, exit 3~~ not testable on this trip`.
+It is a procedure, not a to-do list: the user and the AI assistant go through it together, and the file is not changed
+while testing.
+
+- The user says what can be judged by looking: the answer, the screen, the device.
+- What cannot be seen (tool calls, what was loaded, read-only checks on the device) the AI assistant checks itself. It
+  reads conversation logs only with the user's permission.
+- The assistant writes the result into "Outcome" of `requirements.md`: the date and that every step passed, or what did
+  not and why, such as `MPC off: not testable on this trip`. Then it ticks the acceptance criteria from the results.
 
 #### Models
 
@@ -234,7 +237,7 @@ step 6 is the safeguard.
 | Requirements | `specs/NNN-title/requirements.md`        | _What and why_: goal, decisions with reasons, non-goals, user-visible behaviour, acceptance criteria. No implementation.         |
 | Design       | `specs/NNN-title/design.md`              | _How_: modules, interfaces, data formats, errors, testing, tasks.                                                                |
 | Trial tools  | `specs/NNN-title/tools/`                 | Scripts of a [research](#research) that will be used again, with a `README.md`. Not part of the tool, not covered by `npm test`. |
-| Manual test  | `specs/NNN-title/manual-test.md`         | What to try by hand, and the results.                                                                                            |
+| Manual test  | `specs/NNN-title/manual-test.md`         | What to try by hand, step by step.                                                                                               |
 | ADR          | [docs/adr/](docs/adr/README.md)          | A decision that outlives a single spec.                                                                                          |
 | Glossary     | [GLOSSARY.md](GLOSSARY.md)               | Fixed terms.                                                                                                                     |
 | Workflow     | [docs/workflow.md](docs/workflow.md)     | This workflow as diagrams. The rules are here, not there.                                                                        |
