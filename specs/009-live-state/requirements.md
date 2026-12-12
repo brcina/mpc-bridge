@@ -6,7 +6,8 @@
 
 The assistant knows what is happening without asking: selected track, playing clips, tempo, transport, Q-Link values.
 
-Also asked for in daily use (2026-12-04): read the current state of the song without saving on the MPC first. Every
+Moved to [007](../007-message-channel-to-script/requirements.md) after 006 (2026-12-12), asked for in daily use
+(2026-12-04): read the current state of the song without saving on the MPC first. Every
 "look again" needs a save today, otherwise the assistant sees the old state.
 
 ## Open questions

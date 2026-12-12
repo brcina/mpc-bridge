@@ -5,8 +5,10 @@
 
 > **Research, not a build** ([CONTRIBUTING.md](../../CONTRIBUTING.md#research)): it ends with an answer and a
 > recommendation for 007 to 009. The scripts named here (`tools/stage1`, `tools/stage2`, `tools/dump`) are on the branch
-> `research/006-probe-exporter-save`, which is not merged. Next: `project.Save` with a path on a project copy; the
-> arguments are known from [028](../028-lua-api-reference/requirements.md).
+> `research/006-probe-exporter-save`, which is not merged.
+>
+> **Answer (2026-12-12):** a script cannot read notes, and the exporter crashes the app, but
+> `mpc.project.Save(filepath)` writes the current, unsaved state to a second file and leaves the open project alone.
 
 ## Goal
 
@@ -132,11 +134,11 @@ Source: the community notes in `../refs/mpc-controllers` (`docs/api-reference.md
 - [x] D1–D3: stage 1 ran on the Live III (3.10.1.12) with the timer, and its journal lines are recorded under Outcome,
       including what is **not** present.
 - [x] D8: the question "can a script read notes?" is answered from the device with the evidence, in the terms of D8.
-- [ ] D5/D7: stage 2 ran on a project copy under the rules of D5, each call recorded with the before/after check of D7,
+- [x] D5/D7: stage 2 ran on a project copy under the rules of D5, each call recorded with the before/after check of D7,
       or the spec says why a call was not tried (an abort, or stage 1 ruled it out).
-- [ ] D4: no call ran outside `pcall` (the script is part of the record).
-- [ ] D6: the probe folder is removed from the device and the app runs without it.
-- [ ] D9: the recommendation for 007 to 009 is written down.
+- [x] D4: no call ran outside `pcall` (the script is part of the record).
+- [x] D6: the probe folder is removed from the device and the app runs without it.
+- [x] D9: the recommendation for 007 to 009 is written down.
 
 ## Outcome
 
@@ -327,11 +329,59 @@ the address of the crash, which can be looked up in `/usr/bin/MPC`. That settled
 reports contain memory of the app and stay local. The journal does not survive a reboot of the MPC, so its lines are
 copied right after a run.
 
-### Stage 2 so far: summary
+### Stage 2, run 5: `mpc.project.Save(filepath)` (2026-12-12)
+
+Script `tools/save`, steps for the user in `manual-test.md`, both on the research branch. The path was
+`/nvme/MPC Documents/Projects/probe-save.xpj`; the open project was a copy on the SSD, 81 samples, 30 MB. Before the
+first call the user had renamed a track and changed the tempo without saving.
+
+Deviation from D5 (e): one script made several calls. Each waited for a tempo that the user set, so nothing could repeat
+after a restart.
+
+| Question                          | Result                                                                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Does it write a second file?      | yes: returned `true` after 1.3 s; `probe-save.xpj` and `probe-save_[ProjectData]/` with all 81 samples                    |
+| Does it hold the unsaved state?   | yes: new tempo and track name are in it                                                                                   |
+| Is the open project left alone?   | yes: same SHA-256 before and after                                                                                        |
+| Where does the MPC go on working? | in the original: its name stays at the top, the Save button suggests it and writes to it, `probe-save.xpj` is not touched |
+| Is it the same as a normal save?  | yes: after the user pressed Save without another change, both `.xpj` files were identical byte for byte                   |
+| The same path again?              | overwrites without asking, `true` after 1.2 s; the samples are not written again (their dates stay)                       |
+| Are the samples exact copies?     | no: nearly every audio value differs by one step of its resolution (24 bit, two files 16 bit); same length, not audible   |
+| A dialog?                         | none seen in `CurrentPopup`, read once a second                                                                           |
+
+Not tried: during playback or recording (the user ruled it out: saving is heavy work), a project that was never saved, a
+large project, what it does to the undo history.
+
+### Stage 2: summary
 
 | Call                               | Crash?                  | Wrote anything?         | Note                                                |
 | ---------------------------------- | ----------------------- | ----------------------- | --------------------------------------------------- |
+| `project.Save(filepath)`           | no                      | yes, a second file      | the current state, the open project stays as it is  |
+| `project.Save()`                   | no                      | no (returned `false`)   | target path missing                                 |
+| `controlSurface.save.Press()`      | no                      | only after confirmation | opens the save dialog; writes over the open project |
 | `exporter.ExportSequence()`        | yes, SEGV, reproducible | no                      | settings argument missing (must be userdata)        |
 | `exporter.ExportSong(path, 0, {})` | yes, SEGV               | no                      | a table is not accepted as settings                 |
-| `project.Save()`                   | no                      | no (returned `false`)   | target path missing; the next call to try           |
-| `controlSurface.save.Press()`      | no                      | only after confirmation | opens the save dialog; writes over the open project |
+
+`ExportClip` was not called: it needs the same settings object.
+
+### Recommendation for 007 to 009 (D9)
+
+**"Live without saving" works by way of a second file:** the script saves to a fixed path of its own, the laptop reads
+that file over SSH with the parser that exists. No MIDI export and no native code is needed.
+
+What it adds is smaller than it sounds, because the tool already reads the AutoSave when that is newer: "now" instead of
+"at most five minutes ago" (AutoSave every five minutes). A project that was never saved has no AutoSave at all (002);
+there it would add the most, and there it still has to be tried.
+
+- **007 comes next** and gets its first command from here: "save a copy, tell me when it is done". Rules for it:
+  - only when the assistant needs the state, never on a schedule;
+  - not while the MPC plays or records (`mpc.sequencer.Playing`, `RecordState`), and not while a dialog is open;
+  - always the same path, so that only one copy exists and the samples are copied once per project;
+  - the copy is for reading only, not for working on, because its samples are not exact.
+  - To settle there: where the copy lives so that it does not get in the way among the projects, and what happens when
+    another project is saved to the same path (do old samples stay?).
+- **008** reads the state before and after writing through the same copy. Writing itself goes through `CreateNoteEvent`
+  (028).
+- **009** loses its part "read the song without saving", which moves to 007. What remains is live status: selected track,
+  playing clips, transport.
+- **029** (native code that reads notes from the running app) is not needed for this.

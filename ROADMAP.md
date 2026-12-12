@@ -27,27 +27,23 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 - [x] [028 Lua API reference](specs/028-lua-api-reference/) · Phase: Done (2026-12-12, PR #19):
       [docs/lua-api/](docs/lua-api/README.md), 715 functions with arguments, types and what is known about them, read
       from the program and described by hand. Offering it to the community is a separate step (028/D6)
-- [ ] 🚧 [006 Probe: `mpc.exporter`, `project.Save` and reading notes](specs/006-probe-exporter-save/) · Phase:
-      Research, next: 028 gave the arguments. Trial scripts on the branch `research/006-probe-exporter-save`
-  - [x] Stage 1, read-only: API names listed, a timer works as trigger, no way found to read notes from a script
-  - [x] The exporter writes audio, not MIDI; `ExportSequence` and `ExportSong` crash the app, because a script cannot
-        create the settings object they expect
-  - [x] `project.Save()` without arguments returns `false` and writes nothing
-  - [x] The Save button can be pressed by a script; it opens the save dialog, which still needs a confirmation
-  - [ ] `project.Save` with a path: the current state as a second file without writing over the project?
-  - [ ] Recommendation for 007 to 009
+- [x] [006 Probe: `mpc.exporter`, `project.Save` and reading notes](specs/006-probe-exporter-save/) · Phase: Done
+      (research, 2026-12-12): `project.Save(filepath)` writes the current, unsaved state to a second file and leaves the
+      open project alone; a script cannot read notes; the exporter gives audio only and crashes the app. Trial scripts on
+      the branch `research/006-probe-exporter-save`
 - [ ] [026 Deploy and remove a Lua script](specs/026-script-deploy/) · Phase: Idea (draft, not reviewed)
 - [x] ~~[027 Reverse-engineer the export settings from the MPC binary](specs/027-exporter-binary-analysis/)~~ · Closed
       without a build (2026-12-12), replaced by 028 (028/D11)
-- [ ] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Idea
+- [ ] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Idea, next; first
+      command: save a copy for the assistant to read (006)
 - [ ] [008 Write notes into clips](specs/008-write-notes/) · Phase: Idea
 
 ## Later
 
 - [ ] [009 Live state via Lua (v3)](specs/009-live-state/) · Phase: Idea
 - [ ] [029 Read notes from the running app, without the project file](specs/029-read-notes-from-app/) · Phase: Idea,
-      set aside by the user (2026-12-12): possible with the community addin MPC Clip Bridge; only worth it if 006 finds
-      no way to save a copy
+      set aside by the user (2026-12-12): possible with the community addin MPC Clip Bridge; probably not needed,
+      006 found a way to save a copy
 - [ ] [030 Own list of Lua names, as an exchangeable input of the extraction](specs/030-own-list-of-lua-names/) · Phase:
       Idea, some day (2026-12-12): `extract.py` (028) reads a names file instead of the community page, and a script of
       ours can make that file on the MPC; worth it with the next firmware

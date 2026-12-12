@@ -7,9 +7,16 @@
 A script only receives MIDI from its own `input=` port. Commands from the laptop (export, write notes) need a way
 there, and a reply back.
 
+First command, from the outcome of [006](../006-probe-exporter-save/requirements.md) (recommendation there): save a copy
+of the open project with `mpc.project.Save(filepath)` and report when it is done, so that the assistant reads the current
+state without the user saving.
+
 ## Open questions
 
-- …
+- Where does the copy live, so that it does not get in the way among the projects? Do samples of another project stay
+  behind when the same path is used again?
+- Does saving a copy work for a project that was never saved? There it would help most, since it has no AutoSave.
+- How long does it take for a large project?
 
 ## Requirements
 
