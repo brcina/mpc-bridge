@@ -265,6 +265,7 @@ on your own network and switch it off before travelling ([spec 001](specs/001-se
 npm test            # tests
 npm run typecheck   # type check
 npm run docs        # regenerate docs/assistant-interface.md after changing texts in src/mcp.ts
+npm run lua-api     # regenerate docs/lua-api/reference.md after changing notes.json or api.json
 ```
 
 Workflow (specs, ADRs), conventions and rules for contributions: [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -287,6 +288,7 @@ mpc-bridge/
 │  ├─ messages.ts  error messages for CLI and MCP
 │  ├─ mcp.ts       MCP server, instructions and tool texts
 │  ├─ docs.ts      docs/assistant-interface.md from the tool texts
+│  ├─ lua-api.ts   docs/lua-api/reference.md from api.json and notes.json
 │  ├─ raw.ts       loose types for the raw JSON
 │  ├─ model.ts     song model + helpers (audible notes, positions, note names)
 │  ├─ parse.ts     raw JSON → song model
@@ -300,11 +302,13 @@ mpc-bridge/
 │  ├─ wav.ts       WAV header → rate and frames
 │  ├─ script.ts    build and sign a Lua device script
 │  └─ cli.ts       command line
-├─ scripts/        docs.ts: npm run docs
+├─ scripts/        docs.ts, lua-api.ts: npm run docs, npm run lua-api
+│  └─ lua-api/     Python: reads the Lua API from a local copy of the MPC program
 ├─ test/           node:test, fixtures/ with real projects
 ├─ specs/          one folder per piece of work: requirements, design
 ├─ docs/adr/       architecture decisions
 ├─ docs/           xpj-format.md, research.md, assistant-interface.md (generated)
+│  └─ lua-api/     Lua API of the MPC: README.md, reference.md (generated)
 └─ samples/        your own .xpj files for testing (not in git)
 ```
 

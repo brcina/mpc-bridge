@@ -88,11 +88,6 @@ def registrations(program, emulator, function):
         if entries and x[2] == 3 and x[0] == x[1] and "manager" not in entries[-1] and target in program.text:
             entries[-1]["manager"] = target
         strings = [text(v) for v in x]
-        # No parameters: name and text lie next to each other
-        if strings[1] and IDENTIFIER.match(strings[1]) and x[2] != x[1] + 32 and " " in (text(x[1] + 32) or ""):
-            entries.append({"name": strings[1], "params": [], "help": text(x[1] + 32), "via": target})
-            last = emulator.steps
-            return
         for i in range(1, 7):
             name, second = strings[i], strings[i + 1]
             third = strings[i + 2] if i < 6 and x[i + 2] != x[i + 1] else None
@@ -115,6 +110,10 @@ def registrations(program, emulator, function):
                 entries.append({"name": name, "params": params, "help": third if third is not None else second, "via": target})
             last = emulator.steps
             return
+        # No parameters: name and text lie next to each other
+        if strings[1] and IDENTIFIER.match(strings[1]) and x[2] != x[1] + 32 and " " in (text(x[1] + 32) or ""):
+            entries.append({"name": strings[1], "params": [], "help": text(x[1] + 32), "via": target})
+            last = emulator.steps
 
     status = emulator.run(function, on_call)
     collect()
@@ -275,7 +274,7 @@ def assign(tables, found):
             chosen.append([f for f, v in score.items() if v == best])
             open_ -= set().union(*(cover[f] for f in chosen[-1]))
         # Names that say enough on their own: several words, and only one place registers them
-        for name in sorted(open_):
+        for name in sorted(n for n in open_ if accessor_of(n) not in members["properties"]):
             places = [f for f, names in has.items() if name in names]
             if len(places) == 1 and re.search(r"[a-z][A-Z]", name):
                 chosen.append(places)
@@ -306,12 +305,16 @@ def build(tables, found, firmware, seen):
             elif described:
                 problems.append(f"{table}.{name}: {len(described)} registrations that differ, arguments left out")
                 functions[name] = {}
-            elif accessor or accessor_of(name) in members["properties"]:
+            elif accessor and accessor_of(name) not in members["properties"]:
+                # The community list names only the functions, the program registers the property behind them
+                functions[name] = {"property": accessor_of(name), "program": True}
+            elif accessor_of(name) in members["properties"]:
                 functions[name] = {"property": name[3:]}
             else:
                 problems.append(f"{table}.{name}: no registration found")
                 functions[name] = {}
-        api[table] = {"functions": functions, "properties": members["properties"]}
+        registered = {n for same in chosen for f in same for e in found[f]["entries"] + found[f]["texts"] for n in [e["name"]]}
+        api[table] = {"functions": functions, "properties": {p: {"program": p in registered} for p in members["properties"]}}
         if "buttons" in members:
             api[table]["buttons"] = members["buttons"]
     unseen = {}
@@ -338,7 +341,7 @@ def main():
     add_types(program, found)
     local = Path(program_file).parent / "registrations.json"
     local.write_text(json.dumps({hex(k): v for k, v in found.items()}, indent=1))
-    seen = re.search(r"firmware\D{0,20}(\d+\.\d+\.\d+\.\d+)", Path(community).read_text(), re.I)
+    seen = re.search(r"MPC (\d+\.\d+\.\d+\.\d+)", Path(community).read_text())
     api, problems = build(tables, found, firmware, seen[1] if seen else "unknown")
     OUT.write_text(json.dumps(api, indent=1) + "\n")
     functions = [f for t in api["tables"].values() for f in t["functions"].values()]

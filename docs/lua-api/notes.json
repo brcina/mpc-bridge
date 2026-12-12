@@ -1,0 +1,1261 @@
+{
+ "dev": {
+  "about": "The device table. It is a global named after the script file, not `dev`. The `Handle…` and `On…` functions are written by the script; the MPC calls them.",
+  "text": {
+   "HandleMIDICC": "Called for a mapped controller message. The arguments arrive as channel, controller number, value; the program names the last two like those of a note.",
+   "HandleMIDINoteOff": "Called for a mapped note-off.",
+   "HandleMIDINoteOn": "Called for a mapped note-on.",
+   "HandleMIDISysex": "Called for incoming SysEx after `mappings.script.SetHandleSysex(true)`.",
+   "HandleTimer": "Called at every tick of `timer`.",
+   "OnLoad": "Called when the MIDI device connects; the place to set up mappings.",
+   "OnUnload": "Called when the MIDI device goes away; the place to undo them.",
+   "ResetControls": "Drops every mapping of the script."
+  }
+ },
+ "dev.midiOut": {
+  "about": "Sends MIDI to the device of the script. `outputIndex` counts the `output=` lines of the `.ini`; an index that does not exist is ignored.",
+  "text": {
+   "SendMIDICC": "Controller message, value 0 to 127.",
+   "SendMIDINoteOff": "Note-off, velocity 0 to 127.",
+   "SendMIDINoteOn": "Note-on, velocity 0 to 127.",
+   "SendMIDISysex": "SysEx, one character per byte, without the enclosing F0 and F7."
+  }
+ },
+ "dev.clipMatrixAperture": {
+  "about": "The window of this script on the clip matrix. It follows the window on the MPC screen until `SetFollowsTUI(false)`. Only one script window can be drawn on the screen at a time.",
+  "text": {
+   "ActiveMatrix": "`Normal` or `Master`. Writable only while the window does not follow the screen.",
+   "BankDown": "Down by whole window heights.",
+   "BankLeft": "Left by whole window widths.",
+   "BankRight": "Right by whole window widths.",
+   "BankUp": "Up by whole window heights.",
+   "CanMoveDown": "There is room below.",
+   "CanMoveLeft": "There is room to the left.",
+   "CanMoveRight": "There is room to the right.",
+   "CanMoveUp": "There is room above.",
+   "GetColumns": "Width of the window.",
+   "GetRows": "Height of the window.",
+   "GetFollowOffsetX": "Columns between this window and the one it follows.",
+   "GetFollowOffsetY": "Rows between this window and the one it follows.",
+   "GetGlobalColumns": "Width of the whole matrix.",
+   "GetGlobalRows": "Height of the whole matrix.",
+   "Hide": "Stops drawing the window on the screen.",
+   "Show": "Draws the window on the screen and hides that of other scripts. Not visible while the MPC draws its own for the pads.",
+   "IsVisible": "Whether a matrix position lies in the window.",
+   "IsVisibleColumn": "Whether a matrix column lies in the window.",
+   "IsVisibleRow": "Whether a matrix row lies in the window.",
+   "MoveDown": "Down by `amount` rows.",
+   "MoveLeft": "Left by `amount` columns.",
+   "MoveRight": "Right by `amount` columns.",
+   "MoveUp": "Up by `amount` rows.",
+   "MoveTo": "Places the window at a matrix position.",
+   "MoveToColumn": "Places the window at a matrix column.",
+   "MoveToRow": "Places the window at a matrix row.",
+   "OriginX": "First matrix column in the window.",
+   "OriginY": "First matrix row in the window.",
+   "SelectClip": "Selects a clip by its position in the window.",
+   "SelectTrack": "Selects a track by its column in the window.",
+   "SetColumns": "Window width, at most 16.",
+   "SetRows": "Window height, at most 16.",
+   "SetFollowOffsetX": "Columns to keep between this window and the one it follows.",
+   "SetFollowOffsetY": "Rows to keep between this window and the one it follows.",
+   "SetFollowsTUI": "Ties the window to the one on the screen. On at the start.",
+   "SetFollowsTUIActiveMatrix": "Also switches between normal and master tracks with the screen. Cannot be turned off while the window follows.",
+   "SetGlobalColumns": "Width of the whole matrix.",
+   "SetGlobalRows": "Height of the whole matrix.",
+   "SetLabel": "Text on the drawn window.",
+   "SetMinX": "Smallest allowed first column.",
+   "SetMinY": "Smallest allowed first row.",
+   "StopClipsOnTrack": "Stops the clip that plays in a window column.",
+   "ToGlobalColumn": "Window column to matrix column.",
+   "ToGlobalRow": "Window row to matrix row.",
+   "ToLocalColumn": "Matrix column to window column, -1 if outside.",
+   "ToLocalRow": "Matrix row to window row, -1 if outside.",
+   "TriggerClip": "Launches a clip by its position in the window.",
+   "TriggerRow": "Launches a window row."
+  }
+ },
+ "dev.clipMatrixAperture.trackProperties[i]": {
+  "about": "One entry per window column.",
+  "text": {
+   "Colour": "Track colour.",
+   "Name": "Track name.",
+   "Selected": "Whether the track is selected.",
+   "State": "Play state, the same numbers as for clips.",
+   "Type": "Track type."
+  }
+ },
+ "dev.clipMatrixAperture.sceneProperties[i]": {
+  "about": "One entry per window row.",
+  "text": {
+   "Colour": "Row colour.",
+   "IsArrangement": "Whether the row stands for the arrangement.",
+   "Name": "Row name.",
+   "Selected": "Whether the row is selected.",
+   "State": "Play state of the row: 0 no slot, 1 empty, 2 ready, 3 will play, 4 playing, 5 will stop, 6 will record, 7 recording, 8 will stop recording, 9 will overdub, 10 overdubbing, 11 will stop overdubbing."
+  }
+ },
+ "dev.timer": {
+  "about": "Calls `HandleTimer` of the device table again and again. The only trigger that works without a MIDI device.",
+  "text": {
+   "Now": "Clock in milliseconds since 1970.",
+   "Start": "Ticks every `intervalMs` until `Stop`. A second call starts the interval anew.",
+   "Stop": "Ends the ticking; harmless when nothing runs."
+  },
+  "tests": {
+   "Start": [
+    {
+     "call": "Start(1000)",
+     "result": "`HandleTimer` runs once a second, without a MIDI device.",
+     "status": "ok",
+     "by": "mpc-bridge",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12",
+     "date": "2026-12-11",
+     "spec": "006"
+    }
+   ]
+  }
+ },
+ "dev.mappings.script": {
+  "about": "Only what is mapped here reaches the `HandleMIDI…` functions.",
+  "text": {
+   "AddCCToScript": "Sends a controller to `HandleMIDICC`.",
+   "AddNoteToScript": "Sends a note to `HandleMIDINoteOn` and `HandleMIDINoteOff`.",
+   "IsCCMappedToScript": "Whether a controller goes to a script.",
+   "IsNoteMappedToScript": "Whether a note goes to a script.",
+   "RemoveCCToScript": "Undoes `AddCCToScript`.",
+   "RemoveNoteToScript": "Undoes `AddNoteToScript`.",
+   "SetHandleSysex": "With `true` the script gets incoming SysEx and nobody else does."
+  }
+ },
+ "dev.mappings.pads": {
+  "about": "Lets incoming notes play pads directly.",
+  "text": {
+   "AddNoteToForcePad": "Note plays a pad of the Force layout.",
+   "AddNoteToMpcPad": "Note plays one of the 16 pads.",
+   "AddNoteToMpcPadQuadrant": "Note plays a quarter of a pad.",
+   "AddNoteToVirtualPad": "Note plays a pad counted over all banks.",
+   "IsForcePadMapped": "Whether a Force pad has a note.",
+   "IsMpcPadMapped": "Whether a pad has a note.",
+   "IsMpcPadQuadrantMapped": "Whether a quarter of a pad has a note.",
+   "IsVirtualPadMapped": "Whether a virtual pad has a note.",
+   "RemoveNoteToForcePad": "Undoes `AddNoteToForcePad`.",
+   "RemoveNoteToMpcPad": "Undoes `AddNoteToMpcPad`.",
+   "RemoveNoteToMpcPadQuadrant": "Undoes `AddNoteToMpcPadQuadrant`.",
+   "RemoveNoteToVirtualPad": "Undoes `AddNoteToVirtualPad`."
+  }
+ },
+ "dev.mappings.controlSurface": {
+  "about": "Lets incoming MIDI operate buttons of the MPC. `controlKey` is the display name of the control.",
+  "text": {
+   "AddCCToControl": "Controller operates a button.",
+   "AddNoteToControl": "Note operates a button.",
+   "IsControlMapped": "Whether a button has a note or controller.",
+   "RemoveCCToControl": "Undoes `AddCCToControl`.",
+   "RemoveNoteToControl": "Undoes `AddNoteToControl`."
+  }
+ },
+ "dev.mappings.controlSurface.qlinks": {
+  "about": "Lets incoming controllers move the Q-Links.",
+  "text": {
+   "AddAbsoluteCCToQLink": "The controller value becomes the Q-Link value.",
+   "AddInfiniteCCToQLink": "For endless encoders: 1 to 63 turn right, 64 to 127 turn left.",
+   "IsQLinkMappedAbsolute": "Whether a Q-Link has a normal controller.",
+   "IsQLinkMappedInfinite": "Whether a Q-Link has an endless encoder.",
+   "RemoveAbsoluteCCToQLink": "Undoes `AddAbsoluteCCToQLink`.",
+   "RemoveInfiniteCCToQLink": "Undoes `AddInfiniteCCToQLink`.",
+   "SetInfiniteCCMagnitude": "Sensitivity of endless encoders; larger means faster.",
+   "SetQLinkFineAdjust": "Endless encoders turn in fine steps."
+  },
+  "tests": {
+   "AddInfiniteCCToQLink": [
+    {
+     "result": "16 of 16 encoders mapped.",
+     "status": "ok",
+     "by": "open-mpc LCXL3",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.8"
+    }
+   ]
+  }
+ },
+ "dev.mappings.tracks.mutes": {
+  "text": {
+   "AddNoteToTrackMute": "Note toggles the mute of a track.",
+   "IsTrackMuteMappedFromNote": "Whether a track mute has a note.",
+   "RemoveNoteToTrackMute": "Undoes `AddNoteToTrackMute`."
+  }
+ },
+ "mpc.tracks": {
+  "about": "The functions address a track by its **name**, not by a number. Names can occur twice in a project.",
+  "text": {
+   "Count": "Number of all tracks, normal and master.",
+   "CreateTrack": "New track. `programType` is one of `Audio`, `Clip`, `CV`, `Drum`, `Input`, `Keygroup`, `MIDI`, `Output`, `Plugin`, `Send`, `Submix`.",
+   "GetAutomationFilterType": "Automation mode of the track.",
+   "GetCurrentTrackName": "Name of the selected track.",
+   "GetGlobalInsertEnabled": "Whether the inserts of the track are on.",
+   "GetHasAutomation": "Whether the track holds automation.",
+   "GetInsertEnabled": "Whether one insert slot is on.",
+   "GetMute": "Whether the track is muted.",
+   "GetSendLevel": "Level of one send.",
+   "GetSolo": "Whether the track is soloed.",
+   "GetSoloMute": "Whether the track is silent because another one is soloed.",
+   "GetTrackCVPort": "CV port.",
+   "GetTrackColour": "Colour as ARGB number.",
+   "GetTrackGatePort": "Gate port.",
+   "GetTrackIndependentLength": "Own length of the track if it does not follow the sequence, otherwise -1.",
+   "GetTrackInputChannel": "Input channel.",
+   "GetTrackInputPort": "Input port.",
+   "GetTrackLengthType": "`Independent` or `Sequence`.",
+   "GetTrackMidiBankEnable": "Whether a MIDI bank is sent.",
+   "GetTrackMidiBankLsb": "MIDI bank, low byte.",
+   "GetTrackMidiBankMsb": "MIDI bank, high byte.",
+   "GetTrackMidiProgramNumber": "MIDI program number.",
+   "GetTrackMidiProgramNumberEnable": "Whether a MIDI program number is sent.",
+   "GetTrackMonitorState": "Input monitoring.",
+   "GetTrackMuteGroupIndex": "Mute group.",
+   "GetTrackOutputChannel": "Output channel.",
+   "GetTrackOutputPort": "Output port.",
+   "GetTrackPadsFollowTrackColour": "Whether the pads take the colour of the track.",
+   "GetTrackPan": "Pan.",
+   "GetTrackRecordArmed": "Whether the track is armed.",
+   "GetTrackSkipFromRowLaunch": "Whether launching a row leaves the track out.",
+   "GetTrackTransposition": "Transposition of the track.",
+   "GetTrackVelocityScale": "Velocity scaling of the track.",
+   "GetTrackVolume": "Volume.",
+   "IsTrackAudio": "Audio track?",
+   "IsTrackInstrument": "Instrument track?",
+   "IsTrackMaster": "Master track?",
+   "IsTrackMidiTriggered": "Can MIDI play it?",
+   "IsTrackMixable": "Does it have a mixer channel?",
+   "IsTrackPadBased": "Do its sounds sit on pads?",
+   "Remove": "Deletes the track.",
+   "RemoveAll": "Deletes every track the user created.",
+   "ResetTrackChannelStrip": "Puts the mixer channel back to its defaults.",
+   "SetAutomationFilterType": "Automation mode of the track.",
+   "SetCurrentTrack": "Selects a track. The program text speaks of the name, the argument itself has no name there.",
+   "SetGlobalInsertEnabled": "Turns all inserts of the track on or off.",
+   "SetInsertEnabled": "Turns one insert slot on or off.",
+   "SetMute": "Mutes the track.",
+   "SetSendLevel": "Level of one send.",
+   "SetSolo": "Solos the track.",
+   "SetTrackCVPort": "CV port.",
+   "SetTrackColour": "Colour, presumably ARGB as in the getter.",
+   "SetTrackGatePort": "Gate port.",
+   "SetTrackIndependentLength": "Gives the track its own length.",
+   "SetTrackInputChannel": "Input channel.",
+   "SetTrackInputPort": "Input port.",
+   "SetTrackMidiBankEnable": "Whether to send a MIDI bank.",
+   "SetTrackMidiBankLsb": "MIDI bank, low byte.",
+   "SetTrackMidiBankMsb": "MIDI bank, high byte.",
+   "SetTrackMidiProgramNumber": "MIDI program number.",
+   "SetTrackMidiProgramNumberEnable": "Whether to send a MIDI program number.",
+   "SetTrackMonitorState": "Input monitoring.",
+   "SetTrackMuteGroupIndex": "Mute group.",
+   "SetTrackOutputChannel": "Output channel.",
+   "SetTrackOutputPort": "Output port.",
+   "SetTrackPadsFollowTrackColour": "Whether the pads take the colour of the track.",
+   "SetTrackPan": "Pan.",
+   "SetTrackRecordArmed": "Arms the track.",
+   "SetTrackSkipFromRowLaunch": "Leaves the track out when a row is launched.",
+   "SetTrackTransposition": "Transposition of the track.",
+   "SetTrackVelocityScale": "Velocity scaling of the track.",
+   "SetTrackVolume": "Volume.",
+   "Size": "Number of all tracks.",
+   "SizeMasterTracks": "Number of master tracks.",
+   "SizeMidiTracks": "Number of MIDI tracks.",
+   "SizeNonMidiTracks": "Number of tracks that are not MIDI.",
+   "SizeNormalTracks": "Number of normal tracks.",
+   "TrackAllNotesOff": "Silences hanging notes of the track.",
+   "TrackSupportsLayers": "Does it have sample layers?",
+   "TrackSupportsSampleEditProgram": "Can Sample Edit open its program?",
+   "TrackSupportsSixteenLevels": "Does 16 Levels work on it?"
+  },
+  "tests": {
+   "SetCurrentTrack": [
+    {
+     "result": "Takes the number over all tracks; returns nothing.",
+     "status": "contradicts",
+     "by": "open-mpc C7",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.8"
+    }
+   ],
+   "GetTrackRecordArmed": [
+    {
+     "result": "Works with the name, fails with a number.",
+     "status": "ok",
+     "by": "open-mpc C13",
+     "device": "MPC Live II",
+     "firmware": "3.10.1"
+    }
+   ],
+   "SetTrackRecordArmed": [
+    {
+     "result": "Works with the name.",
+     "status": "ok",
+     "by": "open-mpc C13",
+     "device": "MPC Live II",
+     "firmware": "3.10.1"
+    }
+   ],
+   "GetSolo": [
+    {
+     "result": "Works with the name.",
+     "status": "ok",
+     "by": "open-mpc C13",
+     "device": "MPC Live II",
+     "firmware": "3.10.1"
+    }
+   ],
+   "GetTrackInputPort": [
+    {
+     "result": "Works with the name.",
+     "status": "ok",
+     "by": "open-mpc FINDINGS 34",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
+    },
+    {
+     "result": "The port is an id, not a small number; it stays the same over a restart.",
+     "status": "ok",
+     "by": "open-mpc FINDINGS 34",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
+    }
+   ],
+   "GetTrackInputChannel": [
+    {
+     "result": "Works with the name.",
+     "status": "ok",
+     "by": "open-mpc FINDINGS 34",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
+    }
+   ],
+   "GetTrackMonitorState": [
+    {
+     "result": "Works with the name.",
+     "status": "ok",
+     "by": "open-mpc FINDINGS 34",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
+    }
+   ],
+   "GetMute": [
+    {
+     "result": "Works with the name.",
+     "status": "ok",
+     "by": "open-mpc FINDINGS 34",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
+    }
+   ],
+   "SetMute": [
+    {
+     "result": "Works with the name.",
+     "status": "ok",
+     "by": "open-mpc FINDINGS 34",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
+    }
+   ],
+   "SetSolo": [
+    {
+     "result": "Works with the name.",
+     "status": "ok",
+     "by": "open-mpc FINDINGS 34",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
+    }
+   ],
+   "GetTrackVolume": [
+    {
+     "result": "Works with the name; 0.708 is -3 dB.",
+     "status": "ok",
+     "by": "open-mpc FINDINGS 34",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
+    }
+   ],
+   "GetTrackPan": [
+    {
+     "result": "Works with the name; 0.5 is the centre.",
+     "status": "ok",
+     "by": "open-mpc FINDINGS 34",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
+    }
+   ],
+   "GetTrackColour": [
+    {
+     "result": "Works with the name.",
+     "status": "ok",
+     "by": "open-mpc FINDINGS 34",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
+    }
+   ],
+   "GetTrackOutputPort": [
+    {
+     "result": "Works with the name.",
+     "status": "ok",
+     "by": "open-mpc FINDINGS 34",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
+    }
+   ],
+   "GetTrackOutputChannel": [
+    {
+     "result": "Works with the name.",
+     "status": "ok",
+     "by": "open-mpc FINDINGS 34",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
+    }
+   ],
+   "SetTrackInputPort": [
+    {
+     "result": "Works with the name, confirmed by reading back.",
+     "status": "ok",
+     "by": "open-mpc FINDINGS 34",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
+    }
+   ],
+   "SetTrackInputChannel": [
+    {
+     "result": "Works with the name, confirmed by reading back.",
+     "status": "ok",
+     "by": "open-mpc FINDINGS 34",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
+    }
+   ],
+   "SetTrackMonitorState": [
+    {
+     "result": "Works with the name, confirmed by reading back.",
+     "status": "ok",
+     "by": "open-mpc FINDINGS 34",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
+    }
+   ]
+  }
+ },
+ "mpc.tracks.normalTracks": {
+  "text": {
+   "Count": "Number of normal tracks in the project."
+  }
+ },
+ "mpc.tracks.normalTracks[i]": {
+  "about": "Always 128 slots; see `Count` for the ones in use.",
+  "text": {
+   "Colour": "Track colour.",
+   "Mute": "Mute.",
+   "Name": "Track name.",
+   "Pan": "Pan, 0 left, 0.5 centre, 1 right.",
+   "RecArm": "Record arm.",
+   "Send1": "Level of send 1.",
+   "Send2": "Level of send 2.",
+   "Send3": "Level of send 3.",
+   "Send4": "Level of send 4.",
+   "Solo": "Solo.",
+   "Type": "Track type.",
+   "Volume": "Fader position, 0 to 1.",
+   "VolumeDB": "Fader in decibels, -100 for silence."
+  },
+  "tests": {
+   "Solo": [
+    {
+     "result": "On the Force only while its SOLO preference is \"solo tracks\".",
+     "status": "ok",
+     "by": "open-mpc C10",
+     "device": "Akai Force",
+     "firmware": "3.10.1.12"
+    }
+   ]
+  }
+ },
+ "mpc.tracks.masterTracks": {
+  "text": {
+   "Count": "Number of master tracks in the project."
+  }
+ },
+ "mpc.tracks.masterTracks[i]": {
+  "text": {
+   "Colour": "Track colour.",
+   "Mute": "Mute.",
+   "Name": "Track name.",
+   "Pan": "Pan, 0 left, 0.5 centre, 1 right.",
+   "RecArm": "Record arm.",
+   "Send1": "Level of send 1.",
+   "Send2": "Level of send 2.",
+   "Send3": "Level of send 3.",
+   "Send4": "Level of send 4.",
+   "Solo": "Solo.",
+   "Type": "Track type.",
+   "Volume": "Fader position, 0 to 1.",
+   "VolumeDB": "Fader in decibels, -100 for silence."
+  }
+ },
+ "mpc.tracks.currentTrack": {
+  "about": "The selected track.",
+  "text": {
+   "Colour": "Colour, read-only.",
+   "GetPluginPresetNamePreview": "Name of a plugin preset without loading it; empty if the track has no plugin.",
+   "Index": "Position among all tracks: normal tracks first, master tracks after them.",
+   "Name": "Name, writable.",
+   "Next": "Selects the following track.",
+   "NextPluginPreset": "Loads the following preset of the plugin.",
+   "PluginPresetIndex": "Number of the plugin preset, writable; 0 without a plugin.",
+   "PluginPresetName": "Name of the plugin preset, read-only; empty without a plugin.",
+   "PrevPluginPreset": "Loads the preceding preset of the plugin.",
+   "Previous": "Selects the preceding track.",
+   "Type": "Track type, read-only.",
+   "Volume": "Fader position, 0 to 1.",
+   "VolumeDB": "Fader in decibels, read-only; -100 for silence, always 0 for MIDI and CV tracks."
+  }
+ },
+ "mpc.tracks.currentTrack.currentInstrument": {
+  "about": "The selected instrument of the selected track, presumably its pad or keygroup.",
+  "text": {
+   "Index": "Its number.",
+   "Pan": "Pan, 0 left, 0.5 centre, 1 right.",
+   "Volume": "Level as fader position, 0 to 1.",
+   "VolumeDB": "Level in decibels, read-only; -100 for silence."
+  }
+ },
+ "mpc.clipMatrix": {
+  "about": "Clips by column (track) and row. `mpc.masterClipMatrix` has the same functions for the master tracks.",
+  "text": {
+   "AllClipsStopped": "Whether nothing plays.",
+   "ClearRow": "Empties a row.",
+   "ClipIsPlaying": "Whether the clip plays.",
+   "ClipIsRecording": "Whether the clip records.",
+   "ClipIsStopped": "Whether the clip is stopped.",
+   "CopyClip": "Copies a clip to another slot.",
+   "CopyRow": "Copies a row to another one.",
+   "CopyTrack": "Copies a track to another position.",
+   "CreateAudioTrack": "New audio track.",
+   "CreateCVTrack": "New CV track.",
+   "CreateClip": "New clip in an empty slot.",
+   "CreateDrumTrack": "New drum track.",
+   "CreateKeygroupTrack": "New keygroup track.",
+   "CreateMidiTrack": "New MIDI track.",
+   "CreatePluginTrack": "New plugin track.",
+   "DeleteClip": "Deletes a clip.",
+   "DeleteRow": "Deletes a row.",
+   "DeleteTrack": "Deletes a track.",
+   "EditClip": "Opens the dialog of a clip on the screen.",
+   "EditTrack": "Opens the dialog of a track on the screen.",
+   "FlattenClip": "Renders an audio clip. It has to be selected before.",
+   "FlattenClipElastique": "The same with the Elastique stretching.",
+   "GetClipColour": "Colour as ARGB number.",
+   "GetClipName": "Name of a clip.",
+   "GetColumns": "Number of columns.",
+   "GetRows": "Number of rows.",
+   "GetSelectedClipColumn": "Column of the selected clip.",
+   "GetSelectedClipRow": "Row of the selected clip.",
+   "GetTrackColour": "Colour as ARGB number.",
+   "GetTrackName": "Name of the track in a column.",
+   "HasClip": "Whether a slot holds a clip.",
+   "InsertRowAndCapture": "New row that takes over what the row before it holds.",
+   "InsertRows": "Inserts `numRows` empty rows.",
+   "SelectClip": "Selects a slot.",
+   "SelectRow": "Selects a row.",
+   "SelectTrack": "Selects a track.",
+   "SetClipEnd": "End of the clip, in pulses.",
+   "SetClipLoopEnd": "End of the loop, in pulses.",
+   "SetClipLoopStart": "Start of the loop, in pulses.",
+   "SetClipName": "Renames a clip.",
+   "SetClipStart": "Start of the clip, in pulses.",
+   "SetRowColour": "Row colour as ARGB number.",
+   "SetRowTempoTrigger": "Launching the row also sets this tempo.",
+   "SetTrackName": "Renames a track.",
+   "StopAllClips": "Stops everything.",
+   "StopTrackClips": "Stops the clips of a track.",
+   "TrackIsPlaying": "Whether a track plays.",
+   "TrackIsRecording": "Whether a track records.",
+   "TrackIsStopped": "Whether a track is stopped.",
+   "TriggerArrangeTrack": "Lets a track play its arrangement again.",
+   "TriggerClip": "Launches a clip.",
+   "TriggerRow": "Launches a row."
+  },
+  "tests": {
+   "CopyClip": [
+    {
+     "result": "In use in a script.",
+     "status": "ok",
+     "by": "open-mpc C16",
+     "device": "MPC Live II",
+     "firmware": "3.10.1"
+    }
+   ],
+   "DeleteClip": [
+    {
+     "result": "In use in a script.",
+     "status": "ok",
+     "by": "open-mpc C16",
+     "device": "MPC Live II",
+     "firmware": "3.10.1"
+    }
+   ],
+   "InsertRows": [
+    {
+     "result": "In use in a script.",
+     "status": "ok",
+     "by": "open-mpc C16",
+     "device": "MPC Live II",
+     "firmware": "3.10.1"
+    }
+   ],
+   "CopyRow": [
+    {
+     "result": "In use in a script.",
+     "status": "ok",
+     "by": "open-mpc C16",
+     "device": "MPC Live II",
+     "firmware": "3.10.1"
+    }
+   ]
+  }
+ },
+ "mpc.clipMatrix.selectedClip.events": {
+  "about": "Events of the selected clip. Positions and lengths are in pulses, 960 per quarter note, counted from the start of the clip. An event is a long string that only the MPC can make: the `Create…` functions return it, the others take it and return the changed one. The program text says that `Create…` only makes the string; according to the community it also **inserts** the event. `mpc.currentSequence.events` and `mpc.masterClipMatrix.selectedClip.events` have the same functions. No function here returns the notes that are already in a clip.",
+  "text": {
+   "CreateAudioEvent": "Adds an audio event with a sample file.",
+   "CreateInstrumentAutomationEvent": "Adds an automation point for a pad or keygroup.",
+   "CreateNoteEvent": "Adds a note and returns it. Velocity 0 to 1, `timeCode` and `length` in pulses, probability in percent.",
+   "CreateProgramAutomationEvent": "Adds an automation point for the program.",
+   "CreateSequenceTempoChangeEvent": "Adds a tempo change.",
+   "CreateTrackAutomationEvent": "Adds an automation point for the track.",
+   "DeleteEvent": "Deletes the event that the string stands for.",
+   "GetAudioEventAtTime": "The audio event at a position as a string, empty if there is none. Notes are not returned.",
+   "GetSize": "Number of events.",
+   "MoveEvent": "Moves an event to a new start in pulses, the length stays.",
+   "SetAudioCoarseTune": "Tuning in semitones.",
+   "SetAudioFadeIn": "Fade-in in milliseconds.",
+   "SetAudioFadeOut": "Fade-out in milliseconds.",
+   "SetAudioFineTune": "Tuning in cents.",
+   "SetAudioMute": "Mutes an audio event.",
+   "SetAudioReverse": "Plays an audio event backwards.",
+   "SetAudioVolume": "Level, 0 to 1.",
+   "SetAudioWarpEnabled": "Turns warping on or off.",
+   "SetAutomationValue": "Value of an automation point, 0 to 1.",
+   "SetEventEnd": "New end in pulses, the start stays.",
+   "SetEventStart": "New start in pulses, the end stays.",
+   "SetEventTempo": "Tempo in BPM, for audio events and tempo changes.",
+   "SetNote": "Note number.",
+   "SetNoteOnModifier": "Sets a per-note modifier by name, 0 to 1.",
+   "SetNoteRatchet": "Ratchet, 1 to 8.",
+   "SetNoteVelocity": "Velocity from 0 to 1, not 0 to 127.",
+   "SplitEvents": "Cuts events into `into` parts, all or only the selected ones."
+  },
+  "tests": {
+   "GetSize": [
+    {
+     "call": "GetSize()",
+     "result": "Number of events of a clip with notes; `events.GetSize()` and `events:GetSize()` both work.",
+     "status": "ok",
+     "by": "mpc-bridge",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12",
+     "date": "2026-12-11",
+     "spec": "006"
+    }
+   ],
+   "GetAudioEventAtTime": [
+    {
+     "call": "GetAudioEventAtTime(0)",
+     "result": "Empty text in a clip with notes.",
+     "status": "ok",
+     "by": "mpc-bridge",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12",
+     "date": "2026-12-11",
+     "spec": "006"
+    }
+   ],
+   "CreateNoteEvent": [
+    {
+     "call": "CreateNoteEvent(note, pulse, velocity / 127, 120, 100)",
+     "result": "Adds the note to the selected clip and returns its string. Without a clip to write into, a number comes back.",
+     "status": "ok",
+     "by": "open-mpc force-link",
+     "device": "MPC Live III",
+     "firmware": "3.10.1"
+    }
+   ],
+   "DeleteEvent": [
+    {
+     "result": "In use with the string that `CreateNoteEvent` returned.",
+     "status": "ok",
+     "by": "open-mpc force-link",
+     "device": "MPC Live III",
+     "firmware": "3.10.1"
+    }
+   ]
+  }
+ },
+ "mpc.clipMatrixAperture": {
+  "about": "The window on the clip matrix that the MPC screen shows. Same meaning as in `dev.clipMatrixAperture`.",
+  "text": {
+   "BankDown": "Down by whole window heights.",
+   "BankLeft": "Left by whole window widths.",
+   "BankRight": "Right by whole window widths.",
+   "BankUp": "Up by whole window heights.",
+   "CanMoveDown": "There is room below.",
+   "CanMoveLeft": "There is room to the left.",
+   "CanMoveRight": "There is room to the right.",
+   "CanMoveUp": "There is room above.",
+   "GetColumns": "Width of the window.",
+   "GetRows": "Height of the window.",
+   "GetFollowOffsetX": "Columns between this window and the one it follows.",
+   "GetFollowOffsetY": "Rows between this window and the one it follows.",
+   "GetGlobalColumns": "Width of the whole matrix.",
+   "GetGlobalRows": "Height of the whole matrix.",
+   "IsVisible": "Whether a matrix position lies in the window.",
+   "IsVisibleColumn": "Whether a matrix column lies in the window.",
+   "IsVisibleRow": "Whether a matrix row lies in the window.",
+   "MoveDown": "Down by `amount` rows.",
+   "MoveLeft": "Left by `amount` columns.",
+   "MoveRight": "Right by `amount` columns.",
+   "MoveUp": "Up by `amount` rows.",
+   "MoveTo": "Places the window at a matrix position.",
+   "MoveToColumn": "Places the window at a matrix column.",
+   "MoveToRow": "Places the window at a matrix row.",
+   "OriginX": "First matrix column in the window.",
+   "OriginY": "First matrix row in the window.",
+   "SetFollowOffsetX": "Columns to keep between this window and the one it follows.",
+   "SetFollowOffsetY": "Rows to keep between this window and the one it follows.",
+   "SetGlobalColumns": "Width of the whole matrix.",
+   "SetGlobalRows": "Height of the whole matrix.",
+   "SetMinX": "Smallest allowed first column.",
+   "SetMinY": "Smallest allowed first row.",
+   "ToGlobalColumn": "Window column to matrix column.",
+   "ToGlobalRow": "Window row to matrix row.",
+   "ToLocalColumn": "Matrix column to window column, -1 if outside.",
+   "ToLocalRow": "Matrix row to window row, -1 if outside."
+  }
+ },
+ "mpc.sequencer": {
+  "text": {
+   "BarBack": "Playhead one bar back.",
+   "BarForward": "Playhead one bar forward.",
+   "EventBack": "Playhead to the event before.",
+   "EventForward": "Playhead to the next event.",
+   "GetBPM": "Tempo.",
+   "GetCountInEnable": "Whether recording starts with a count-in.",
+   "GetEndOrLoop": "End of the loop or the sequence, in pulses.",
+   "GetLoopStart": "Start of the loop, in pulses.",
+   "GetTCPeriod": "Pulses per timing-correct step.",
+   "IsPlaying": "Whether it plays.",
+   "IsRecording": "Whether it records.",
+   "JumpByBar": "Playhead by a number of bars.",
+   "JumpByBeat": "Playhead by a number of beats.",
+   "JumpByEvent": "Playhead by a number of events.",
+   "JumpByPulse": "Playhead by a number of pulses.",
+   "JumpToBeginning": "Playhead to the start.",
+   "JumpToEnd": "Playhead to the end.",
+   "JumpToPulse": "Playhead to a position in pulses.",
+   "JumpToSample": "Playhead to a position in audio samples.",
+   "Locate": "Opens the Locate window.",
+   "Loop": "Loop of the current sequence.",
+   "MetronomeEnabled": "Metronome.",
+   "Overdub": "Starts overdub.",
+   "OverdubState": "0 off, 1 waiting, 2 running. Read-only.",
+   "Play": "Plays from the playhead.",
+   "PlayStart": "Plays from the start.",
+   "PlayheadPosition": "Playhead in pulses.",
+   "Playing": "Whether it plays, count-in included. Read-only.",
+   "Record": "Starts recording.",
+   "RecordOff": "Ends recording.",
+   "RecordState": "0 off, 1 waiting, 2 running. Read-only.",
+   "SequenceEnd": "Playhead to the end of the sequence.",
+   "SequenceStart": "Playhead to the start of the sequence.",
+   "SetBPM": "Sets the tempo.",
+   "SetCountInEnable": "Turns the count-in on or off.",
+   "StepBack": "Playhead one timing-correct step back.",
+   "StepForward": "Playhead one timing-correct step forward.",
+   "Stop": "Stops.",
+   "TogglePlay": "Play or stop.",
+   "TogglePlayStart": "Play from the start, or stop."
+  },
+  "tests": {
+   "JumpToPulse": [
+    {
+     "result": "Works during playback.",
+     "status": "ok",
+     "by": "open-mpc C11",
+     "device": "Akai Force",
+     "firmware": "3.10.1.12"
+    }
+   ]
+  }
+ },
+ "mpc.sequencer.recorderProperties": {
+  "text": {
+   "EnablePunchIn": "Turns punch-in on or off.",
+   "SetPunchInEndBBP": "End of the punch-in range as bar, beat, pulse.",
+   "SetPunchInStartBBP": "Start of the punch-in range as bar, beat, pulse."
+  }
+ },
+ "mpc.sequencer.arpeggiator": {
+  "about": "The arpeggiator of the MPC. The values are properties; a script sees only their `Get…` and `Set…` functions.",
+  "text": {
+   "GetAccentProbability": "How often a note is accented, 0 to 1.",
+   "GetAccentVelocity": "Velocity of accented notes, 0 to 1.",
+   "GetAction": "What the arpeggiator does (mode).",
+   "GetAftertouchAction": "What pressure does.",
+   "GetArpIndex": "Pattern of the Arp mode.",
+   "GetEnabled": "On or off.",
+   "GetLatch": "Latch on or off.",
+   "GetLatchMode": "How latch behaves.",
+   "GetNonAccentProbability": "How often an unaccented note plays, 0 to 1.",
+   "GetNonAccentVelocity": "Velocity of unaccented notes, 0 to 1.",
+   "GetNoteLength": "Note length as part of the step, 0 to 1.",
+   "GetOctaves": "Number of octaves.",
+   "GetPatternIndex": "Pattern of the Pattern mode.",
+   "GetRhythmIndex": "Pattern of the Rhythm mode.",
+   "GetSustainPedalLatches": "Whether the sustain pedal latches.",
+   "GetSwing": "Swing; useful from 0.5 to 1.",
+   "GetVariation": "Variation of the pattern, 0 to 8.",
+   "GetVelocity": "Where the velocity comes from."
+  }
+ },
+ "mpc.sequencer.quantiser": {
+  "about": "The timing correction. It only acts while it is enabled.",
+  "text": {
+   "Enabled": "On or off.",
+   "GetShift": "Shift of the grid.",
+   "GetStrength": "How far notes move to the grid.",
+   "GetSwing": "Swing.",
+   "GetTimeDivision": "Grid as text.",
+   "GetWindow": "Range around the grid in which notes move.",
+   "SetTimeDivision": "Grid as text."
+  }
+ },
+ "mpc.currentSequence": {
+  "about": "The selected sequence.",
+  "text": {
+   "GetBPM": "Tempo of the sequence.",
+   "SetBPM": "Sets the tempo of the sequence.",
+   "SetCurrentSequence": "Selects a sequence by its number."
+  }
+ },
+ "mpc.song": {
+  "about": "The steps of the current song.",
+  "text": {
+   "Clear": "Removes all steps.",
+   "DeleteStep": "Removes a step.",
+   "InsertStep": "Inserts a step at a position.",
+   "ModifyRepeats": "Changes how often a step repeats.",
+   "ModifySequence": "Changes the sequence of a step.",
+   "PushStep": "Appends a step.",
+   "SetCurrentSong": "Selects a song by its number.",
+   "SetName": "Renames the song."
+  }
+ },
+ "mpc.controlSurface": {
+  "text": {
+   "GetAttachedDevice": "Name of the attached control surface, empty if there is none."
+  }
+ },
+ "mpc.controlSurface.<button>": {
+  "about": "Presses buttons of the MPC as if by hand.",
+  "text": {
+   "DoublePress": "Two quick presses.",
+   "Hold": "Holds the button until `Release`.",
+   "Press": "Presses and lets go.",
+   "Release": "Ends `Hold`."
+  },
+  "tests": {
+   "Press": [
+    {
+     "call": "save.Press()",
+     "result": "Opens the save dialog. Only confirming it writes, over the open project.",
+     "status": "ok",
+     "by": "mpc-bridge",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12",
+     "date": "2026-12-11",
+     "spec": "006"
+    }
+   ]
+  }
+ },
+ "mpc.controlSurface.qlinks": {
+  "text": {
+   "GetNumQLinks": "Number of Q-Links."
+  }
+ },
+ "mpc.controlSurface.qlinks[i]": {
+  "text": {
+   "GetPosition": "Knob position, 0 to 127.",
+   "GetValue": "Value of the target in its own unit.",
+   "SetPosition": "Sets the knob position, 0 to 127.",
+   "SetValue": "Sets the target in its own unit.",
+   "TargetName": "What the knob controls. Read-only.",
+   "Touch": "Touches the knob for a moment.",
+   "Twist": "Turns the knob by `delta`, -127 to 127.",
+   "ValueString": "Value as on the screen. Read-only."
+  },
+  "tests": {
+   "SetPosition": [
+    {
+     "result": "Changes only the displayed value, not the parameter. `Touch()` and `Twist(delta)` do.",
+     "status": "contradicts",
+     "by": "open-mpc C3",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.8"
+    }
+   ]
+  }
+ },
+ "mpc.controlSurface.dataDial": {
+  "text": {
+   "DoublePress": "Two quick presses.",
+   "Hold": "Holds the dial until `Release`.",
+   "Press": "Presses and lets go.",
+   "Release": "Ends `Hold`.",
+   "Twist": "Turns the dial by `delta`."
+  }
+ },
+ "mpc.controlSurface.pads": {
+  "about": "Pads 1 to 16 of the current bank; the `…Virtual` functions count 1 to 64 over the banks.",
+  "text": {
+   "CurrentBank": "Selected pad bank.",
+   "EnsurePadVisible": "Switches to the bank that holds the pad.",
+   "IsPadVisible": "Whether the pad is in the current bank.",
+   "IsPressed": "Whether the pad is held.",
+   "IsPressedVirtual": "Whether the pad is held.",
+   "LastHitPad": "Number of the pad hit last.",
+   "LightBrightness": "Brightness of the pad light, 0 to 1.",
+   "LightRGBColor": "Colour of the pad light as hex text.",
+   "Press": "Presses and holds a pad.",
+   "PressVirtual": "Presses and holds a pad.",
+   "Release": "Lets a pad go.",
+   "ReleaseAll": "Lets all pads go.",
+   "ReleaseVirtual": "Lets a pad go.",
+   "Tap": "Taps a pad.",
+   "TapVirtual": "Taps a pad.",
+   "Velocity": "Velocity of the pad.",
+   "VelocityVirtual": "Velocity of the pad."
+  },
+  "tests": {
+   "IsPressedVirtual": [
+    {
+     "result": "Never sees a press made by a script.",
+     "status": "ok",
+     "by": "open-mpc C14",
+     "device": "MPC Live II",
+     "firmware": "3.10.1"
+    }
+   ],
+   "CurrentBank": [
+    {
+     "result": "Setting it does nothing in Step Sequence.",
+     "status": "contradicts",
+     "by": "open-mpc C15",
+     "device": "MPC Live II",
+     "firmware": "3.10.1"
+    }
+   ],
+   "Tap": [
+    {
+     "result": "May ignore the velocity; `Press` and `Release` do not.",
+     "status": "ok",
+     "by": "open-mpc C8",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.8"
+    }
+   ]
+  }
+ },
+ "mpc.controlSurface.pads[i]": {
+  "text": {
+   "Colour": "Colour of the pad."
+  }
+ },
+ "mpc.controlSurface.touchStrip": {
+  "text": {
+   "Hold": "Puts a finger on the strip at `where` and leaves it there.",
+   "Move": "Moves the finger to `where`.",
+   "Release": "Lifts the finger."
+  }
+ },
+ "mpc.controlSurface.stepSequencer": {
+  "about": "The 16 step buttons.",
+  "text": {
+   "GetCurrentMode": "Mode of the step buttons.",
+   "IsPressed": "Whether a step button is held.",
+   "LightBrightness": "Brightness of the light, 0 to 1.",
+   "LightRGBColour": "Colour of the light as hex text.",
+   "Press": "Presses and holds a step button.",
+   "Release": "Lets a step button go.",
+   "Tap": "Taps a step button."
+  }
+ },
+ "mpc.force.<button>": {
+  "about": "The buttons of the Akai Force. Whether one does anything on another model is open.",
+  "text": {
+   "DoublePress": "Two quick presses.",
+   "Hold": "Holds the button until `Release`.",
+   "Press": "Presses and lets go.",
+   "Release": "Ends `Hold`."
+  }
+ },
+ "mpc.force.pads": {
+  "about": "The pads of the Akai Force.",
+  "text": {
+   "IsPressed": "Whether the pad is held.",
+   "LastHitPad": "Number of the pad hit last.",
+   "Press": "Presses and holds a pad.",
+   "Release": "Lets a pad go.",
+   "ReleaseAll": "Lets all pads go.",
+   "Tap": "Taps a pad.",
+   "Velocity": "Velocity of the pad."
+  }
+ },
+ "mpc.force.qlinks": {
+  "text": {
+   "GetNumQLinks": "Number of Q-Links."
+  }
+ },
+ "mpc.force.qlinks[i]": {
+  "text": {
+   "GetPosition": "Knob position, 0 to 127.",
+   "GetValue": "Value of the target in its own unit.",
+   "SetPosition": "Sets the knob position, 0 to 127.",
+   "SetValue": "Sets the target in its own unit.",
+   "TargetName": "What the knob controls. Read-only.",
+   "Touch": "Touches the knob for a moment.",
+   "Twist": "Turns the knob by `delta`, -127 to 127.",
+   "ValueString": "Value as on the screen. Read-only."
+  }
+ },
+ "mpc.force.crossfader": {
+  "text": {
+   "Move": "Moves the crossfader to a position."
+  }
+ },
+ "mpc.force.dataDial": {
+  "text": {
+   "DoublePress": "Two quick presses.",
+   "Hold": "Holds the dial until `Release`.",
+   "Press": "Presses and lets go.",
+   "Release": "Ends `Hold`.",
+   "Twist": "Turns the dial by `delta`."
+  }
+ },
+ "mpc.project": {
+  "text": {
+   "AdvanceGlobalAutomationFilterType": "Next automation mode: read, write, off.",
+   "BPM": "Tempo.",
+   "GlobalAutomationFilterType": "Automation mode: `Read`, `Write` or `Off`. Writable; anything else becomes `Off`.",
+   "ImportMpc2ProjectToClips": "Opens an MPC 2 project as clips. Warnings about the conversion are taken as settled.",
+   "ImportMpc2ProjectToSequences": "Opens an MPC 2 project as sequences. Warnings about the conversion are taken as settled.",
+   "Load": "Opens a project or another file.",
+   "LoadSequence": "Loads a `.sxq` file, with or without its program, into this project or instead of it.",
+   "LoadTrack": "Loads an `.xtk` file, with its clips, its arrangement, or both.",
+   "New": "New project, with or without the default tracks.",
+   "Save": "Saves the project with its files to a path given by the script. Whether the MPC goes on working in the new file is open.",
+   "SaveTrack": "Saves a track to a path.",
+   "SaveTrackFXRack": "Saves the effects of a track to a path."
+  },
+  "tests": {
+   "Save": [
+    {
+     "call": "Save()",
+     "result": "Returns `false`, writes nothing. With a path: not tried yet.",
+     "status": "ok",
+     "by": "mpc-bridge",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12",
+     "date": "2026-12-11",
+     "spec": "006"
+    }
+   ],
+   "GlobalAutomationFilterType": [
+    {
+     "result": "Can be written.",
+     "status": "ok",
+     "by": "open-mpc C15",
+     "device": "MPC Live II",
+     "firmware": "3.10.1"
+    }
+   ]
+  }
+ },
+ "mpc.engine": {
+  "text": {
+   "GetHardwareProduct": "Hardware model.",
+   "GetProduct": "Product name.",
+   "Quit": "Ends the app.",
+   "SetUserSetting": "Changes a preference by its key. The keys are not known.",
+   "SyncThreads": "Waits until the app has worked off all commands.",
+   "Version": "Firmware version."
+  }
+ },
+ "mpc.engineMode": {
+  "text": {
+   "CurrentMode": "Name of the screen that is open.",
+   "CurrentPopup": "Name of the open dialog.",
+   "RequestModeChange": "Switches to a screen by the name in the menu. Nothing happens if the name is unknown or the switch is not allowed."
+  },
+  "tests": {
+   "CurrentPopup": [
+    {
+     "call": "CurrentPopup.value",
+     "result": "`No Popup` without a dialog, also `New Project` (no project open), `Progress`, `Mode Select` (the menu), `MPC Question` (after a crash).",
+     "status": "ok",
+     "by": "mpc-bridge",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12",
+     "date": "2026-12-12",
+     "spec": "006"
+    }
+   ],
+   "RequestModeChange": [
+    {
+     "result": "Takes names like `Clip Editor`, `List Edit`; they differ by firmware.",
+     "status": "ok",
+     "by": "open-mpc C11",
+     "device": "Akai Force",
+     "firmware": "3.10.1.12"
+    }
+   ]
+  }
+ },
+ "mpc.ui": {
+  "text": {
+   "ShowTUIFeedback": "Shows two short lines on the screen for a moment."
+  },
+  "tests": {
+   "ShowTUIFeedback": [
+    {
+     "result": "In use with one text only, so the second one seems optional.",
+     "status": "ok",
+     "by": "open-mpc force-link",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.8"
+    }
+   ]
+  }
+ },
+ "mpc.ui.popups": {
+  "about": "The dialogs of the MPC screen.",
+  "text": {
+   "CloseCurrentPopup": "Closes the open dialog.",
+   "GetButtons": "Names of the buttons in the open dialog.",
+   "PushButton": "Presses a button of the open dialog; `true` if that worked.",
+   "ShowInfoPopup": "Opens a dialog with title, text, a link and an OK button."
+  }
+ },
+ "mpc": {
+  "text": {
+   "IsDesktop": "Runs in the desktop app?",
+   "IsStandalone": "Runs on a device?"
+  }
+ },
+ "mpc.tui": {
+  "about": "Touches on the screen, in screen coordinates.",
+  "text": {
+   "MouseDown": "Finger down.",
+   "MouseDrag": "Finger moves.",
+   "MouseUp": "Finger up."
+  }
+ },
+ "mpc.commandManager": {
+  "about": "The undo history.",
+  "text": {
+   "CanRedo": "Whether there is something to redo.",
+   "CanUndo": "Whether there is something to undo.",
+   "NumCommands": "Number of steps that can be undone.",
+   "Redo": "Redoes one step.",
+   "Reset": "Forgets the history.",
+   "Undo": "Undoes one step.",
+   "UndoToIndex": "Goes back to a point in the history."
+  }
+ },
+ "mpc.features": {
+  "about": "Which optional features this MPC has.",
+  "text": {
+   "CVModulationFeatureEnabled": "CV modulation.",
+   "EnhancedKeygroupsFeatureEnabled": "Enhanced keygroups.",
+   "EnvelopeFollowersFeatureEnabled": "Envelope followers.",
+   "SuperWarpFeatureEnabled": "Super Warp.",
+   "UseClipWorkflow": "The clip matrix is in use."
+  }
+ },
+ "mpc.exporter": {
+  "about": "Renders **audio**, no MIDI. Relative paths start in the folder of the script. The settings are said to be ignored in favour of defaults (16 bit). There is no known way to make an `ExportSettings` object in Lua, and the argument is not checked: without it the app crashes. **Do not call these from a script.**",
+  "text": {
+   "ExportClip": "Renders one clip of a track to a file. An unknown track name is an error.",
+   "ExportSequence": "Renders a sequence to a file.",
+   "ExportSong": "Renders a song to a file."
+  },
+  "tests": {
+   "ExportSequence": [
+    {
+     "call": "ExportSequence()",
+     "result": "App crashes; `pcall` does not catch it. Twice.",
+     "status": "crash",
+     "by": "mpc-bridge",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12",
+     "date": "2026-12-11",
+     "spec": "006"
+    }
+   ],
+   "ExportSong": [
+    {
+     "call": "ExportSong(\"x.wav\", 0, {})",
+     "result": "App crashes: a table is not accepted as settings.",
+     "status": "crash",
+     "by": "mpc-bridge",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12",
+     "date": "2026-12-12",
+     "spec": "006"
+    }
+   ]
+  }
+ },
+ "mpc.samples": {
+  "about": "The samples of the project.",
+  "text": {
+   "AddSample": "Loads a sample file under a name.",
+   "GetSampleMetadata": "Data of a sample.",
+   "GetSampleNames": "Names of all samples.",
+   "RemoveAll": "Removes all samples.",
+   "RemoveSample": "Removes a sample."
+  }
+ },
+ "ScriptableFileHandler": {
+  "about": "Reads and writes files. `mpc.filesystem`, where it would belong, holds only `Help` for a script on 3.10.1.12 (tested 2026-12-11), so these functions are out of reach.",
+  "text": {
+   "Delete": "Deletes a file or folder for good.",
+   "FileSizeMB": "Size of a file in megabytes.",
+   "Read": "Content of a file as bytes.",
+   "Write": "Writes a file; mode `a` appends, anything else replaces."
+  }
+ },
+ "ScriptableControlSurfaceWrapper": {
+  "text": {
+   "SetTypeTo": "Switches the type of the control surface."
+  }
+ },
+ "ScriptableEngineMode": {
+  "text": {
+   "SetCurrentMode": "Sets the screen. Scripts see `RequestModeChange` instead."
+  }
+ },
+ "unknown": {
+  "text": {
+   "DiffStates": "Compares two states of the app."
+  }
+ }
+}

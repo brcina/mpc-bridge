@@ -77,18 +77,45 @@ Found during 006 (2026-12-11 and 2026-12-12, firmware 3.10.1.12, MPC Live III):
 
 ## Acceptance criteria
 
-- [ ] D9: one documented command reads a local copy of the program, one builds the reference from the result.
-- [ ] D2/D8: every function and property of the community list of 3.10.1.8 is in the reference with its marks; missing
+- [x] D9: one documented command reads a local copy of the program, one builds the reference from the result.
+- [x] D2/D8: every function and property of the community list of 3.10.1.8 is in the reference with its marks; missing
       arguments are visible; what only the program knows is in its own section.
-- [ ] D3: a note for an unknown function stops the generator (automatic test), and a test fails when `reference.md` is
+- [x] D3: a note for an unknown function stops the generator (automatic test), and a test fails when `reference.md` is
       older than its sources.
-- [ ] D7: `mpc.project`, `mpc.exporter`, the event functions, `mpc.clipMatrix`, `mpc.sequencer`, `mpc.tracks`,
+- [x] D7: `mpc.project`, `mpc.exporter`, the event functions, `mpc.clipMatrix`, `mpc.sequencer`, `mpc.tracks`,
       `mpc.engineMode` and `mpc.ui.popups` have a description for every function that the program describes.
-- [ ] D1/D2: the findings of 005 and 006 are in it, including the three crashes with firmware, date and cause, and how
+- [x] D1/D2: the findings of 005 and 006 are in it, including the three crashes with firmware, date and cause, and how
       to read a crash report.
-- [ ] D8: for ten functions that the community scripts call, the number of arguments agrees with those calls.
-- [ ] D5: a check finds no help text of the program, no salt and no project name in the new files.
+- [x] D8: for ten functions that the community scripts call, the number of arguments agrees with those calls.
+- [x] D5: a check finds no help text of the program, no salt and no project name in the new files.
 
 ## Outcome
 
-_After the build: findings, deviations._
+[docs/lua-api/](../../docs/lua-api/README.md): 715 functions in 56 tables for firmware 3.10.1.12. 546 have arguments
+read from the program, 165 belong to a property, and 4 stay without (`HandleMIDISysex`, `GetAttachedDevice`,
+`touchStrip.Release`, `crossfader.Move`) and say so. Types are known for 486. Every entry has a description, more than
+D7 asked for, since most needed only a few words.
+
+**What it shows for the next specs**
+
+- 006: `project.Save(filepath: string) → boolean`. `ExportSettings` is an object argument of all three exporter
+  functions, as the crash reports said.
+- 008: the event functions are complete (`CreateNoteEvent(note, timeCode, velocity, length, probability) → string`),
+  with velocity 0 to 1 in `SetNoteVelocity`. How a created event gets into a clip is not visible: there is no insert
+  function.
+- 007: `ui.popups.ShowInfoPopup` and `ui.ShowTUIFeedback` can show a message on the MPC. The program has functions to
+  read and write files, but `mpc.filesystem` is empty for a script.
+- 009: nothing returns the notes of a clip.
+
+**Checks**
+
+- 43 functions that occur in eleven scripts of the community: the number of arguments agrees for 42. The exception,
+  `ShowTUIFeedback`, is called there with one of two arguments, so the second one seems optional; noted in the entry.
+- Two results the community got on the device agree without having been used: `mpc.tracks` takes names, and the argument
+  order of `CopyClip`.
+- One contradiction is marked: `tracks.SetCurrentTrack` takes a name according to the program, a number according to the
+  community.
+- `test/lua-api.test.ts` finds no run of seven words from the help texts and no salt in the new files.
+
+**Deviations:** the check for project names was done by eye, not by a test. The tool takes about five minutes instead of
+the 15 seconds of the prototype, because it looks at more functions.
