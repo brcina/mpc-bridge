@@ -75,18 +75,25 @@ or the app did not come back: exit code 1.
 
 ## Acceptance criteria
 
-- [ ] D1, D3: without `--restart` the files are copied or deleted, nothing restarts, and the output says what a restart
+- [x] D1, D3: without `--restart` the files are copied or deleted, nothing restarts, and the output says what a restart
       does (test).
-- [ ] D2: no `.ini`, or one for another script → error, nothing copied (test).
-- [ ] D4: with the line in the journal → "Loaded"; without it → a message and exit 1 (test).
-- [ ] D5: other folders in `Devices` stay as they are; `remove` without a script says so (test).
-- [ ] D6: after `deploy` the folder holds only the two new files, also when a script with another name was there; a copy
+- [x] D2: no `.ini`, or one for another script → error, nothing copied (test).
+- [x] D4: with the line in the journal → "Loaded"; without it → a message and exit 1 (test).
+- [x] D5: other folders in `Devices` stay as they are; `remove` without a script says so (test).
+- [x] D6: after `deploy` the folder holds only the two new files, also when a script with another name was there; a copy
       that breaks off on the way leaves the old script as it was (test).
-- [ ] On the device: `deploy --restart` with the minimal script of 005 says "Loaded"; `remove --restart` takes it away, and
+- [x] On the device: `deploy --restart` with the minimal script of 005 says "Loaded"; `remove --restart` takes it away, and
       its line does not come again after that start.
-- [ ] README: both commands, and D7.
-- [ ] `npm test`, `npm run typecheck`, `npm run format:check` pass.
+- [x] README: both commands, and D7.
+- [x] `npm test`, `npm run typecheck`, `npm run format:check` pass.
 
 ## Outcome
 
-_After the build: findings, deviations._
+Built and tried on the device on 2026-12-12 (firmware 3.10.1.12): `deploy --restart` reported "Loaded" after 12 seconds,
+`remove --restart` took 6 seconds, and no line of the script came after it ([manual-test.md](manual-test.md)).
+
+Added by the AI review, beyond the decisions above (details in [design.md](design.md)):
+
+- `remove --restart` also restarts when there is nothing to delete, so that a script removed before can be stopped.
+- `deploy --restart` waits 5 more seconds after the line of the script and reports an app that stopped. A crash later
+  than that is not noticed.
