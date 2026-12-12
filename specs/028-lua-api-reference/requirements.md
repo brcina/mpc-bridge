@@ -32,41 +32,62 @@ Found during 006 (2026-12-11 and 2026-12-12, firmware 3.10.1.12, MPC Live III):
   welcomes findings with firmware build, device and how they were checked, and wants no Akai software and no salt in the
   repo. Documentation there is CC-BY-4.0, code MIT.
 
-## Open questions
+### Feasibility check (2026-12-12, local copy of the program, nothing run on the MPC)
 
-- **Q1 Where does it live?** Proposal: developed here under `docs/lua-api/`, then offered to the community repo as a
-  contribution, so there is one shared reference in the end and not two competing ones.
-- **Q2 May the help texts be quoted?** They are Akai's text. Proposal: publish names, arguments, types and a description
-  in own words; the extracted raw text stays local, like the binary and the salt
-  ([ADR 0005](../../docs/adr/0005-signing-salt-stays-local.md)). The tool is published, so everyone can read the
-  originals from their own MPC.
-- **Q3 How complete?** All tables at once, or first what 006 to 009 need (`project`, `exporter`, `events`, `clipMatrix`,
-  `sequencer`, `tracks`, `ui.popups`, `commandManager`) and the rest as a generated list without descriptions?
-- **Q4 How does a text get matched to its function?** By position in the file, by the code that registers the function,
-  or both? How are missing parameter names and the order found, and how is a wrong match noticed?
-- **Q5 How much code reading is worth it?** Only for functions that are about to be called, or for all? Is the small
-  disassembler used in 006 enough, or is Ghidra needed? The draft of 027 would be merged into this spec.
-- **Q6 What happens with a new firmware?** Is the extraction repeatable with one command, and does it show what changed?
+- 298 functions of the program refer to the area with the scripting help texts. They register the API: each passes name,
+  parameter names and help text of a Lua function to a common helper.
+- **Run in an emulator, they give up these strings in order**, including the short names that are missing as text:
+  `ExportClip(path, trackName, clipIndex, exportSettings)`, `ExportSequence(path, sequenceIndex, exportSettings)`,
+  `project.Save(filepath)`, `project.LoadTrack(filepath, loadClips, loadArrange)`. The export calls agree with the crash
+  reports of 006.
+- Calls out of a function are skipped, and objects that do not exist are replaced by a placeholder. With that, 212 of
+  the 298 run to the end; of those with more than three references to the area, 5 do not. All of them take about 15
+  seconds.
+- Not solved yet: where strings are built by small helper functions, these have to be run too; the table a function
+  belongs to (`mpc.project`) has to be read along; argument types. Ghidra was not needed.
+- The prototype is in `tools/prototype/`.
+
+## Questions settled
+
+- **Q1 Where does it live?** Here first, in `docs/lua-api/`; offered to the community repo later (D6).
+- **Q2 May the help texts be quoted?** No, own words (D5).
+- **Q3 How complete?** Everything that is found gets documented; only what 006 to 009 need is checked on the device
+  (user, 2026-12-12; D7).
+- **Q4 How does a text get matched to its function?** By the registration code, run in an emulator, not by the position
+  in the file (D8).
+- **Q5 How much code reading is worth it?** The emulator for everything; reading code by hand only for a function that
+  is about to be called and whose arguments stay unclear. No Ghidra; 027 is merged into this spec.
+- **Q6 What happens with a new firmware?** One command, no addresses in the tool (D9).
 
 ## Requirements
 
-_Draft, to be settled in the grill phase._
-
-**Decisions (proposed)**
+**Decisions**
 
 - **D1 Two documents.** `docs/lua-api/README.md`, written by hand: how scripts are loaded, the timer, logs, crash
   reports, popups, known traps. `docs/lua-api/reference.md`, generated: one entry per function. — _because_ the
   generated part is rewritten with every firmware, the experience is not.
-- **D2 Every statement carries its evidence:** _present_ (seen in the dump), _described_ (help text), _read from code_,
-  or _tested_ (device, firmware, date, result). — _because_ 006 showed that a described call can still crash.
-- **D3 Own findings are kept in a file of their own** that the generator merges in, including what does not work. —
-  _because_ a regenerated file must not lose them.
-- **D4 Reading only.** The spec calls no function that could change something and installs at most the dump script. —
-  _because_ trying out is the job of 006 and later specs, and it gets cheaper afterwards.
-- **D5 What stays local:** the program file, extracted raw text, disassembly, crash reports, the salt, project names. —
-  _because_ it is Akai's property or private, and the repo is public.
-- **D6 Sharing is a separate step the user approves**, after the reference has proven useful here. — _because_ it is
-  outward-facing, and corrections are harder once others build on it.
+- **D2 Every entry carries its evidence:** _present_ (seen at runtime), _described_ (arguments and help text from the
+  program), _read from code_, or _tested_ (device, firmware, date, result). — _because_ 006 showed that a described call
+  can still crash.
+- **D3 Descriptions and findings live in a file of their own**, edited by hand, that the generator merges in; it
+  includes what does not work. A function without a description there is listed with its arguments and marked as not
+  described yet. — _because_ a regenerated file must not lose them.
+- **D4 Reading only.** No function is called on the device that could change something; at most the dump script of 006
+  is installed, after the user agreed. — _because_ trying out is the job of 006 and later specs.
+- **D5 Names, arguments and descriptions in own words are published; Akai's text is not.** The program file, extracted
+  raw text, disassembly, crash reports, the salt and project names stay local. The tool prints the original texts for
+  whoever runs it on the program of their own MPC. — _because_ the texts and the program are Akai's property
+  ([ADR 0005](../../docs/adr/0005-signing-salt-stays-local.md)), and the repo is public.
+- **D6 Sharing is a separate step the user approves**, after the reference has proven useful here: a contribution to
+  `open-mpc/mpc-controllers`, not a second reference next to it. — _because_ it is outward-facing, and corrections are
+  harder once others build on it.
+- **D7 Everything found is documented; the device checks only what is needed next.** — _because_ reading is cheap and a
+  device run costs the user a restart.
+- **D8 Arguments come from the registration code, and a wrong match must show.** Names are compared with the runtime
+  list: what is registered but not seen at runtime, or seen but not registered, is reported. — _because_ the position of
+  a text in the file is only a hint, and some texts belong to the JavaScript side.
+- **D9 Repeatable for a new firmware.** The tool finds the registration functions itself, names the firmware in its
+  output, and reports what it could not read instead of leaving it out. — _because_ addresses change with every build.
 
 **Non-goals**
 
@@ -74,14 +95,14 @@ _Draft, to be settled in the grill phase._
 
 ## Acceptance criteria
 
-- [ ] One command builds the reference from the user's own MPC.
-- [ ] Every function of the runtime dump is listed, with its evidence level; functions without a description are visible
-      as such.
-- [ ] The functions 006 to 009 need have arguments and a description, or say what is unknown.
-- [ ] The findings of 005 and 006 are in it, including the crashes and their causes.
-- [ ] A spot check against functions with known behaviour (for example the ones the community scripts call) finds no
-      wrong match.
-- [ ] No raw Akai text, binary content, salt or project name is in the repo.
+- [ ] D9: one command builds the reference from a local copy of the program; another one fetches that copy from the MPC.
+- [ ] D2/D8: every function of the runtime list is in the reference with its evidence; differences between both lists
+      are shown.
+- [ ] D3/D7: the functions 006 to 009 need (`project`, `exporter`, events, clips, sequencer, tracks, popups) have
+      arguments and a description; the rest has arguments where the tool found them.
+- [ ] D1/D3: the findings of 005 and 006 are in it, including the crashes, their causes and how to read a crash report.
+- [ ] D8: a spot check against at least ten functions the community scripts call finds no wrong argument list.
+- [ ] D5: no raw Akai text, binary content, salt or project name is in the repo.
 
 ## Outcome
 
