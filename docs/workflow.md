@@ -91,7 +91,8 @@ flowchart TB
   class trial side
 ```
 
-"It does not work" is an answer too. If several specs wait for it, the research gets a spec of its own, which ends here.
+"It does not work" is an answer too. Research ends with the answer, without a pull request; the list of what belongs to
+that is in [CONTRIBUTING.md](../CONTRIBUTING.md#research). If several specs wait for it, the research gets a spec of its own, which ends here.
 
 ## 4. Build phase: from "build it" to the merge
 

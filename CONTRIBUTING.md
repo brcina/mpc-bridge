@@ -65,16 +65,26 @@ An optional side trip from the requirements or the design, for a question that t
 
 1. **The question first.** `requirements.md` says what should be found out, and how the answer will be recognised.
 2. **The cheapest source first:** manuals and the web, then a trial on the laptop, the device last.
-3. **The result is the answer, not the code.** It goes into the spec on `main`, with date and firmware, also if it is
-   "does not work". What matters beyond the spec goes into [docs/research.md](docs/research.md).
-4. **Trial code lives on a branch `research/NNN-short-title`** until the question is answered. Then the few scripts that
-   will be used again go into `specs/NNN-short-title/tools/` on `main`, and the branch is deleted without a merge. They
-   stay trial code: what becomes part of the tool is made again in the build, with tests and review.
-5. **Raw output is saved off the device right away.** The journal of the MPC does not survive a restart; the API dump of
+3. **Trial code lives on a branch `research/NNN-short-title`**, not on `main`.
+4. **Raw output is saved off the device right away.** The journal of the MPC does not survive a restart; the API dump of
    006 was lost that way. What may be public goes onto the research branch, the rest stays in a local, ignored folder.
 
-If several specs wait for the answer, the research gets a spec of its own. It ends with the answer and a recommendation,
-without design, build and pull request.
+**Research is finished when the question is answered, not when code works.** "It does not work" is an answer too. It ends
+without a pull request, with these steps:
+
+- [ ] The answer is in the spec on `main`, with date, firmware and how it was found out. What matters beyond the spec is
+      in the document it belongs to ([docs/research.md](docs/research.md), the file format, the Lua API reference).
+- [ ] What was not tried is named, and is an open question in the spec that needs it.
+- [ ] If other specs wait for the answer: a recommendation for them, and their texts are adjusted.
+- [ ] The device is as it was before: scripts removed, checked after a restart. Test files left on it are listed for the
+      user.
+- [ ] The few scripts that will be used again are in `specs/NNN-short-title/tools/`. They stay trial code: what becomes
+      part of the tool is made again in the build, with tests and review.
+- [ ] The branch is deleted, after asking the user.
+- [ ] `ROADMAP.md`: a research with a spec of its own is "Done (research)".
+
+Then the requirements or the design go on where they stopped. If several specs wait for the same answer, the research gets
+a spec of its own, without design and build (example: [006](specs/006-probe-exporter-save/requirements.md)).
 
 ### Device checks in the grill phase
 
