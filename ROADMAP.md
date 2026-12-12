@@ -51,7 +51,8 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       (notes, pad settings), so that fewer questions need a copy
 - [ ] [029 Read notes from the running app, without the project file](specs/029-read-notes-from-app/) · Phase: Idea,
       set aside by the user (2026-12-12): possible with the community addin MPC Clip Bridge; probably not needed,
-      006 found a way to save a copy
+      006 found a way to save a copy. The user sees the copy of 007 as a detour for lack of a better way (2026-12-12):
+      look again when one turns up
 - [ ] [030 Own list of Lua names, as an exchangeable input of the extraction](specs/030-own-list-of-lua-names/) · Phase:
       Idea, some day (2026-12-12): `extract.py` (028) reads a names file instead of the community page, and a script of
       ours can make that file on the MPC; worth it with the next firmware
