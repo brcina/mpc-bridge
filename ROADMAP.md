@@ -33,8 +33,8 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       007 and 030 in its `tools/`
 - [x] ~~[027 Reverse-engineer the export settings from the MPC binary](specs/027-exporter-binary-analysis/)~~ · Closed
       without a build (2026-12-12), replaced by 028 (028/D11)
-- [ ] [026 Deploy and remove a Lua script](specs/026-script-deploy/) · Phase: Idea (draft, not reviewed), next; copying
-      and removing only, the salt is 032
+- [ ] [026 Deploy and remove a Lua script](specs/026-script-deploy/) · Phase: Requirements (waiting for
+      approval); copying and removing only, the salt is 032
 - [ ] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Idea, after 026; the check
       on the device (2026-12-12) showed that a script can read a command file; first command: save a copy for the
       assistant to read (006)
@@ -133,6 +133,9 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 
 ### Unsorted
 
+- [ ] Write a part as a file instead of note by note: `LoadTrack` and `LoadSequence` of the Lua API load `.xtk` and `.sxq`
+      files, and the app also knows `.mid` and `.mpcpattern`. Could take one undo step, or change notes that are already
+      there. Nothing tried. Look at it when 007 and 008 run, as an improvement. (User, 2026-12-12)
 - [ ] Two tracks with the same name: which one do the functions of `mpc.tracks` reach, which want a name? Unknown.
       Device check the next time a script is installed anyway: two tracks of one name, read and set the colour by name.
       (User review of 028, 2026-12-12)

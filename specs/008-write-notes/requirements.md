@@ -34,7 +34,8 @@ was never saved, on a plugin track with a piano, nothing playing.
   the selected slot is the one it wants and that the clip is empty.
 - Writing into the selected clip (D3): a command "take the last suggestion back" that deletes the notes of the script with
   the strings it kept. To try: does it work after the user has moved or changed such a note, and after a save?
-- Or a copy of the clip (`CopyClip`) with the new notes added, so that the original stays as it is?
+- Or a copy of the clip (`CopyClip`) with the new notes added, so that the original stays as it is? The user likes this
+  (2026-12-12).
 - Where do suggestions go: new clip in a new scene, a dedicated "AI" track, or freely selectable?
 - How much may be written at once: one clip, several tracks, a whole scene?
 - How does feedback come back: in the conversation, or also on the device (e.g. a "keep/discard" pad)?

@@ -1,65 +1,85 @@
 # 026 Deploy and remove a Lua script
 
-**Area:** both (MPC restart needed) · **Version:** v2 · **Depends on:** 005 (Hello World proven on the device), 025
+**Area:** both (MPC restart needed) · **Version:** v2 · **Depends on:** 005 (a signed script runs on the device), 025
 (build) · **Design:** –
 
 ## Goal
 
-`mpc-bridge script deploy` copies a built, signed script (025) to the Live III and `mpc-bridge script remove` takes it
-off again, so that the Lua paths 006–009 do not need hand copying. Split off from 005 on 2026-12-11: 005 only proves
-that a signed script loads at all; this spec turns the hand steps of that proof into commands.
+`mpc-bridge script deploy` copies a signed script to the MPC, `mpc-bridge script remove` takes it off again. Until now
+this takes several SSH commands by hand, and 007 and 008 need it many times. Split off from 005 on 2026-12-11; reading
+the salt went to [032](../032-read-salt/requirements.md) on 2026-12-12.
 
 ## Open questions
 
-- Q1 What `deploy` takes as input: a built pair from 025 (`build/<name>.lua` + `.ini`), or a source it builds itself?
-  Leaning on the built pair, so that `deploy` stays a transfer and 025 stays the only place that signs.
-- Q2 The minimal script of 005 (prints one line with its version): shipped with the tool as a ready-made built pair, or
-  only as a source that is built once? Settled with the design.
-- Q3 Several scripts in `Devices/mpc-bridge/`, or one folder per script? 005 fixed one folder `mpc-bridge`; the shipped
-  scripts of 006–009 may need more. Open until the first of them is designed.
-- Q4 A refused script is skipped without a message. Should `deploy --restart` look into the journal for the first line of
-  the script and say whether it loaded?
+None.
 
 ## Requirements
 
-_Carried over from the first draft of 005 (settled with the user on 2026-12-11 as D1–D4, D6, D7 there); to be re-checked
-in the grill phase of this spec, since it was written before the split._
-
 **Decisions**
 
-- **D1 Scope.** `mpc-bridge script deploy` and `mpc-bridge script remove`. — _because_ a
-  refused script is skipped silently, so a script that cannot be removed with one command is a trap; the journal line of
-  the minimal script is the only proof that a deployed script loaded.
-- **D2 Moved to [032](../032-read-salt/requirements.md)** (user, 2026-12-12): reading the salt from the MPC. This spec
-  copies what 025 has signed and needs no salt. — _because_ the salt for 3.10.1.12 is already on the laptop, and 007 and
-  008 need the copying often and soon, the reading at most after a firmware update.
-- **D3 No restart without asking.** `deploy` and `remove` copy or delete the files and say that the MPC app must restart
-  to load them, which closes the open project. Only with `--restart` they run `systemctl restart acvs`; a failing
-  restart is an error of its own. — _because_ a restart loses unsaved work on the MPC, and the bridge cannot see whether
-  there is any.
-- **D4 001 is not a precondition.** At home the open SSH of developer mode is the accepted state (README); 001 matters
-  before travelling with developer mode on. — _because_ 026 adds no new network access, only uses the existing one.
-- **D5 Place and repeats.** The script goes to `/nvme/MPC Documents/Devices/mpc-bridge/` (the internal drive of the Live
-  III; scripts elsewhere are not read). `deploy` creates the folders it needs and overwrites an installed version;
-  `remove` deletes only `Devices/mpc-bridge/` and says so when it was not there. — _because_ the folder does not exist
-  on a fresh unit, and repeating a command must be safe.
-- **D6 After a firmware update** the salt may change, and an installed script would then be skipped silently: the README
-  says to read the salt again (032, until then `find_salt.py` of 005), build and deploy.
+- **D1 Two commands:** `mpc-bridge script deploy <build/name.lua>` and `mpc-bridge script remove`. — _because_ a script
+  that cannot be removed with one command is a trap: it runs at every start of the app.
+- **D2 `deploy` takes what `script build` wrote** (`<name>.lua` with `<name>.ini` next to it) and needs no salt. A missing
+  `.ini`, or one that names another script, is an error before anything is copied. — _because_ signing stays in one place
+  (025).
+- **D3 No restart without asking.** Both commands copy or delete files and then say that the MPC app must restart for it
+  to take effect, and that this closes the open project. Only with `--restart` do they restart the app themselves. —
+  _because_ a restart loses unsaved work, and the tool cannot see whether there is any.
+- **D4 `deploy --restart` says whether the script loaded.** Every script of ours prints a line that starts with
+  `[mpc-bridge]` when it loads, with its name and version. `deploy` waits up to 30 seconds for that line. If none comes,
+  it says so and ends with an error. — _because_ the MPC skips a script with a wrong signature without a message. This was
+  Q4; the minimal script of 005 already prints such a line.
+- **D5 One script, one place.** It goes to `MPC Documents/Devices/mpc-bridge/` on the internal drive. `deploy` creates the
+  folder and replaces what was in it, also a script with another name. `remove` deletes only this folder, and says so when
+  there was none. Other folders in `Devices` are never touched. — _because_ repeating a command must be safe, and an old
+  script under another name would go on running.
+- **D6 Nothing half copied.** If the connection breaks during `deploy`, the old script or none is there, never a mix. —
+  _because_ the app would load or skip it at the next start without a message.
+- **D7 After a firmware update** a script may be skipped, because the salt can change. The README says what to do: read the
+  salt again (032, until then `find_salt.py` of 005), build, deploy.
 
 **Non-goals**
 
-- Building or signing (025), reading the salt (032), proving that a signed script loads (005).
-- A controller (MIDI ports), messages from the laptop (007), project or exporter calls (006), native libraries.
-- Scripts on SD or USB drives (not read by the MPC).
-- Other MPC models; touching other folders in `Devices`.
-- Detecting a firmware update by itself (D6).
+- Building and signing (025), reading the salt (032), commands to the script (007).
+- Several scripts at once; scripts on SD or USB drives; other MPC models.
+- An MCP tool: the assistant does not install anything on its own.
+
+**What the user sees**
+
+```text
+$ mpc-bridge script deploy build/hello.lua
+Copied hello to the MPC. It runs after the next start of the MPC app.
+Restarting closes the open project, so save first: mpc-bridge script deploy build/hello.lua --restart
+
+$ mpc-bridge script deploy build/hello.lua --restart
+Copied hello to the MPC. Restarting the MPC app ...
+Loaded: [mpc-bridge] hello world, script version 1
+
+$ mpc-bridge script remove --restart
+Removed hello from the MPC. Restarting the MPC app ...
+The MPC app is running again, without the script.
+
+$ mpc-bridge script remove
+There is no script of mpc-bridge on the MPC.
+```
+
+MPC not reachable and other SSH problems: the same messages and exit code 3 as the other commands. The script did not load
+or the app did not come back: exit code 1.
 
 ## Acceptance criteria
 
-- [ ] D1: after `deploy --restart`, `journalctl -u acvs --since <restart>` shows the minimal script's line with its
-      version; after `remove --restart` the folder is gone and the line does not appear since that restart.
-- [ ] D3: without `--restart` nothing restarts and the output says what a restart does; a failing restart is reported
-      (tests).
-- [ ] D5: `deploy` creates missing folders and overwrites; `remove` on a missing folder says so (tests).
-- [ ] D6: README section on scripts, with the note on firmware updates.
+- [ ] D1, D3: without `--restart` the files are copied or deleted, nothing restarts, and the output says what a restart
+      does (test).
+- [ ] D2: no `.ini`, or one for another script → error, nothing copied (test).
+- [ ] D4: with the line in the journal → "Loaded"; without it → a message and exit 1 (test).
+- [ ] D5: `deploy` creates the folder, replaces a script with another name, and leaves other folders alone; `remove`
+      without a script says so (test).
+- [ ] D6: a copy that breaks off leaves the old script as it was (test).
+- [ ] On the device: `deploy --restart` with the minimal script of 005 says "Loaded"; `remove --restart` takes it away, and
+      its line does not come again after that start.
+- [ ] README: both commands, and D7.
 - [ ] `npm test`, `npm run typecheck`, `npm run format:check` pass.
+
+## Outcome
+
+_After the build: findings, deviations._
