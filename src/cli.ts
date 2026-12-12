@@ -4,13 +4,13 @@
  */
 import { Command, CommanderError, InvalidArgumentError, Option } from "commander";
 import { hostName } from "./config.ts";
-import { spawnSsh } from "./device.ts";
 import { FetchFailure, localError, type FetchError } from "./errors.ts";
 import { startMcpServer } from "./mcp.ts";
 import { loadSourceProject } from "./current.ts";
 import { loadSampleFiles } from "./samples.ts";
 import { describeError } from "./messages.ts";
 import { buildScript, ScriptError } from "./script.ts";
+import { spawnSsh } from "./ssh.ts";
 import { materialText, overviewText, sequenceText, type ViewResult } from "./views.ts";
 import { formatTime, listProjects, resolveSource, type Deps, type ProjectList } from "./source.ts";
 

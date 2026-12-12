@@ -2,10 +2,11 @@ import { statSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import { decodeXpj } from "./xpj.ts";
 import { cacheDir, loadConfig } from "./config.ts";
-import { discover, transfer, type SshRunner } from "./device.ts";
+import { discover, transfer } from "./device.ts";
 import { FetchFailure } from "./errors.ts";
 import { copyIsCurrent, copyPath, saveCopy } from "./copy.ts";
 import { samplesDirName } from "./samples.ts";
+import type { SshRunner } from "./ssh.ts";
 import type { SyntaxCheck } from "./script.ts";
 import { buildProjects, chooseByName, projectNameOf, type DeviceProject, type Projects } from "./projects.ts";
 

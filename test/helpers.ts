@@ -5,7 +5,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import type { SshResult, SshRunner } from "../src/device.ts";
+import type { SshResult, SshRunner } from "../src/ssh.ts";
 import type { Deps } from "../src/source.ts";
 
 export function makeXpj(data: unknown = { masterTempo: 120, tracks: [], sequences: [] }): Buffer {
