@@ -14,6 +14,7 @@ applies as well, if present; for anything about this repo, this file and `CONTRI
 
 What to do depends on the phase:
 
+- **New spec:** `npm run new-spec -- short-title`, never look for the next number by hand.
 - **Idea:** run the grill phase with the user, including the device checks (`CONTRIBUTING.md`); record the outcome
   in `requirements.md`, on `main`. Then start the requirements review (`CONTRIBUTING.md`), settle its findings with the
   user, and only then hand the file over for editing and approval.
