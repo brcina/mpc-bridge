@@ -79,6 +79,55 @@ Two crashes at the same place have the same cause. Example: `ExportSequence()` w
 `ExportSong(path, 0, {})` both ended at `MPC+0x300fb38`, where the settings are read through a null pointer. So a table
 is as bad as no argument.
 
+## How the reference is made
+
+When the MPC app starts, it registers every function with Lua. In the program this is, in essence:
+
+```
+register("Save", ["filepath"], "<help text of Akai>", C++ function)
+```
+
+So names, arguments and help texts are in the file `/usr/bin/MPC`. The tool runs exactly this registration code **on the
+laptop** and listens. On the MPC nothing is run; the program file is copied once.
+
+**Step 1: read the program** (Python, `scripts/lua-api/`, only for a new firmware)
+
+1. **Find the places** (`program.py`). The community list says which names a script sees, such as `Save`. The tool looks
+   for these names in the file and for the code that uses them.
+2. **Run them** (`emulator.py`). Each place runs alone in an emulator of the processor of the MPC. Calls to other code
+   are skipped, except for small helpers that build a text.
+3. **Listen** (`extract.py`). Each skipped call shows what would have been passed. A name, argument names and a help
+   text together are a registration.
+4. **Add the types.** The program also holds the C++ type of each function: `filepath` is a string, `Save` returns a
+   boolean.
+5. **Assign them to tables.** `Press` exists for buttons, pads and the data dial. A registration goes to the tables it
+   shares the most names with. If nothing fits well enough, the gap stays visible.
+
+**Step 2: build the document** (TypeScript, `src/lua-api.ts`, after every change of a description)
+
+```
+api.json    names, arguments, types (generated)    ─┐
+                                                    ├─ npm run lua-api ─> reference.md
+notes.json  descriptions, test results (by hand)   ─┘
+```
+
+| File                 | Written by        | Change it?                              |
+| -------------------- | ----------------- | --------------------------------------- |
+| `api.json`           | `extract.py`      | no                                      |
+| `notes.json`         | hand              | yes, descriptions and test results      |
+| `reference.md`       | `npm run lua-api` | no                                      |
+| `registrations.json` | `extract.py`      | no; local only, holds the texts of Akai |
+
+**What it cannot do**
+
+- It does not prove that a function works, only how it is registered. That takes a test on the device.
+- It does not find everything: 4 of 715 functions have no arguments, some more have no types.
+- Functions that are new in a firmware can be missed, because the search starts from the community list of 3.10.1.8.
+
+**Why Python for step 1?** The rest of the repo is TypeScript. Step 1 needs an emulator for ARM code, and the one used
+here (Unicorn) is maintained with Python bindings. Step 1 runs once per firmware and only hands over a JSON file, so
+nobody needs Python to use, build or test the reference.
+
 ## A new firmware
 
 ```sh
@@ -94,8 +143,7 @@ npm run lua-api
 ```
 
 This only reads from the MPC. The extraction takes about five minutes, needs `c++filt` (binutils) and prints what it
-could not read. It runs the code that registers the functions in an emulator on the laptop; nothing is called on the
-device. How: [design of spec 028](../../specs/028-lua-api-reference/design.md).
+could not read. Details: [design of spec 028](../../specs/028-lua-api-reference/design.md).
 
 `npm run lua-api` stops if `notes.json` describes a function that no longer exists. Descriptions and test results belong
 in `notes.json`, in own words: the texts of Akai are written to `registrations.json` next to the program file and stay
