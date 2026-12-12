@@ -86,6 +86,18 @@ project uses a folder of its own that is written again on every call and never r
 
 `fetch` prints the path of whatever file was chosen, the local copy included.
 
+### Details
+
+- The script keeps the id of the last command in memory, so a command runs once. `OnLoad` starts the timer and prints the
+  `ready` line, `OnUnload` is defined as well.
+- It reads `engineMode.CurrentPopup` (menus included), `sequencer.Playing` and `sequencer.RecordState`.
+- An unknown command is answered with `refused outdated`; a file that cannot be read gets no answer.
+- The only thing the script writes is the copy, by `Save` into `/tmp/mpc-bridge/`, which the shell script creates.
+- The trap covers `EXIT`, `HUP`, `INT` and `TERM`. A `Save` still running when the call gives up may write after the
+  folder is removed; the next call or a restart removes that (D8).
+- A second call waits at the lock without a limit of its own; the holder is bounded by the times of D10.
+- "Now" for the age of a copy is the clock of the MPC, reported by discovery.
+
 ## Errors
 
 | Case                                                                             | Reason in the source line |
