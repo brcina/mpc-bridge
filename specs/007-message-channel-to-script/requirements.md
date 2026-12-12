@@ -93,7 +93,7 @@ _In progress (grill phase)._
 - **D2 The script knows a short, fixed list of commands** (at first `ping` and saving a copy); everything that needs
   thinking happens on the laptop. — _because_ a fault in the script can take the whole app down, and every change to it
   costs a restart.
-- **D3 (proposed) The assistant saves a copy only when the user asks for the current state** ("look again", "I changed the
+- **D3 The assistant saves a copy only when the user asks for the current state** (user, 2026-12-12) ("look again", "I changed the
   bass"), not on its own for every question. — _because_ saving is heavy work (1.3 s for 30 MB of samples, 006), and the
   saved file or AutoSave is enough for most questions.
 - **D4 [026](../026-script-deploy/requirements.md) is built before 007** (user, 2026-12-12), in its small form: copy and remove. — _because_ the script of 007 stays

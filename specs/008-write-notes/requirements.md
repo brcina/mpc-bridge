@@ -20,9 +20,15 @@ was never saved, on a plugin track with a piano, nothing playing.
 - **Every note is an undo step of its own.** One press of Undo removed the last note only (seen by the user, confirmed in a
   copy). A bassline with 16 notes would need 16 presses. `mpc.commandManager` has `NumCommands` and `UndoToIndex` (not
   tried), and `DeleteClip` removes a clip of our own as a whole (used by the community).
+- **Notes go only into the selected clip.** There is no function that takes another clip as its target. The way around is to
+  select the slot first with `clipMatrix.SelectClip(column, row)`, which community scripts use (not tried by us). Then the
+  selection on the MPC moves as well.
 
 ## Open questions
 
+- To try on the device: `SelectClip` on a slot of another track, then `CreateClip` and notes. Is the selection there at once,
+  does the screen jump, and can the script put the old selection back? Before every note run the script has to check that
+  the selected slot is the one it wants and that the clip is empty.
 - How does the user get rid of a suggestion in one go, when Undo takes one note at a time?
 
 - Where do suggestions go: new clip in a new scene, a dedicated "AI" track, or freely selectable?
@@ -35,7 +41,13 @@ was never saved, on a plugin track with a piano, nothing playing.
 
 ## Requirements
 
-_Open: outcome of the grill phase._
+_In progress (grill phase not started)._
+
+**Decisions**
+
+- **D1 The assistant always writes into a new clip of its own**, never into one that exists (user, 2026-12-12; confirms
+  the first rule of [ADR 0004](../../docs/adr/0004-write-only-to-new-clips.md)). — _because_ nothing of the user's can get
+  lost, and a suggestion goes away as a whole by deleting its clip, while Undo takes one note at a time.
 
 ## API (from `../refs/mpc-controllers`)
 
