@@ -18,7 +18,7 @@ What to do depends on the phase:
 - **Idea:** run the grill phase with the user, including the device checks (`CONTRIBUTING.md`); record the outcome
   in `requirements.md`, on `main`. Then start the requirements review (`CONTRIBUTING.md`), settle its findings with the
   user, and only then hand the file over for editing and approval.
-- **Requirements** approved: write `design.md`, on `main`, and hand it over in the same way.
+- **Requirements** approved: write `design.md` and `manual-test.md`, on `main`, and hand them over in the same way.
 - **Handing over a spec file:** commit, then open it for the user. When they are finished, `git diff` shows their edits.
   Answer every `> ?` line, work it into the text in English and commit without it. Repeat until the user approves in
   words ("Editing a spec" in `CONTRIBUTING.md`).
@@ -29,10 +29,11 @@ What to do depends on the phase:
   (models: see `CONTRIBUTING.md`), tick off the tasks.
 - **Review:** run the AI review from `CONTRIBUTING.md` (a separate agent with only diff, spec and standards, e.g. a
   code-review skill), fix the findings (a fix with new logic gets a short review of that commit, step 4 in
-  `CONTRIBUTING.md`), write `manual-test.md` and hand over to the user. After the manual test: tick the acceptance
+  `CONTRIBUTING.md`), then hand
+  `manual-test.md` over to the user. After the manual test: tick the acceptance
   criteria, start difit for the user's review. Only then ask before opening the pull request.
   Nothing from the reviews goes onto GitHub. Never merge.
-- Behaviour changes during the build: update the spec first, then the code.
+- The spec changes during the build: back to the spec phase on `main`, the user approves, then go on with the code.
 
 ## Working with the user
 

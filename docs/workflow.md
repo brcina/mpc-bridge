@@ -16,7 +16,7 @@ flowchart TB
     direction LR
     idea["Idea"] --> req["Requirements<br/>what and why"]
     req --> okreq{{"User<br/>approves"}}
-    okreq --> design["Design<br/>how"]
+    okreq --> design["Design and<br/>manual test"]
     design --> okdes{{"User<br/>approves"}}
     okdes --> ready(["Ready"])
   end
@@ -42,7 +42,7 @@ Between "Ready" and "build it" any amount of time can pass. Several specs can be
 
 ## 2. Spec phase: how a text gets approved
 
-The same round for `requirements.md` and then for `design.md`, as often as needed.
+The same round for `requirements.md` and then for `design.md` with `manual-test.md`, as often as needed.
 
 ```mermaid
 flowchart TB
@@ -96,13 +96,16 @@ that is in [CONTRIBUTING.md](../CONTRIBUTING.md#research). If several specs wait
 
 ## 4. Build phase: from "build it" to the merge
 
-The assistant works alone until the manual test. It asks only if the scope would change or something would be written
-on the MPC.
+The assistant works alone until the manual test. It asks only if something would be written on the MPC, or if the spec
+has to change: then back to the spec phase, approve on `main`, and the build goes on.
 
 ```mermaid
 flowchart TB
   go["Build it"] --> check["Spec check by a small AI model:<br/>what is unclear?"]
   check --> code["Code and tests"]
+  check -. "spec wrong or incomplete" .-> back["Spec phase on main,<br/>user approves"]
+  hand -. "spec wrong or incomplete" .-> back
+  back -.-> code
   code --> air["Review by a second AI,<br/>fix the findings"]
   air --> hand["Test by hand<br/>along manual-test.md"]
   hand -- "something is wrong" --> fix["Fix on the branch"]
@@ -120,7 +123,7 @@ flowchart TB
   classDef ai fill:#3b82f6,stroke:#1e3a8a,color:#fff
   classDef result fill:#22c55e,stroke:#14532d,color:#000
   class go,hand,difit,push,merge user
-  class check,code,air,fix,fix2,pr,ci ai
+  class check,code,air,fix,fix2,pr,ci,back ai
   class done result
 ```
 

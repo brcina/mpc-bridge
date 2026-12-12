@@ -29,15 +29,15 @@ It has two halves:
 - **Build phase, on a branch, one pull request.** The AI assistant builds on its own; the user comes back in for the
   manual test, the code review and the merge.
 
-| Phase            | What happens                                                                                                                                                                                                   | Where    | Result                                    |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------- |
-| **Idea**         | `npm run new-spec -- short-title` creates `specs/NNN-short-title/requirements.md` from the template with the next free number (never reused): goal and open questions. Add the line it prints to `ROADMAP.md`. | `main`   | `requirements.md` with goal and questions |
-| **Requirements** | Grill phase: work through the open questions until nothing essential is left open. Then the requirements review (below). The user [edits and approves](#editing-a-spec).                                       | `main`   | `requirements.md`: what and why           |
-| **Design**       | Derive the technical plan from the approved requirements. The user [edits and approves](#editing-a-spec).                                                                                                      | `main`   | `design.md`: how, ending with the tasks   |
-| **Ready**        | Requirements and design approved. Nothing happens until the user explicitly starts the build, so specs can be prepared ahead.                                                                                  | –        | –                                         |
-| **Build**        | Code and tests against requirements and design, tasks ticked off                                                                                                                                               | a branch | Code, tests                               |
-| **Review**       | See [Review](#review)                                                                                                                                                                                          | a branch | Pull request, merged by the user          |
-| **Done**         | Findings under "Outcome", deviations written back into the spec, checkbox in `ROADMAP.md`                                                                                                                      | a branch | –                                         |
+| Phase            | What happens                                                                                                                                                                                                   | Where    | Result                                                    |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------- |
+| **Idea**         | `npm run new-spec -- short-title` creates `specs/NNN-short-title/requirements.md` from the template with the next free number (never reused): goal and open questions. Add the line it prints to `ROADMAP.md`. | `main`   | `requirements.md` with goal and questions                 |
+| **Requirements** | Grill phase: work through the open questions until nothing essential is left open. Then the requirements review (below). The user [edits and approves](#editing-a-spec).                                       | `main`   | `requirements.md`: what and why                           |
+| **Design**       | Derive the technical plan and the [manual test](#manual-test) from the approved requirements. The user [edits and approves](#editing-a-spec).                                                                  | `main`   | `design.md`: how, ending with the tasks; `manual-test.md` |
+| **Ready**        | Requirements, design and manual test approved. Nothing happens until the user explicitly starts the build, so specs can be prepared ahead.                                                                     | –        | –                                                         |
+| **Build**        | Code and tests against requirements and design, tasks ticked off                                                                                                                                               | a branch | Code, tests                                               |
+| **Review**       | See [Review](#review)                                                                                                                                                                                          | a branch | Pull request, merged by the user                          |
+| **Done**         | Findings under "Outcome", deviations written back into the spec, checkbox in `ROADMAP.md`                                                                                                                      | a branch | –                                                         |
 
 The build branch is called `spec/NNN-short-title`. A spec on `main` is not necessarily approved: only its phase in
 `ROADMAP.md` says so.
@@ -46,7 +46,7 @@ Shortcuts are fine: small pieces of work may skip the design, pure probes need n
 
 ### Editing a spec
 
-Requirements and design go back and forth as files, one round at a time, until the user approves:
+Requirements, design and manual test go back and forth as files, one round at a time, until the user approves:
 
 1. The assistant writes the file, commits it on `main` and opens it for the user. The commit comes first, so that
    `git diff` shows exactly what the user changes afterwards.
@@ -126,10 +126,15 @@ Introduced with 015 (2026-12-05): 20 findings, 17 real, on a spec that had just 
 
 ### From build to manual test
 
-Once the build is started, the AI assistant works on its own until the manual test: branch, spec check, clarifications
-written into the spec (from here on the spec changes on the branch, not on `main`), build, AI review, fixing findings, checking the tests, writing `manual-test.md`. It asks only
-if the scope would change or something would be written on a device. Each step is its own commit (spec
-clarifications, build, review fixes), so the history shows what changed. The user comes back in at the manual test.
+Once the build is started, the AI assistant works on its own until the manual test: branch, spec check, build, AI
+review, fixing findings, checking the tests. It asks only if something would be written on a device, or if the spec has
+to change (below). Each step is its own commit (build, review fixes), so the history shows what changed. The user comes
+back in at the manual test.
+
+**The spec does not change on the branch.** When the spec check, the build, a review or the manual test shows that
+requirements, design or manual test are wrong or incomplete, the build pauses and goes back to the spec phase: change
+the files on `main`, the user [edits and approves](#editing-a-spec), then rebase the branch onto `main` and go on. Only
+the record of the build is written on the branch: ticked tasks, test results, ticked criteria and "Outcome".
 
 ### Review
 
@@ -150,13 +155,14 @@ artificially small).
    that is not a review fix. The assistant starts these on its own. Small findings that do not block the merge go
    into "Follow-ups" in `ROADMAP.md`.
 5. The user reviews the code locally with [difit](https://github.com/yoshiko-pg/difit) and hands the comments to the
-   AI assistant, which fixes them on the branch. The assistant can start difit itself in the background: closing the
-   browser tab ends difit, which then prints all comments for the assistant. Started by hand, "Copy All Prompt"
-   copies them. No review comments on GitHub: the repo is public.
+   AI assistant, which fixes them on the branch. The review shows code only: the spec is approved before the build, so
+   `specs/` and `ROADMAP.md` are left out. The assistant can start difit itself in the background: closing the browser
+   tab ends difit, which then prints all comments for the assistant. Started by hand, "Copy All Prompt" copies them. No
+   review comments on GitHub: the repo is public.
 
    ```sh
-   difit spec/NNN-name main --merge-base   # the whole branch
-   difit spec/NNN-name <commit>            # only what changed since a commit, e.g. the one last reviewed
+   git diff main...spec/NNN-name -- . ':!specs' ':!ROADMAP.md' | difit    # the whole branch
+   git diff <commit> spec/NNN-name -- . ':!specs' ':!ROADMAP.md' | difit  # only what changed since a commit
    ```
 
 6. Pull request, after asking the user. Only when every point in `manual-test.md` and every acceptance criterion is
@@ -171,7 +177,9 @@ Work without a spec (docs, tooling) takes the same steps; the manual test is lef
 #### Manual test
 
 `manual-test.md` is written for a person (template: `specs/_template/manual-test.md`): what to do, what should be seen,
-in plain words. Without this test a spec is not Done. What it finds is fixed on the branch.
+in plain words. It belongs to the spec phase: written together with the design, approved by the user, on `main`. Without
+this test a spec is not Done. Code it finds wrong is fixed on the branch; a wrong step or expectation goes back to the
+spec phase.
 
 - The user ticks what can be judged by looking: the answer, the screen, the device.
 - What cannot be seen (tool calls, what was loaded, read-only checks on the device) the AI assistant checks and ticks
