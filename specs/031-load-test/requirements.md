@@ -58,7 +58,7 @@ ideas).
   costs (user, 2026-12-12). Look for better test data: a project from elsewhere (its licence decides whether it may go
   into the public repo), or one made for the test, e.g. with long audio recordings.
 
-- `Save` shows a save dialog on the MPC that blocks the screen while it lasts (seen by the user in the manual test of
+- `Save` shows a modal on the MPC that blocks the screen while it lasts, without asking anything (seen by the user in the manual test of
   007, 2026-12-12). How long for a large project? A dropout of the sound while saving was not listened for.
 
 ## Requirements
