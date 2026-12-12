@@ -47,30 +47,9 @@ Can a script on the Live III read a file that the laptop has just written, again
 
 ### Load test
 
-**Moved to the end of the build, as part of the manual test** (user, 2026-12-12: two hours are too much before anything
-is built, and the signs are good). Without it 007 is not Done. Scripts for it: `measure.sh` and `send.sh` on the branch
-`research/007-command-file`; they move to `tools/` when the research ends.
-
-The second question: does looking for a command every second disturb the device? Measured like other real-time systems:
-the same situation without and with the change, the worst case instead of the average, more load than planned, and a
-long run at the end.
-
-| Run | What runs                                                              | Length |
-| --- | ---------------------------------------------------------------------- | ------ |
-| 1   | Without the script: a demanding project plays                          | 10 min |
-| 2   | With the script, one look per second: the same project plays           | 10 min |
-| 3   | With the script, ten looks per second: the same project plays          | 10 min |
-| 4   | With the script, one look per second: the user works as they always do | 1 h    |
-
-Passed when all of this holds:
-
-- no restart of the audio stream in runs 2 to 4, and the user hears no dropout;
-- the processor time of the audio threads in run 2 is not higher than in run 1 by more than one percentage point of a core;
-- the main thread needs less than one percentage point of a core more in run 2 than in run 1;
-- a single look takes less than 1 ms on average.
-
-If it fails: first look less often or not at all during playback, then the helper program that wakes the script (solution
-ideas). The limits are a proposal, not from a standard.
+Whether looking for a command every second disturbs the device is measured in a spec of its own,
+[031](../031-load-test/requirements.md), which is repeated for later changes as well (user, 2026-12-12). 007 is Done
+without it.
 
 ### Before the build: the short check
 
@@ -97,7 +76,7 @@ _In progress (grill phase)._
 **Decisions**
 
 - **D1 The script looks for a command file once a second; nothing else runs on the MPC.** No process of its own, no
-  service. Holds only if the research says yes (before the build) and the load test passes (at its end). — _because_ the other way, a helper program that
+  service. Holds only if the research says yes, and is looked at again if the load test (031) fails. — _because_ the other way, a helper program that
   wakes the script through a virtual MIDI port, runs nothing in between but has to be built and maintained, and more
   can break. The user prefers nothing that runs all the time, and accepts the look once a second if it is measured to be
   harmless (2026-12-12).
@@ -125,4 +104,3 @@ _Input for the design, not binding._
 ## Acceptance criteria
 
 - `mpc-bridge ping` reaches the script and gets a reply.
-- The load test above passed on the device, with its numbers recorded here.

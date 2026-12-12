@@ -36,6 +36,8 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       without a build (2026-12-12), replaced by 028 (028/D11)
 - [ ] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Idea, next; first
       command: save a copy for the assistant to read (006)
+- [ ] [031 Load test: our changes do not disturb the MPC](specs/031-load-test/) · Phase: Idea (2026-12-12): repeated after
+      changes to our script and after firmware updates; first run after 007, before 008
 - [ ] [008 Write notes into clips](specs/008-write-notes/) · Phase: Idea
 
 ## Later
