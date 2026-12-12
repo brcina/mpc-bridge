@@ -30,8 +30,8 @@ save first. Asked for in daily use (2026-12-04, see [009](../009-live-state/requ
 - Is the risk acceptable? A fault in the library can take the app down, with everything that is not saved. A firmware
   update switches it off until a new version is out.
 - How does it behave next to the other libraries and scripts on the MPC, and does removing it leave no trace?
-- The notes alone are not the whole picture: mutes, transpose, loops, probability of rows and pad settings come from the
-  project file today. Mix live notes with the saved rest, or show notes only?
+- The notes alone are not the whole picture: mutes, transpose, loops and pad settings come from the project file today.
+  Mix live notes with the saved rest, or show notes only?
 
 ## Requirements
 
