@@ -36,7 +36,7 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
   - [x] The Save button can be pressed by a script; it opens the save dialog, which still needs a confirmation
   - [ ] `project.Save` with a path: the current state as a second file without writing over the project?
   - [ ] Recommendation for 007 to 009, review, PR
-- [ ] 026 Deploy and remove a Lua script · Phase: Idea (draft on the branch `spec/026-script-deploy`, not reviewed)
+- [ ] [026 Deploy and remove a Lua script](specs/026-script-deploy/) · Phase: Idea (draft, not reviewed)
 - [ ] ⏸ 027 Reverse-engineer the export settings from the MPC binary · Phase: Idea (draft on the branch
       `spec/027-exporter-binary-analysis`), to be merged into 028
 - [ ] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Idea
