@@ -290,6 +290,9 @@ mpc-bridge/
 │  ├─ raw.ts       loose types for the raw JSON
 │  ├─ model.ts     song model + helpers (audible notes, positions, note names)
 │  ├─ parse.ts     raw JSON → song model
+│  ├─ content.ts   clip identity: same notes on several tracks
+│  ├─ pads.ts      drum pads: names, grid labels, selection
+│  ├─ range.ts     bar ranges by locator or bar numbers
 │  ├─ theory.ts    key estimate, chord names, note lengths
 │  ├─ render.ts    text output (for assistants and the terminal)
 │  ├─ sound.ts     "Pad sound" block: lengths, trigger mode, mute groups
