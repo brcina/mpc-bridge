@@ -4,9 +4,9 @@
  */
 import { format, resolveConfig } from "prettier";
 import type * as z from "zod";
-import { INSTRUCTIONS, TOOL_TEXTS } from "./mcp.ts";
+import { INSTRUCTIONS, TOOL_TEXTS } from "../../src/mcp.ts";
 
-export const DOCS_PATH = new URL("../docs/assistant-interface.md", import.meta.url);
+export const DOCS_PATH = new URL("../../docs/assistant-interface.md", import.meta.url);
 
 /** `string`, `number`, `string or number`, `list of string or number`: the parameter type in words. */
 function typeText(t: z.ZodType): string {

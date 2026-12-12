@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { assistantDocs, DOCS_PATH } from "../src/docs.ts";
+import { assistantDocs, DOCS_PATH } from "../scripts/docs/assistant-interface.ts";
 import { INSTRUCTIONS, TOOL_TEXTS } from "../src/mcp.ts";
 
 test("024/D2: docs/assistant-interface.md is up to date (npm run docs)", async () => {

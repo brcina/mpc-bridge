@@ -287,7 +287,6 @@ mpc-bridge/
 │  ├─ views.ts     overview/sequence/material text shared by CLI and MCP
 │  ├─ messages.ts  error messages for CLI and MCP
 │  ├─ mcp.ts       MCP server, instructions and tool texts
-│  ├─ docs.ts      docs/assistant-interface.md from the tool texts
 │  ├─ raw.ts       loose types for the raw JSON
 │  ├─ model.ts     song model + helpers (audible notes, positions, note names)
 │  ├─ parse.ts     raw JSON → song model
@@ -301,7 +300,8 @@ mpc-bridge/
 │  ├─ wav.ts       WAV header → rate and frames
 │  ├─ script.ts    build and sign a Lua device script
 │  └─ cli.ts       command line
-├─ scripts/        docs.ts, lua-api.ts: npm run docs, npm run lua-api
+├─ scripts/        builds generated documents: npm run docs, npm run lua-api
+│  ├─ docs/        docs/assistant-interface.md from the tool texts
 │  └─ lua-api/     the Lua API reference: *.py read it from the MPC program, reference.ts builds the document
 ├─ test/           node:test, fixtures/ with real projects
 ├─ specs/          one folder per piece of work: requirements, design
