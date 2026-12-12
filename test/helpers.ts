@@ -48,6 +48,14 @@ export interface FakeMpc {
 /** The call that reads the WAV headers of a sample folder (017). */
 export const isSamplesCall = (input?: string) => input?.startsWith("d='") ?? false;
 
+/** The lines of 007 in the output of discovery: when `CurrentProject` was written, the clock, the script. */
+export const stateLine = (currentMtime: number, now: number, script = true) =>
+  `STATE\t${currentMtime}\t${now}\t${script ? 1 : 0}\n`;
+
+/** What the channel script prints after a save. */
+export const copyStream = (xpj: Buffer, takenAt: number, currentMtime: number, samples: Buffer = Buffer.from("NODIR\n")) =>
+  Buffer.concat([Buffer.from(`COPY ${takenAt} ${currentMtime} ${xpj.length}\n`), xpj, samples]);
+
 /** Fake `ssh`: discovery (`sh -s`) returns `discovery`, `cat '<path>'` returns `files[path]`, the sample header script returns `samples` (default: no folder). */
 export function fakeMpc(
   discovery: SshResult,

@@ -149,6 +149,10 @@ export async function loadSampleFiles(
 ): Promise<SampleFiles> {
   const s = source.samples;
   if (s.kind === "local") return localSampleFiles(s.xpjPath, source.name, wantedFiles(project));
+  if (s.kind === "copy") {
+    const noFolder = s.files === null ? noFolderText(source.name, "on the MPC") : undefined;
+    return cachedSampleFiles({ files: s.files ?? {} } as SampleCache, noFolder);
+  }
   const cached = readCache(s.cacheFile, s.xpj);
   if (cached) return cachedSampleFiles(cached, cached.noFolder ? noFolderText(source.name, "on the MPC") : undefined);
   try {

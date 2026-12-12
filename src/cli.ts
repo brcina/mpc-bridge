@@ -10,6 +10,7 @@ import { startMcpServer } from "./mcp.ts";
 import { loadSourceProject } from "./current.ts";
 import { loadSampleFiles } from "./samples.ts";
 import { describeError } from "./messages.ts";
+import { ping, PROTOCOL } from "./channel.ts";
 import { buildScript, ScriptError } from "./script.ts";
 import { shellQuote, spawnSsh } from "./ssh.ts";
 import { materialText, overviewText, sequenceText, type ViewResult } from "./views.ts";
@@ -205,6 +206,16 @@ function buildProgram(deps: Deps, io: Io): Command {
           steps: o.steps,
         }),
       );
+    });
+
+  program
+    .command("ping")
+    .description("ask the script of mpc-bridge on the MPC whether it answers")
+    .action(async () => {
+      const answer = await ping(deps.run, loadConfig(deps.env));
+      if (answer.kind === "failed") throw new ScriptError(`No answer from the MPC: ${answer.reason}.`);
+      if (answer.version !== PROTOCOL) throw new ScriptError("No fitting answer from the MPC: script is outdated.");
+      io.stdout(`The script on the MPC answers, script version ${answer.version}.\n`);
     });
 
   const script = program.command("script").description("build, install and remove Lua device scripts for the MPC");
