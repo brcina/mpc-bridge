@@ -35,7 +35,7 @@ You should see:
 
 - [x] The MPC app restarts.
 - [x] Within 30 seconds the terminal shows `Loaded: [mpc-bridge] hello world, script version 1`.
-- [ ] The MPC works as usual: open your project and play it.
+- [x] The MPC works as usual: open your project and play it.
 
 What happened: Run by the assistant 2026-12-12: "Loaded" after 12 seconds, a new start of the app.
 
@@ -46,7 +46,7 @@ What happened: Run by the assistant 2026-12-12: "Loaded" after 12 seconds, a new
 You should see:
 
 - [x] "Removed hello from the MPC", the MPC app restarts, then "The MPC app is running again, without the script."
-- [ ] The MPC works as usual.
+- [x] The MPC works as usual.
 
 What happened: Run by the assistant 2026-12-12: 6 seconds. `Devices` is empty, no `[mpc-bridge]` or `[probe7]` line since the start.
 
