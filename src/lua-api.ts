@@ -1,6 +1,10 @@
 /**
- * The reference of the Lua API (028): the facts read from the program (`api.json`, written by
- * `scripts/lua-api/extract.py`) together with what is written by hand (`notes.json`).
+ * Writes the document docs/lua-api/reference.md (028), so that nobody has to keep 715 functions up to date by hand.
+ * A tool for whoever maintains the reference; the CLI and the MCP server do not use it.
+ *
+ * It puts two files together: the facts read from the program (`api.json`, written by `scripts/lua-api/extract.py`) and
+ * the descriptions and test results written by hand (`notes.json`). `npm run lua-api` runs it and saves the result; the
+ * tests run it too, to check that the saved document is up to date.
  *
  * Both have the same shape, table name → function name. For `mpc.project` and `Save`:
  *   api.json    {"params": [{"name": "filepath", "type": "string"}], "returns": "boolean"}
