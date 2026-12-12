@@ -29,12 +29,13 @@ None.
   `[mpc-bridge]` when it loads, with its name and version. `deploy` waits up to 30 seconds for that line. If none comes,
   it says so and ends with an error. — _because_ the MPC skips a script with a wrong signature without a message. This was
   Q4; the minimal script of 005 already prints such a line.
-- **D5 One script, one place.** It goes to `MPC Documents/Devices/mpc-bridge/` on the internal drive. `deploy` creates the
-  folder and replaces what was in it, also a script with another name. `remove` deletes only this folder, and says so when
-  there was none. Other folders in `Devices` are never touched. — _because_ repeating a command must be safe, and an old
-  script under another name would go on running.
-- **D6 Nothing half copied.** If the connection breaks during `deploy`, the old script or none is there, never a mix. —
-  _because_ the app would load or skip it at the next start without a message.
+- **D5 One script, one place.** It goes to `MPC Documents/Devices/mpc-bridge/` on the internal drive. Only this folder is
+  ever written or deleted, other folders in `Devices` are never touched. `remove` says so when there was no script. —
+  _because_ repeating a command must be safe.
+- **D6 Every `deploy` removes the old script first** (user, 2026-12-12): the whole folder goes, then the new one takes its
+  place. Nothing is merged. The new files are copied completely and checked before the old ones are deleted, so a broken
+  connection leaves the old script or none, never a mix. — _because_ a leftover file, such as a script under an old name,
+  would go on running without anyone noticing.
 - **D7 After a firmware update** a script may be skipped, because the salt can change. The README says what to do: read the
   salt again (032, until then `find_salt.py` of 005), build, deploy.
 
@@ -72,9 +73,9 @@ or the app did not come back: exit code 1.
       does (test).
 - [ ] D2: no `.ini`, or one for another script → error, nothing copied (test).
 - [ ] D4: with the line in the journal → "Loaded"; without it → a message and exit 1 (test).
-- [ ] D5: `deploy` creates the folder, replaces a script with another name, and leaves other folders alone; `remove`
-      without a script says so (test).
-- [ ] D6: a copy that breaks off leaves the old script as it was (test).
+- [ ] D5: other folders in `Devices` stay as they are; `remove` without a script says so (test).
+- [ ] D6: after `deploy` the folder holds only the two new files, also when a script with another name was there; a copy
+      that breaks off leaves the old script as it was (test).
 - [ ] On the device: `deploy --restart` with the minimal script of 005 says "Loaded"; `remove --restart` takes it away, and
       its line does not come again after that start.
 - [ ] README: both commands, and D7.
