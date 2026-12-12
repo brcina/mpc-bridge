@@ -130,7 +130,7 @@ export async function resolveSource(
   return fileSource(deps, config, match.item);
 }
 
-/** A copy the script has saved: a young one, else a new one, else whatever is newest of the old ones (007/D3 to D9). */
+/** A copy the script has saved: a young one, else a new one, else whatever is newest of the old ones. */
 async function openSource(
   deps: Deps,
   config: Config,
@@ -160,13 +160,14 @@ async function openSource(
   if (listing.script) {
     try {
       const result = await takeCopy(deps.run, config);
-      if (result.kind === "copy") {
+      // the project can also be loaded between discovery and the save
+      if (result.kind === "copy" && result.copy.currentMtime !== listing.currentMtime) reason = "saving failed";
+      else if (result.kind === "copy") {
         const { xpj, ...meta } = result.copy;
         decodeXpj(xpj);
         writeScriptCopy(path, xpj, meta);
         return copySource(meta);
-      }
-      reason = result.reason;
+      } else reason = result.reason;
     } catch (err) {
       // a command that fails on the MPC, or a copy that cannot be read, leaves the older states
       if (err instanceof FetchFailure && err.error.kind !== "device") throw err;

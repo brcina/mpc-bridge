@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
@@ -9,11 +9,14 @@ import { DEFAULT_CONFIG } from "../src/config.ts";
 import type { SshRunner } from "../src/ssh.ts";
 import { makeXpj, wavHeader } from "./helpers.ts";
 
+/** The MPC runs BusyBox `sh`; it is used here too when it is installed. */
+const SHELL = spawnSync("busybox", ["true"]).status === 0 ? ["busybox", "sh", "-s"] : ["sh", "-s"];
+
 /**
  * A made-up MPC: the shell scripts run here with `sh`, a fake `journalctl` reads a file, and a loop plays the script:
  * it reads the command and answers as `answer` says (shell code; `$id` and `$work` are set).
  */
-function mpc(answer: string | undefined, over: Partial<ChannelRoots> = {}) {
+function mpc(answer: string | undefined, over: Partial<ChannelRoots> = {}, hangUp?: "close" | "term") {
   const base = mkdtempSync(join(tmpdir(), "mpc-channel-"));
   const bin = join(base, "bin");
   mkdirSync(bin);
@@ -52,9 +55,18 @@ done`;
     new Promise((resolve) => {
       const env = { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}` };
       const script = player ? spawn("sh", ["-c", player], { stdio: "ignore", detached: true }) : undefined;
-      const child = spawn("sh", ["-s"], { env });
+      const child = spawn(SHELL[0]!, SHELL.slice(1), { env });
       const out: Buffer[] = [];
       child.stdout.on("data", (c: Buffer) => out.push(c));
+      child.stderr.on("data", () => {});
+      if (hangUp)
+        setTimeout(() => {
+          if (hangUp === "term") child.kill("SIGTERM");
+          else {
+            child.stdout.destroy();
+            child.stderr.destroy();
+          }
+        }, 700);
       child.on("close", (code) => {
         if (script?.pid) process.kill(-script.pid);
         resolve({ stdout: Buffer.concat(out), stderr: "", code: code ?? 255 });
@@ -127,6 +139,21 @@ test("007/D8: leftovers of an interrupted run go before the next save", async ()
   const r = await takeCopy(m.run, DEFAULT_CONFIG, m.roots);
   assert.ok(r.kind === "copy");
   assert.deepEqual(Object.keys(r.copy.samples!), ["kick.wav"]);
+});
+
+test("007/D8, D10: a lost connection or a kill withdraws the command and cleans up", async () => {
+  for (const hangUp of ["close", "term"] as const) {
+    const m = mpc("sleep 30", { saveSeconds: 30 }, hangUp);
+    const before = Date.now();
+    await takeCopy(m.run, DEFAULT_CONFIG, m.roots).catch(() => {}); // the caller is gone
+    assert.ok(Date.now() - before < 10_000, `${hangUp}: the script on the MPC ends at once`);
+    assert.equal(existsSync(m.roots.work), false, hangUp);
+  }
+});
+
+test("007: a late answer to a ping is no failed save", async () => {
+  const m = mpc("sleep 10", { saveSeconds: 1 });
+  assert.deepEqual(await ping(m.run, DEFAULT_CONFIG, m.roots), { kind: "failed", reason: "script does not answer" });
 });
 
 test("007/D12: two calls at the same time are both answered", async () => {

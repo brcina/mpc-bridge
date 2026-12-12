@@ -50,6 +50,8 @@ const REFUSED: Record<string, NoCopy> = {
 /**
  * The whole exchange in one shell script, so that lock, deleting and checks cannot come apart. It is a function, so
  * that a script cut off on its way does nothing. `after` runs once the script has answered.
+ * A lost connection sends no signal; the line written to stderr on every pause turns it into SIGPIPE, which is trapped,
+ * since the shell of the MPC would otherwise die without the EXIT trap.
  */
 function channelScript(cmd: "ping" | "save", id: string, roots: ChannelRoots, after: string): string {
   const q = shellQuote;
@@ -57,14 +59,16 @@ function channelScript(cmd: "ping" | "save", id: string, roots: ChannelRoots, af
 main() {
 work=${q(roots.work)}
 [ -f ${q(roots.script)} ] || { echo NOTINSTALLED; return 0; }
-exec 9>${q(roots.lock)} && flock 9 || return 1
+trap 'exit 1' HUP INT TERM PIPE
+pause() { echo >&2; sleep 0.5 2>/dev/null || sleep 1; }
+exec 9>${q(roots.lock)} || return 1
+until flock -n 9; do pause; done
 trap 'rm -rf "$work"' EXIT
-trap 'exit 1' HUP INT TERM
 rm -rf "$work" && mkdir "$work" || return 1
 before=$(stat -c %Y ${q(roots.currentProject)} 2>/dev/null)
+since=$(date +%s)
 echo 'return { id = "${id}", cmd = "${cmd}", protocol = ${PROTOCOL} }' > "$work/command.new" && mv "$work/command.new" "$work/command.lua" || return 1
-said() { journalctl -u acvs --no-pager -o cat -n 1000 | grep -F "[mpc-bridge] $1 ${id}" | tail -n 1; }
-pause() { sleep 0.2 2>/dev/null || sleep 1; }
+said() { journalctl -u acvs --no-pager -o cat --since "@$since" | grep -F "[mpc-bridge] $1 ${id}" | tail -n 1; }
 end=$(($(date +%s) + ${roots.takeSeconds}))
 until [ -n "$(said taken)" ] || [ -n "$(said answer)" ]; do
   [ "$(date +%s)" -lt $end ] || { echo NOANSWER; return 0; }
@@ -98,7 +102,9 @@ export async function ping(run: SshRunner, config: Config, roots = CHANNEL_ROOTS
   const out = (await ssh(run, config, ["sh", "-s"], script)).toString("utf8").trim();
   const [word = "", a, b] = out.split(" ");
   if (word === "ANSWER" && a === "pong") return { kind: "pong", version: Number(b) };
-  return { kind: "failed", reason: NO_ANSWER[word] ?? "script does not answer" };
+  // nothing is saved by a ping, so a late answer is no failed save
+  const reason = word === "TIMEOUT" ? undefined : NO_ANSWER[word];
+  return { kind: "failed", reason: reason ?? "script does not answer" };
 }
 
 export interface Copy {
