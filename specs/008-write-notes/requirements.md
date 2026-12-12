@@ -20,6 +20,9 @@ was never saved, on a plugin track with a piano, nothing playing.
 - **Every note is an undo step of its own.** One press of Undo removed the last note only (seen by the user, confirmed in a
   copy). A bassline with 16 notes would need 16 presses. `mpc.commandManager` has `NumCommands` and `UndoToIndex` (not
   tried), and `DeleteClip` removes a clip of our own as a whole (used by the community).
+- **Only notes the script has written can be deleted** (not tried by us): `DeleteEvent` wants the string that
+  `CreateNoteEvent` returned, so the script has to keep it, and loses it when the app starts again. Notes of the user cannot
+  be deleted or changed, since no function returns their strings.
 - **Notes go only into the selected clip.** There is no function that takes another clip as its target. The way around is to
   select the slot first with `clipMatrix.SelectClip(column, row)`, which community scripts use (not tried by us). Then the
   selection on the MPC moves as well.
@@ -29,8 +32,9 @@ was never saved, on a plugin track with a piano, nothing playing.
 - To try on the device: `SelectClip` on a slot of another track, then `CreateClip` and notes. Is the selection there at once,
   does the screen jump, and can the script put the old selection back? Before every note run the script has to check that
   the selected slot is the one it wants and that the clip is empty.
-- How does the user get rid of a suggestion in one go, when Undo takes one note at a time?
-
+- Writing into the selected clip (D3): a command "take the last suggestion back" that deletes the notes of the script with
+  the strings it kept. To try: does it work after the user has moved or changed such a note, and after a save?
+- Or a copy of the clip (`CopyClip`) with the new notes added, so that the original stays as it is?
 - Where do suggestions go: new clip in a new scene, a dedicated "AI" track, or freely selectable?
 - How much may be written at once: one clip, several tracks, a whole scene?
 - How does feedback come back: in the conversation, or also on the device (e.g. a "keep/discard" pad)?
@@ -45,9 +49,14 @@ _In progress (grill phase not started)._
 
 **Decisions**
 
-- **D1 The assistant always writes into a new clip of its own**, never into one that exists (user, 2026-12-12; confirms
-  the first rule of [ADR 0004](../../docs/adr/0004-write-only-to-new-clips.md)). — _because_ nothing of the user's can get
-  lost, and a suggestion goes away as a whole by deleting its clip, while Undo takes one note at a time.
+- **D1 The assistant offers to write, it does not write on its own** (user, 2026-12-12). It shows the idea in the
+  conversation as today and writes only after a yes. — _because_ most ideas are only talked about.
+- **D2 A whole new part goes into a new clip** (user, 2026-12-12). — _because_ nothing of the user's can get lost, and the
+  part goes away as a whole by deleting its clip, while Undo takes one note at a time.
+- **D3 (wish of the user, 2026-12-12, details open) Sometimes the assistant writes into the selected clip**, when the user
+  wants that. It knows that many notes are a problem there because of Undo, and says so. Goes further than
+  [ADR 0004](../../docs/adr/0004-write-only-to-new-clips.md) (proposed: existing clips are never modified), which is
+  adjusted when this is settled.
 
 ## API (from `../refs/mpc-controllers`)
 
