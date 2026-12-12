@@ -33,7 +33,8 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       007 and 030 in its `tools/`
 - [x] ~~[027 Reverse-engineer the export settings from the MPC binary](specs/027-exporter-binary-analysis/)~~ · Closed
       without a build (2026-12-12), replaced by 028 (028/D11)
-- [ ] [026 Deploy and remove a Lua script](specs/026-script-deploy/) · Phase: Review (manual test); copying and removing only, the salt is 032
+- [x] [026 Deploy and remove a Lua script](specs/026-script-deploy/) · Phase: Done (2026-12-12): `script deploy` and
+      `script remove`, tried on the device; copying and removing only, the salt is 032
 - [ ] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Idea, after 026; the check
       on the device (2026-12-12) showed that a script can read a command file; first command: save a copy for the
       assistant to read (006)
@@ -242,3 +243,6 @@ not, and how to check. An entry leaves the list with a finding (→ Follow-ups o
 - [x] Text output (`src/render.ts`, `src/theory.ts`): overview with key estimate, notes per bar with chord names,
       drum step grid with pad/sample names
 - [x] Local CLI: `overview`, `track`, `tracks` (`src/cli.ts`)
+- [ ] `script deploy --restart` does not notice an app that stops more than 5 seconds after the script loaded, and
+      `remove --restart` none that restarts again and again. That the app loads neither a `.lua` without its `.ini` nor an
+      incomplete file is assumed, not tried. (Reviews of 026, 2026-12-12)
