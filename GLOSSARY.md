@@ -68,7 +68,9 @@ One term = one meaning, in conversations, specs and code. Code names in `backtic
 | **Developer mode**    | MPC setting that opens root SSH without a password (spec 001).                                        |
 | **Controller script** | Lua script (`.ini` + `.lua`) in `MPC Documents/Devices`, runs inside MPC. Only with a valid checksum. |
 | **Checksum / salt**   | `sha256(lua ‖ salt)`; the salt stays on the device (ADR 0005).                                        |
-| **Helper**            | Small program on the MPC that opens the message channel laptop → script (spec 007).                   |
+| **Copy**              | The open project as the script saves it to `/tmp` on the MPC, unsaved changes included (spec 007).    |
+| **Command file**      | File the computer writes on the MPC and the script reads once a second (spec 007).                    |
+| **Unsaved project**   | Open project that was never saved: no name and no file on the drives, read from a copy only.          |
 
 ## Workflow
 
