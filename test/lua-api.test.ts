@@ -69,7 +69,64 @@ test("028/D10: a property and its Get/Set functions are one entry", async () => 
 });
 
 test("028: a table equal to an earlier one refers to it", async () => {
-  assert.ok((await flat()).includes("## `mpc.c`\n\nThe same functions as `mpc.b`."));
+  assert.ok((await flat()).includes("### `mpc.c`\n\nThe same functions as `mpc.b`."));
+});
+
+test("028: the contents show chapters and the tables as a tree", async () => {
+  const t = { functions: {}, properties: {} };
+  const names = [
+    "mpc",
+    "mpc.new",
+    "mpc.tracks",
+    "mpc.tracks.all",
+    "mpc.tracks.all[i]",
+    "mpc.clipMatrixAperture",
+    "dev",
+  ];
+  const tree = { ...api, tables: Object.fromEntries(names.map((n) => [n, t])) };
+  const doc = await luaReference(tree, { "mpc.tracks.all[i]": { short: "one track" } });
+  const toc = doc.split("## Contents")[1]!.split("\n## ")[0]!;
+  assert.deepEqual(
+    toc
+      .split("\n")
+      .filter((l) => /^ *- /.test(l))
+      .map((l) => l.replaceAll("**", "").replace(/^(- .*\)): .*/, "$1")),
+    [
+      "- [Your own script](#your-own-script)",
+      "  - [`dev`](#dev)",
+      "- [Tracks](#tracks)",
+      "  - [`mpc.tracks`](#mpctracks)",
+      "    - [`.all`](#mpctracksall)",
+      "      - [`[i]`](#mpctracksalli): one track",
+      "- [Clips](#clips)",
+      "  - [`mpc.clipMatrixAperture`](#mpcclipmatrixaperture)",
+      "- [Project and app](#project-and-app)",
+      "  - [`mpc`](#mpc)",
+      "  - [`mpc.new`](#mpcnew)",
+      "- [In the program, not seen by a script](#in-the-program-not-seen-by-a-script)",
+      "  - [`Files`](#files)",
+    ],
+  );
+});
+
+test("028: every link of the contents leads to a heading, every table has a few words there", () => {
+  const doc = readFileSync(REFERENCE_PATH, "utf8");
+  const slug = (h: string) =>
+    h
+      .toLowerCase()
+      .replace(/[`.,<>[\]]/g, "")
+      .replaceAll(" ", "-");
+  const headings = [...doc.matchAll(/^##+ (.+)$/gm)].map((m) => slug(m[1]!)).filter((h) => h !== "contents");
+  const links = [...doc.matchAll(/^ *- \[.+\]\(#(.+?)\)(.*)$/gm)];
+  assert.equal(new Set(headings).size, headings.length, "two headings with the same anchor");
+  assert.deepEqual(
+    links.map((m) => m[1]),
+    headings,
+  );
+  assert.deepEqual(
+    links.filter((m) => !m[2]).map((m) => m[1]),
+    [],
+  );
 });
 
 test("028/D3: a note for something that does not exist is reported and left out", async () => {

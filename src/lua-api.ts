@@ -53,7 +53,12 @@ export interface TestNote {
 
 export type Notes = Record<
   string,
-  { about?: string; text?: Record<string, string>; tests?: Record<string, TestNote[]> }
+  {
+    /** A few words for the table of contents. */ short?: string;
+    about?: string;
+    text?: Record<string, string>;
+    tests?: Record<string, TestNote[]>;
+  }
 >;
 
 const load = (name: string) => JSON.parse(readFileSync(new URL(`../docs/lua-api/${name}`, import.meta.url), "utf8"));
@@ -62,6 +67,67 @@ export const loadNotes = () => load("notes.json") as Notes;
 
 const COMMUNITY = "https://github.com/open-mpc/mpc-controllers";
 const STATUS = { ok: "", contradicts: "⚠️ **Differs:** ", crash: "💥 **Crash:** " };
+
+/**
+ * The chapters, in reading order. A table belongs to the first chapter that names it or a table above it; `mpc` and
+ * tables that a new firmware adds end up in the last one.
+ */
+const CHAPTERS: { title: string; about: string; tables: string[] }[] = [
+  { title: "Your own script", about: "start, timer, MIDI in and out", tables: ["dev"] },
+  { title: "Tracks", about: "mixer, MIDI ports, instruments", tables: ["mpc.tracks"] },
+  {
+    title: "Clips",
+    about: "launch, edit, write notes",
+    tables: ["mpc.clipMatrix", "mpc.masterClipMatrix", "mpc.clipMatrixAperture"],
+  },
+  {
+    title: "Sequencer, sequence and song",
+    about: "transport and arrangement",
+    tables: ["mpc.sequencer", "mpc.currentSequence", "mpc.song"],
+  },
+  { title: "Pads, buttons and knobs", about: "operate the MPC as if by hand", tables: ["mpc.controlSurface"] },
+  { title: "Akai Force", about: "the same for the controls of the Force", tables: ["mpc.force"] },
+  { title: "Project and app", about: "files, screen, undo, samples, export", tables: [] },
+];
+const UNSEEN = "In the program, not seen by a script";
+
+/** `mpc.tracks` is above `mpc.tracks.normalTracks`, and that above `mpc.tracks.normalTracks[i]`. */
+const isAbove = (table: string, other: string) => other.startsWith(`${table}.`) || other.startsWith(`${table}[`);
+
+function chapterOf(table: string) {
+  return CHAPTERS.find((c) => c.tables.some((t) => t === table || isAbove(t, table))) ?? CHAPTERS.at(-1)!;
+}
+
+/** The anchor GitHub gives a heading. */
+const anchor = (heading: string) =>
+  heading
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}_ -]/gu, "")
+    .replaceAll(" ", "-");
+
+const unseenTitle = (owner: string) => (owner === "unknown" ? "Others" : `\`${owner}\``);
+
+/** The table of contents: chapters, and below them the tables as a tree. */
+function contents(api: Api, notes: Notes): string[] {
+  const entry = (depth: number, label: string, heading: string, short?: string) =>
+    `${"  ".repeat(depth)}- [${label}](#${anchor(heading)})${short ? `: ${short}` : ""}`;
+  const out: string[] = [];
+  for (const chapter of CHAPTERS) {
+    const tables = Object.keys(api.tables).filter((t) => chapterOf(t) === chapter);
+    if (tables.length === 0) continue;
+    out.push(entry(0, `**${chapter.title}**`, chapter.title, chapter.about));
+    for (const table of tables) {
+      // `mpc` is above everything, so it would only add a level
+      const above = tables.filter((t) => t !== "mpc" && isAbove(t, table)).sort((a, b) => a.length - b.length);
+      const label = `\`${table.slice(above.at(-1)?.length ?? 0)}\``;
+      out.push(entry(1 + above.length, label, table, notes[table]?.short));
+    }
+  }
+  out.push(entry(0, `**${UNSEEN}**`, UNSEEN, "probably out of reach"));
+  for (const owner of Object.keys(api.unseen))
+    out.push(entry(1, unseenTitle(owner), unseenTitle(owner), notes[owner]?.short));
+  return out;
+}
 
 const cell = (s: string) => s.replaceAll("|", "\\|");
 
@@ -159,12 +225,24 @@ export async function luaReference(api: Api, notes: Notes): Promise<string> {
     "",
     "`?` is an argument without a name in the program, `(…)` means the arguments are not known. `integer` is a whole " +
       "number. A function without `→` returns nothing, or its type is not known.",
+    "",
+    "## Contents",
+    "",
+    "Names that start with `.` or `[` continue the name one level above.",
+    "",
+    ...contents(api, notes),
   ];
   // Some tables are the same under two names (`clipMatrix`, `masterClipMatrix`): list them once, then refer to it
   const done: [string, Table][] = [];
-  for (const [name, t] of Object.entries(api.tables)) {
+  let chapter: (typeof CHAPTERS)[number] | undefined;
+  const order = (name: string) => CHAPTERS.indexOf(chapterOf(name));
+  for (const [name, t] of Object.entries(api.tables).sort(([a], [b]) => order(a) - order(b))) {
     const note = notes[name];
-    out.push("", `## \`${name}\``, "");
+    if (chapterOf(name) !== chapter) {
+      chapter = chapterOf(name);
+      out.push("", `## ${chapter.title}`);
+    }
+    out.push("", `### \`${name}\``, "");
     if (note?.about) out.push(note.about, "");
     if (t.buttons) out.push(`Buttons: ${t.buttons.map((b) => `\`${b}\``).join(", ")}.`, "");
     const same = done.find(([, d]) => isDeepStrictEqual([d.functions, d.properties], [t.functions, t.properties]));
@@ -176,14 +254,14 @@ export async function luaReference(api: Api, notes: Notes): Promise<string> {
   }
   out.push(
     "",
-    "## In the program, not seen by a script",
+    `## ${UNSEEN}`,
     "",
     "The program registers these functions, but no list of what scripts see contains them. They may belong to its " +
       "JavaScript side.",
   );
   for (const [owner, functions] of Object.entries(api.unseen)) {
     const note = notes[owner];
-    out.push("", `### ${owner === "unknown" ? "Others" : `\`${owner}\``}`, "");
+    out.push("", `### ${unseenTitle(owner)}`, "");
     if (note?.about) out.push(note.about, "");
     out.push(...HEAD);
     for (const [name, f] of Object.entries(functions))

@@ -175,6 +175,6 @@ into the reference.
 If a firmware drops a function that `notes.json` describes, `npm run lua-api` skips the note, builds the reference
 anyway and lists all skipped notes at once. `npm test` fails until they are removed or renamed, so none is forgotten.
 
-Descriptions and test results belong in `notes.json`, in own words: the texts of Akai are written to
+Descriptions and test results belong in `notes.json`, in own words (`short` is the entry in the table of contents): the texts of Akai are written to
 `registrations.json` next to the program file and stay local, like the program itself
 ([ADR 0005](../adr/0005-signing-salt-stays-local.md)).
