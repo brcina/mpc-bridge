@@ -49,8 +49,8 @@ export interface FakeMpc {
 export const isSamplesCall = (input?: string) => input?.startsWith("d='") ?? false;
 
 /** The lines of 007 in the output of discovery: when `CurrentProject` was written, the clock, the script. */
-export const stateLine = (currentMtime: number, now: number, script = true) =>
-  `STATE\t${currentMtime}\t${now}\t${script ? 1 : 0}\n`;
+export const stateLine = (currentMtime: number, now: number, script = true, app = "start-1") =>
+  `STATE\t${currentMtime}\t${now}\t${script ? 1 : 0}\t${app}\n`;
 
 /** What the channel script prints after a save. */
 export const copyStream = (xpj: Buffer, takenAt: number, currentMtime: number, samples: Buffer = Buffer.from("NODIR\n")) =>

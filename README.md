@@ -192,7 +192,8 @@ node src/cli.ts ping
 No copy is taken while the MPC plays or records, while a dialog or menu is open, or when the script does not answer.
 Then the newest of the last copy, the saved file and the AutoSave is read, and the source line ends with the reason,
 such as `no copy: MPC is playing`. A copy younger than `copyMaxAgeSeconds` is used again, so several reads for one
-question save once; after the project is loaded again, older copies are not used.
+question save once; after the project is loaded again or the app has started again, older copies are
+not used.
 
 The script looks once a second for a command from the computer. What this and saving large projects cost the MPC is not
 measured yet ([031](specs/031-load-test/requirements.md)).

@@ -151,9 +151,9 @@ async function openSource(
     return { path, name, label: `copy of ${name}`, line: parts.join(" · "), samples: { kind: "copy", files: meta.samples } };
   };
 
-  // one that was taken before the MPC last wrote `CurrentProject` may hold discarded changes, or another project
+  // one from before the last write of `CurrentProject` or start of the app may hold discarded or lost changes
   const kept = unsaved ? undefined : readScriptCopy(path);
-  const old = kept && kept.currentMtime === listing.currentMtime ? kept : undefined;
+  const old = kept && kept.currentMtime === listing.currentMtime && kept.app === listing.app ? kept : undefined;
   if (old && now.getTime() / 1000 - old.takenAt < config.copyMaxAgeSeconds) return copySource(old);
 
   let reason: NoCopy = "script not installed";
@@ -163,7 +163,8 @@ async function openSource(
       // the project can also be loaded between discovery and the save
       if (result.kind === "copy" && result.copy.currentMtime !== listing.currentMtime) reason = "saving failed";
       else if (result.kind === "copy") {
-        const { xpj, ...meta } = result.copy;
+        const { xpj, ...taken } = result.copy;
+        const meta = { ...taken, app: listing.app };
         decodeXpj(xpj);
         writeScriptCopy(path, xpj, meta);
         return copySource(meta);
