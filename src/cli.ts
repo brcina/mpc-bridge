@@ -3,14 +3,15 @@
  * mpc-bridge CLI. `mpc-bridge --help` lists the commands, `mpc-bridge <command> --help` their options.
  */
 import { Command, CommanderError, InvalidArgumentError, Option } from "commander";
-import { hostName } from "./config.ts";
-import { spawnSsh } from "./device.ts";
+import { hostName, loadConfig } from "./config.ts";
+import { deployScript, readBuiltScript, removeScript, restartWithoutScript, restartWithScript } from "./deploy.ts";
 import { FetchFailure, localError, type FetchError } from "./errors.ts";
 import { startMcpServer } from "./mcp.ts";
 import { loadSourceProject } from "./current.ts";
 import { loadSampleFiles } from "./samples.ts";
 import { describeError } from "./messages.ts";
 import { buildScript, ScriptError } from "./script.ts";
+import { shellQuote, spawnSsh } from "./ssh.ts";
 import { materialText, overviewText, sequenceText, type ViewResult } from "./views.ts";
 import { formatTime, listProjects, resolveSource, type Deps, type ProjectList } from "./source.ts";
 
@@ -103,6 +104,8 @@ function printView(io: Io, source: { line: string }, result: ViewResult): void {
   if ("notFound" in result) throw new Exit(1, result.notFound);
   io.stdout(`${source.line}\n${result.text}\n`);
 }
+
+const RESTART_NOTE = "Restarting closes the open project, so save first:";
 
 /** The command tree; a new one per run, since commander keeps parse state. */
 function buildProgram(deps: Deps, io: Io): Command {
@@ -204,28 +207,67 @@ function buildProgram(deps: Deps, io: Io): Command {
       );
     });
 
-  const script = program.command("script").description("build and sign Lua device scripts for the MPC");
+  const script = program.command("script").description("build, install and remove Lua device scripts for the MPC");
   script
     .command("build")
     .description("sign a Lua script with the salt of your MPC; writes <name>.lua and <name>.ini")
     .argument("<source.lua>", "the script; <name>.ini.in with checksum=PLACEHOLDER sits next to it")
     .option("--out <folder>", "where the signed pair is written", "build")
     .option("--salt-file <file>", "file with the salt (default: MPC_SALT, else the salt file in the config folder)")
-    .action((source: string, o: { out: string; saltFile?: string }) => {
-      try {
-        const r = buildScript({
-          source,
-          outDir: o.out,
-          saltFile: o.saltFile,
-          env: deps.env,
-          syntaxCheck: deps.syntaxCheck,
-        });
-        r.warnings.forEach((w) => io.stderr(`${w}\n`));
-        io.stdout(`Built ${r.luaPath} (${r.bytes} bytes) and ${r.iniPath}\nchecksum ${r.checksum}\n`);
-      } catch (err) {
-        if (err instanceof ScriptError) throw new Exit(1, err.message);
-        throw err;
+    .action(async (source: string, o: { out: string; saltFile?: string }) => {
+      const r = buildScript({
+        source,
+        outDir: o.out,
+        saltFile: o.saltFile,
+        env: deps.env,
+        syntaxCheck: deps.syntaxCheck,
+      });
+      r.warnings.forEach((w) => io.stderr(`${w}\n`));
+      io.stdout(`Built ${r.luaPath} (${r.bytes} bytes) and ${r.iniPath}\nchecksum ${r.checksum}\n`);
+    });
+  script
+    .command("deploy")
+    .description("copy a built script to the MPC; replaces the one installed before")
+    .argument("<name.lua>", "the .lua file that script build wrote, with its .ini next to it")
+    .option("--restart", "restart the MPC app so that the script runs; closes the open project")
+    .action(async (file: string, o: { restart?: boolean }) => {
+      const built = readBuiltScript(file);
+      const config = loadConfig(deps.env);
+      await deployScript(deps.run, config, built);
+      if (!o.restart) {
+        io.stdout(
+          `Copied ${built.name} to the MPC. It runs after the next start of the MPC app.\n${RESTART_NOTE} mpc-bridge script deploy ${/^[\w./-]+$/.test(file) ? file : shellQuote(file)} --restart\n`,
+        );
+        return;
       }
+      io.stdout(`Copied ${built.name} to the MPC. Restarting the MPC app ...\n`);
+      io.stdout(`Loaded: ${await restartWithScript(deps.run, config)}\n`);
+    });
+  script
+    .command("remove")
+    .description("take the script of mpc-bridge off the MPC")
+    .option("--restart", "restart the MPC app so that the script stops; closes the open project")
+    .action(async (o: { restart?: boolean }) => {
+      const config = loadConfig(deps.env);
+      const name = await removeScript(deps.run, config);
+      const removed =
+        name === undefined
+          ? "There is no script of mpc-bridge on the MPC."
+          : `Removed ${name || "the script folder"} from the MPC.`;
+      if (name === undefined && !o.restart) {
+        io.stdout(`${removed}\n`);
+        return;
+      }
+      // also restarts when there was nothing to delete: a script removed before runs until the next start
+      if (!o.restart) {
+        io.stdout(
+          `${removed} It stops at the next start of the MPC app; a restart closes the open project, so save first.\n`,
+        );
+        return;
+      }
+      io.stdout(`${removed} Restarting the MPC app ...\n`);
+      await restartWithoutScript(deps.run, config);
+      io.stdout("The MPC app is running again, without the script.\n");
     });
 
   program
@@ -256,6 +298,11 @@ export async function runCli(argv: string[], deps: Deps, io: Io): Promise<number
     if (err instanceof Exit) {
       io.stderr(err.message + "\n");
       return err.code;
+    }
+    // a problem with a script, already worded for the user
+    if (err instanceof ScriptError) {
+      io.stderr(err.message + "\n");
+      return 1;
     }
     const known = err instanceof FetchFailure ? err.error : localError(err);
     if (known) {

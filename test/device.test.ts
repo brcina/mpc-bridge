@@ -6,16 +6,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildProjects, driveInfo, parseListing } from "../src/projects.ts";
 import {
-  classify,
   discover,
   discoveryScript,
   parseSampleHeaders,
   readSampleHeaders,
   sampleHeadersScript,
-  shellQuote,
   transfer,
-  type SshRunner,
 } from "../src/device.ts";
+import { classify, shellQuote, type SshRunner } from "../src/ssh.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { FetchFailure } from "../src/errors.ts";
 import { fail, fakeMpc, listingText, ok, sampleStream, wavHeader } from "./helpers.ts";

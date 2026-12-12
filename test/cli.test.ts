@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { runCli } from "../src/cli.ts";
 import { configFile } from "../src/config.ts";
-import type { SshRunner } from "../src/device.ts";
+import type { SshRunner } from "../src/ssh.ts";
 import { loadProject } from "../src/parse.ts";
 import { localSampleFiles, wantedFiles } from "../src/samples.ts";
 import { materialText, sequenceText } from "../src/views.ts";

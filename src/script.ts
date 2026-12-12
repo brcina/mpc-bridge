@@ -124,7 +124,7 @@ function readSaltFile(file: string): string {
 }
 
 /** A failed file operation as a `ScriptError` with the path, so it ends the run as an error of the input. */
-function readable<T>(path: string, read: () => T): T {
+export function readable<T>(path: string, read: () => T): T {
   try {
     return read();
   } catch (err) {
@@ -134,7 +134,7 @@ function readable<T>(path: string, read: () => T): T {
 }
 
 /** The file as UTF-8 text; invalid bytes are an error, since decoding would replace them without a word. */
-function readUtf8(path: string): string {
+export function readUtf8(path: string): string {
   const bytes = readable(path, () => readFileSync(path));
   try {
     return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);

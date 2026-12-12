@@ -5,7 +5,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import type { SshResult, SshRunner } from "../src/device.ts";
+import type { SshResult, SshRunner } from "../src/ssh.ts";
 import type { Deps } from "../src/source.ts";
 
 export function makeXpj(data: unknown = { masterTempo: 120, tracks: [], sequences: [] }): Buffer {
@@ -56,8 +56,9 @@ export function fakeMpc(
 ): FakeMpc {
   const calls: FakeMpc["calls"] = [];
   const run: SshRunner = async (args, options) => {
-    calls.push({ args, ...(options.input !== undefined && { input: options.input }) });
-    if (isSamplesCall(options.input)) return samples;
+    const input = options.input?.toString();
+    calls.push({ args, ...(input !== undefined && { input }) });
+    if (isSamplesCall(input)) return samples;
     if (args.includes("sh")) return discovery;
     const cmd = args[args.length - 1]!;
     const m = /^cat '(.*)'$/.exec(cmd);
