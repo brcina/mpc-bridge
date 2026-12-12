@@ -1,0 +1,7 @@
+[info]
+device=mpc-bridge
+manufacturer=mpc-bridge
+script=probe.lua
+scriptVersion=1.0
+input=MPC LIVE III DIN-A
+checksum=PLACEHOLDER

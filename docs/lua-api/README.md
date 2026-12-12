@@ -79,7 +79,8 @@ Functions are called with a dot: `mpc.project.Save(path)`.
   `GetSize` gives only their number. One community project reads them with native code inside the app
   (`package.loadlib`), which can take the app down and has to be adapted to every firmware.
 - **Saving.** `mpc.controlSurface.save.Press()` opens the save dialog like the button does, and confirming it writes
-  over the project. `mpc.project.Save(filepath)` takes a path; it has not been tried with one yet.
+  over the project. `mpc.project.Save(filepath)` writes the current state to a second file instead and leaves the open
+  project alone. It overwrites without asking, so never give it the path of a project that matters.
 - **Velocities** are 0 to 1 in `SetNoteVelocity`, presumably also in `CreateNoteEvent`, and 0 to 127 in MIDI functions.
 
 ## After a crash

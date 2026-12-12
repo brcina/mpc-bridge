@@ -1152,7 +1152,7 @@
    "LoadSequence": "Loads a `.sxq` file, with or without its program, into this project or instead of it.",
    "LoadTrack": "Loads an `.xtk` file, with its clips, its arrangement, or both.",
    "New": "New project, with or without the default tracks.",
-   "Save": "Saves the project with its files to a path given by the script. Whether the MPC goes on working in the new file is open.",
+   "Save": "Saves the project with its samples as a second file at the path given. The MPC goes on working in the original.",
    "SaveTrack": "Saves a track to a path.",
    "SaveTrackFXRack": "Saves the effects of a track to a path."
   },
@@ -1160,12 +1160,22 @@
    "Save": [
     {
      "call": "Save()",
-     "result": "Returns `false`, writes nothing. With a path: not tried yet.",
+     "result": "Returns `false`, writes nothing.",
      "status": "ok",
      "by": "mpc-bridge",
      "device": "MPC Live III",
      "firmware": "3.10.1.12",
      "date": "2026-12-11",
+     "spec": "006"
+    },
+    {
+     "call": "Save(\"/nvme/MPC Documents/Projects/x.xpj\")",
+     "result": "`true` after 1.3 s (30 MB of samples). Writes the unsaved state, leaves the open project alone, overwrites an existing file without asking; the samples are copied the first time only.",
+     "status": "ok",
+     "by": "mpc-bridge",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12",
+     "date": "2026-12-12",
      "spec": "006"
     }
    ],
@@ -1176,6 +1186,18 @@
      "by": "open-mpc C15",
      "device": "MPC Live II",
      "firmware": "3.10.1"
+    }
+   ],
+   "BPM": [
+    {
+     "call": "BPM.value",
+     "result": "The tempo of the sequence as long as the master tempo is off.",
+     "status": "ok",
+     "by": "mpc-bridge",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12",
+     "date": "2026-12-12",
+     "spec": "006"
     }
    ]
   }
@@ -1202,7 +1224,7 @@
    "CurrentPopup": [
     {
      "call": "CurrentPopup.value",
-     "result": "`No Popup` without a dialog, also `New Project` (no project open), `Progress`, `Mode Select` (the menu), `MPC Question` (after a crash).",
+     "result": "`No Popup` without a dialog, also `New Project` (no project open), `Progress`, `Mode Select` (the menu), `Save`, `Track Settings`, `MPC Question` (after a crash).",
      "status": "ok",
      "by": "mpc-bridge",
      "device": "MPC Live III",

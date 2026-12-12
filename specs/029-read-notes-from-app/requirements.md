@@ -25,8 +25,8 @@ save first. Asked for in daily use (2026-12-04, see [009](../009-live-state/requ
 
 ## Open questions
 
-- Is it still needed? If `project.Save(path)` can write the current state to a second file (006), reading that file
-  gives the same without foreign code in the app.
+- Is it still needed? Probably not: `project.Save(path)` writes the current state to a second file (006, 2026-12-12), and
+  reading that file gives the same without foreign code in the app.
 - Is the risk acceptable? A fault in the library can take the app down, with everything that is not saved. A firmware
   update switches it off until a new version is out.
 - How does it behave next to the other libraries and scripts on the MPC, and does removing it leave no trace?

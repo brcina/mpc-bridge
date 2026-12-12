@@ -78,7 +78,7 @@ flowchart TB
   a1 -- "yes" --> ans(["Answer with date<br/>goes into the spec on main"])
   a2 -- "yes" --> ans
   dev --> ans
-  lap -.-> trial["Trial code stays on<br/>research/NNN, never merged"]
+  lap -.-> trial["Trial code<br/>on research/NNN:<br/>keep useful scripts,<br/>delete the branch"]
   dev -.-> trial
 
   classDef user fill:#f59e0b,stroke:#92400e,color:#000
@@ -91,7 +91,8 @@ flowchart TB
   class trial side
 ```
 
-"It does not work" is an answer too. If several specs wait for it, the research gets a spec of its own, which ends here.
+"It does not work" is an answer too. Research ends with the answer, without a pull request; the list of what belongs to
+that is in [CONTRIBUTING.md](../CONTRIBUTING.md#research). If several specs wait for it, the research gets a spec of its own, which ends here.
 
 ## 4. Build phase: from "build it" to the merge
 
@@ -125,7 +126,7 @@ flowchart TB
 
 ## 5. What this looks like in Git
 
-Text goes straight onto `main`. Trial code stays on its branch and ends there. Only the build comes back.
+Text goes straight onto `main`. The branch with trial code is deleted when the question is answered. Only the build comes back.
 
 ```mermaid
 gitGraph

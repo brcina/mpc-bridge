@@ -65,15 +65,27 @@ An optional side trip from the requirements or the design, for a question that t
 
 1. **The question first.** `requirements.md` says what should be found out, and how the answer will be recognised.
 2. **The cheapest source first:** manuals and the web, then a trial on the laptop, the device last.
-3. **The result is the answer, not the code.** It goes into the spec on `main`, with date and firmware, also if it is
-   "does not work". What matters beyond the spec goes into [docs/research.md](docs/research.md).
-4. **Trial code stays on a branch `research/NNN-short-title`** that is not merged. If it is needed later, the build
-   makes it again properly, with tests and review.
-5. **Raw output is saved off the device right away.** The journal of the MPC does not survive a restart; the API dump of
+3. **Trial code lives on a branch `research/NNN-short-title`**, not on `main`.
+4. **Raw output is saved off the device right away.** The journal of the MPC does not survive a restart; the API dump of
    006 was lost that way. What may be public goes onto the research branch, the rest stays in a local, ignored folder.
 
-If several specs wait for the answer, the research gets a spec of its own. It ends with the answer and a recommendation,
-without design, build and pull request.
+**Research is finished when the question is answered, not when code works.** "It does not work" is an answer too. It ends
+without a pull request, with these steps:
+
+- [ ] The answer is in the spec on `main`, with date, firmware and how it was found out. What matters beyond the spec is
+      in the document it belongs to ([docs/research.md](docs/research.md), the file format, the Lua API reference).
+- [ ] What was not tried is named, and is an open question in the spec that needs it.
+- [ ] If other specs wait for the answer: a recommendation for them, and their texts are adjusted.
+- [ ] The device is as it was before: scripts removed, checked after a restart. Test files left on it are listed for the
+      user.
+- [ ] The few scripts that will be used again are in `specs/NNN-short-title/tools/`, with a `README.md`: what each
+      does, what it is kept for, how to run and remove it. They stay trial code: what becomes
+      part of the tool is made again in the build, with tests and review.
+- [ ] The branch is deleted, after asking the user.
+- [ ] `ROADMAP.md`: a research with a spec of its own is "Done (research)".
+
+Then the requirements or the design go on where they stopped. If several specs wait for the same answer, the research gets
+a spec of its own, without design and build (example: [006](specs/006-probe-exporter-save/requirements.md)).
 
 ### Device checks in the grill phase
 
@@ -202,17 +214,18 @@ step 6 is the safeguard.
 
 ### Where things live
 
-| What         | Where                                    | Holds                                                                                                                    |
-| ------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Roadmap      | [ROADMAP.md](ROADMAP.md)                 | Order, phase and link of every spec. The only place for status.                                                          |
-| Requirements | `specs/NNN-title/requirements.md`        | _What and why_: goal, decisions with reasons, non-goals, user-visible behaviour, acceptance criteria. No implementation. |
-| Design       | `specs/NNN-title/design.md`              | _How_: modules, interfaces, data formats, errors, testing, tasks.                                                        |
-| Manual test  | `specs/NNN-title/manual-test.md`         | What to try by hand, and the results.                                                                                    |
-| ADR          | [docs/adr/](docs/adr/README.md)          | A decision that outlives a single spec.                                                                                  |
-| Glossary     | [GLOSSARY.md](GLOSSARY.md)               | Fixed terms.                                                                                                             |
-| Workflow     | [docs/workflow.md](docs/workflow.md)     | This workflow as diagrams. The rules are here, not there.                                                                |
-| Research     | [docs/research.md](docs/research.md)     | Research, rejected paths, device findings.                                                                               |
-| Format       | [docs/xpj-format.md](docs/xpj-format.md) | The `.xpj` file format, verified on the device.                                                                          |
+| What         | Where                                    | Holds                                                                                                                            |
+| ------------ | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Roadmap      | [ROADMAP.md](ROADMAP.md)                 | Order, phase and link of every spec. The only place for status.                                                                  |
+| Requirements | `specs/NNN-title/requirements.md`        | _What and why_: goal, decisions with reasons, non-goals, user-visible behaviour, acceptance criteria. No implementation.         |
+| Design       | `specs/NNN-title/design.md`              | _How_: modules, interfaces, data formats, errors, testing, tasks.                                                                |
+| Trial tools  | `specs/NNN-title/tools/`                 | Scripts of a [research](#research) that will be used again, with a `README.md`. Not part of the tool, not covered by `npm test`. |
+| Manual test  | `specs/NNN-title/manual-test.md`         | What to try by hand, and the results.                                                                                            |
+| ADR          | [docs/adr/](docs/adr/README.md)          | A decision that outlives a single spec.                                                                                          |
+| Glossary     | [GLOSSARY.md](GLOSSARY.md)               | Fixed terms.                                                                                                                     |
+| Workflow     | [docs/workflow.md](docs/workflow.md)     | This workflow as diagrams. The rules are here, not there.                                                                        |
+| Research     | [docs/research.md](docs/research.md)     | Research, rejected paths, device findings.                                                                                       |
+| Format       | [docs/xpj-format.md](docs/xpj-format.md) | The `.xpj` file format, verified on the device.                                                                                  |
 
 **Requirements or design?** Whatever a user sees or decides (commands, output, messages, configuration) is a
 requirement. How it is built (modules, algorithms, commands on the device, cache file layout) is design.

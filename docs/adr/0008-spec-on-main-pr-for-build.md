@@ -20,8 +20,8 @@ would only add a merge button: the text is reviewed locally anyway, and the chec
   reads and edits them as files.
 - `ROADMAP.md` alone says whether a spec is approved ("Ready").
 - The build happens on a branch `spec/NNN-…` and ends with one pull request. It starts only on the user's word.
-- Research is an optional side trip of the spec phase. Its answer goes into the spec, its code stays on an unmerged
-  branch `research/NNN-…`.
+- Research is an optional side trip of the spec phase. Its answer goes into the spec, its code lives on a
+  branch `research/NNN-…` that is deleted at the end; scripts worth keeping move to the `tools/` of the spec.
 
 ## Consequences
 
@@ -30,5 +30,5 @@ would only add a merge button: the text is reviewed locally anyway, and the chec
 - "On `main`" no longer means "approved"; whoever builds has to look at the phase.
 - If the build shows that the spec is wrong, the correction is part of the build branch. A change of scope goes back to
   the user first.
-- 028 was started before and was finished on its branch. The findings of 006 moved to `main`, its scripts to
-  `research/006-probe-exporter-save`. 026 is the first spec that follows this from the start.
+- 028 was started before and was finished on its branch. The findings of 006 moved to `main`, with the
+  scripts that 007 and 030 can use. 026 is the first spec that follows this from the start.

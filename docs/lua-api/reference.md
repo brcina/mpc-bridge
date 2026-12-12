@@ -953,25 +953,27 @@ Buttons: `arp`, `assignA`, `assignB`, `clip`, `clipStop`, `copy`, `cursorDown`, 
 
 ### `mpc.project`
 
-| Name                                                                                                         | What it does                                                                                                             | Known from            |
-| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | --------------------- |
-| `BPM` property, also `GetBPM`, `SetBPM`                                                                      | Tempo.                                                                                                                   | seen, program         |
-| `GlobalAutomationFilterType` property, also `GetGlobalAutomationFilterType`, `SetGlobalAutomationFilterType` | Automation mode: `Read`, `Write` or `Off`. Writable; anything else becomes `Off`.                                        | seen, program, tested |
-| `AdvanceGlobalAutomationFilterType()`                                                                        | Next automation mode: read, write, off.                                                                                  | seen, program         |
-| `ImportMpc2ProjectToClips(filepath: string) → boolean`                                                       | Opens an MPC 2 project as clips. Warnings about the conversion are taken as settled.                                     | seen, program         |
-| `ImportMpc2ProjectToSequences(filepath: string) → boolean`                                                   | Opens an MPC 2 project as sequences. Warnings about the conversion are taken as settled.                                 | seen, program         |
-| `Load(filepath: string) → boolean`                                                                           | Opens a project or another file.                                                                                         | seen, program         |
-| `LoadSequence(filepath: string, loadProgram: boolean, replaceProject: boolean) → boolean`                    | Loads a `.sxq` file, with or without its program, into this project or instead of it.                                    | seen, program         |
-| `LoadTrack(filepath: string, loadClips: boolean, loadArrange: boolean) → boolean`                            | Loads an `.xtk` file, with its clips, its arrangement, or both.                                                          | seen, program         |
-| `New(createDefaultTracks: boolean)`                                                                          | New project, with or without the default tracks.                                                                         | seen, program         |
-| `Save(filepath: string) → boolean`                                                                           | Saves the project with its files to a path given by the script. Whether the MPC goes on working in the new file is open. | seen, program, tested |
-| `SaveTrack(trackName: string, savePath: string) → boolean`                                                   | Saves a track to a path.                                                                                                 | seen, program         |
-| `SaveTrackFXRack(trackName: string, savePath: string) → boolean`                                             | Saves the effects of a track to a path.                                                                                  | seen, program         |
+| Name                                                                                                         | What it does                                                                                                    | Known from            |
+| ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `BPM` property, also `GetBPM`, `SetBPM`                                                                      | Tempo.                                                                                                          | seen, program, tested |
+| `GlobalAutomationFilterType` property, also `GetGlobalAutomationFilterType`, `SetGlobalAutomationFilterType` | Automation mode: `Read`, `Write` or `Off`. Writable; anything else becomes `Off`.                               | seen, program, tested |
+| `AdvanceGlobalAutomationFilterType()`                                                                        | Next automation mode: read, write, off.                                                                         | seen, program         |
+| `ImportMpc2ProjectToClips(filepath: string) → boolean`                                                       | Opens an MPC 2 project as clips. Warnings about the conversion are taken as settled.                            | seen, program         |
+| `ImportMpc2ProjectToSequences(filepath: string) → boolean`                                                   | Opens an MPC 2 project as sequences. Warnings about the conversion are taken as settled.                        | seen, program         |
+| `Load(filepath: string) → boolean`                                                                           | Opens a project or another file.                                                                                | seen, program         |
+| `LoadSequence(filepath: string, loadProgram: boolean, replaceProject: boolean) → boolean`                    | Loads a `.sxq` file, with or without its program, into this project or instead of it.                           | seen, program         |
+| `LoadTrack(filepath: string, loadClips: boolean, loadArrange: boolean) → boolean`                            | Loads an `.xtk` file, with its clips, its arrangement, or both.                                                 | seen, program         |
+| `New(createDefaultTracks: boolean)`                                                                          | New project, with or without the default tracks.                                                                | seen, program         |
+| `Save(filepath: string) → boolean`                                                                           | Saves the project with its samples as a second file at the path given. The MPC goes on working in the original. | seen, program, tested |
+| `SaveTrack(trackName: string, savePath: string) → boolean`                                                   | Saves a track to a path.                                                                                        | seen, program         |
+| `SaveTrackFXRack(trackName: string, savePath: string) → boolean`                                             | Saves the effects of a track to a path.                                                                         | seen, program         |
 
 Tested:
 
-- `Save()`: Returns `false`, writes nothing. With a path: not tried yet. _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-11)_
+- `Save()`: Returns `false`, writes nothing. _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-11)_
+- `Save("/nvme/MPC Documents/Projects/x.xpj")`: `true` after 1.3 s (30 MB of samples). Writes the unsaved state, leaves the open project alone, overwrites an existing file without asking; the samples are copied the first time only. _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-12)_
 - `GlobalAutomationFilterType`: Can be written. _(open-mpc C15, MPC Live II, 3.10.1)_
+- `BPM.value`: The tempo of the sequence as long as the master tempo is off. _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-12)_
 
 ### `mpc.engine`
 
@@ -994,7 +996,7 @@ Tested:
 
 Tested:
 
-- `CurrentPopup.value`: `No Popup` without a dialog, also `New Project` (no project open), `Progress`, `Mode Select` (the menu), `MPC Question` (after a crash). _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-12)_
+- `CurrentPopup.value`: `No Popup` without a dialog, also `New Project` (no project open), `Progress`, `Mode Select` (the menu), `Save`, `Track Settings`, `MPC Question` (after a crash). _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-12)_
 - `RequestModeChange`: Takes names like `Clip Editor`, `List Edit`; they differ by firmware. _(open-mpc C11, Akai Force, 3.10.1.12)_
 
 ### `mpc.ui`
