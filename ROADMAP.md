@@ -24,21 +24,21 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       #18): the signing salt is found and stays local, a signed script runs on the Live III and can be removed cleanly
 - [x] [025 Build and sign a Lua script](specs/025-script-build/) · Phase: Done (2026-12-11, PR #17): `script build`
       checks, signs and writes the `.lua` and `.ini`
-- [ ] 🚧 028 Lua API reference: document first, then try · Phase: Review (on the branch
-      `spec/028-lua-api-reference`): functions, arguments and what is known about them, from the help texts in the
-      program, the code, a runtime dump and own tests; later offered to the community
-- [ ] ⏸ [006 Probe: `mpc.exporter`, `project.Save` and reading notes](specs/006-probe-exporter-save/) · Phase: Build, on
-      hold until 028 gives the arguments (on the branch `spec/006-probe-exporter-save`)
+- [x] [028 Lua API reference](specs/028-lua-api-reference/) · Phase: Done (2026-12-12, PR #19):
+      [docs/lua-api/](docs/lua-api/README.md), 715 functions with arguments, types and what is known about them, read
+      from the program and described by hand. Offering it to the community is a separate step (028/D6)
+- [ ] 🚧 [006 Probe: `mpc.exporter`, `project.Save` and reading notes](specs/006-probe-exporter-save/) · Phase:
+      Research, next: 028 gave the arguments. Trial scripts on the branch `research/006-probe-exporter-save`
   - [x] Stage 1, read-only: API names listed, a timer works as trigger, no way found to read notes from a script
   - [x] The exporter writes audio, not MIDI; `ExportSequence` and `ExportSong` crash the app, because a script cannot
         create the settings object they expect
   - [x] `project.Save()` without arguments returns `false` and writes nothing
   - [x] The Save button can be pressed by a script; it opens the save dialog, which still needs a confirmation
   - [ ] `project.Save` with a path: the current state as a second file without writing over the project?
-  - [ ] Recommendation for 007 to 009, review, PR
+  - [ ] Recommendation for 007 to 009
 - [ ] [026 Deploy and remove a Lua script](specs/026-script-deploy/) · Phase: Idea (draft, not reviewed)
-- [ ] ⏸ 027 Reverse-engineer the export settings from the MPC binary · Phase: Idea (draft on the branch
-      `spec/027-exporter-binary-analysis`), to be merged into 028
+- [x] ~~[027 Reverse-engineer the export settings from the MPC binary](specs/027-exporter-binary-analysis/)~~ · Closed
+      without a build (2026-12-12), replaced by 028 (028/D11)
 - [ ] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Idea
 - [ ] [008 Write notes into clips](specs/008-write-notes/) · Phase: Idea
 

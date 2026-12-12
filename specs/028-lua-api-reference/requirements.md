@@ -1,8 +1,8 @@
 # 028 Lua API reference: document first, then try
 
 **Area:** both (reads the program file of the MPC, changes nothing on it) · **Version:** v2 · **Depends on:**
-[005](../005-script-signing/requirements.md), [025](../025-script-build/requirements.md); uses findings of 006 (on hold,
-branch `spec/006-probe-exporter-save`), replaces 027 · **Design:** [design.md](design.md)
+[005](../005-script-signing/requirements.md), [025](../025-script-build/requirements.md); uses findings of
+[006](../006-probe-exporter-save/requirements.md), replaces [027](../027-exporter-binary-analysis/requirements.md) · **Design:** [design.md](design.md)
 
 ## Goal
 
