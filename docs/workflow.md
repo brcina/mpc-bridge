@@ -97,13 +97,13 @@ that is in [CONTRIBUTING.md](../CONTRIBUTING.md#research). If several specs wait
 ## 4. Build phase: from "build it" to the merge
 
 The assistant works alone until the manual test. It asks only if something would be written on the MPC, or if the spec
-has to change: then back to the spec phase, approve on `main`, and the build goes on.
+has to change in something the user would notice: spec changes are committed on `main`, never on the branch.
 
 ```mermaid
 flowchart TB
   go["Build it"] --> check["Spec check by a small AI model:<br/>what is unclear?"]
   check --> code["Code and tests"]
-  check -. "spec wrong or incomplete" .-> back["Spec phase on main,<br/>user approves"]
+  check -. "spec wrong or incomplete" .-> back["Spec changed on main,<br/>user approves what they would notice"]
   hand -. "spec wrong or incomplete" .-> back
   back -.-> code
   code --> air["Review by a second AI,<br/>fix the findings"]

@@ -33,7 +33,8 @@ What to do depends on the phase:
   `manual-test.md` over to the user. After the manual test: tick the acceptance
   criteria, start difit for the user's review. Only then ask before opening the pull request.
   Nothing from the reviews goes onto GitHub. Never merge.
-- The spec changes during the build: back to the spec phase on `main`, the user approves, then go on with the code.
+- The spec changes during the build: commit it on `main`, apart from the code (`CONTRIBUTING.md` says when the user
+  approves first).
 
 ## Working with the user
 

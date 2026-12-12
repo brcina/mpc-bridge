@@ -131,10 +131,16 @@ review, fixing findings, checking the tests. It asks only if something would be 
 to change (below). Each step is its own commit (build, review fixes), so the history shows what changed. The user comes
 back in at the manual test.
 
-**The spec does not change on the branch.** When the spec check, the build, a review or the manual test shows that
-requirements, design or manual test are wrong or incomplete, the build pauses and goes back to the spec phase: change
-the files on `main`, the user [edits and approves](#editing-a-spec), then rebase the branch onto `main` and go on. Only
-the record of the build is written on the branch: ticked tasks, test results, ticked criteria and "Outcome".
+**Spec documents change on `main` only**, in commits of their own, never together with code. When the spec check, the
+build, a review or the manual test shows that requirements, design or manual test are wrong or incomplete, change them
+on `main`, rebase the branch and go on. How much the user has to approve depends on what changes:
+
+- **Something the user would notice** (a decision, an acceptance criterion, what a command does or prints, a step or
+  expectation of the manual test): the build pauses until the user [approves](#editing-a-spec).
+- **Internals** of `design.md` or a small improvement already settled in the conversation: the assistant commits it and
+  names it before the code review. In doubt it asks.
+
+Only the record of the build is written on the branch: ticked tasks, test results, ticked criteria and "Outcome".
 
 ### Review
 
