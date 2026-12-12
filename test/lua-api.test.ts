@@ -79,6 +79,10 @@ test("028/D3: a note for something that does not exist stops the generator", asy
   assert.deepEqual(staleNotes(loadApi(), loadNotes()), []);
 });
 
+test("028/D7: every entry has a description", () => {
+  assert.doesNotMatch(readFileSync(REFERENCE_PATH, "utf8"), /Not described yet/);
+});
+
 test("028/D2: the crashes of 006 are in the reference", () => {
   const exporter = loadNotes()["mpc.exporter"]!.tests!;
   assert.equal(exporter.ExportSequence![0]!.status, "crash");

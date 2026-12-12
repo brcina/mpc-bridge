@@ -2020,16 +2020,16 @@
    },
    "properties": {
     "Colour": {
-     "program": true
+     "program": false
     },
     "Mute": {
      "program": false
     },
     "Name": {
-     "program": true
+     "program": false
     },
     "Pan": {
-     "program": true
+     "program": false
     },
     "RecArm": {
      "program": false
@@ -2050,13 +2050,13 @@
      "program": false
     },
     "Type": {
-     "program": true
+     "program": false
     },
     "Volume": {
-     "program": true
+     "program": false
     },
     "VolumeDB": {
-     "program": true
+     "program": false
     }
    }
   },
@@ -2149,16 +2149,16 @@
    },
    "properties": {
     "Colour": {
-     "program": true
+     "program": false
     },
     "Mute": {
      "program": false
     },
     "Name": {
-     "program": true
+     "program": false
     },
     "Pan": {
-     "program": true
+     "program": false
     },
     "RecArm": {
      "program": false
@@ -2179,13 +2179,13 @@
      "program": false
     },
     "Type": {
-     "program": true
+     "program": false
     },
     "Volume": {
-     "program": true
+     "program": false
     },
     "VolumeDB": {
-     "program": true
+     "program": false
     }
    }
   },

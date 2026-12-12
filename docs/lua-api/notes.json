@@ -7,9 +7,20 @@
    "HandleMIDINoteOn": "Called for a mapped note-on.",
    "HandleMIDISysex": "Called for incoming SysEx after `mappings.script.SetHandleSysex(true)`.",
    "HandleTimer": "Called at every tick of `timer`.",
-   "OnLoad": "Called when the MIDI device connects; the place to set up mappings.",
+   "OnLoad": "Called once the script is loaded and its MIDI device is there; the place to set up mappings.",
    "OnUnload": "Called when the MIDI device goes away; the place to undo them.",
    "ResetControls": "Drops every mapping of the script."
+  },
+  "tests": {
+   "HandleMIDISysex": [
+    {
+     "result": "The bytes 0A, 0D, 27 and 5C (hex) in a message break the call, and the message is lost.",
+     "status": "contradicts",
+     "by": "open-mpc FINDINGS 36",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
+    }
+   ]
   }
  },
  "dev.midiOut": {
@@ -81,7 +92,7 @@
    "Colour": "Track colour.",
    "Name": "Track name.",
    "Selected": "Whether the track is selected.",
-   "State": "Play state, the same numbers as for clips.",
+   "State": "Play state. The numbers are presumably those of the clips (see `sceneProperties`).",
    "Type": "Track type."
   }
  },
@@ -171,7 +182,7 @@
   "tests": {
    "AddInfiniteCCToQLink": [
     {
-     "result": "16 of 16 encoders mapped.",
+     "result": "16 of 16 encoders mapped; the script tries two argument orders, and which one worked was not recorded.",
      "status": "ok",
      "by": "open-mpc LCXL3",
      "device": "MPC Live III",
@@ -202,7 +213,7 @@
    "GetSolo": "Whether the track is soloed.",
    "GetSoloMute": "Whether the track is silent because another one is soloed.",
    "GetTrackCVPort": "CV port.",
-   "GetTrackColour": "Colour as ARGB number.",
+   "GetTrackColour": "Colour as a number, presumably RGB.",
    "GetTrackGatePort": "Gate port.",
    "GetTrackIndependentLength": "Own length of the track if it does not follow the sequence, otherwise -1.",
    "GetTrackInputChannel": "Input channel.",
@@ -230,7 +241,7 @@
    "IsTrackMidiTriggered": "Can MIDI play it?",
    "IsTrackMixable": "Does it have a mixer channel?",
    "IsTrackPadBased": "Do its sounds sit on pads?",
-   "Remove": "Deletes the track.",
+   "Remove": "Deletes a track that the user created.",
    "RemoveAll": "Deletes every track the user created.",
    "ResetTrackChannelStrip": "Puts the mixer channel back to its defaults.",
    "SetAutomationFilterType": "Automation mode of the track.",
@@ -241,7 +252,7 @@
    "SetSendLevel": "Level of one send.",
    "SetSolo": "Solos the track.",
    "SetTrackCVPort": "CV port.",
-   "SetTrackColour": "Colour, presumably ARGB as in the getter.",
+   "SetTrackColour": "Colour as a number, as the getter returns it.",
    "SetTrackGatePort": "Gate port.",
    "SetTrackIndependentLength": "Gives the track its own length.",
    "SetTrackInputChannel": "Input channel.",
@@ -284,7 +295,7 @@
    ],
    "GetTrackRecordArmed": [
     {
-     "result": "Works with the name, fails with a number.",
+     "result": "Works with the name.",
      "status": "ok",
      "by": "open-mpc C13",
      "device": "MPC Live II",
@@ -475,6 +486,15 @@
      "device": "Akai Force",
      "firmware": "3.10.1.12"
     }
+   ],
+   "RecArm": [
+    {
+     "result": "`SetRecArm(true)` works and can be read back at once.",
+     "status": "ok",
+     "by": "open-mpc FINDINGS 39",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
+    }
    ]
   }
  },
@@ -528,7 +548,7 @@
   }
  },
  "mpc.clipMatrix": {
-  "about": "Clips by column (track) and row. `mpc.masterClipMatrix` has the same functions for the master tracks.",
+  "about": "Clips by column (track) and row. Row 0 is the sequence (arrangement) of the track, the clips start at row 1. `mpc.masterClipMatrix` has the same functions for the master tracks.",
   "text": {
    "AllClipsStopped": "Whether nothing plays.",
    "ClearRow": "Empties a row.",
@@ -619,18 +639,37 @@
      "device": "MPC Live II",
      "firmware": "3.10.1"
     }
+   ],
+   "TriggerClip": [
+    {
+     "call": "TriggerClip(1, 0)",
+     "result": "Returned `true` and switched the track to its arrangement: row 0 is not a clip.",
+     "status": "contradicts",
+     "by": "open-mpc FINDINGS 40",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
+    }
+   ],
+   "GetColumns": [
+    {
+     "result": "Missed an added track once; not a reliable number of tracks.",
+     "status": "contradicts",
+     "by": "open-mpc FINDINGS 38",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
+    }
    ]
   }
  },
  "mpc.clipMatrix.selectedClip.events": {
-  "about": "Events of the selected clip. Positions and lengths are in pulses, 960 per quarter note, counted from the start of the clip. An event is a long string that only the MPC can make: the `Create…` functions return it, the others take it and return the changed one. The program text says that `Create…` only makes the string; according to the community it also **inserts** the event. `mpc.currentSequence.events` and `mpc.masterClipMatrix.selectedClip.events` have the same functions. No function here returns the notes that are already in a clip.",
+  "about": "Events of the selected clip. Positions and lengths are in pulses, 960 per quarter note, counted from the start of the clip. An event is a long string that only the MPC can make: the `Create…` functions return it, the others take it and return the changed one. The program text says that `Create…` only makes the string; for `CreateNoteEvent` the community found that it also **inserts** the note. Whether the other `Create…` functions insert is open. `mpc.currentSequence.events` and `mpc.masterClipMatrix.selectedClip.events` have the same functions. No function here returns the notes that are already in a clip.",
   "text": {
-   "CreateAudioEvent": "Adds an audio event with a sample file.",
-   "CreateInstrumentAutomationEvent": "Adds an automation point for a pad or keygroup.",
-   "CreateNoteEvent": "Adds a note and returns it. Velocity 0 to 1, `timeCode` and `length` in pulses, probability in percent.",
-   "CreateProgramAutomationEvent": "Adds an automation point for the program.",
-   "CreateSequenceTempoChangeEvent": "Adds a tempo change.",
-   "CreateTrackAutomationEvent": "Adds an automation point for the track.",
+   "CreateAudioEvent": "Makes an audio event from a sample file and returns it.",
+   "CreateInstrumentAutomationEvent": "Makes an automation point for a pad or keygroup and returns it.",
+   "CreateNoteEvent": "Adds a note to the selected clip and returns it. Velocity presumably 0 to 1 as in `SetNoteVelocity`; the range of `probability` is not known.",
+   "CreateProgramAutomationEvent": "Makes an automation point for the program and returns it.",
+   "CreateSequenceTempoChangeEvent": "Makes a tempo change and returns it.",
+   "CreateTrackAutomationEvent": "Makes an automation point for the track and returns it.",
    "DeleteEvent": "Deletes the event that the string stands for.",
    "GetAudioEventAtTime": "The audio event at a position as a string, empty if there is none. Notes are not returned.",
    "GetSize": "Number of events.",
@@ -639,10 +678,10 @@
    "SetAudioFadeIn": "Fade-in in milliseconds.",
    "SetAudioFadeOut": "Fade-out in milliseconds.",
    "SetAudioFineTune": "Tuning in cents.",
-   "SetAudioMute": "Mutes an audio event.",
-   "SetAudioReverse": "Plays an audio event backwards.",
+   "SetAudioMute": "Mute of an audio event, `true` or `false`.",
+   "SetAudioReverse": "Backwards playback of an audio event, `true` or `false`.",
    "SetAudioVolume": "Level, 0 to 1.",
-   "SetAudioWarpEnabled": "Turns warping on or off.",
+   "SetAudioWarpEnabled": "Warping of an audio event, `true` or `false`.",
    "SetAutomationValue": "Value of an automation point, 0 to 1.",
    "SetEventEnd": "New end in pulses, the start stays.",
    "SetEventStart": "New start in pulses, the end stays.",
@@ -681,11 +720,11 @@
    "CreateNoteEvent": [
     {
      "call": "CreateNoteEvent(note, pulse, velocity / 127, 120, 100)",
-     "result": "Adds the note to the selected clip and returns its string. Without a clip to write into, a number comes back.",
+     "result": "Adds the note to the selected clip. According to a comment in the script a number comes back when there is no clip.",
      "status": "ok",
      "by": "open-mpc force-link",
      "device": "MPC Live III",
-     "firmware": "3.10.1"
+     "firmware": "3.10.1.8"
     }
    ],
    "DeleteEvent": [
@@ -694,7 +733,7 @@
      "status": "ok",
      "by": "open-mpc force-link",
      "device": "MPC Live III",
-     "firmware": "3.10.1"
+     "firmware": "3.10.1.8"
     }
    ]
   }
@@ -932,8 +971,8 @@
    "IsPressed": "Whether the pad is held.",
    "IsPressedVirtual": "Whether the pad is held.",
    "LastHitPad": "Number of the pad hit last.",
-   "LightBrightness": "Brightness of the pad light, 0 to 1.",
-   "LightRGBColor": "Colour of the pad light as hex text.",
+   "LightBrightness": "Brightness of the light of pad 1 to 64, 0 to 1.",
+   "LightRGBColor": "Colour of the light of pad 1 to 64 as hex text.",
    "Press": "Presses and holds a pad.",
    "PressVirtual": "Presses and holds a pad.",
    "Release": "Lets a pad go.",
@@ -947,7 +986,7 @@
   "tests": {
    "IsPressedVirtual": [
     {
-     "result": "Never sees a press made by a script.",
+     "result": "`false` in all 861 calls while a script pressed pads.",
      "status": "ok",
      "by": "open-mpc C14",
      "device": "MPC Live II",
@@ -956,7 +995,7 @@
    ],
    "CurrentBank": [
     {
-     "result": "Setting it does nothing in Step Sequence.",
+     "result": "`SetCurrentBank` does nothing in Step Sequence; read the value back before relying on it.",
      "status": "contradicts",
      "by": "open-mpc C15",
      "device": "MPC Live II",
@@ -970,6 +1009,15 @@
      "by": "open-mpc C8",
      "device": "MPC Live III",
      "firmware": "3.10.1.8"
+    }
+   ],
+   "IsPadVisible": [
+    {
+     "result": "Does not tell drum programs from others reliably.",
+     "status": "ok",
+     "by": "open-mpc FINDINGS 37",
+     "device": "MPC Live III",
+     "firmware": "3.10.1.12"
     }
    ]
   }

@@ -19,8 +19,9 @@ from the program itself. Firmware 3.10.1.12 on an MPC Live III unless noted.
 2. Scripts are read **only when the app starts**. A restart of the app closes the open project, so save first.
 3. The loader creates a global table named after the file. Functions such as `OnLoad` are added to it by the script. If
    `OnLoad` is missing, the journal shows a harmless error at every start.
-4. `OnLoad` runs when the MIDI device of the `.ini` connects. A script without a device can start its timer right in the
-   file: `probe.timer.Start(1000)` then calls `probe.HandleTimer()` every second (`probe` is the file name).
+4. `OnLoad` runs when the MIDI device of the `.ini` connects (community), and also for a script without `input=` line. A
+   timer started there works without any MIDI device: `probe.timer.Start(1000)` calls `probe.HandleTimer()` every second
+   (`probe` is the file name).
 5. To remove a script, delete the folder and restart the app.
 
 `print` goes to the journal: `journalctl -u acvs` over SSH. The journal does not survive a restart of the MPC, so copy
@@ -50,16 +51,18 @@ Functions are called with a dot: `mpc.project.Save(path)`.
 - **Open dialogs.** While a dialog is open, calls on the project can end the app (community, C6). Check
   `mpc.engineMode.CurrentPopup.value` before: it is `No Popup` when nothing is open. Dialogs open a moment after the
   call that causes them, and the menu counts as one (`Mode Select`).
-- **No project is open after a start.** `CurrentPopup` is `New Project` until the user opens one, so a script cannot
-  work on a project right after a restart.
-- **`mpc.tracks` wants the name of a track**, not its number. Names can occur twice.
+- **No project is open after a start**, so a script has to wait for one. `CurrentPopup` was `New Project` until then.
+- **`mpc.tracks` wants the name of a track**, not its number. Names can occur twice. The exception is `SetCurrentTrack`,
+  which took the number on 3.10.1.8 (community).
+- **Row 0 of `mpc.clipMatrix` is not a clip** but the sequence of the track (arrangement); clips start at row 1.
+- **SysEx** with one of the bytes 0A, 0D, 27 or 5C (hex) never reaches `HandleMIDISysex` (community).
 - **Notes can be written, but not read.** `CreateNoteEvent` adds a note to the selected clip and returns a string that
   stands for it; changing and deleting need that string. No function returns the notes that are already in a clip,
   `GetSize` gives only their number. One community project reads them with native code inside the app
   (`package.loadlib`), which can take the app down and has to be adapted to every firmware.
 - **Saving.** `mpc.controlSurface.save.Press()` opens the save dialog like the button does, and confirming it writes
   over the project. `mpc.project.Save(filepath)` takes a path; it has not been tried with one yet.
-- **Velocities** are 0 to 1 in event functions and 0 to 127 in MIDI functions.
+- **Velocities** are 0 to 1 in `SetNoteVelocity`, presumably also in `CreateNoteEvent`, and 0 to 127 in MIDI functions.
 
 ## After a crash
 

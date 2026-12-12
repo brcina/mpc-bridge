@@ -100,9 +100,9 @@ D7 asked for, since most needed only a few words.
 
 - 006: `project.Save(filepath: string) → boolean`. `ExportSettings` is an object argument of all three exporter
   functions, as the crash reports said.
-- 008: the event functions are complete, with velocity 0 to 1 and positions in pulses from the start of the clip. The
-  community found that `CreateNoteEvent(note, timeCode, velocity, length, probability)` also inserts the note into the
-  selected clip, although the program text does not say so, and uses it on a Live III. So 008 has a way to write notes.
+- 008: the event functions are complete, with positions in pulses from the start of the clip. The community found that
+  `CreateNoteEvent(note, timeCode, velocity, length, probability)` also inserts the note into the selected clip,
+  although the program text does not say so, and uses it on a Live III. So 008 has a way to write notes.
 - 007: `ui.popups.ShowInfoPopup` and `ui.ShowTUIFeedback` can show a message on the MPC. The program has functions to
   read and write files, but `mpc.filesystem` is empty for a script.
 - 009: nothing returns the notes of a clip; the community reads them with native code only. The saved file stays the
@@ -117,6 +117,10 @@ D7 asked for, since most needed only a few words.
 - One contradiction is marked: `tracks.SetCurrentTrack` takes a name according to the program, a number according to the
   community.
 - `test/lua-api.test.ts` finds no run of seven words from the help texts and no salt in the new files.
+
+**Review of the build (Sonnet, 25 findings):** 19 fixed, among them descriptions that claimed more than the source,
+marks that `normalTracks[i]` had taken over from `currentTrack`, and missing community findings (SysEx bytes, row 0).
+Two were wrong (the ranges of the arpeggiator and the file functions do have a source), four needed nothing.
 
 **Deviations:** the check for project names was done by eye, not by a test. The tool takes about five minutes instead of
 the 15 seconds of the prototype, because it looks at more functions.
