@@ -44,18 +44,36 @@ Functions are called with a dot: `mpc.project.Save(path)`.
 
 ## Traps
 
-- **`pcall` does not protect against a crash.** Arguments reach C++ code, and where that does not check them, the whole
-  app goes down, not only the script. Known case: the functions of `mpc.exporter`. An argument of a type that ends in
-  `object` in the reference cannot be made in Lua, as far as known; do not call those functions.
+- **`pcall` does not protect against a crash.** `pcall` ("protected call") is Lua's way to catch errors: it calls a
+  function, and if that raises an error, the script goes on and gets the message.
+
+  ```lua
+  local ok, result = pcall(mpc.project.Save)  -- ok is false after an error, result is then the message
+  ```
+
+  It catches Lua errors only, such as a wrong name. The functions of the MPC are C++ code behind Lua. If one of them
+  uses an argument without checking it, the whole app goes down, and `pcall` with it. Known case: the functions of
+  `mpc.exporter`. An argument of a type that ends in `object` in the reference cannot be made in Lua, as far as known;
+  do not call those functions.
+
 - **A script that crashes the app does so again**, because the app restarts and loads it again. Delete its folder first.
 - **Open dialogs.** While a dialog is open, calls on the project can end the app (community, C6). Check
   `mpc.engineMode.CurrentPopup.value` before: it is `No Popup` when nothing is open. Dialogs open a moment after the
   call that causes them, and the menu counts as one (`Mode Select`).
-- **No project is open after a start**, so a script has to wait for one. `CurrentPopup` was `New Project` until then.
-- **`mpc.tracks` wants the name of a track**, not its number. Names can occur twice. The exception is `SetCurrentTrack`,
-  which took the number on 3.10.1.8 (community).
+- **Do not count on an open project after a start.** What is open depends on Preferences > Project Load/Save (User Guide
+  3.10.1, p. 66): New Project Dialog `Off` starts with an empty project or the User Auto Load File, the other settings
+  show a dialog first. On the test device the dialog came, and `CurrentPopup` was `New Project` until a project was
+  chosen. The other settings were not tried with a script.
+- **`mpc.tracks` wants the name of a track**, not its number, and two tracks can have the same name. Which one a call
+  then reaches is unknown (not tested). Safer is the way by number: `mpc.tracks.normalTracks[i]` has name, colour, mute,
+  solo, volume, pan, sends and record arm. For the rest, such as MIDI ports, check first that the name occurs only once.
+  `SetCurrentTrack` is an exception: it took the number on 3.10.1.8 (community).
 - **Row 0 of `mpc.clipMatrix` is not a clip** but the sequence of the track (arrangement); clips start at row 1.
-- **SysEx** with one of the bytes 0A, 0D, 27 or 5C (hex) never reaches `HandleMIDISysex` (community).
+- **Some SysEx messages never reach the script.** SysEx ("system exclusive") is the kind of MIDI message with free
+  content, which devices use for their own data; notes and controllers are not affected. The MPC passes such a message
+  to `HandleMIDISysex` by writing it into a line of Lua code, between quotes. Four bytes mean something there and break
+  the line: 0A and 0D (line breaks), 27 (`'`) and 5C (`\`), all hex. The message is lost, whatever the rest of it says.
+  A sender has to avoid or recode these bytes (community, Live III).
 - **Notes can be written, but not read.** `CreateNoteEvent` adds a note to the selected clip and returns a string that
   stands for it; changing and deleting need that string. No function returns the notes that are already in a clip,
   `GetSize` gives only their number. One community project reads them with native code inside the app
@@ -131,20 +149,32 @@ nobody needs Python to use, build or test the reference.
 ## A new firmware
 
 ```sh
+# 1. Copy the program file from the MPC
 mkdir -p ~/.cache/mpc-bridge/firmware/<version>
 ssh root@<MPC-IP> 'cat /usr/bin/MPC' > ~/.cache/mpc-bridge/firmware/<version>/MPC
 
+# 2. Once: a folder of its own for the Python packages the extraction needs, so the system stays as it is
 python3 -m venv ~/.cache/mpc-bridge/venv
 ~/.cache/mpc-bridge/venv/bin/pip install -r scripts/lua-api/requirements.txt
+
+# 3. Read names, arguments and types from the program file: writes api.json
 ~/.cache/mpc-bridge/venv/bin/python scripts/lua-api/extract.py \
   ~/.cache/mpc-bridge/firmware/<version>/MPC <version> <mpc-controllers>/docs/api-reference.md
 
+# 4. Build reference.md from api.json and notes.json
 npm run lua-api
 ```
 
-This only reads from the MPC. The extraction takes about five minutes, needs `c++filt` (binutils) and prints what it
-could not read. Details: [design of spec 028](../../specs/028-lua-api-reference/design.md).
+This only reads from the MPC. The extraction takes about five minutes and prints what it could not read. Details:
+[design of spec 028](../../specs/028-lua-api-reference/design.md).
 
-`npm run lua-api` stops if `notes.json` describes a function that no longer exists. Descriptions and test results belong
-in `notes.json`, in own words: the texts of Akai are written to `registrations.json` next to the program file and stay
-local, like the program itself ([ADR 0005](../adr/0005-signing-salt-stays-local.md)).
+It needs `c++filt`, a small program from the package `binutils`. C++ compilers pack the name and the argument types of a
+function into one word, and `c++filt` unpacks it: `_ZN3mpc4SaveEb` becomes `mpc::Save(bool)`. That is how the types get
+into the reference.
+
+If a firmware drops a function that `notes.json` describes, `npm run lua-api` skips the note, builds the reference
+anyway and lists all skipped notes at once. `npm test` fails until they are removed or renamed, so none is forgotten.
+
+Descriptions and test results belong in `notes.json`, in own words: the texts of Akai are written to
+`registrations.json` next to the program file and stay local, like the program itself
+([ADR 0005](../adr/0005-signing-salt-stays-local.md)).
