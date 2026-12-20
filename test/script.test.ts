@@ -9,7 +9,7 @@ import { buildScript, checkIni, ScriptError, type SyntaxCheck } from "../src/scr
 
 const LUA = [
   "-- a comment",
-  'local BUILD_ID = "dev"',
+  'local BUILD_ID = "dev" -- set by the build',
   "local x = 1",
   "  if x then",
   "    print('hi')   ",
