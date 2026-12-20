@@ -272,13 +272,6 @@ not, and how to check. An entry leaves the list with a finding (→ Follow-ups o
       known: several MCP tool calls in a row while the screen is in use; without touches the message cannot appear, so
       an empty log proves nothing. Check: swipe for 20 s during repeated tool calls, then
       `journalctl -b | grep -i lagging`. (Device test of #3)
-- [ ] **"Volume was not properly unmounted"** for the internal storage and the SSD, in the boot log of 2026-11-30,
-      although the MPC was shut down normally. Known: the tool only reads. Not known: the cause. exFAT can keep the
-      mark from an earlier event until a file system check, so it may be old; it is no proof of a crash or of data
-      loss. The journal holds only the current boot. Check: note how the MPC was shut down, then after the next start
-      `dmesg | grep -i exfat`, once with and once without tool calls before the shutdown. Run 1 (2026-11-30, shut down
-      with the switch and the menu, tool calls before): the message again for both drives. Run 2, without any SSH
-      access between start and shutdown: open. (Device test of #3)
 - [ ] **Clip ranges shown as unknown** (019/D4a): loop start at or after loop end, start at or after loop end with
       loop on, start at or after the clip end with loop off, an Arrange clip that starts after bar 1. Known: none
       occurs in the sample projects. Check: when one shows up, compare on the device what plays. (Spec 019)
