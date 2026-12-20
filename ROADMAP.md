@@ -43,6 +43,7 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       changes to our script and after firmware updates; first run after 008 (user: writing notes matters more for daily use)
 - [ ] [032 Read the signing salt from the MPC with a command](specs/032-read-salt/) · Phase: Idea (split off from 026,
       2026-12-12): needed at the latest when a firmware changes the salt
+- [ ] [033 Copy without samples](specs/033-copy-without-samples/) · Phase: Idea (2026-12-20): the copy of 007 holds all samples, which costs time and memory for large projects; research on a folder that stays or a link to the originals, after 007
 
 ## Later
 

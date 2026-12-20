@@ -129,7 +129,7 @@ _Approved by the user 2026-12-12; D6, D7 and D14 changed 2026-12-20 (after the m
 - **D8 No copy stays on the MPC** (user, 2026-12-12). Project and samples are deleted as soon as the laptop has the
   project file and what it reads from the samples (their lengths, 017). Leftovers of an interrupted run go before the
   next save or with a restart. The reuse of D5 is of the copy on the laptop. — _because_ `/tmp`
-  lies in memory, which the app needs; a copy holds all samples of the project (up to 470 MB on this device).
+  lies in memory, which the app needs; a copy holds all samples of the project (up to 470 MB on this device), which the app already holds in memory for a large project; a way around that is [033](../033-copy-without-samples/requirements.md), later (user, 2026-12-20).
 - **D9 A copy is dropped once the MPC has written `CurrentProject` after it was taken, or the MPC app has started again**
   (the second part: user, 2026-12-13, from the manual test). It is not reused (D5), and a copy during which the file was written is not used. — _because_ the MPC writes that file when a project is
   loaded, but not when the same project is opened again after a start of the app: a copy from before may then hold
