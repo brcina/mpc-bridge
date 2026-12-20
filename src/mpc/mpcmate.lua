@@ -1,8 +1,12 @@
 -- mpc-mate: looks for a command the laptop wrote over SSH, runs it once and answers in the journal.
---   return { id = "1", cmd = "ping" | "save" | "write" | "takeback", protocol = 3, ... }
--- `write` makes a clip with notes in an empty slot.
+--   return { id = "1", cmd = "ping" | "save" | "write" | "takeback" | "reload", protocol = 3, ... }
+-- `write` makes a clip with notes in an empty slot. `reload` switches "Unverified Controller Scripts" off and on, so
+-- that the app loads the files of the script again (and those of every other unsigned script).
 
 local VERSION = 3 -- of the protocol between this script and the tool
+local BUILD_ID = "dev" -- `script build` puts a short hash of this source here; `ready` names it (037/D7)
+-- The one setting this script ever writes, and only to reload itself (037/D3).
+local RELOAD_KEY = "Enhancements.UnverifiedControllerScripts"
 local FOLDER = "/tmp/mpc-mate/"
 local COMMAND = FOLDER .. "command.lua"
 local COPY = "/nvme/mpc-mate/copy.xpj" -- the only file the script ever writes, by way of Save; on the SSD, not in memory
@@ -12,6 +16,7 @@ local MAX_NOTES = 256 -- a guess until the time of a write is measured on the de
 local TRACK_NAME_BASE = 0 -- what GetTrackName takes for the first column: not yet measured (008, open points)
 
 local last_id = nil
+local reload_pending = false -- set by the command `reload`, done by HandleTimer after the answer is in the journal
 local record = nil -- the last write, for taking it back: { column, row, before, after, events }
 
 -- One line in the journal of the MPC (`journalctl -u acvs`). The journal stamps every line with its time itself, and a
@@ -213,12 +218,29 @@ local function take_back(r)
   return "taken-back slot=" .. slot
 end
 
+-- Switches the setting off and on: the app unloads this script and loads the files again. Called after the answer is
+-- logged; nothing of `mpc` is used after the second write. A failure is logged, a script that is still here can say so.
+local function reload_now()
+  if not pcall(function() mpc.engine.SetUserSetting(RELOAD_KEY, "0") end) then
+    log("reload failed first")
+    return
+  end
+  if not pcall(function() mpc.engine.SetUserSetting(RELOAD_KEY, "1") end) then log("reload failed second") end
+end
+
 -- What the script answers to a command.
 local function answer_to(request)
   if request.cmd == "ping" then return "pong " .. VERSION end
   if request.cmd == "save" then return save_copy(request) end
   if request.cmd == "write" then return write_clip(request) end
   if request.cmd == "takeback" then return take_back(request) end
+  if request.cmd == "reload" then
+    if request.protocol ~= VERSION then return "refused outdated" end
+    local reason = busy()
+    if reason then return "refused " .. reason end
+    reload_pending = true
+    return "reloading"
+  end
   return "refused outdated" -- a command of a later tool
 end
 
@@ -231,13 +253,17 @@ function mpcmate.HandleTimer()
   -- an error nobody foresaw: what was changed is not known, so a write says "not rolled back"
   if not ok then answer = request.cmd == "write" and "refused failed not-rolled-back" or "refused failed" end
   log("answer " .. request.id .. " " .. answer)
+  if reload_pending then
+    reload_pending = false
+    reload_now()
+  end
 end
 
 function mpcmate.OnLoad()
   local left_over = read_request() -- a command left from before the start must not run
   last_id = left_over and left_over.id
   mpcmate.timer.Start(1000)
-  log("script " .. VERSION .. " ready")
+  log("script " .. VERSION .. " ready " .. BUILD_ID)
 end
 
 -- The timer does not stop by itself when the script is unloaded (SDK, script lifecycle): stop it, and forget what
@@ -246,6 +272,7 @@ function mpcmate.OnUnload()
   mpcmate.timer.Stop()
   last_id = nil
   record = nil
+  reload_pending = false
   log("script unloaded")
 end
 

@@ -1,9 +1,8 @@
-/** Builds a signed Lua device script without a device: check the `.ini` for silent refusals, sign `sha256(lua ‖ salt)`. */
+/** Builds a Lua device script without a device: check the `.ini` for silent refusals, put the identifier of the source into the script. */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { configFile } from "./config.ts";
 import { localError } from "./errors.ts";
 
 /** A problem with the script or its inputs, worded for the user. */
@@ -15,28 +14,30 @@ export type SyntaxCheck = (code: Buffer) => SyntaxResult;
 export interface BuildOptions {
   source: string;
   outDir: string;
-  saltFile?: string;
-  env: Record<string, string | undefined>;
   syntaxCheck?: SyntaxCheck;
 }
 
 export interface BuildResult {
   luaPath: string;
   iniPath: string;
-  checksum: string;
+  buildId: string;
   bytes: number;
   warnings: string[];
 }
 
-const SALT_LENGTH = 36;
-const PLACEHOLDER = "PLACEHOLDER";
-const INI_KEYS = new Set(["device", "manufacturer", "script", "scriptVersion", "input", "output", "checksum"]);
+const INI_KEYS = new Set(["device", "manufacturer", "script", "scriptVersion", "input", "output"]);
+/** The line of the script that `script build` fills with the identifier of the source (037/D7). */
+const BUILD_ID_LINE = /^local BUILD_ID = "[^"\n]*"$/m;
 /** Only versions seen to load on a device; the loader skips others without a word. */
 const SCRIPT_VERSIONS = ["1.0"];
 
-/** Everything in an `.ini` the loader might skip silently, as `file:line: problem`. Strict where the loader is unknown. */
-export function checkIni(text: string, file: string, mode: "template" | "artifact", script: string): string[] {
+/**
+ * Everything in an `.ini` the loader might skip silently, as `file:line: problem`. Strict where the loader is unknown.
+ * `warnings` are what loads but not on a rescan (no ports).
+ */
+export function checkIni(text: string, file: string, script: string): { problems: string[]; warnings: string[] } {
   const problems: string[] = [];
+  const warnings: string[] = [];
   const lines = text.split(/\r?\n/);
   if (lines[lines.length - 1] === "") lines.pop();
   if (lines[0] !== "[info]") problems.push(`${file}:1: the first line must be exactly [info]`);
@@ -49,6 +50,11 @@ export function checkIni(text: string, file: string, mode: "template" | "artifac
     const m = /^([^=\s]+)=(.*)$/.exec(line);
     if (!m) return void problems.push(`${at}: not key=value (no space before the key or around =)`);
     const [, key = "", value = ""] = m;
+    if (key === "checksum") {
+      return void problems.push(
+        `${at}: a checksum line makes the script a signed one; unsigned scripts have none (037/D1)`,
+      );
+    }
     if (!INI_KEYS.has(key)) return void problems.push(`${at}: unknown key "${key}"`);
     if (value !== value.trim()) return void problems.push(`${at}: the value of ${key} has leading or trailing space`);
     const first = found.get(key);
@@ -57,7 +63,7 @@ export function checkIni(text: string, file: string, mode: "template" | "artifac
     }
     found.set(key, { value, line: i + 1 });
   });
-  for (const key of ["device", "manufacturer", "script", "scriptVersion", "checksum"]) {
+  for (const key of ["device", "manufacturer", "script", "scriptVersion"]) {
     if (!found.has(key)) problems.push(`${file}: missing ${key}=`);
   }
   const version = found.get("scriptVersion");
@@ -77,50 +83,12 @@ export function checkIni(text: string, file: string, mode: "template" | "artifac
   if (named && named.value !== script) {
     problems.push(`${file}:${named.line}: script must be ${script}, the file the build writes next to this one`);
   }
-  const sum = found.get("checksum");
-  if (sum) {
-    const at = `${file}:${sum.line}`;
-    if (mode === "template" && sum.value !== PLACEHOLDER)
-      problems.push(`${at}: checksum must be ${PLACEHOLDER} in the template`);
-    if (mode === "artifact" && !/^[0-9a-f]{64}$/.test(sum.value))
-      problems.push(`${at}: checksum is not 64 lowercase hex digits`);
-  }
-  return problems;
-}
-
-/** The salt: `--salt-file`, else `MPC_SALT`, else `<config folder>/salt`. Never put into a message. */
-export function readSalt(env: Record<string, string | undefined>, saltFile?: string): Buffer {
-  let raw: string;
-  if (saltFile !== undefined) {
-    raw = readSaltFile(saltFile);
-  } else if (env.MPC_SALT) {
-    raw = env.MPC_SALT;
-  } else {
-    const file = join(dirname(configFile(env)), "salt");
-    if (!existsSync(file)) {
-      throw new ScriptError(
-        `No salt found (looked for ${file}). Read it from your MPC with specs/005-script-signing/tools/find_salt.py, or set MPC_SALT, or pass --salt-file.`,
-      );
+  for (const key of ["input", "output"]) {
+    if (!found.has(key)) {
+      warnings.push(`${file}: no ${key}= line; the script then loads at the start of the app but not on a rescan`);
     }
-    raw = readSaltFile(file);
   }
-  const salt = raw.replace(/\r?\n$/, "");
-  if (salt.length !== SALT_LENGTH)
-    throw new ScriptError(`The salt has ${salt.length} characters, expected ${SALT_LENGTH}.`);
-  if (!/^[\x20-\x7e]+$/.test(salt)) throw new ScriptError("The salt must be printable ASCII.");
-  return Buffer.from(salt, "ascii");
-}
-
-function readSaltFile(file: string): string {
-  const stat = readable(file, () => statSync(file));
-  if (!stat.isFile()) throw new ScriptError(`${file}: is not a file.`);
-  const mode = stat.mode;
-  if (mode & 0o077) {
-    throw new ScriptError(
-      `Salt file ${file} is accessible by others (mode ${(mode & 0o777).toString(8)}); chmod 600 it.`,
-    );
-  }
-  return readable(file, () => readFileSync(file)).toString("latin1");
+  return { problems, warnings };
 }
 
 /** A failed file operation as a `ScriptError` with the path, so it ends the run as an error of the input. */
@@ -175,8 +143,8 @@ export function buildScript(opts: BuildOptions): BuildResult {
     throw new ScriptError(`${templatePath}: not found; the .ini template sits next to the source.`);
 
   const template = readUtf8(templatePath);
-  const problems = checkIni(template, templatePath, "template", luaName);
-  if (problems.length) throw new ScriptError(problems.join("\n"));
+  const checked = checkIni(template, templatePath, luaName);
+  if (checked.problems.length) throw new ScriptError(checked.problems.join("\n"));
 
   const lua = readable(opts.source, () => readFileSync(opts.source));
   if (lua.length === 0) throw new ScriptError(`${opts.source}: is empty.`);
@@ -187,25 +155,26 @@ export function buildScript(opts: BuildOptions): BuildResult {
   if (sameFile(luaPath, opts.source)) {
     throw new ScriptError(`${luaPath} would overwrite the source: choose another --out folder.`);
   }
-  const warnings: string[] = [];
+  const warnings: string[] = [...checked.warnings];
   const syntax = (opts.syntaxCheck ?? luacCheck)(lua);
   if ("skipped" in syntax) warnings.push("No Lua compiler (luac) found: the syntax was not checked.");
   else if (!syntax.ok) throw new ScriptError(`syntax error: ${syntax.message.replace(/stdin:/g, `${opts.source}:`)}`);
 
-  const checksum = createHash("sha256").update(lua).update(readSalt(opts.env, opts.saltFile)).digest("hex");
+  if (!BUILD_ID_LINE.test(lua.toString("utf8"))) {
+    throw new ScriptError(`${opts.source}: no line \`local BUILD_ID = "..."\`; deploy could not tell which text runs.`);
+  }
+  const buildId = createHash("sha256").update(lua).digest("hex").slice(0, 8);
+  const built = Buffer.from(lua.toString("utf8").replace(BUILD_ID_LINE, `local BUILD_ID = "${buildId}"`), "utf8");
   const iniPath = join(opts.outDir, `${name}.ini`);
-  const ini = template.replace(/^checksum=.*$/m, `checksum=${checksum}`);
-  const artifact = checkIni(ini, iniPath, "artifact", luaName);
-  if (artifact.length) throw new ScriptError(artifact.join("\n"));
 
   mkdirSync(opts.outDir, { recursive: true });
-  writeFileSync(luaPath, lua);
-  writeFileSync(iniPath, ini);
+  writeFileSync(luaPath, built);
+  writeFileSync(iniPath, template);
   return {
     luaPath,
     iniPath,
-    checksum,
-    bytes: lua.length,
+    buildId,
+    bytes: built.length,
     warnings,
   };
 }

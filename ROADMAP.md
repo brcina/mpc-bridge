@@ -45,8 +45,7 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       Right after 008 (user, 2026-12-20)
 - [ ] [031 Load test: our changes do not disturb the MPC](specs/031-load-test/) · Phase: Idea (2026-12-12): repeated after
       changes to our script and after firmware updates; first run after 008 (user: writing notes matters more for daily use)
-- [ ] [032 Read the signing salt from the MPC with a command](specs/032-read-salt/) · Phase: Idea; probably obsolete with 3.11 (**Unverified Controller Scripts**, SDK 1.0), confirm on the device first (split off from 026,
-      2026-12-12): needed at the latest when a firmware changes the salt
+- [x] [032 Read the signing salt from the MPC with a command](specs/032-read-salt/) · Closed, replaced by 037 (2026-12-20): MPC 3.11 needs no signature (split off from 026, 2026-12-12)
 - [ ] [037 Scripts without signing, with a reload command](specs/037-scripts-without-signing/) · Phase: Build (2026-12-20): on 3.11 no salt and no signature; the script reloads itself (`script reload`, `deploy`) through `SetUserSetting`; replaces 032, and 005/025's signing
 - [ ] [033 Copy without samples](specs/033-copy-without-samples/) · Phase: Idea (2026-12-20): the copy of 007 holds all samples, which costs time and memory for large projects; research on a folder that stays or a link to the originals, after 007
 
@@ -73,7 +72,7 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       assistant. No spec yet; removed from 003 as out of scope for v1 (003/D8, D10, 2026-11-30).
 - [ ] Claude Desktop with the README config (absolute node path): connection and one question not tested yet.
       Moved out of v1.1 by the user (2026-12-11). (Device test of #3, 2026-11-30)
-- [ ] A script that is installed but not loaded (changed salt, no restart) costs every read 10 s; remembering that for a
+- [ ] A script that is installed but not loaded (not yet started, or the enhancement is off) costs every read 10 s; remembering that for a
       while would help (007 review)
 - [ ] Two processes writing the same local copy at once can leave the `.xpj` of one beside the metadata of the other
       (007 review)
@@ -202,10 +201,8 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
       WAV). One frame of difference at most; look when a length is checked to the sample.
 - [ ] SDK: the Lua `project.Load` takes a file path; whether it takes a `.mpcpattern`, `.mid` or `.xtk` like the file
       browser does is not documented (see "Write a part as a file"). Device check after the update to 3.11.
-- [ ] After the update to 3.11 (user): switch on **Unverified Controller Scripts** and run the script without a
-      `checksum`; then 005, 025 and 032 (signing, salt) are obsolete and the salt code, `script build` and
-      `~/.config/mpc-mate/salt` can go. Also check whether switching the enhancement off and on reloads the script
-      without a restart of the app. List of things to delete: after that test, with the user.
+- [x] After the update to 3.11: unsigned scripts load, switching the enhancement off and on reloads them; built in 037.
+      `~/.config/mpc-mate/salt` on the machine of the user is no longer read and can be deleted.
 - [ ] 007: every device error of the channel becomes `saving failed / ask again`, also lasting ones (`mkdir /nvme/mpc-mate`
       fails, the SSD is full, `stat` fails). Add the `stderr` to the message or a reason of its own. (AI review of 007,
       2026-12-20)

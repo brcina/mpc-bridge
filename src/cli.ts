@@ -5,7 +5,16 @@
 import { readFileSync } from "node:fs";
 import { Command, CommanderError, InvalidArgumentError, Option } from "commander";
 import { hostName, loadConfig } from "./config.ts";
-import { deployScript, readBuiltScript, removeScript, restartWithoutScript, restartWithScript } from "./deploy.ts";
+import {
+  copyScript,
+  deployScript,
+  readBuiltScript,
+  reloadProblem,
+  reloadScript,
+  removeScript,
+  restartWithoutScript,
+  restartWithScript,
+} from "./deploy.ts";
 import { FetchFailure, localError, type FetchError } from "./errors.ts";
 import { startMcpServer } from "./mcp.ts";
 import { takeBackClip, writeClip, type NoteInput } from "./write.ts";
@@ -143,6 +152,7 @@ function printView(io: Io, source: { line: string }, result: ViewResult): void {
   io.stdout(`${source.line}\n${result.text}\n`);
 }
 
+const RELOAD_OTHERS_NOTE = "A reload loads every unsigned script on the MPC again, not only this one.";
 const RESTART_NOTE = "Restarting closes the open project, so save first:";
 
 /** The command tree; a new one per run, since commander keeps parse state. */
@@ -258,38 +268,60 @@ function buildProgram(deps: Deps, io: Io): Command {
   const script = program.command("script").description("build, install and remove Lua device scripts for the MPC");
   script
     .command("build")
-    .description("sign a Lua script with the salt of your MPC; writes <name>.lua and <name>.ini")
-    .argument("<source.lua>", "the script; <name>.ini.in with checksum=PLACEHOLDER sits next to it")
-    .option("--out <folder>", "where the signed pair is written", "build")
-    .option("--salt-file <file>", "file with the salt (default: MPC_SALT, else the salt file in the config folder)")
-    .action(async (source: string, o: { out: string; saltFile?: string }) => {
-      const r = buildScript({
-        source,
-        outDir: o.out,
-        saltFile: o.saltFile,
-        env: deps.env,
-        syntaxCheck: deps.syntaxCheck,
-      });
+    .description("build a Lua script for the MPC; writes <name>.lua (with the identifier of its source) and <name>.ini")
+    .argument("<source.lua>", 'the script, with a line `local BUILD_ID = "dev"`; <name>.ini.in sits next to it')
+    .option("--out <folder>", "where the pair is written", "build")
+    .action(async (source: string, o: { out: string }) => {
+      const r = buildScript({ source, outDir: o.out, syntaxCheck: deps.syntaxCheck });
       r.warnings.forEach((w) => io.stderr(`${w}\n`));
-      io.stdout(`Built ${r.luaPath} (${r.bytes} bytes) and ${r.iniPath}\nchecksum ${r.checksum}\n`);
+      io.stdout(`Built ${r.luaPath} (${r.bytes} bytes) and ${r.iniPath}\nidentifier ${r.buildId}\n`);
     });
   script
     .command("deploy")
-    .description("copy a built script to the MPC; replaces the one installed before")
+    .description("copy a built script to the MPC and let the app load it again; replaces the one installed before")
     .argument("<name.lua>", "the .lua file that script build wrote, with its .ini next to it")
+    .option("--no-reload", "only copy; the running script stays as it is")
     .option("--restart", "restart the MPC app so that the script runs; closes the open project")
-    .action(async (file: string, o: { restart?: boolean }) => {
+    .action(async (file: string, o: { reload: boolean; restart?: boolean }) => {
       const built = readBuiltScript(file);
       const config = loadConfig(deps.env);
-      await deployScript(deps.run, config, built);
-      if (!o.restart) {
-        io.stdout(
-          `Copied ${built.name} to the MPC. It runs after the next start of the MPC app.\n${RESTART_NOTE} mpc-mate script deploy ${/^[\w./-]+$/.test(file) ? file : shellQuote(file)} --restart\n`,
-        );
+      const quoted = /^[\w./-]+$/.test(file) ? file : shellQuote(file);
+      if (o.restart) {
+        await copyScript(deps.run, config, built);
+        io.stdout(`Copied ${built.name} to the MPC. Restarting the MPC app ...\n`);
+        io.stdout(`Loaded: ${await restartWithScript(deps.run, config)}\n`);
         return;
       }
-      io.stdout(`Copied ${built.name} to the MPC. Restarting the MPC app ...\n`);
-      io.stdout(`Loaded: ${await restartWithScript(deps.run, config)}\n`);
+      const out = await deployScript(deps.run, config, built, { reload: o.reload });
+      io.stdout(`Copied ${built.name} to the MPC.\n`);
+      if (out.kind === "reloaded") {
+        io.stdout(`Script reloaded: [mpc-mate] script ${out.version} ready ${out.buildId}\n`);
+        if (out.others > 0) io.stdout(`${RELOAD_OTHERS_NOTE}\n`);
+      } else if (out.why === "no-reload") {
+        io.stdout("The running script is not changed. Load the new one with: mpc-mate script reload\n");
+      } else if (out.why === "not-installed") {
+        io.stdout(
+          `Installed for the first time. The app loads it at its next start: save the project, then ${`mpc-mate script deploy ${quoted} --restart`} (or switch Unverified Controller Scripts off and on in Preferences).\n`,
+        );
+      } else if (out.why === "not-running") {
+        io.stdout(
+          `The script on the MPC is not running. Check that Enable Enhancements and Unverified Controller Scripts are on, then switch Unverified Controller Scripts off and on in Preferences, or use ${`mpc-mate script deploy ${quoted} --restart`} (closes the open project).\n`,
+        );
+      } else if (out.why === "reload") {
+        io.stdout(`${reloadProblem(out.result)}\n`);
+      }
+    });
+  script
+    .command("reload")
+    .description("make the MPC app load the script files again; the open project stays open")
+    .addHelpText(
+      "after",
+      `\n${RELOAD_OTHERS_NOTE} It writes one setting, Enhancements.UnverifiedControllerScripts, off and on.`,
+    )
+    .action(async () => {
+      const r = await reloadScript(deps.run, loadConfig(deps.env));
+      io.stdout(`Script reloaded: [mpc-mate] script ${r.version} ready ${r.buildId}\n`);
+      if (r.others > 0) io.stdout(`${RELOAD_OTHERS_NOTE}\n`);
     });
   script
     .command("remove")
@@ -309,7 +341,7 @@ function buildProgram(deps: Deps, io: Io): Command {
       // also restarts when there was nothing to delete: a script removed before runs until the next start
       if (!o.restart) {
         io.stdout(
-          `${removed} It stops at the next start of the MPC app; a restart closes the open project, so save first.\n`,
+          `${removed} The running script keeps running until the app starts again but no longer answers (the channel sees no script); a restart closes the open project, so save first.\n`,
         );
         return;
       }

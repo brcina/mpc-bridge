@@ -3,12 +3,10 @@ samples/*
 !samples/.gitkeep
 .cache/
 
-# Local configuration (MPC IP etc.) and secrets, e.g. the script-signing salt (ADR 0005)
+# Local configuration (MPC IP etc.) and secrets
 .env
 .env.*
 *.local.json
-salt
-*.salt
 secrets/
 
 node_modules/

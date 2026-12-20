@@ -17,7 +17,7 @@ composition, arrangement, harmony and groove with you. It connects through the o
 CLI, so it works with any MCP-capable assistant.
 
 **Status:** v1 works: reading the open project, locally and over SSH, as CLI and MCP server; writing new clips through a
-small script on the MPC. Progress: [ROADMAP.md](ROADMAP.md). Tested with an MPC Live III on MPC OS 3.10.1.
+small script on the MPC. Progress: [ROADMAP.md](ROADMAP.md). Tested with an MPC Live III on MPC OS 3.10.1 (the script needs 3.11).
 
 ## Why this project exists
 
@@ -81,8 +81,7 @@ You need Node.js ≥ 24 and an MPC with developer mode on the same network as yo
 - What the tools return is sent to the provider of the AI assistant in use, as part of the conversation: the notes of
   the open song and all its names. Details: [docs/usage.md](docs/usage.md#what-the-assistant-gets).
 - Own songs (`samples/`, `.cache/`) stay local; only the test projects in `test/fixtures/` are in the repo.
-- The signing key of the scripts is read from your own MPC and never committed or published
-  ([ADR 0005](docs/adr/0005-signing-salt-stays-local.md)).
+- The script needs no signing key any more (MPC 3.11, [ADR 0011](docs/adr/0011-scripts-without-signature-reload-by-setting.md)).
 
 ## License
 
