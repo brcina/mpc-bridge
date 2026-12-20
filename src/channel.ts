@@ -6,7 +6,7 @@ import { ssh, shellQuote, type SshRunner } from "./ssh.ts";
 import type { WavInfo } from "./wav.ts";
 
 /** Of the protocol between the script and this tool. */
-export const PROTOCOL = 2;
+export const PROTOCOL = 3;
 /** First line of every script below, so that it can be told apart from the other calls. */
 export const CHANNEL_MARK = "# mpc-bridge channel";
 
@@ -56,7 +56,7 @@ const REFUSED: Record<string, NoCopy> = {
  * A lost connection sends no signal; the line written to stderr on every pause turns it into SIGPIPE, which is trapped,
  * since the shell of the MPC would otherwise die without the EXIT trap.
  */
-function channelScript(cmd: "ping" | "save", id: string, roots: ChannelRoots, after: string): string {
+function channelScript(cmd: string, id: string, roots: ChannelRoots, after: string, fields = ""): string {
   const q = shellQuote;
   return `${CHANNEL_MARK}
 main() {
@@ -75,8 +75,8 @@ main() {
   # the command, renamed into place so that the script never reads half of it
   before=$(stat -c %Y ${q(roots.currentProject)} 2>/dev/null)
   since=$(date +%s)
-  request='return { id = "${id}", cmd = "${cmd}", protocol = ${PROTOCOL} }'
-  echo "$request" > "$work/command.new" && mv "$work/command.new" "$work/command.lua" || return 1
+  request=${q(`return { id = "${id}", cmd = "${cmd}", protocol = ${PROTOCOL}${fields} }`)}
+  printf '%s\n' "$request" > "$work/command.new" && mv "$work/command.new" "$work/command.lua" || return 1
 
   # the last journal line of the script about this command ($1: taken or answer)
   said() {
@@ -84,7 +84,13 @@ main() {
   }
   end=$(($(date +%s) + ${roots.takeSeconds}))
   until [ -n "$(said taken)" ] || [ -n "$(said answer)" ]; do
-    [ "$(date +%s)" -lt $end ] || { echo NOANSWER; return 0; }
+    if [ "$(date +%s)" -ge $end ]; then
+      # give up: take the command away first, then look once more, so that it never runs after "nothing was changed"
+      rm -f "$work/command.lua"
+      sleep 2 # the script may have read it just before; its line reaches the journal a moment later
+      [ -n "$(said taken)" ] || [ -n "$(said answer)" ] || { echo NOANSWER; return 0; }
+      break
+    fi
     pause
   done
   end=$(($(date +%s) + ${roots.saveSeconds}))
@@ -178,4 +184,121 @@ export function parseCopy(out: Buffer): CopyResult {
   } catch {
     return failed("saving failed");
   }
+}
+
+/** What the script answered to a command that changes the MPC; the words are those of the script. */
+export type CommandAnswer =
+  | {
+      kind: "written";
+      column: number;
+      row: number;
+      notes: number;
+      events: number;
+      selection: "restored" | "moved";
+      name: "set" | "failed" | "none";
+      stepsBefore: number;
+      stepsAfter: number;
+    }
+  | { kind: "takenBack"; column: number; row: number }
+  /** The script did not do it: `reason` is its word (`occupied`, `playing`, …); `ours` when the slot is the one of its last write. */
+  | { kind: "refused"; reason: string; ours: boolean; rolledBack?: boolean }
+  /** The command did not get through; `late` when the script took it but did not answer in time (it may have run). */
+  | { kind: "failed"; reason: NoCopy | "late" };
+
+/** Why a script word stands for a state of the MPC, as the source line says it. */
+export const REFUSED_STATE: Record<string, NoCopy> = REFUSED;
+
+/** The words of a script answer as pairs `key=value`; a word without `=` is a key with an empty value. */
+function pairs(words: string[]): Map<string, string> {
+  return new Map(
+    words.map((w) => (w.includes("=") ? [w.slice(0, w.indexOf("=")), w.slice(w.indexOf("=") + 1)] : [w, ""])),
+  );
+}
+
+/** The answer line of the script, after `ANSWER `. An answer that is not understood is an outdated script. */
+export function parseCommandAnswer(text: string): CommandAnswer {
+  const [word = "", ...rest] = text.trim().split(/\s+/);
+  const kv = pairs(rest);
+  const slot = /^(\d+),(\d+)$/.exec(kv.get("slot") ?? "");
+  const outdated: CommandAnswer = { kind: "failed", reason: "script is outdated" };
+  if (word === "written" && slot) {
+    const steps = /^(\d+)-(\d+)$/.exec(kv.get("steps") ?? "");
+    const selection = kv.get("selection");
+    const name = kv.get("name");
+    if (!steps || (selection !== "restored" && selection !== "moved")) return outdated;
+    if (name !== "set" && name !== "failed" && name !== "none") return outdated;
+    return {
+      kind: "written",
+      column: Number(slot[1]),
+      row: Number(slot[2]),
+      notes: Number(kv.get("notes")),
+      events: Number(kv.get("events")),
+      selection,
+      name,
+      stepsBefore: Number(steps[1]),
+      stepsAfter: Number(steps[2]),
+    };
+  }
+  if (word === "taken-back" && slot) return { kind: "takenBack", column: Number(slot[1]), row: Number(slot[2]) };
+  if (word === "refused" && rest[0]) {
+    const reason = rest[0];
+    if (reason === "failed") return { kind: "refused", reason, ours: false, rolledBack: rest[1] === "rolled-back" };
+    return { kind: "refused", reason, ours: kv.get("ours") === "yes" };
+  }
+  return outdated;
+}
+
+/** Turns data into Lua text that a command file can hold: numbers, strings, lists and tables, nothing to call. */
+export function luaValue(v: unknown): string {
+  if (typeof v === "number") {
+    if (!Number.isFinite(v)) throw new Error("not a finite number");
+    return String(v);
+  }
+  if (typeof v === "boolean") return String(v);
+  if (typeof v === "string") {
+    // every byte that is not plain printable ASCII as \ddd (decimal, three digits), so no quote or line break gets through
+    const bytes = Buffer.from(v, "utf8");
+    let out = '"';
+    for (const b of bytes) {
+      if (b === 0x5c || b === 0x22) out += "\\" + String.fromCharCode(b);
+      else if (b >= 0x20 && b <= 0x7e) out += String.fromCharCode(b);
+      else out += "\\" + String(b).padStart(3, "0");
+    }
+    return out + '"';
+  }
+  if (Array.isArray(v)) return `{ ${v.map(luaValue).join(", ")} }`;
+  if (v && typeof v === "object") {
+    const parts = Object.entries(v as Record<string, unknown>)
+      .filter(([, x]) => x !== undefined)
+      .map(([k, x]) => {
+        if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(k)) throw new Error("not a name");
+        return `${k} = ${luaValue(x)}`;
+      });
+    return `{ ${parts.join(", ")} }`;
+  }
+  throw new Error("cannot be written as Lua");
+}
+
+/**
+ * Sends a command that changes the MPC and waits for the answer. `fields` are added to the command table. Nothing is
+ * repeated here: a command that was taken may have run, whatever the answer.
+ */
+export async function sendCommand(
+  run: SshRunner,
+  config: Config,
+  cmd: "write" | "takeback",
+  fields: Record<string, unknown>,
+  roots = CHANNEL_ROOTS,
+): Promise<CommandAnswer> {
+  const extra = Object.entries(fields)
+    .filter(([, x]) => x !== undefined)
+    .map(([k, x]) => `, ${k} = ${luaValue(x)}`)
+    .join("");
+  const script = channelScript(cmd, randomUUID(), roots, `  echo "ANSWER $answer"`, extra);
+  const out = (await ssh(run, config, ["sh", "-s"], script)).toString("utf8").trim();
+  const eol = out.indexOf(" ");
+  const word = eol < 0 ? out : out.slice(0, eol);
+  if (word === "ANSWER") return parseCommandAnswer(out.slice(eol + 1));
+  if (word === "TIMEOUT") return { kind: "failed", reason: "late" };
+  return { kind: "failed", reason: NO_ANSWER[word] ?? "script does not answer" };
 }

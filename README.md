@@ -91,7 +91,7 @@ In the configuration of Claude Desktop (and other MCP clients) the same as JSON:
 }
 ```
 
-The assistant gets three read-only tools for the project **open on the MPC**; each call asks the MPC (one short SSH call; for the open project the script saves a copy, which shows a short modal on the MPC and blocks its screen for about a second; for other projects a transfer only if the file changed) and starts with the source line. In the [read-only mode](#read-only-mode) it
+The assistant gets three read-only tools for the project **open on the MPC** and two that write ([below](#writing-clips)); each call asks the MPC (one short SSH call; for the open project the script saves a copy, which shows a short modal on the MPC and blocks its screen for about a second; for other projects a transfer only if the file changed) and starts with the source line. In the [read-only mode](#read-only-mode) it
 starts with a notice before that, and the assistant sees only what is saved:
 
 - `get_overview`: tempo, key (Pad Perform), sequences with locators and tracks, material scenes; no notes.
@@ -146,6 +146,8 @@ node src/cli.ts ping                                                     # does 
 node src/cli.ts overview [project|file.xpj]                              # sequences, locators, key, material
 node src/cli.ts sequence [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--pad a,b] [--steps 16|32]
 node src/cli.ts material [project|file.xpj] <scene> [--bars 3-4] [--track a,b] [--pad a,b] [--steps 16|32]   # clips of a scene
+node src/cli.ts write <notes.json> --track <name> --scene <n> [--bars <n> | --copy-of <track>:<scene>] [--name <text>]   # a new clip with notes (changes the MPC)
+node src/cli.ts take-back                                                # take the clip `write` made last back, if nothing else happened
 node src/cli.ts script build <source.lua> [--out folder] [--salt-file file]   # sign a Lua device script (no MPC needed)
 node src/cli.ts script deploy <build/name.lua> [--restart]                # copy a built script to the MPC
 node src/cli.ts script remove [--restart]                                # take it off the MPC again
@@ -195,6 +197,26 @@ does not answer or is outdated. Then there is **no content**, only the reason wi
 `No copy of the open project Berlin-35: MPC is playing.` An older state is never given as the current one. A copy
 younger than `copyMaxAgeSeconds` is used again, so several reads for one question save once; after the project is loaded
 again or the app has started again, older copies are not used.
+
+### Writing clips
+
+`write` makes a **new clip with notes** in an empty slot of the open project; the same as the MCP tool `write_clip`
+(the assistant offers it and writes only after you agree, [spec 008](specs/008-write-notes/requirements.md)). The notes
+are a JSON list `[{ "note": 60, "start": 0, "length": 1, "velocity": 100 }, …]`: note 0 to 127, start and length in
+quarter notes from the start of the clip, velocity 1 to 127. Rules in short:
+
+- Only into an **empty slot**, named by track (exact name) and scene (as the MPC shows it, from 1); an occupied slot is
+  refused and the free scenes are named. A clip of yours is never changed; a variation is `--copy-of`, a copy with the
+  notes added, under a name of its own.
+- Plugin tracks in 4/4 only so far; 1 to 16 bars. Every note starts and ends inside the clip.
+- Only while the MPC stands still (no playback, recording or dialog); every write takes a new copy first.
+- The selection on the MPC is put back afterwards; the view may switch.
+- `take-back` removes the last write in one step, but only when nothing else happened since (no Undo, no other change,
+  no restart of the app); otherwise undo it by hand on the MPC. It is best effort, see
+  [008/D15](specs/008-write-notes/requirements.md).
+- Not in the [read-only mode](#read-only-mode).
+
+The script on the MPC has to be the current one (protocol 3): build and deploy it again after an update of mpc-bridge.
 
 ### Read-only mode
 

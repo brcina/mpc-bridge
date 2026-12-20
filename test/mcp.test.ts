@@ -249,8 +249,16 @@ test("004/D6: stdio smoke test: initialize and tools/list, only protocol on stdo
     name: string;
     annotations: { readOnlyHint: boolean };
   }[];
-  assert.deepEqual(tools.map((t) => t.name).sort(), ["get_material", "get_overview", "get_sequence"]);
-  assert.ok(tools.every((t) => t.annotations.readOnlyHint === true));
+  assert.deepEqual(tools.map((t) => t.name).sort(), [
+    "get_material",
+    "get_overview",
+    "get_sequence",
+    "take_back_clip",
+    "write_clip",
+  ]);
+  // the tools that change the MPC are not marked read-only, so that a client can ask the user first (008/D16)
+  const writing = new Set(["write_clip", "take_back_clip"]);
+  assert.ok(tools.every((t) => t.annotations.readOnlyHint === !writing.has(t.name)));
   // a call that fails the schema (scene missing) is rejected before any handler, so no ssh runs
   const bad = messages.find((m) => m.id === 3)!;
   assert.ok(bad.error || bad.result?.isError === true, JSON.stringify(bad));
