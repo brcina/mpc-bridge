@@ -34,15 +34,20 @@ let memo: { key: string; project: Project } | undefined;
 const running = new WeakMap<Deps, { live: boolean; load: Promise<CurrentProject> }>();
 
 /**
- * The project open on the MPC; calls at the same time share one read, so the MPC saves once. `live` also asks what is in
- * front of the user: such a call joins a read that asks for it too, and waits for any other, to use its young copy.
+ * The project open on the MPC; calls at the same time share one read, so the MPC is asked once. `live` also asks what is
+ * in front of the user: such a call joins a read that asks for it too, and waits for any other, to use its copy (if it
+ * is one that may be used again).
  */
 export function loadCurrentProject(deps: Deps, { live = false } = {}): Promise<CurrentProject> {
   const current = running.get(deps);
   if (current) {
     if (current.live || !live) return current.load;
     const again = () => loadCurrentProject(deps, { live });
-    return current.load.then(again, again);
+    return current.load.then(again, (err: unknown) => {
+      // a refused copy says more when the state is asked too; anything else would only fail a second time
+      if (err instanceof FetchFailure && err.error.kind === "noCopy") return again();
+      throw err;
+    });
   }
   const load = readCurrentProject(deps, live).finally(() => running.delete(deps));
   running.set(deps, { live, load });

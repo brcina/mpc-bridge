@@ -93,12 +93,19 @@ const xpj = makeXpj(songData());
 
 /** A made-up MPC; `copy` and `state` are what the channel prints for the two commands. */
 function setup(
-  over: { copy?: Buffer; state?: Buffer | "offline" | "hangs"; script?: boolean } = {},
+  over: {
+    copy?: Buffer;
+    /** The answer when the state was not asked for. */
+    plain?: Buffer;
+    state?: Buffer | "offline" | "hangs";
+    script?: boolean;
+  } = {},
   config: object | null = null,
 ) {
   const world = {
     copy: Buffer.concat([liveStream(NOW), copyStream(xpj, NOW, 100)]),
     state: liveStream(NOW),
+    plain: copyStream(xpj, NOW, 100),
     script: true,
     ...over,
   };
@@ -111,7 +118,7 @@ function setup(
       if (script.startsWith(CHANNEL_MARK)) {
         const cmd = /cmd = "(\w+)"/.exec(script)![1]! + (script.includes("state = true") ? "+state" : "");
         commands.push(cmd);
-        if (cmd === "save") return ok(copyStream(xpj, NOW, 100)); // not asked for the state
+        if (cmd === "save") return ok(world.plain); // not asked for the state
         if (cmd.startsWith("save")) return ok(world.copy);
         if (world.state === "offline") return fail(255, "Connection reset");
         if (world.state === "hangs")
@@ -168,6 +175,23 @@ test("009/D4: calls at the same time: the overview has its line, the others do n
   const [, late] = await Promise.all([other.tools.get_sequence({}), other.tools.get_overview()]);
   assert.ok(textOf(late).startsWith(LIVE));
   assert.deepEqual(other.commands, ["save", "state"], "one save, its copy is used again");
+});
+
+test("009/D7: the overview waits for another read: refused, it still asks for the state; offline, it fails once", async () => {
+  const t = setup({
+    copy: Buffer.concat([liveStream(NOW), Buffer.from("ANSWER refused playing\n")]),
+    plain: Buffer.from("ANSWER refused playing\n"),
+  });
+  const [, overview] = await Promise.all([t.tools.get_sequence({}), t.tools.get_overview()]);
+  assert.ok(textOf(overview).endsWith(`\n${LIVE}`), textOf(overview));
+  assert.deepEqual(t.commands, ["save", "save+state"]);
+
+  let calls = 0;
+  const offline: Deps = { ...t.deps, run: async () => (calls++, fail(255, "Connection reset")) };
+  const tools = toolHandlers((options) => loadCurrentProject(offline, options), offline);
+  const results = await Promise.all([tools.get_sequence({}), tools.get_overview()]);
+  assert.ok(results.every((r) => r.isError && textOf(r).startsWith("Offline")));
+  assert.equal(calls, 1);
 });
 
 test("009/D7: a refused overview still says what is in front of the user", async () => {
