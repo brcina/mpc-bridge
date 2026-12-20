@@ -49,7 +49,8 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 
 - [ ] [009 Live state via Lua (v3)](specs/009-live-state/) · Phase: Idea; wish of the user (2026-12-12): read from the
       script what it can tell (selected clip and track, transport, mixer), from the project file only what it cannot
-      (notes, pad settings), so that fewer questions need a copy
+      (notes, pad settings), so that fewer questions need a copy; finding F6 (2026-12-20): the whole selection on the device, not only clip and track.
+      After 008 (user, 2026-12-20)
 - [ ] [029 Read notes from the running app, without the project file](specs/029-read-notes-from-app/) · Phase: Idea,
       set aside by the user (2026-12-12): possible with the community addin MPC Clip Bridge; probably not needed,
       006 found a way to save a copy. The user sees the copy of 007 as a detour for lack of a better way (2026-12-12):
