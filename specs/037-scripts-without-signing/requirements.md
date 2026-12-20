@@ -93,6 +93,8 @@ Script reloaded: [mpc-mate] script 4 ready
 - [ ] the script writes only the one key with `0` and `1` (test in `test/lua`)
 - [ ] `OnUnload` stops the timer (already on `chore/script-unload`)
 - [ ] the README and `docs/script.md` describe the 3.11 setup (enhancements, ports) and no salt
+- [ ] `docs/lua-api/README.md` is updated (the note at its top is removed): no "Akai does not document it", no checksum,
+      reload instead of "only at start", ports for `OnLoad`; `reference.md` regenerated with `mpc.filesystem`
 - [ ] Q2 settled by a device test with a project open
 
 ## Outcome

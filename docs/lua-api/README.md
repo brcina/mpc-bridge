@@ -1,5 +1,13 @@
 # Lua scripts on the MPC: what is known
 
+> [!NOTE]
+> This page was written for MPC 3.10.1.12. Since MPC 3.11 the official
+> [SDK](https://github.com/inmusic-software/mpc-sdk) documents the interface. Out of date here: that Akai does not
+> document it, the checksum in the `.ini` (not needed with "Unverified Controller Scripts"), and that scripts are read
+> only at the start of the app (switching the setting off and on reloads them, if the `.ini` lists ports). Checked on
+> 3.11.0.12 and written down in [spec 037](../../specs/037-scripts-without-signing/requirements.md); this page is
+> updated when that spec is built.
+
 MPC 3.10 runs Lua scripts that are meant for MIDI controllers. Akai does not document the interface. This folder
 collects what is known about it:
 
