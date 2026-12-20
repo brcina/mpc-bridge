@@ -11,7 +11,7 @@ assistant go through it together. Nothing is ticked or written here; the result 
    the project is not saved afterwards.
 2. The assistant builds the script (protocol 3) and installs it with `script deploy`, then restarts the MPC app. That
    closes the open project, so make the project after the restart.
-3. `mpc-bridge ping` answers "script version 3".
+3. `mpc-mate ping` answers "script version 3".
 4. The matrix is empty. Select the track `Lead 2` without a clip (as after loading a project).
 
 Throughout: the assistant looks at the copy of the project after every step (read only) and says what it found.
@@ -19,7 +19,7 @@ Throughout: the assistant looks at the copy of the project after every step (rea
 ## Test 1: a new clip in an empty slot (D2, D4, D8, D9, D10, D11, D13)
 
 1. The assistant writes a part of 8 notes with different note numbers, lengths and velocities into `Lead`, scene 1,
-   2 bars (`mpc-bridge write`).
+   2 bars (`mpc-mate write`).
 2. You look at the MPC. Play the clip.
 
 You should see:
@@ -71,7 +71,7 @@ the reason it got.
 
 ## Test 5: taking back (D15)
 
-1. Write a part into `Lead`, scene 5. Then at once `mpc-bridge take-back`.
+1. Write a part into `Lead`, scene 5. Then at once `mpc-mate take-back`.
 2. Write a part into `Lead`, scene 5 again. Press **Undo once** on the MPC (the last note goes). Then `take-back`.
 3. Write a part into `Lead`, scene 6. Then make a change of your own (move a pad volume or add a note by hand). Then
    `take-back`.

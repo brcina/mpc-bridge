@@ -29,11 +29,11 @@ export function hostName(host: string): string {
 }
 
 export function configFile(env: Env): string {
-  return join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "mpc-bridge", "config.json");
+  return join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "mpc-mate", "config.json");
 }
 
 export function cacheDir(env: Env): string {
-  return join(env.XDG_CACHE_HOME || join(homedir(), ".cache"), "mpc-bridge");
+  return join(env.XDG_CACHE_HOME || join(homedir(), ".cache"), "mpc-mate");
 }
 
 export function loadConfig(env: Env): Config {

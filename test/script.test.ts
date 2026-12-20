@@ -24,7 +24,7 @@ const ok: SyntaxCheck = () => ({ ok: true });
 const sum = (lua: string, salt = SALT) => createHash("sha256").update(lua).update(salt).digest("hex");
 
 function folder(lua = LUA, ini = INI): { dir: string; source: string; out: string } {
-  const dir = mkdtempSync(join(tmpdir(), "mpc-bridge-script-"));
+  const dir = mkdtempSync(join(tmpdir(), "mpc-mate-script-"));
   const source = join(dir, "hello.lua");
   writeFileSync(source, lua);
   writeFileSync(join(dir, "hello.ini.in"), ini);
@@ -32,7 +32,7 @@ function folder(lua = LUA, ini = INI): { dir: string; source: string; out: strin
 }
 
 function saltFile(content = SALT, mode = 0o600): string {
-  const file = join(mkdtempSync(join(tmpdir(), "mpc-bridge-salt-")), "salt");
+  const file = join(mkdtempSync(join(tmpdir(), "mpc-mate-salt-")), "salt");
   writeFileSync(file, content);
   chmodSync(file, mode);
   return file;
@@ -98,7 +98,7 @@ test("025/D5: salt: from a file, from MPC_SALT, the flag first, a trailing newli
   assert.equal(readSalt({ MPC_SALT: SALT }).toString(), SALT);
   assert.equal(readSalt({ MPC_SALT: "x".repeat(36) }, saltFile()).toString(), SALT);
   const env = tempEnv();
-  const home = join(env.XDG_CONFIG_HOME!, "mpc-bridge");
+  const home = join(env.XDG_CONFIG_HOME!, "mpc-mate");
   mkdirSync(home, { recursive: true });
   writeFileSync(join(home, "salt"), SALT, { mode: 0o600 });
   assert.equal(readSalt(env).toString(), SALT);
@@ -265,7 +265,7 @@ test("025/D2: build: a syntax error names the source file, and luac sees the byt
 
 test("025/D5: salt: MPC_SALT beats the config folder, an empty MPC_SALT counts as unset, a missing flag file is a ScriptError", () => {
   const env = tempEnv({ MPC_SALT: "y".repeat(36) });
-  const home = join(env.XDG_CONFIG_HOME!, "mpc-bridge");
+  const home = join(env.XDG_CONFIG_HOME!, "mpc-mate");
   mkdirSync(home, { recursive: true });
   writeFileSync(join(home, "salt"), SALT, { mode: 0o600 });
   assert.equal(readSalt(env).toString(), "y".repeat(36));
@@ -315,7 +315,7 @@ test("025/D4: ini check: an unknown key with digits is named as such; 025/D5: a 
     checkIni(INI.replace("device=", "dev2="), "t.ini", "template", "hello.lua")[0] ?? "",
     /unknown key "dev2"/,
   );
-  throwsScript(() => readSalt({}, mkdtempSync(join(tmpdir(), "mpc-bridge-salt-"))), /is not a file/);
+  throwsScript(() => readSalt({}, mkdtempSync(join(tmpdir(), "mpc-mate-salt-"))), /is not a file/);
 });
 
 async function cli(args: string[], env: Record<string, string | undefined>, syntaxCheck: SyntaxCheck = ok) {

@@ -207,7 +207,7 @@ Calls `HandleTimer` of the device table again and again. The only trigger that w
 
 Tested:
 
-- `Start(1000)`: `HandleTimer` runs once a second, without a MIDI device. _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-11)_
+- `Start(1000)`: `HandleTimer` runs once a second, without a MIDI device. _(mpc-mate 006, MPC Live III, 3.10.1.12, 2026-12-11)_
 
 ### `dev.mappings.script`
 
@@ -548,7 +548,7 @@ Tested:
 - `CopyRow`: In use in a script. _(open-mpc C16, MPC Live II, 3.10.1)_
 - ⚠️ **Differs:** `TriggerClip(1, 0)`: Returned `true` and switched the track to its arrangement: row 0 is not a clip. _(open-mpc FINDINGS 40, MPC Live III, 3.10.1.12)_
 - ⚠️ **Differs:** `GetColumns`: Missed an added track once; not a reliable number of tracks. _(open-mpc FINDINGS 38, MPC Live III, 3.10.1.12)_
-- `CreateClip(3, 3)`: Clip of four bars in the empty, selected slot. _(mpc-bridge 007, MPC Live III, 3.10.1.12, 2026-12-12)_
+- `CreateClip(3, 3)`: Clip of four bars in the empty, selected slot. _(mpc-mate 007, MPC Live III, 3.10.1.12, 2026-12-12)_
 
 ### `mpc.clipMatrix.selectedClip.events`
 
@@ -586,10 +586,10 @@ Events of the selected clip. Positions and lengths are in pulses, 960 per quarte
 
 Tested:
 
-- `GetSize()`: Number of events of a clip with notes; `events.GetSize()` and `events:GetSize()` both work. _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-11)_
-- `GetAudioEventAtTime(0)`: Empty text in a clip with notes. _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-11)_
+- `GetSize()`: Number of events of a clip with notes; `events.GetSize()` and `events:GetSize()` both work. _(mpc-mate 006, MPC Live III, 3.10.1.12, 2026-12-11)_
+- `GetAudioEventAtTime(0)`: Empty text in a clip with notes. _(mpc-mate 006, MPC Live III, 3.10.1.12, 2026-12-11)_
 - `CreateNoteEvent(note, pulse, velocity / 127, 120, 100)`: Adds the note to the selected clip. According to a comment in the script a number comes back when there is no clip. _(open-mpc force-link, MPC Live III, 3.10.1.8)_
-- `CreateNoteEvent(60, 0, 0.25, 240, 100)`: Adds the note; velocity is 0 to 1 and probability 100 is stored as 100. Every note is an undo step of its own. _(mpc-bridge 007, MPC Live III, 3.10.1.12, 2026-12-12)_
+- `CreateNoteEvent(60, 0, 0.25, 240, 100)`: Adds the note; velocity is 0 to 1 and probability 100 is stored as 100. Every note is an undo step of its own. _(mpc-mate 007, MPC Live III, 3.10.1.12, 2026-12-12)_
 - `DeleteEvent`: In use with the string that `CreateNoteEvent` returned. _(open-mpc force-link, MPC Live III, 3.10.1.8)_
 
 ### `mpc.masterClipMatrix`
@@ -885,7 +885,7 @@ Buttons: `acvfStrip`, `acvmMix`, `acvmMute`, `arp`, `arpLatch`, `arrange`, `bank
 
 Tested:
 
-- `save.Press()`: Opens the save dialog. Only confirming it writes, over the open project. _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-11)_
+- `save.Press()`: Opens the save dialog. Only confirming it writes, over the open project. _(mpc-mate 006, MPC Live III, 3.10.1.12, 2026-12-11)_
 
 ## Akai Force
 
@@ -972,12 +972,12 @@ Buttons: `arp`, `assignA`, `assignB`, `clip`, `clipStop`, `copy`, `cursorDown`, 
 
 Tested:
 
-- `Save()`: Returns `false`, writes nothing. _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-11)_
-- `Save("/nvme/MPC Documents/Projects/x.xpj")`: `true` after 1.3 s (30 MB of samples). Writes the unsaved state, leaves the open project alone, overwrites an existing file without asking; the samples are copied the first time only. _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-12)_
-- `Save("/tmp/x.xpj")`: `true` after 0.9 s (47 MB of samples): the memory of the MPC works as a place too. Also saves a project that was never saved. _(mpc-bridge 007, MPC Live III, 3.10.1.12, 2026-12-12)_
-- `Save("/tmp/x.xpj")`: Leaves the undo history and the unsaved mark of the open project alone and does not write `CurrentProject`. _(mpc-bridge 007, MPC Live III, 3.10.1.12, 2026-12-12)_
+- `Save()`: Returns `false`, writes nothing. _(mpc-mate 006, MPC Live III, 3.10.1.12, 2026-12-11)_
+- `Save("/nvme/MPC Documents/Projects/x.xpj")`: `true` after 1.3 s (30 MB of samples). Writes the unsaved state, leaves the open project alone, overwrites an existing file without asking; the samples are copied the first time only. _(mpc-mate 006, MPC Live III, 3.10.1.12, 2026-12-12)_
+- `Save("/tmp/x.xpj")`: `true` after 0.9 s (47 MB of samples): the memory of the MPC works as a place too. Also saves a project that was never saved. _(mpc-mate 007, MPC Live III, 3.10.1.12, 2026-12-12)_
+- `Save("/tmp/x.xpj")`: Leaves the undo history and the unsaved mark of the open project alone and does not write `CurrentProject`. _(mpc-mate 007, MPC Live III, 3.10.1.12, 2026-12-12)_
 - `GlobalAutomationFilterType`: Can be written. _(open-mpc C15, MPC Live II, 3.10.1)_
-- `BPM.value`: The tempo of the sequence as long as the master tempo is off. _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-12)_
+- `BPM.value`: The tempo of the sequence as long as the master tempo is off. _(mpc-mate 006, MPC Live III, 3.10.1.12, 2026-12-12)_
 
 ### `mpc.engine`
 
@@ -1000,7 +1000,7 @@ Tested:
 
 Tested:
 
-- `CurrentPopup.value`: `No Popup` without a dialog, also `New Project` (no project open), `Progress`, `Mode Select` (the menu), `Save`, `Track Settings`, `MPC Question` (after a crash). _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-12)_
+- `CurrentPopup.value`: `No Popup` without a dialog, also `New Project` (no project open), `Progress`, `Mode Select` (the menu), `Save`, `Track Settings`, `MPC Question` (after a crash). _(mpc-mate 006, MPC Live III, 3.10.1.12, 2026-12-12)_
 - `RequestModeChange`: Takes names like `Clip Editor`, `List Edit`; they differ by firmware. _(open-mpc C11, Akai Force, 3.10.1.12)_
 
 ### `mpc.ui`
@@ -1079,8 +1079,8 @@ Renders **audio**, no MIDI. Relative paths start in the folder of the script. Th
 
 Tested:
 
-- 💥 **Crash:** `ExportSequence()`: App crashes; `pcall` does not catch it. Twice. _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-11)_
-- 💥 **Crash:** `ExportSong("x.wav", 0, {})`: App crashes: a table is not accepted as settings. _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-12)_
+- 💥 **Crash:** `ExportSequence()`: App crashes; `pcall` does not catch it. Twice. _(mpc-mate 006, MPC Live III, 3.10.1.12, 2026-12-11)_
+- 💥 **Crash:** `ExportSong("x.wav", 0, {})`: App crashes: a table is not accepted as settings. _(mpc-mate 006, MPC Live III, 3.10.1.12, 2026-12-12)_
 
 ### `mpc.samples`
 

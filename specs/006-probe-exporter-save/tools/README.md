@@ -1,7 +1,7 @@
 # Trial scripts of 006
 
 Lua scripts that ran on the MPC to answer the questions of [006](../requirements.md). Trial code: not part of
-`mpc-bridge`, not covered by `npm test`. Kept because later specs start from them.
+`mpc-mate`, not covered by `npm test`. Kept because later specs start from them.
 
 | Folder  | What it does                                                                                                       | Kept for                                                   |
 | ------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
@@ -24,9 +24,9 @@ lua5.4 test.lua
 node src/cli.ts script build specs/006-probe-exporter-save/tools/save/probe.lua --out build
 
 # 3. Copy it to the MPC and restart the app
-ssh root@<MPC-IP> 'mkdir "/nvme/MPC Documents/Devices/mpc-bridge-probe"'
+ssh root@<MPC-IP> 'mkdir "/nvme/MPC Documents/Devices/mpc-mate-probe"'
 for f in probe.lua probe.ini; do
-  ssh root@<MPC-IP> "cat > '/nvme/MPC Documents/Devices/mpc-bridge-probe/$f'" < build/$f
+  ssh root@<MPC-IP> "cat > '/nvme/MPC Documents/Devices/mpc-mate-probe/$f'" < build/$f
 done
 ssh root@<MPC-IP> systemctl restart acvs
 
@@ -34,5 +34,5 @@ ssh root@<MPC-IP> systemctl restart acvs
 ssh root@<MPC-IP> 'journalctl -u acvs --no-pager' | grep -F '[probe5]'
 
 # 5. Remove it and restart the app again
-ssh root@<MPC-IP> 'rm -r "/nvme/MPC Documents/Devices/mpc-bridge-probe" && systemctl restart acvs'
+ssh root@<MPC-IP> 'rm -r "/nvme/MPC Documents/Devices/mpc-mate-probe" && systemctl restart acvs'
 ```

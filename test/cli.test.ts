@@ -57,7 +57,7 @@ test("003/D9: fetch prints only the path on stdout and the source line on stderr
   const r = await cli(["fetch"], online(b35.path).run);
   assert.equal(r.code, 0);
   assert.equal(r.stdout.trim().split("\n").length, 1);
-  assert.match(r.stdout, /mpc-bridge\/drive-[0-9a-f]{8}\/Berlin-35\.xpj\n$/);
+  assert.match(r.stdout, /mpc-mate\/drive-[0-9a-f]{8}\/Berlin-35\.xpj\n$/);
   assert.match(r.stderr, /^READ-ONLY MODE: [^\n]*\nSource: MPC · Berlin-35 · /);
   const again = await cli(["overview", r.stdout.trim()], offline().run, r.env);
   assert.equal(again.code, 0);
@@ -121,7 +121,7 @@ test("020/D5: a local file that cannot be read or written exits 5 with one line"
   assert.match(cache.stderr, /^Local error: .+: a part of the path is a file, not a folder\n$/);
 
   // a local .xpj without read permission is no invalid .xpj
-  const dir = mkdtempSync(join(tmpdir(), "mpc-bridge-020-"));
+  const dir = mkdtempSync(join(tmpdir(), "mpc-mate-020-"));
   const locked = join(dir, "Locked.xpj");
   writeFileSync(locked, project);
   chmodSync(locked, 0o000);
@@ -162,7 +162,7 @@ test("003/D3: no open project", async () => {
   assert.equal(r.stdout, "");
   assert.equal(
     r.stderr,
-    "No open project detected (new and not saved yet?).\nName a project: mpc-bridge overview <name> · all projects: mpc-bridge list\n",
+    "No open project detected (new and not saved yet?).\nName a project: mpc-mate overview <name> · all projects: mpc-mate list\n",
   );
 });
 
@@ -176,7 +176,7 @@ test("003/D14: not found, with similar names suggested", async () => {
   const mpc = online("");
   assert.equal(
     (await cli(["overview", "x"], mpc.run)).stderr,
-    'Project "x" not found. mpc-bridge list shows all projects.\n',
+    'Project "x" not found. mpc-mate list shows all projects.\n',
   );
   const partial = await cli(["overview", "berlin"], mpc.run);
   assert.equal(partial.code, 1);
@@ -266,7 +266,7 @@ test("003/D9: -h and --help print the usage, exit 0", async () => {
 test("003/D9: the fetch argument is a project name, even if it ends in .xpj", async () => {
   const r = await cli(["fetch", "Berlin-35.xpj"], online("").run);
   assert.equal(r.code, 1);
-  assert.equal(r.stderr, 'Project "Berlin-35.xpj" not found. mpc-bridge list shows all projects.\n');
+  assert.equal(r.stderr, 'Project "Berlin-35.xpj" not found. mpc-mate list shows all projects.\n');
 });
 
 test("003/D16: SSH failure messages and exit codes", async () => {
@@ -386,7 +386,7 @@ test("016/D10, AC5, AC11: --pad and material --bars give the views' text; --pad 
 });
 
 test("017/D4: a project file copied alone (as fetch does) says why lengths are missing; with its WAV folder lengths show", async () => {
-  const base = mkdtempSync(join(tmpdir(), "mpc-bridge-017-"));
+  const base = mkdtempSync(join(tmpdir(), "mpc-mate-017-"));
   const copy = join(base, "Berlin-34.xpj");
   copyFileSync(fixture("Berlin-34"), copy);
   const args = ["sequence", copy, "--bars", "8", "--track", "TrapSoul", "--pad", "A16"];

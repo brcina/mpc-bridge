@@ -38,7 +38,7 @@ printf 'CURRENT\t%s\n' "$v"
 written=$(stat -c %Y ${q(roots.currentProject)} 2>/dev/null)
 clock=$(date +%s)
 installed=0
-[ -f ${q(`${roots.nvme}/MPC Documents/Devices/mpc-bridge/mpcbridge.lua`)} ] && installed=1
+[ -f ${q(`${roots.nvme}/MPC Documents/Devices/mpc-mate/mpcmate.lua`)} ] && installed=1
 app=$(systemctl show acvs -p InvocationID --value 2>/dev/null)
 printf 'STATE\t%s\t%s\t%s\t%s\n' "$written" "$clock" "$installed" "$app"
 

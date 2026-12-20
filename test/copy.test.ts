@@ -213,7 +213,7 @@ test("007/D14: with readOnly a project that was never saved is the message of 00
 test("007/D14: the mode is read on every call, so switching needs no restart", async () => {
   const t = setup({}, { readOnly: true });
   assert.match(await t.line(), /^READ-ONLY MODE/);
-  writeFileSync(join(t.deps.env.XDG_CONFIG_HOME!, "mpc-bridge", "config.json"), JSON.stringify({ readOnly: false }));
+  writeFileSync(join(t.deps.env.XDG_CONFIG_HOME!, "mpc-mate", "config.json"), JSON.stringify({ readOnly: false }));
   assert.equal(await t.line(), "Source: MPC · Berlin-35 · copy of 14:02 (just now) · drive 1");
   assert.equal(t.saves.length, 1);
 });
@@ -226,7 +226,7 @@ test("007/D6, D14: the message names the reason, what helps and the switch, for 
   assert.equal(code, 1);
   assert.equal(
     err,
-    'No copy of the open project Berlin-35: MPC is playing.\nStop playback and ask again, or read the saved file: set "readOnly": true in ~/.config/mpc-bridge/config.json.\n',
+    'No copy of the open project Berlin-35: MPC is playing.\nStop playback and ask again, or read the saved file: set "readOnly": true in ~/.config/mpc-mate/config.json.\n',
   );
   assert.match(
     describeError({ kind: "noCopy", reason: "MPC is playing", name: "Berlin-35" }, "mcp").message,

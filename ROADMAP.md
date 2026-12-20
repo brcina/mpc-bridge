@@ -45,7 +45,7 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       Right after 008 (user, 2026-12-20)
 - [ ] [031 Load test: our changes do not disturb the MPC](specs/031-load-test/) · Phase: Idea (2026-12-12): repeated after
       changes to our script and after firmware updates; first run after 008 (user: writing notes matters more for daily use)
-- [ ] [032 Read the signing salt from the MPC with a command](specs/032-read-salt/) · Phase: Idea (split off from 026,
+- [ ] [032 Read the signing salt from the MPC with a command](specs/032-read-salt/) · Phase: Idea; probably obsolete with 3.11 (**Unverified Controller Scripts**, SDK 1.0), confirm on the device first (split off from 026,
       2026-12-12): needed at the latest when a firmware changes the salt
 - [ ] [033 Copy without samples](specs/033-copy-without-samples/) · Phase: Idea (2026-12-20): the copy of 007 holds all samples, which costs time and memory for large projects; research on a folder that stays or a link to the originals, after 007
 
@@ -59,7 +59,7 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       set aside by the user (2026-12-12): possible with the community addin MPC Clip Bridge; probably not needed,
       006 found a way to save a copy. The user sees the copy of 007 as a detour for lack of a better way (2026-12-12):
       look again when one turns up
-- [ ] [030 Own list of Lua names, as an exchangeable input of the extraction](specs/030-own-list-of-lua-names/) · Phase:
+- [ ] [030 Own list of Lua names, as an exchangeable input of the extraction](specs/030-own-list-of-lua-names/) · Phase: probably obsolete, the official SDK lists the names of 3.11 (2026-12-20);
       Idea, some day (2026-12-12): `extract.py` (028) reads a names file instead of the community page, and a script of
       ours can make that file on the MPC; worth it with the next firmware
 - [ ] [010 Mixdown analysis (v4)](specs/010-mixdown-analysis/) · Phase: Idea
@@ -144,7 +144,8 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
       semitone is assumed. Velocity not recorded yet; the other types not tried. Then a spec to read the values (pitch
       for keygroup notes, length for tuned drum hits). (Device session 022, 2026-12-11)
 - [ ] Chop slices on the device: see "Unsorted" (021, test 6 of 022 postponed).
-- [ ] The scale bug reported to Akai by the user (text in the conversation of 2026-12-11); a fixed firmware would make
+- [ ] (SDK 2026-12-20: the WAV key chunk `atem` cannot store the same seven scales either and writes `Chromatic`; so it
+      looks like a limit of the MPC, not a random fault. Not said for the project's Pad Perform.) The scale bug reported to Akai by the user (text in the conversation of 2026-12-11); a fixed firmware would make
       "Chromatic" in the file mean Chromatic again.
 
 **Dropped**
@@ -170,12 +171,27 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
       invalid input (`invalid("...")`), `render.ts` and others have theirs. Gather them in one place (for the texts with
       parameters a module of functions, as `messages.ts`, keeps the types checked; a `.json` or `.properties` file would
       only pay if a second language comes). Found in the difit review of 008, user (2026-12-20).
-- [ ] The official SDK ([refs/mpc-sdk](../refs/mpc-sdk), MPC 3.11, created 2026-11-24) documents the Lua API
-      (`features/code/midi-controller-scripts/docs/api-reference.md`) and the project format (`features/formats/projects`,
-      `programs`). Compare with [docs/lua-api](docs/lua-api/reference.md) and [docs/xpj-format.md](docs/xpj-format.md):
-      what is new, what disagrees, what we marked "seen, program" that the SDK confirms; note that our device runs
-      3.10.1.12. The Akai release notes page gives no text to a fetch; the user can paste it.
-- [ ] 007: every device error of the channel becomes `saving failed / ask again`, also lasting ones (`mkdir /nvme/mpc-bridge`
+- [x] The official SDK ([refs/mpc-sdk](../refs/mpc-sdk), MPC 3.11) compared with [docs/lua-api](docs/lua-api/reference.md) and
+      [docs/xpj-format.md](docs/xpj-format.md) (2026-12-20): the Lua API agrees (new there: `mpc.filesystem` with
+      `Write`, `Read`, `Delete`, `FileSizeMB`, and `mpc.tui.Open`); `xpj-format.md` corrected (`LoopMode` 2 is ping-pong, 3
+      reverse; program types 7 Send and 10 Input; song items; MIDI automation ids; modifier names). The SDK has **no
+      function that reads events**; a request went to inMusic (see 029). Open from the comparison are the entries below
+      marked "SDK".
+- [ ] SDK: a clip carries its own `timeSignatureList` (clip version 3); we read only the sequence's time signature.
+      Check on the projects whether a clip has its own and whether the bar numbers are then wrong.
+- [ ] SDK: show MIDI automation (ids 0 to 127 are CC numbers, 128 pitch bend, 129 channel pressure, 130 program change,
+      131 poly aftertouch) instead of only counting it; the other ids stay unknown.
+- [ ] SDK: while the MPC saves, the old project is moved to a hidden `.MPC_tmp_backups` next to it; `find` in
+      `src/device.ts` descends into it and could list that copy as a project. Check what `list` shows during a save.
+- [ ] SDK: `sliceInfo.End` is "exclusive" there, we count the last frame (`End` − `Start` + 1, spec 017, measured on a
+      WAV). One frame of difference at most; look when a length is checked to the sample.
+- [ ] SDK: the Lua `project.Load` takes a file path; whether it takes a `.mpcpattern`, `.mid` or `.xtk` like the file
+      browser does is not documented (see "Write a part as a file"). Device check after the update to 3.11.
+- [ ] After the update to 3.11 (user): switch on **Unverified Controller Scripts** and run the script without a
+      `checksum`; then 005, 025 and 032 (signing, salt) are obsolete and the salt code, `script build` and
+      `~/.config/mpc-mate/salt` can go. Also check whether switching the enhancement off and on reloads the script
+      without a restart of the app. List of things to delete: after that test, with the user.
+- [ ] 007: every device error of the channel becomes `saving failed / ask again`, also lasting ones (`mkdir /nvme/mpc-mate`
       fails, the SSD is full, `stat` fails). Add the `stderr` to the message or a reason of its own. (AI review of 007,
       2026-12-20)
 - [ ] 007: no check of free room on `/nvme` before the copy (up to 470 MB there, next to the user's MPC Documents).
@@ -186,13 +202,12 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 - [ ] Write a part as a file instead of note by note: `LoadTrack` and `LoadSequence` of the Lua API load `.xtk` and `.sxq`
       files, and the app also knows `.mid` and `.mpcpattern`. Could take one undo step, or change notes that are already
       there. Nothing tried. Look at it when 007 and 008 run, as an improvement. (User, 2026-12-12)
+      Update 2026-12-20 (SDK): `.mpcpattern` is documented (JSON, notes with probability, ratchet, modifiers, CC, pitch bend,
+      960 pulses per quarter, loading replaces all events of the current clip in one undo step), and 3.11 adds
+      `mpc.filesystem.Write`, so the script could write the file itself. Open: does `project.Load` take it.
 - [ ] Two tracks with the same name: which one do the functions of `mpc.tracks` reach, which want a name? Unknown.
       Device check the next time a script is installed anyway: two tracks of one name, read and set the colour by name.
       (User review of 028, 2026-12-12)
-- [ ] Rename the repo: the name `mpc-bridge` is already used by others and easy to confuse with them. Find a new one,
-      then change the GitHub repo, the command, the package, the config and cache folders (`~/.config/mpc-bridge`,
-      `~/.cache/mpc-bridge`), the MCP entry and the docs in one go. Best before anything is offered to the community
-      (028/D6). (User, 2026-12-12)
 - [ ] The assistant takes the estimate D# minor as the song's key and calls a scene with an unread tag by the scale
       in its name (024 conversation tests, before and after). Ideas: an overview line for an unread scene tag, and a
       stronger "Chromatic: one of seven scales" wording. (2026-12-11)
@@ -255,6 +270,8 @@ not, and how to check. An entry leaves the list with a finding (→ Follow-ups o
 
 ## Done
 
+- [x] Rename to `mpc-mate` (2026-12-20, branch `chore/rename-mpc-mate`): `mpc-bridge` was used by others; command, package, config
+      and cache folders, script, MCP entry and docs. The GitHub repo is renamed by the user.
 - [x] [024 Assistant interface](specs/024-assistant-interface/) (2026-12-11, PR #16): per-tool sentences in the tool
       descriptions, `docs/assistant-interface.md` generated by `npm run docs`, note format and grid symbols once per
       result, scale notes in key lines, unreadable tag names the form, Note Off and tuned length spelled out;

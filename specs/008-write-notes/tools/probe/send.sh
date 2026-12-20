@@ -5,7 +5,7 @@ set -euo pipefail
 [ $# -ge 2 ] || { sed -n '2,3p' "$0"; exit 2; }
 id=$(date +%s%N)
 # Written next to it and renamed, so the script never sees half a file; removed after the answer
-ssh "$1" "mkdir -p /tmp/mpc-bridge && cd /tmp/mpc-bridge && cat > command.new && mv command.new command.lua
+ssh "$1" "mkdir -p /tmp/mpc-mate && cd /tmp/mpc-mate && cat > command.new && mv command.new command.lua
 i=0
 while [ \$i -lt ${3:-10} ]; do
   line=\$(journalctl -u acvs --no-pager -n 400 | grep -F '[probe8] answer $id ') && break

@@ -23,17 +23,17 @@ artifact for `<name>.lua`. The signature itself cannot be checked without the sa
 
 **On the MPC**, two folders:
 
-| Folder                                   | What for                                                                                   |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `/nvme/MPC Documents/Devices/mpc-bridge` | the installed script                                                                       |
-| `/tmp/mpc-bridge-deploy`                 | the new files while they come over the network; in memory, gone after a restart of the MPC |
+| Folder                                 | What for                                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `/nvme/MPC Documents/Devices/mpc-mate` | the installed script                                                                       |
+| `/tmp/mpc-mate-deploy`                 | the new files while they come over the network; in memory, gone after a restart of the MPC |
 
 **`deploy`**, four SSH calls:
 
-1. Empty `/tmp/mpc-bridge-deploy`; stop if there is no `/nvme/MPC Documents`.
+1. Empty `/tmp/mpc-mate-deploy`; stop if there is no `/nvme/MPC Documents`.
 2. Copy `<name>.lua` (`cat > file`).
 3. Copy `<name>.ini`.
-4. Compare the SHA-256 of both files with those on the laptop. Only if they match: delete `Devices/mpc-bridge`, make it
+4. Compare the SHA-256 of both files with those on the laptop. Only if they match: delete `Devices/mpc-mate`, make it
    anew, copy the `.lua` and then the `.ini` into it, compare again, `sync`, empty the folder in `/tmp`.
 
 By step 4 everything is on the MPC, so the Wi-Fi no longer matters. If the power goes off in that moment, at worst a `.lua`
@@ -48,7 +48,7 @@ device), and the next `deploy` cleans it up.
 **this start only** (by its invocation id, tried read-only on the device 2026-12-12), so that a line from before does not
 count.
 
-- After `deploy`: wait for the first line with `[mpc-bridge]`, then 5 seconds more. The same start must still be active,
+- After `deploy`: wait for the first line with `[mpc-mate]`, then 5 seconds more. The same start must still be active,
   so that a script that takes the app down is not reported as loaded. A start other than the one asked for, at any
   point of the wait, means the app has stopped.
 - `remove --restart` also restarts when there is nothing to delete: a script removed before runs until the next start.

@@ -85,11 +85,11 @@ export function fakeMpc(
  * (`readOnly`, 007/D14), as most tests of the views want; `null` writes no config at all (the strict default).
  */
 export function tempEnv(extra: Record<string, string> = {}, config: object | null = { readOnly: true }): Deps["env"] {
-  const base = mkdtempSync(join(tmpdir(), "mpc-bridge-test-"));
+  const base = mkdtempSync(join(tmpdir(), "mpc-mate-test-"));
   const env = { XDG_CONFIG_HOME: join(base, "config"), XDG_CACHE_HOME: join(base, "cache"), ...extra };
   if (config) {
-    mkdirSync(join(env.XDG_CONFIG_HOME, "mpc-bridge"), { recursive: true });
-    writeFileSync(join(env.XDG_CONFIG_HOME, "mpc-bridge", "config.json"), JSON.stringify(config));
+    mkdirSync(join(env.XDG_CONFIG_HOME, "mpc-mate"), { recursive: true });
+    writeFileSync(join(env.XDG_CONFIG_HOME, "mpc-mate", "config.json"), JSON.stringify(config));
   }
   return env;
 }

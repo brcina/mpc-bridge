@@ -4,7 +4,7 @@
 
 ## Goal
 
-`mpc-bridge script build <source.lua>` turns a Lua source into a signed pair `build/<name>.lua` + `build/<name>.ini`
+`mpc-mate script build <source.lua>` turns a Lua source into a signed pair `build/<name>.lua` + `build/<name>.ini`
 that the MPC app accepts. It is the build step every Lua path (006, 007, 008, 009) goes through, so it is its own tool.
 005 proves by hand that a signed script loads; 026 copies the result to the device.
 
@@ -29,9 +29,9 @@ _Outcome of the grill phase (user, 2026-12-11). What and why, no implementation.
 
 **Decisions**
 
-- **D1 A subcommand of the CLI.** `mpc-bridge script build <source.lua>`, written in TypeScript like the other commands,
+- **D1 A subcommand of the CLI.** `mpc-mate script build <source.lua>`, written in TypeScript like the other commands,
   with tests under `npm test`. — _because_ the project is a TypeScript CLI; a shell script would be a foreign body, and
-  026 plans `mpc-bridge script deploy` / `remove` next to it.
+  026 plans `mpc-mate script deploy` / `remove` next to it.
 - **D2 Source, template, artifact.** The source is `<name>.lua`; the `.ini` template `<name>.ini.in` sits next to it
   with `checksum=PLACEHOLDER`. The build writes `<name>.lua` (a byte-for-byte copy of the source) and `<name>.ini`
   (template with the real checksum) into `build/` of the current folder, or the folder of `--out`, and leaves the source
@@ -54,7 +54,7 @@ _Outcome of the grill phase (user, 2026-12-11). What and why, no implementation.
   comment and allowed (Akai's own `mpkMiniMkIV.ini` has one and loads); any other comment style is refused. — _because_
   the loader gives no diagnostic (005 Facts, COMMUNITY C5), so the only place such a mistake can be caught is the build.
 - **D5 Salt from a local file.** The salt comes from `--salt-file`, else the `MPC_SALT` environment variable, else the
-  file `~/.config/mpc-bridge/salt` (a salt file must not be accessible by others, mode 0600); exactly 36 printable ASCII
+  file `~/.config/mpc-mate/salt` (a salt file must not be accessible by others, mode 0600); exactly 36 printable ASCII
   characters; an empty `MPC_SALT` counts as unset. It is never printed, logged, written to `build/` or put in an error
   message (ADR 0005). Without a salt: an error that names the way to get one
   (`specs/005-script-signing/tools/find_salt.py`). — _because_ finding the salt needs the device (005 D2, 026 D2);
@@ -75,7 +75,7 @@ _Outcome of the grill phase (user, 2026-12-11). What and why, no implementation.
 User-visible behaviour:
 
 ```
-$ mpc-bridge script build scripts/hello.lua
+$ mpc-mate script build scripts/hello.lua
 Built build/hello.lua (1031 bytes) and build/hello.ini
 checksum <64 hex digits>
 ```
@@ -99,7 +99,7 @@ without writing anything to `build/`.
 
 ## Outcome
 
-`mpc-bridge script build <source.lua> [--out folder] [--salt-file file]` signs a Lua device script without a device. It
+`mpc-mate script build <source.lua> [--out folder] [--salt-file file]` signs a Lua device script without a device. It
 checks the `.ini` template against the silent refusals of the loader, checks the syntax with `luac` when one is
 installed, signs `sha256(source ‖ salt)` and writes `build/<name>.lua` (a byte-for-byte copy) and `build/<name>.ini`.
 Its checksum equals the one of the community `sign_script.py` for the same file, and a signed hello world of an earlier

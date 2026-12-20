@@ -1,6 +1,6 @@
 # Contributing
 
-How work on `mpc-bridge` is organised: from an idea to merged code. Why it works this way:
+How work on `mpc-mate` is organised: from an idea to merged code. Why it works this way:
 [ADR 0007](docs/adr/0007-spec-driven-workflow.md), [ADR 0008](docs/adr/0008-spec-on-main-pr-for-build.md).
 
 ## Setup

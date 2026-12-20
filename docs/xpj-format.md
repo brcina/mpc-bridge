@@ -1,10 +1,16 @@
 # The MPC `.xpj` project format
 
-How the MPC (OS 3.x) stores a project and what `mpc-bridge` reads from it.
+How the MPC (OS 3.x) stores a project and what `mpc-mate` reads from it.
 Verified on real projects from an **MPC Live III, firmware 3.10.1.12** (`test/fixtures/Berlin-35.xpj`,
 `test/fixtures/Berlin-34-autosave.xpj`), cross-checked with `../refs/MPC-project-file-definitions` (kurtjcu, 3.7+).
 
-Markers: ✅ verified on own projects · ⚠️ assumption / open
+Markers: ✅ verified on own projects · ⚠️ assumption / open · 📘 from the official SDK, not checked by us
+
+The official SDK of inMusic ([mpc-sdk](https://github.com/inmusic-software/mpc-sdk), SDK 1.0 = MPC 3.11, folders
+`features/formats/projects` and `programs`) describes the container, the object versions and the program objects in
+more detail than this page; it is the first place to look for field names. This page keeps what the SDK does not say:
+what plays, what the fields mean on the device, and how `mpc-mate` reads them. Where the two differ, the point is
+marked.
 
 ---
 
@@ -26,6 +32,7 @@ Berlin-35.xpj                       ← gzip, ~200 KB
 
 Berlin-35_[ProjectData]/           ← samples as WAV
 Berlin-35_[AutoSave]/Berlin-35.xpj ← automatic backup by the MPC (same format)
+.MPC_tmp_backups/                   ← hidden, only while the MPC saves: the old file is moved here first 📘
 ```
 
 On the Live III, user projects can live e.g. on an external SSD: `/media/<drive>/Projects/`.
@@ -90,17 +97,18 @@ Buses and outputs are also listed as tracks.
 | `program.type`  | Program type, see table                     |
 | `program.name`  | Program name (the kit name for drum kits)   |
 
-| `program.type` | Kind                        | In `mpc-bridge` | Seen         |
-| -------------- | --------------------------- | --------------- | ------------ |
-| 0              | Drum                        | `drum`          | ✅           |
-| 1              | Keygroup                    | `keygroup`      | ⚠️ docs only |
-| 3              | Plugin                      | `plugin`        | ✅           |
-| 4              | MIDI                        | `midi`          | ⚠️           |
-| 5              | CV                          | `cv`            | ⚠️           |
-| 6              | Audio                       | `audio`         | ⚠️           |
-| 7              | Return bus                  | `return`        | ✅           |
-| 8              | Submix bus                  | `submix`        | ✅           |
-| 9              | Output (Out 1/2, USB Out …) | `output`        | ✅           |
+| `program.type` | Kind                        | In `mpc-mate` | Seen         |
+| -------------- | --------------------------- | ------------- | ------------ |
+| 0              | Drum                        | `drum`        | ✅           |
+| 1              | Keygroup                    | `keygroup`    | ⚠️ docs only |
+| 3              | Plugin                      | `plugin`      | ✅           |
+| 4              | MIDI                        | `midi`        | ⚠️           |
+| 5              | CV                          | `cv`          | ⚠️           |
+| 6              | Audio                       | `audio`       | ⚠️           |
+| 7              | Send (return bus) 📘        | `return`      | ✅           |
+| 8              | Submix bus                  | `submix`      | ✅           |
+| 9              | Output (Out 1/2, USB Out …) | `output`      | ✅           |
+| 10             | Input 📘                    | –             | not seen     |
 
 A typical project has ~35 entries, of which only 6–8 are real instruments; the rest are buses and outputs.
 
@@ -146,7 +154,7 @@ Example Berlin-35, kit "TrapSoul-Kit-JS Pure Love 90 F#m":
 | …   | …        | …                                 |
 
 Notes in drum clips are **MIDI notes** (36, 37, …), not pad numbers. `padNoteMap` turns them into "Kick", "Snare"
-and so on. `mpc-bridge` only returns pads with at least one active sample layer.
+and so on. `mpc-mate` only returns pads with at least one active sample layer.
 
 Sample metadata may contain key and tempo, e.g. `"key": "F# Natural Minor", "tempo": 90.0`.
 That is a good hint at the song's key. Many drum programs have no `program.samples[]`; the project's own list
@@ -170,17 +178,17 @@ Slice "Pad", 128 = "All", below 128 a Chop slice; a layer without it is treated 
 Warp off, tune plays the sample faster or slower and so changes its length (User Guide 3.10.1 p. 220). A Chop slice
 layer's `sliceInfo` covers the whole file; the slice bounds are in the WAV (below):
 
-| Field                      | Meaning                                                                                                                                          |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `sliceInfo.Start`, `End`   | Played part of the sample, in frames. **`End` is the last frame**: frames = `End` − `Start` + 1; `End` 0 on some layers = to the end of the file |
-| `sliceInfo.LoopMode`       | Pad Loop: 0 off, 1–3 a direction (by the manual's order Forward, Reverse, Alternating)                                                           |
-| `sliceInfo.NumLoopRepeats` | Repeats, 0 = endless                                                                                                                             |
+| Field                      | Meaning                                                                                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `sliceInfo.Start`, `End`   | Played part of the sample, in frames. **`End` is the last frame**: frames = `End` − `Start` + 1; `End` 0 on some layers = to the end of the file             |
+| `sliceInfo.LoopMode`       | Pad Loop: 0 off, 1 Forward, 2 Alternating (ping-pong), 3 Reverse 📘 (the SDK; we had assumed the manual's order, 2 and 3 swapped; only 0 and non-0 are used) |
+| `sliceInfo.NumLoopRepeats` | Repeats, 0 = endless                                                                                                                                         |
 
 The sample rate is **not** in the project: it is in the WAV header (44.1 and 48 kHz are mixed in one project; 32-bit
 float files exist). The MPC writes its own chunks before `data`: `atem` (JSON) holds the Chop slices as
 `value0["Num slices"]` and `value0["Slice N"]: {Start, End, LoopStart, LoopMode, …}` in frames, N from 0 as in the
 layer's `sliceIndex`; `End` equals the next slice's `Start` in most files, so it is taken as the first frame after the
-slice. Chunk `slic` holds the same bounds in binary. `atem` reaches about 12 KB; `mpc-bridge` reads the first 16 KB of
+slice. Chunk `slic` holds the same bounds in binary. `atem` reaches about 12 KB; `mpc-mate` reads the first 16 KB of
 each file (`src/wav.ts`).
 
 ---
@@ -196,7 +204,9 @@ each file (`src/wav.ts`).
 | Position     | as on the MPC, `bar.beat.tick`, 1-based: pulse 1440 = `1.2.480`           |
 
 The time signature is stored per sequence in `timeSignatureTrack.timeSignatures[]` (`beatsPerBar`, `beatLength` =
-pulses per beat, `barStart`). Only 4/4 seen so far.
+pulses per beat, `barStart`). Only 4/4 seen so far. ⚠️ The SDK lists a `timeSignatureList` in every clip (clip version 3) and
+says a loaded pattern is rounded to a bar "using the clip's time signature"; we read only the sequence's. Not checked
+whether clips of ours carry their own.
 
 ---
 
@@ -278,7 +288,7 @@ Minor. Blues was not recorded. The top-level `key` is always "C Major" so far an
 
 Preliminary observations, to be checked when a spec needs them (song mode: 012/D7, live state: 009):
 
-- `songs` has 32 slots (`name`, `ignoreTempo`, `items[]`); `items` was empty in every project seen.
+- `songs` has 32 slots (`name`, `ignoreTempo`, `items[]`); `items` was empty in every project seen. 📘 Each item has `version`, `item.sequenceIndex` and `item.repeats` (the dots are part of the names).
 - `clipPlayerData.trackClipTransportMap` seems to hold what each track plays (row number, 0 = Arrange).
 - `currentClipRow` seems to be the selected scene.
 
@@ -302,14 +312,19 @@ velocity 0 does not sound; both count as muted.
 { "time": 0, "type": 1, "invented": true, "automation": { "parameter": 114, "value": 0.504, "note": 256 } }
 ```
 
-What `parameter` means is not evaluated yet. `mpc-bridge` only counts automation events.
+What `parameter` means is only partly known. 📘 On a track-automation event (`type` 1), the SDK says: `0`–`127` is a MIDI
+controller with that CC number (value ÷ 127), `128` pitch bend, `129` channel pressure, `130` program change, `131`
+polyphonic aftertouch (the note in `note`); other ids are MPC's own track, program and sequence parameters and are not
+described. `mpc-mate` only counts automation events. Per-note modifiers (`modifierValue0` … `15`) are, by index:
+0 Tuning (coarse), 1 Tuning (fine), 2 Cutoff, 3 Resonance, 4 Filter Env Amount, 5 Pan, 6 Level, 7 Env Attack, 8 Env
+Decay, 9 Env Release, 14 Sample Layer, 15 Sample Slice (10–13 unused) 📘.
 
 ### 7.1 ✅ Which part of a clip plays
 
 In Berlin-35 most notes lie **far past the clip end**. The clip is 8 bars long with loop 1–4, but the events reach
 bar 245. Example bass: 500 notes, 11 of them in the loop. Berlin-34 does not show this.
 
-The MPC keeps these events (e.g. after shortening a clip or long recordings) but does not play them. `mpc-bridge`
+The MPC keeps these events (e.g. after shortening a clip or long recordings) but does not play them. `mpc-mate`
 keeps all notes in the model; `audibleNotes()` returns only the notes whose start lies in the played range
 (`playRange()`, spec 019, ADR 0003):
 
@@ -333,13 +348,13 @@ keeps all notes in the model; `audibleNotes()` returns only the notes whose star
 
 ## 8. Not evaluated yet
 
-- Song mode item format (`songs[].items`), arranger (`track.arrangementClipMap`)
+- Song mode: the item format is in the SDK (see 6.5), not tried; arranger (`track.arrangementClipMap`)
 - `mixer`, sends, insert effects, routing (`program.mixable.audioRoute`)
 - Q-Link assignments
 - Keygroup zones (the keygroup Global transpose is read), audio tracks (audio events)
 - MIDI and CV tracks: notes and track transpose are read (the Transpose field acts on the whole track, User Guide
   3.10.1 pp. 120–121); what the receiving gear does with the notes is not
-- Meaning of the automation parameters
+- Meaning of the automation parameters other than MIDI (see 7)
 
 ---
 

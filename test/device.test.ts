@@ -106,7 +106,7 @@ test("003/D10: ssh failures are thrown as typed FetchError", async () => {
 });
 
 test("003/D6: the remote cat command copes with spaces, brackets and quotes (run with local sh)", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "mpc-bridge-cat-"));
+  const dir = mkdtempSync(join(tmpdir(), "mpc-mate-cat-"));
   const path = join(dir, "Tom's [x] song $HOME.xpj");
   writeFileSync(path, "payload");
   const run = async (args: string[]) => ({
@@ -118,7 +118,7 @@ test("003/D6: the remote cat command copes with spaces, brackets and quotes (run
 });
 
 test("003/D18: the discovery script run with local sh lists the right files and exits 0", () => {
-  const base = mkdtempSync(join(tmpdir(), "mpc-bridge-disc-"));
+  const base = mkdtempSync(join(tmpdir(), "mpc-mate-disc-"));
   const put = (rel: string) => {
     const file = join(base, rel);
     mkdirSync(join(file, ".."), { recursive: true });
@@ -178,7 +178,7 @@ test("003/D18: the discovery script run with local sh lists the right files and 
 });
 
 test("020/D7: the script lists only mount points and finds the label of a mount path with a space", () => {
-  const base = mkdtempSync(join(tmpdir(), "mpc-bridge-drives-"));
+  const base = mkdtempSync(join(tmpdir(), "mpc-mate-drives-"));
   for (const d of ["media/My SSD", "media/back\\slash", "media/stick", "media/not-mounted/Projects", "by-label", "dev"])
     mkdirSync(join(base, d), { recursive: true });
   writeFileSync(join(base, "dev/sdb1"), "");
@@ -226,7 +226,7 @@ test("017/D4: the header script quotes the folder and is valid sh", () => {
 });
 
 test("017/D4: the script run with local sh gives each header, shorter and longer than 4096 bytes", async () => {
-  const dir = join(mkdtempSync(join(tmpdir(), "mpc-bridge-wav-")), "Tom's [x]_[ProjectData]");
+  const dir = join(mkdtempSync(join(tmpdir(), "mpc-mate-wav-")), "Tom's [x]_[ProjectData]");
   mkdirSync(dir);
   const small = wavHeader({ rate: 44100, frames: 7327 });
   const big = Buffer.concat([
@@ -251,7 +251,7 @@ test("017/D4: the script run with local sh gives each header, shorter and longer
 });
 
 test("021/D4: the script reads 16384 bytes, enough for a long atem chunk before the data chunk", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "mpc-bridge-wav21-"));
+  const dir = mkdtempSync(join(tmpdir(), "mpc-mate-wav21-"));
   const chopped = Buffer.concat([
     wavHeader({
       rate: 44100,

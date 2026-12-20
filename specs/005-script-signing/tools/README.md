@@ -14,14 +14,14 @@ needs no offset table. It was run on firmware 3.10.1.12 only.
 
 ```sh
 ./find_salt.py root@<device-ip>
-# salt is written to ~/.config/mpc-bridge/salt (mode 0600), not printed
+# salt is written to ~/.config/mpc-mate/salt (mode 0600), not printed
 ```
 
-`mpc-bridge script build` reads that file by default; to sign a script, see
+`mpc-mate script build` reads that file by default; to sign a script, see
 [spec 025](../../025-script-build/requirements.md):
 
 ```sh
-mpc-bridge script build myscript.lua   # needs myscript.ini.in next to it
+mpc-mate script build myscript.lua   # needs myscript.ini.in next to it
 ```
 
 ## How it works

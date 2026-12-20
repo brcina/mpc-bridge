@@ -5,11 +5,11 @@
 --   rate    ms=, reads=         looks every ms milliseconds, reads times per look (load test)
 --   bench   n=                  time of n looks at once, with and without a file; only while nothing plays
 --   report                      numbers since the last report
---   save    name=               saves a copy to /tmp/mpc-bridge/<name>.xpj, never anywhere else
+--   save    name=               saves a copy to /tmp/mpc-mate/<name>.xpj, never anywhere else
 --   state | select | make | length | notes | copy | delete | undoto  (008, see the README)
 --   stop                        stops looking until the app starts again
 
-local FOLDER = "/tmp/mpc-bridge/"
+local FOLDER = "/tmp/mpc-mate/"
 local COMMAND = FOLDER .. "command.lua"
 local MISSING = FOLDER .. "missing.lua"
 local NO_POPUP = "No Popup"

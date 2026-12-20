@@ -30,7 +30,7 @@ _Clarified 2026-11-29 through device tests and decisions in 003/004._
 **Decisions**
 
 - **D1** The newer of saved file and AutoSave is used, and the output says which one (003/D11, D12).
-- **D2** A new, never-saved project has no file at all; `mpc-bridge` says so instead of showing another project
+- **D2** A new, never-saved project has no file at all; `mpc-mate` says so instead of showing another project
   (003/D3, 004/D5). Saving a new project once under a name is enough: from then on AutoSave keeps a near-current
   state, and `CurrentProject` follows "Save As" immediately (003/D2).
 - **D3** No extra mechanism to get unsaved changes (e.g. triggering a save) in v1: the AutoSave interval (5 min) is

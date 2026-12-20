@@ -12,7 +12,7 @@ requirements review was skipped, the spec is small)
 
 ## Interfaces and data
 
-`mpc-bridge script build <source.lua> [--out <folder>] [--salt-file <file>]`
+`mpc-mate script build <source.lua> [--out <folder>] [--salt-file <file>]`
 
 - The template is `<name>.ini.in` next to the source; `--out` defaults to `build` in the current folder.
 - Order: read source and template, check the template, syntax check, read the salt, sign, check the artifact, then write

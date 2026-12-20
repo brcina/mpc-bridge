@@ -11,10 +11,10 @@ import type { SshRunner } from "../src/ssh.ts";
 import { fail, tempEnv } from "./helpers.ts";
 
 const DEVICES = "nvme/MPC Documents/Devices";
-const OURS = `${DEVICES}/mpc-bridge`;
-const STAGING = "tmp/mpc-bridge-deploy";
+const OURS = `${DEVICES}/mpc-mate`;
+const STAGING = "tmp/mpc-mate-deploy";
 // with a byte that is no UTF-8, to see that the file goes over unchanged
-const LUA = Buffer.concat([Buffer.from('print("[mpc-bridge] hello")\n-- '), Buffer.from([0xff, 0x0a])]);
+const LUA = Buffer.concat([Buffer.from('print("[mpc-mate] hello")\n-- '), Buffer.from([0xff, 0x0a])]);
 
 interface FakeDevice {
   root: string;
@@ -39,7 +39,7 @@ function device(
     crashed?: "loading" | "after";
   } = {},
 ): FakeDevice {
-  const root = mkdtempSync(join(tmpdir(), "mpc-bridge-deploy-"));
+  const root = mkdtempSync(join(tmpdir(), "mpc-mate-deploy-"));
   const bin = join(root, "bin");
   mkdirSync(bin);
   mkdirSync(join(root, "tmp"));
@@ -84,7 +84,7 @@ esac`,
 }
 
 function built(name = "hello", script = `${name}.lua`): string {
-  const dir = mkdtempSync(join(tmpdir(), "mpc-bridge-built-"));
+  const dir = mkdtempSync(join(tmpdir(), "mpc-mate-built-"));
   writeFileSync(join(dir, `${name}.lua`), LUA);
   const ini = ["[info]", "device=Test", "manufacturer=Test", `script=${script}`, "scriptVersion=1.0"];
   writeFileSync(join(dir, `${name}.ini`), [...ini, `checksum=${"a".repeat(64)}`, ""].join("\n"));
@@ -132,7 +132,7 @@ test("026/D1, D3: a first deploy copies both files unchanged, restarts nothing a
   assert.equal(r.code, 0);
   assert.equal(
     r.stdout,
-    `Copied hello to the MPC. It runs after the next start of the MPC app.\nRestarting closes the open project, so save first: mpc-bridge script deploy ${file} --restart\n`,
+    `Copied hello to the MPC. It runs after the next start of the MPC app.\nRestarting closes the open project, so save first: mpc-mate script deploy ${file} --restart\n`,
   );
   assert.deepEqual(ls(mpc, OURS), ["hello.ini", "hello.lua"]);
   assert.deepEqual(readFileSync(join(mpc.root, OURS, "hello.lua")), LUA);
@@ -145,7 +145,7 @@ test("026/D2: a missing or wrong .ini is an error before the MPC is touched", as
   const other = await cli(mpc, "deploy", built("hello", "other.lua"));
   assert.equal(other.code, 1);
   assert.match(other.stderr, /hello\.ini:4: script must be hello\.lua/);
-  const source = join(mkdtempSync(join(tmpdir(), "mpc-bridge-built-")), "hello.lua");
+  const source = join(mkdtempSync(join(tmpdir(), "mpc-mate-built-")), "hello.lua");
   assert.match((await cli(mpc, "deploy", source)).stderr, /hello\.lua: not found/);
   writeFileSync(source, LUA);
   const unbuilt = await cli(mpc, "deploy", source);
@@ -215,17 +215,17 @@ test("026: no MPC Documents folder is an error of its own", async () => {
 
 test("026/D4: deploy --restart shows the first line of the script from this start", async () => {
   const mpc = device({
-    journal: "id-0 [mpc-bridge] old\nid-1 something\nid-1 [mpc-bridge] hello 1\nid-1 [mpc-bridge] two\n",
+    journal: "id-0 [mpc-mate] old\nid-1 something\nid-1 [mpc-mate] hello 1\nid-1 [mpc-mate] two\n",
   });
   const r = await cli(mpc, "deploy", built(), "--restart");
   assert.equal(r.stderr, "");
-  assert.equal(r.stdout, "Copied hello to the MPC. Restarting the MPC app ...\nLoaded: [mpc-bridge] hello 1\n");
+  assert.equal(r.stdout, "Copied hello to the MPC. Restarting the MPC app ...\nLoaded: [mpc-mate] hello 1\n");
   assert.equal(r.code, 0);
   assert.equal(mpc.restarts(), 1);
 });
 
 test("026/D4: a script that does not load is an error, and a line from an earlier start does not count", async () => {
-  const r = await cli(device({ journal: "id-0 [mpc-bridge] old\nid-1 other\n" }), "deploy", built(), "--restart");
+  const r = await cli(device({ journal: "id-0 [mpc-mate] old\nid-1 other\n" }), "deploy", built(), "--restart");
   assert.equal(r.code, 1);
   assert.match(r.stdout, /^Copied hello/);
   assert.match(r.stderr, /the script did not load/);
@@ -236,7 +236,7 @@ test("026: an app that does not come back is an error, with the way to take the 
   assert.equal(r.code, 1);
   assert.match(
     r.stderr,
-    /did not come back within 30 seconds\.\nTake the script off again: mpc-bridge script remove --restart/,
+    /did not come back within 30 seconds\.\nTake the script off again: mpc-mate script remove --restart/,
   );
 });
 
@@ -250,16 +250,16 @@ test("026/D1, D5: remove deletes only our folder; without a script it says so an
   assert.deepEqual(ls(mpc, DEVICES), ["Other Controller"]);
   const again = await cli(mpc, "remove");
   assert.equal(again.code, 0);
-  assert.equal(again.stdout, "There is no script of mpc-bridge on the MPC.\n");
+  assert.equal(again.stdout, "There is no script of mpc-mate on the MPC.\n");
   assert.equal(mpc.restarts(), 0);
   const stop = await cli(mpc, "remove", "--restart");
   assert.equal(stop.code, 0);
-  assert.match(stop.stdout, /^There is no script of mpc-bridge on the MPC\. Restarting the MPC app \.\.\.\n/);
+  assert.match(stop.stdout, /^There is no script of mpc-mate on the MPC\. Restarting the MPC app \.\.\.\n/);
   assert.equal(mpc.restarts(), 1, "a script deleted before stops only with a restart");
 });
 
 test("026/D4: an app that stops right after the script loaded is an error", async () => {
-  const journal = "id-1 [mpc-bridge] hello 1\n";
+  const journal = "id-1 [mpc-mate] hello 1\n";
   for (const broken of [
     { journal, active: false },
     { journal, crashed: "after" as const },

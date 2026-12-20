@@ -9,7 +9,7 @@ conversation and ticks those points itself.
 ## Before you start
 
 1. Switch the MPC on, in the same network as the computer.
-2. Start Claude Code and type `/mcp`: `mpc-bridge` should be connected. If it was already running, choose "Reconnect".
+2. Start Claude Code and type `/mcp`: `mpc-mate` should be connected. If it was already running, choose "Reconnect".
 3. Type `/clear` before every test, so the assistant cannot answer from memory.
 
 ## Test 1: Ideas for a scene
@@ -74,7 +74,7 @@ Tested on the MPC on 2026-11-30 or before. The number is the acceptance criterio
 - [x] Notes outside the scale are mentioned, and the assistant asks about them (6)
 - [x] MPC switched off: an error message, no answer from old notes (7)
 - [x] New, unsaved project: "no open project", also as described after a restart (8)
-- [x] `mpc-bridge overview` in the terminal prints the same text as the assistant gets (10)
+- [x] `mpc-mate overview` in the terminal prints the same text as the assistant gets (10)
 
 Put off, not tested:
 

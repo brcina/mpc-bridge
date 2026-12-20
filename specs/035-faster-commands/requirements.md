@@ -12,11 +12,11 @@ conversation stalling. Not urgent; this spec only keeps what is known so that it
 
 Measured on the device during the manual test of 008 (firmware 3.10.1.12, journal time stamps, 2026-12-20):
 
-| Notes in the clip | Writing inside the script | Whole `mpc-bridge write` call |
-| ----------------- | ------------------------- | ----------------------------- |
-| 4 and 16          | 0.07 s                    | 3.5 to 3.7 s                  |
-| 64                | 0.13 s                    | 5.0 s                         |
-| 200               | 0.25 s                    | 4.3 s                         |
+| Notes in the clip | Writing inside the script | Whole `mpc-mate write` call |
+| ----------------- | ------------------------- | --------------------------- |
+| 4 and 16          | 0.07 s                    | 3.5 to 3.7 s                |
+| 64                | 0.13 s                    | 5.0 s                       |
+| 200               | 0.25 s                    | 4.3 s                       |
 
 So the clip is not the bottleneck: about 1 ms per note. The rest of the call is communication. Parts that can add up
 (not yet measured one by one):

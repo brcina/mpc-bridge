@@ -5,7 +5,7 @@
 
 ## Goal
 
-`mpc-bridge script deploy` copies a signed script to the MPC, `mpc-bridge script remove` takes it off again. Until now
+`mpc-mate script deploy` copies a signed script to the MPC, `mpc-mate script remove` takes it off again. Until now
 this takes several SSH commands by hand, and 007 and 008 need it many times. Split off from 005 on 2026-12-11; reading
 the salt went to [032](../032-read-salt/requirements.md) on 2026-12-12.
 
@@ -19,7 +19,7 @@ _Approved by the user 2026-12-12._
 
 **Decisions**
 
-- **D1 Two commands:** `mpc-bridge script deploy <build/name.lua>` and `mpc-bridge script remove`. — _because_ a script
+- **D1 Two commands:** `mpc-mate script deploy <build/name.lua>` and `mpc-mate script remove`. — _because_ a script
   that cannot be removed with one command is a trap: it runs at every start of the app.
 - **D2 `deploy` takes what `script build` wrote** (`<name>.lua` with `<name>.ini` next to it) and needs no salt. A missing
   `.ini`, or one that names another script, is an error before anything is copied. — _because_ signing stays in one place
@@ -28,10 +28,10 @@ _Approved by the user 2026-12-12._
   to take effect, and that this closes the open project. Only with `--restart` do they restart the app themselves. —
   _because_ a restart loses unsaved work, and the tool cannot see whether there is any.
 - **D4 `deploy --restart` says whether the script loaded.** Every script of ours prints a line that starts with
-  `[mpc-bridge]` when it loads, with its name and version. `deploy` waits up to 30 seconds for that line. If none comes,
+  `[mpc-mate]` when it loads, with its name and version. `deploy` waits up to 30 seconds for that line. If none comes,
   it says so and ends with an error. — _because_ the MPC skips a script with a wrong signature without a message. This was
   Q4; the minimal script of 005 already prints such a line.
-- **D5 One script, one place.** It goes to `MPC Documents/Devices/mpc-bridge/` on the internal drive. Only this folder is
+- **D5 One script, one place.** It goes to `MPC Documents/Devices/mpc-mate/` on the internal drive. Only this folder is
   ever written or deleted, other folders in `Devices` are never touched. `remove` says so when there was no script. —
   _because_ repeating a command must be safe.
 - **D6 Every `deploy` removes the old script first** (user, 2026-12-12): the whole folder goes, then the new one takes its
@@ -51,23 +51,23 @@ _Approved by the user 2026-12-12._
 **What the user sees**
 
 ```text
-$ mpc-bridge script deploy build/hello.lua
+$ mpc-mate script deploy build/hello.lua
 Copied hello to the MPC. It runs after the next start of the MPC app.
-Restarting closes the open project, so save first: mpc-bridge script deploy build/hello.lua --restart
+Restarting closes the open project, so save first: mpc-mate script deploy build/hello.lua --restart
 
-$ mpc-bridge script deploy build/hello.lua --restart
+$ mpc-mate script deploy build/hello.lua --restart
 Copied hello to the MPC. Restarting the MPC app ...
-Loaded: [mpc-bridge] hello world, script version 1
+Loaded: [mpc-mate] hello world, script version 1
 
-$ mpc-bridge script remove --restart
+$ mpc-mate script remove --restart
 Removed hello from the MPC. Restarting the MPC app ...
 The MPC app is running again, without the script.
 
-$ mpc-bridge script remove
+$ mpc-mate script remove
 Removed hello from the MPC. It stops at the next start of the MPC app; a restart closes the open project, so save first.
 
-$ mpc-bridge script remove
-There is no script of mpc-bridge on the MPC.
+$ mpc-mate script remove
+There is no script of mpc-mate on the MPC.
 ```
 
 MPC not reachable and other SSH problems: the same messages and exit code 3 as the other commands. The script did not load

@@ -14,7 +14,7 @@ practice for AI-assisted development is spec-driven development (e.g. GitHub spe
 - Specs by topic in `specs/`, binding and written before the code.
 - Decisions that outlive a ticket as ADRs in `docs/adr/`, terms in `GLOSSARY.md`.
 - Status and phase only in `TODO.md`.
-- Everything in the `mpc-bridge` repo, versioned with the code.
+- Everything in the `mpc-mate` repo, versioned with the code.
 
 ## Consequences
 

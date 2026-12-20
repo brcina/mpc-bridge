@@ -12,7 +12,7 @@ for a few minutes and restores it.
 ## Before you start
 
 1. In the main checkout, switch to the branch `spec/020-cleanup-v1.1`.
-2. Open a terminal in the `mpc-bridge` folder. The commands below use `node src/cli.ts`, so they run the branch code.
+2. Open a terminal in the `mpc-mate` folder. The commands below use `node src/cli.ts`, so they run the branch code.
 3. Restart the assistant app you use to talk about your MPC songs: only then does it load the new code.
 
 ## Test 1: The MPC's host key has changed

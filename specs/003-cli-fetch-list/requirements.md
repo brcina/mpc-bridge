@@ -60,7 +60,7 @@ and cache history removed (D8, D10)._
   from "offline mode with cached states".
 - **D11** Saved file vs. AutoSave: the newer one wins; the output always says which one (decision taken for 002).
 - **D12** Every output states source and age, because unsaved changes are never visible.
-- **D13** Config in `~/.config/mpc-bridge/config.json`, local copies in `~/.cache/mpc-bridge/` (XDG). — _because_ the
+- **D13** Config in `~/.config/mpc-mate/config.json`, local copies in `~/.cache/mpc-mate/` (XDG). — _because_ the
   tool works from any directory and personal data can never end up in the repo.
 - **D14** Name matching: only the exact name (case-insensitive) chooses a project. Names that contain the given text
   are suggested in the not-found message (at most 5), never chosen. — _because_ a unique partial match picks another
@@ -85,11 +85,11 @@ and cache history removed (D8, D10)._
 ### Commands (D9)
 
 ```
-mpc-bridge list
-mpc-bridge fetch    [project]
-mpc-bridge overview [project|file.xpj]
-mpc-bridge sequence [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--steps 16|32]
-mpc-bridge material [project|file.xpj] <scene> [--track a,b] [--steps 16|32]
+mpc-mate list
+mpc-mate fetch    [project]
+mpc-mate overview [project|file.xpj]
+mpc-mate sequence [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--steps 16|32]
+mpc-mate material [project|file.xpj] <scene> [--track a,b] [--steps 16|32]
 ```
 
 - The **source** argument: one that ends in `.xpj` or names an existing file is a **local file**; nothing is fetched.
@@ -99,7 +99,7 @@ mpc-bridge material [project|file.xpj] <scene> [--track a,b] [--steps 16|32]
 - Options, defaults and "not found" behave as in 012/D13.
 - `fetch`'s argument is always a project name, never a file. `-h`/`--help` prints the usage and exits 0.
 - `fetch` prints only the local path of the fetched file on stdout, one line, so it works in scripts
-  (`mpc-bridge fetch | xargs -d '\n' mpc-bridge overview`; local paths can contain spaces).
+  (`mpc-mate fetch | xargs -d '\n' mpc-mate overview`; local paths can contain spaces).
 
 ### `list` output (D15, D17)
 
@@ -136,7 +136,7 @@ Source: file · samples/Berlin-35.xpj · modified 2026-11-28 11:21 (2 days ago)
 
 ### Configuration (D5, D13)
 
-`~/.config/mpc-bridge/config.json`, optional; every key has a default.
+`~/.config/mpc-mate/config.json`, optional; every key has a default.
 
 | Key                     | Default                   | Meaning                                                                                          |
 | ----------------------- | ------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -152,10 +152,10 @@ An unknown key, or a value of the wrong type, is an invalid configuration (exit 
 
 | Case                                                   | Message (stderr)                                                                                                                       | Exit |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| No name, open project not detectable (D3)              | `No open project detected (new and not saved yet?).`<br>`Name a project: mpc-bridge overview <name> · all projects: mpc-bridge list`   | 1    |
+| No name, open project not detectable (D3)              | `No open project detected (new and not saved yet?).`<br>`Name a project: mpc-mate overview <name> · all projects: mpc-mate list`       | 1    |
 | Open project not found by discovery (D2)               | `Open project "X" not found on the drives (drive removed?).`                                                                           | 1    |
 | Name not found, similar names exist (D14)              | `Project "berlin" not found. Similar: Berlin-34, Berlin-35` (more than 5: the first 5 and `…`)                                         | 1    |
-| Name not found                                         | `Project "x" not found. mpc-bridge list shows all projects.`                                                                           | 1    |
+| Name not found                                         | `Project "x" not found. mpc-mate list shows all projects.`                                                                             | 1    |
 | Sequence, locator, scene, track or bars not found      | as in 012/D13, naming what exists                                                                                                      | 1    |
 | Local file does not exist                              | `File not found: <path>`                                                                                                               | 1    |
 | Usage error, invalid config file (also an unknown key) | usage text / file name and problem                                                                                                     | 2    |
@@ -169,12 +169,12 @@ An unknown key, or a value of the wrong type, is an invalid configuration (exit 
 
 ## Acceptance criteria
 
-- [ ] `mpc-bridge overview` with the MPC on and Berlin-35 open shows Berlin-35, with the source line.
-- [ ] `mpc-bridge sequence --track bass` shows the Bass track of the current project; `mpc-bridge material 1` shows
+- [ ] `mpc-mate overview` with the MPC on and Berlin-35 open shows Berlin-35, with the source line.
+- [ ] `mpc-mate sequence --track bass` shows the Bass track of the current project; `mpc-mate material 1` shows
       scene 1 of the current project.
-- [ ] `mpc-bridge overview samples/Berlin-35.xpj` makes no SSH connection.
-- [ ] `mpc-bridge fetch | xargs -d '\n' mpc-bridge overview` works.
-- [ ] `mpc-bridge list` shows all projects on both drives, the open one marked.
+- [ ] `mpc-mate overview samples/Berlin-35.xpj` makes no SSH connection.
+- [ ] `mpc-mate fetch | xargs -d '\n' mpc-mate overview` works.
+- [ ] `mpc-mate list` shows all projects on both drives, the open one marked.
 - [ ] Fetching an unchanged project twice transfers it once; after a save on the MPC it is transferred again.
 - [ ] With the MPC off, `overview`, `overview berlin-35`, `fetch` and `list` show the offline message, exit 3, and no
       song, also after an earlier `fetch`.

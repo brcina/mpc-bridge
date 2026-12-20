@@ -14,7 +14,7 @@ An AI assistant needs the song's notes to talk about composition. Options examin
 
 ## Decision
 
-v1: the project is saved on the MPC, `mpc-bridge` fetches the `.xpj` over SSH and reads it. The Lua export
+v1: the project is saved on the MPC, `mpc-mate` fetches the `.xpj` over SSH and reads it. The Lua export
 (`ExportSequence`/`ExportClip`) stays on the roadmap as v2 (spec 006) so that saving by hand can go away later.
 
 ## Consequences

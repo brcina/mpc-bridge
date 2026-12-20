@@ -106,14 +106,14 @@ locator or a bar past the end is not).
 ## CLI
 
 ```
-mpc-bridge mcp        start the MCP server on stdio (for MCP clients, not for interactive use)
+mpc-mate mcp        start the MCP server on stdio (for MCP clients, not for interactive use)
 ```
 
 `src/cli.ts` gets a `#!/usr/bin/env node` shebang and the executable bit, so the `bin` entry works.
 
-Setup (README): `claude mcp add mpc-bridge -- mpc-bridge mcp`, with `mpc-bridge` on the `PATH` via `npm link`
+Setup (README): `claude mcp add mpc-mate -- mpc-mate mcp`, with `mpc-mate` on the `PATH` via `npm link`
 in the clone. Node strips TypeScript only outside `node_modules`; `npm link` keeps the real path in the clone, so
-this works. Alternative without `npm link`: `claude mcp add mpc-bridge -- node /path/to/mpc-bridge/src/cli.ts mcp`.
+this works. Alternative without `npm link`: `claude mcp add mpc-mate -- node /path/to/mpc-mate/src/cli.ts mcp`.
 
 ## README
 

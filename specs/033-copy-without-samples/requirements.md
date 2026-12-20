@@ -69,7 +69,7 @@ _Open: research first (CONTRIBUTING.md, "Research"). The following is set alread
 - **D1 The copy does not lie in memory** (user, 2026-12-20). It goes to a drive, not to `/tmp`; the internal SSD is the
   first choice, the external drive is left alone, and it does not matter if the copy takes room there, it is only a
   copy. — _because_ the app already holds the samples of the project in memory, and a second set in `/tmp` costs memory
-  exactly when a project is large. 007 takes it over for its short-lived copy (007/D8: `/nvme/mpc-bridge/`, deleted after each question); here the copy is the one that stays, without the samples written again.
+  exactly when a project is large. 007 takes it over for its short-lived copy (007/D8: `/nvme/mpc-mate/`, deleted after each question); here the copy is the one that stays, without the samples written again.
 - **D2 The first save may copy all samples** (user, 2026-12-20); a save at the start of the app comes later.
 
 ## Acceptance criteria

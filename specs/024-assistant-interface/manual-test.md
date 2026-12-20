@@ -8,7 +8,7 @@ assistant of this repo compares them against "Expected".
 
 1. On the MPC, open `Berlin-34-t6`. Rename scene 3 to `Intro ##D#Hungarian Gypsy##` (the typo from 023's test fixed)
    and save. Leave everything else as it is.
-2. **Before round:** `mpc-bridge` on `main` (`git checkout main`), then restart the assistant app in `musik-os`.
+2. **Before round:** `mpc-mate` on `main` (`git checkout main`), then restart the assistant app in `musik-os`.
 3. **After round** (once the branch is built): `git checkout spec/024-assistant-interface`, restart the assistant app.
    **Leave scene 3 as it was in the before round** (`Intro ##D#Hungarian GIipsy##`, typo included, saved 17:26): the
    step 1 rename was not done, so question 3 is compared with the typo, which tests D9.

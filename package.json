@@ -1,5 +1,5 @@
 {
-  "name": "mpc-bridge",
+  "name": "mpc-mate",
   "version": "0.1.0",
   "private": true,
   "description": "MCP server and CLI that make the song content of an Akai MPC (.xpj) readable for AI assistants",
@@ -15,15 +15,18 @@
     "format:check": "prettier --check \"**/*.md\"",
     "docs": "node scripts/docs.ts",
     "lua-api": "node scripts/lua-api.ts",
-    "new-spec": "node scripts/new-spec.ts"
+    "new-spec": "node scripts/new-spec.ts",
+    "links": "remark . --quiet --frail --ignore-path .prettierignore"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
     "prettier": "^3.10.1",
+    "remark-cli": "^12.0.1",
+    "remark-validate-links": "^13.1.0",
     "typescript": "^5.9.3"
   },
   "bin": {
-    "mpc-bridge": "src/cli.ts"
+    "mpc-mate": "src/cli.ts"
   },
   "license": "MIT",
   "dependencies": {
