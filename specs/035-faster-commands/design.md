@@ -132,7 +132,7 @@ tool remembers how long ago it sent `save`; if `CurrentProject` was written afte
 - Request too large: `Not sent: the request has 18 KB, at most 16 KB fit into one message. Write fewer notes at once.`
 - No answer: `The script on the MPC does not answer over USB MIDI. Is the MPC app running, are Enable Enhancements and
 Unverified Controller Scripts on, and is the script version 4? Install it with: mpc-mate script deploy --restart`
-- Port in use: `The USB MIDI port of the MPC is in use by another program (pid 1234).`
+- Port in use: `Another program, or another command of mpc-mate, is still using the USB MIDI port of the MPC (pid 1234).`
 - A copy: `Written: copy of Lead, scene 1 with 8 notes added into Lead, scene 3. Its length is unknown to the tool: notes
 after the end of the copied clip are not heard.`
 

@@ -81,7 +81,7 @@ SSH only moves files: the copy of the project, the saved `.xpj`, sample headers,
 | `script remove`           | –                                               | delete the files            | no              |
 | `script build`            | –                                               | –                           | no              |
 
-**Without the cable** a command that needs it fails within 1 s and says so: `No USB MIDI connection to the MPC: plug in
+**Without the cable** a command that needs it fails within 1 s and says so (the overview of the open project too, even when a young copy exists; a saved project that is named is read without it): `No USB MIDI connection to the MPC: plug in
 the USB cable (MPC Live III MIDI 1 not found).` Reading saved projects and `script remove` work as before. With the cable
 but no answer (app not running, script not loaded or older than protocol 4), the message names these causes and
 `script deploy --restart`. The protocol number goes up to 4; an older script never answers over MIDI.
@@ -100,7 +100,7 @@ error, never used. A request too large for one message (16 KB, 039) is not sent:
 
 **Time limits**, each set in the configuration, without a change of code (user, 2026-12-20); every SSH call has one
 as well (30 s), not only the connect timeout of today. `ping`, `state`, `write`, `take-back`: an answer within 2 s. `save`: as today (007/D10, 60 s).
-`reload`: `ready` within 30 s (037). A command without an answer in time is not sent again; for `write` the tool says
+`reload`: `ready` within 30 s (037). A command without an answer in time is not sent again; a `state` without an answer says "no answer in time" and that asking again may help, a `save` says "saving failed"; for `write` the tool says
 that it may have been written (as 008/D17 "late"), and a repeat is refused as `occupied` with `ours=yes` (008/D21).
 
 **Writing** (D4, D5). One request: name of the track, scene, length in beats (1 to 64) or the clip to copy, name, notes.
