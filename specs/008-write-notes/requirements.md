@@ -156,10 +156,13 @@ back`). Known gap: if the user presses Undo once and then makes exactly one new 
   of D15), the answer says so, so that a repeated command after a lost answer is understood.
 - **D22 The overview names every track of the project** (user, 2026-12-20, after the manual test: the assistant could
   not know that a track `Bass` exists, because the overview lists only tracks with notes and the material only occupied
-  slots). One line `Tracks:` with the name and the kind of each track (plugin, drum, keygroup, audio, MIDI, …), empty
-  ones too, so that the assistant can name the exact track of D18 and sees at once where D12 forbids writing. Nothing
-  more per track (free scenes come with a refusal) — _because_ the line is read once per conversation and costs a few
-  dozen tokens, against several calls and a question to the user without it.
+  slots). A block `Tracks:` with one line per track, empty ones too: the name, what is loaded (plugin with its preset, as
+  the material shows it; keygroup with the name of its program; drum kit with the number of pads; audio, MIDI) and the
+  mark `drum machine` for a plugin that D12 counts as drums (user, 2026-12-20: the name alone does not tell the
+  assistant which track fits a bassline). So the assistant can name the exact track of D18 and sees at once where D12
+  forbids writing. Nothing more per track (free scenes come with a refusal; no volumes, no notes) — _because_ the block
+  is read once per conversation and costs some ten tokens a track, against several calls and a question to the user
+  without it.
 
 **What the user sees** (wording is for the design)
 
@@ -214,8 +217,8 @@ _Input for the design, not binding._
 - D12: a drum, keygroup, audio or MIDI track is refused with the reason named.
 - D17: a failure after the clip was made leaves the state as before the write; without a copy (playing, script
   missing, outdated) nothing is written.
-- D22: the overview of a project with empty tracks lists all of them with their kind; a project without notes shows the
-  line too.
+- D22: the overview of a project with empty tracks lists all of them with name and what is loaded (plugin and preset,
+  keygroup program, drum kit), drum machine plugins marked; a project without notes shows the block too.
 - D18: an unknown or ambiguous track, scene 0 and a scene beyond the matrix are refused with the reasons named; a
   column that holds another track than the one named is refused.
 - D10/D20: invalid notes (outside 0 to 127, velocity outside 1 to 127, length 0, start outside the clip, end beyond the
