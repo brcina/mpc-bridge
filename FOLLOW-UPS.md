@@ -21,6 +21,11 @@ Pi may be the host and need not register as one); what still needs SSH (the copy
 does the assistant run on the Pi with the model in the cloud; how does the user talk to it (phone, tablet, voice);
 which model of the Pi is enough. Try with the laptop and a USB cable before buying anything.
 
+### Commands on macOS and Windows
+
+The commands over USB MIDI work on Linux only (035/D6). On macOS and Windows they need a MIDI package for Node. Wanted
+later (user, 2026-12-20).
+
 ### Write settings from the assistant
 
 Write settings from the assistant (track transposition `SetTrackTransposition`, audio tuning); split off from 008 (user, 2026-12-20), not tried on the device. Needs a spec of its own
@@ -101,6 +106,14 @@ Changes the names decision in 012; touches 004. (Device test of #2, 2026-11-29)
 The chord name after a chord looks like a note: `[C#2 G#2] C#5` means a power chord on C#, but C#5 is also a
 note name, so an assistant can read it as a third note. Mark it, e.g. `[C#2 G#2] (chord C#5)`. Changes the note
 format of 012. (Device test of #3, 2026-11-30)
+
+### DrumSynth marked as drum machine
+
+The overview adds `· drum machine` to a track with the plugin `DrumSynth`. The user does not see it as a drum machine, it
+is a plugin; but the assistant should treat it differently from other synths (user, 2026-12-20, during 035). Rename the
+mark to `drum synth` and say in the tool description what it means for the assistant: drum sounds, not a part for a
+melody or bassline. Look up in the user guide (DrumSynth, p. 441) whether a note picks a sound (`Multi`) or the pitch of
+one (`Kick`, `Snare`, …), and word it after that. Keep that its notes are not shifted (015/D6).
 
 ### Transpose split in the track header
 

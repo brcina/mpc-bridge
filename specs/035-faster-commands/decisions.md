@@ -32,3 +32,20 @@ One entry per decision, numbered D1, D2, … and never renumbered: other files r
 - **Because:** saving the copy takes 0.9 to 1.3 s and shows a window on the MPC; the API of the script gives neither the
   time signature nor the length of a clip.
 - **Consequence:** the assistant gives the length of a new clip in beats instead of bars.
+
+## D5 A DrumSynth track is a plugin track like any other
+
+- **Decided** (user, 2026-12-20): writing no longer refuses plugin tracks with `DrumSynth`. Drum, keygroup, audio and MIDI
+  tracks are still refused (008/D12).
+- **Instead of:** keeping the refusal of 008/D12, which needs the plugin name from a copy.
+- **Because:** DrumSynth is a plugin; and the script sees only the type `Plugin`, not which one (D4).
+- **Consequence:** the assistant still treats such a track differently from other synths: the overview marks it
+  (FOLLOW-UPS.md, "DrumSynth marked as drum machine").
+
+## D6 Linux only, at first
+
+- **Decided** (user, 2026-12-20): the commands over USB MIDI work on Linux in the first version. macOS and Windows come
+  later (FOLLOW-UPS.md, "Commands on macOS and Windows").
+- **Instead of:** a native MIDI package for all systems now.
+- **Because:** on Linux the MIDI port is a device file that Node reads and writes without a package; that covers the
+  laptop and a Raspberry Pi.

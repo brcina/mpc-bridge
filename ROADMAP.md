@@ -37,7 +37,7 @@ error from it in the conversation tests of 024); v2 comes first (2026-12-11).
 ## Later
 
 - [ ] [039 Research: talk to the script over USB MIDI](specs/039-script-over-usb-midi/) · Research done (2026-12-20): works, about 30 ms; recording and loading without the cable go to the device test of 035
-- [ ] [035 Faster commands](specs/035-faster-commands/) · Requirements: draft (2026-12-20), Q1 and Q2 open
+- [ ] [035 Faster commands](specs/035-faster-commands/) · Requirements approved (2026-12-20); design and manual test to approve
 - [ ] [034 Write sequences](specs/034-write-sequences/) · Idea (2026-12-20, user)
 - [ ] [038 End-to-end tests on the device](specs/038-e2e-on-device/) · Idea (2026-12-20, user)
 - [ ] [036 Release versions](specs/036-release-versions/) · Idea (2026-12-20, user)
@@ -48,6 +48,7 @@ error from it in the conversation tests of 024); v2 comes first (2026-12-11).
 - [ ] [013 Content-based naming of clips and scenes](specs/013-content-based-naming/) · Idea
 - [ ] [014 Shared notation for ideas](specs/014-shared-notation/) · Idea
 - [ ] [018 Song notes for the assistant](specs/018-song-notes/) · Idea
+- [ ] [Commands on macOS and Windows](FOLLOW-UPS.md#commands-on-macos-and-windows) · Idea (2026-12-20, user), last on the list: Linux only at first (035/D6)
 
 Without a spec yet, ideas:
 
@@ -85,6 +86,7 @@ answer in the conversation tests of 024.
 - [ ] [Show all scene and clip names in the overview](FOLLOW-UPS.md#show-all-scene-and-clip-names-in-the-overview)
 - [ ] [Chord name looks like a note](FOLLOW-UPS.md#chord-name-looks-like-a-note)
 - [ ] [Transpose split in the track header](FOLLOW-UPS.md#transpose-split-in-the-track-header)
+- [ ] [DrumSynth marked as drum machine](FOLLOW-UPS.md#drumsynth-marked-as-drum-machine)
 
 ### C · Device questions (research first, then one device session)
 

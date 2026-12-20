@@ -69,6 +69,6 @@ afterwards with a second reload; the app was not restarted and the open project 
 **Not tried, belongs to the device test of 035:**
 
 - Recording (Q5): do the messages arrive, and does anything of them end up in the recording or on the DIN ports?
-- A start of the app **with the cable out**, then plugging it in: does the script load and answer? (Without the cable no
-  commands are needed, 035/D1.)
+- A start of the app with the cable out: not tried. A **reload** with the cable out was tried on 2026-12-20 (035/Q4):
+  the probe loaded, and answered at once after plugging in.
 - An open dialog (Q3).
