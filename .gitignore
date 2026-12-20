@@ -3,12 +3,10 @@ samples/*
 !samples/.gitkeep
 .cache/
 
-# Local configuration (MPC IP etc.) and secrets, e.g. the script-signing salt (ADR 0005)
+# Local configuration (MPC IP etc.) and secrets
 .env
 .env.*
 *.local.json
-salt
-*.salt
 secrets/
 
 node_modules/
@@ -17,7 +15,7 @@ node_modules/
 # Tool-specific agent entry points stay out of the repo; shared instructions live in AGENTS.md
 CLAUDE.md
 
-# Signed Lua scripts built by `mpc-mate script build`
+# Lua scripts built by `mpc-mate script build`
 build/
 __pycache__/
 

@@ -1,6 +1,7 @@
 [info]
 device=mpc-mate
 manufacturer=mpc-mate
+input=MPC LIVE III DIN-A,MPC LIVE III DIN-B
+output=MPC LIVE III DIN-A,MPC LIVE III DIN-B
 script=mpcmate.lua
 scriptVersion=1.0
-checksum=PLACEHOLDER

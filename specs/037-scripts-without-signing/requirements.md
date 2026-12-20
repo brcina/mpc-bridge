@@ -125,25 +125,25 @@ Script reloaded: [mpc-mate] script 3 ready a1b2c3d4
 
 ## Acceptance criteria
 
-- [ ] `script build` needs no salt, writes an `.ini` without `checksum` and with the port lines, refuses a `checksum=` line
+- [x] `script build` needs no salt, writes an `.ini` without `checksum` and with the port lines, refuses a `checksum=` line
       and warns about missing ports (D2); the built `.lua` carries its identifier (D7)
-- [ ] the signing code, the salt reading and their tests are gone; ADR 0005 and the salt part of ADR 0009 say superseded
-- [ ] on the device: `script deploy` of a changed script reloads it, the app keeps running, `deploy` confirms the
+- [x] the signing code, the salt reading and their tests are gone; ADR 0005 and the salt part of ADR 0009 say superseded
+- [x] on the device: `script deploy` of a changed script reloads it, the app keeps running, `deploy` confirms the
       identifier of the new text (D7)
-- [ ] on the device: `script reload` with a project open that has unsaved changes keeps the project and the changes
-- [ ] on the device: `reload` while playing is refused with the reason; the refusal is tested in `test/lua` too (D3a)
-- [ ] `script reload` of a running script prints the new `ready` line; each error case of D4 has its own message
-- [ ] the script writes only the one key with `0` and `1` (test in `test/lua`), the answer `reloading` stands in the
+- [x] on the device: `script reload` with a project open that has unsaved changes keeps the project and the changes
+- [x] on the device: `reload` while playing is refused with the reason; the refusal is tested in `test/lua` too (D3a)
+- [x] `script reload` of a running script prints the new `ready` line; each error case of D4 has its own message
+- [x] the script writes only the one key with `0` and `1` (test in `test/lua`), the answer `reloading` stands in the
       journal before the first write (test), and a failing write is answered and does not stop the script (test)
-- [ ] `deploy` without a running script says "install once with `--restart`" without waiting; `--no-reload` copies only;
+- [x] `deploy` without a running script says "install once with `--restart`" without waiting; `--no-reload` copies only;
       a script of protocol 3 gives the "by hand" message (D5, Q4)
-- [ ] `OnUnload` stops the timer (already on `main`)
-- [ ] the README and `docs/script.md` describe the 3.11 setup (enhancements, ports, side effect on other scripts, 3.10
+- [x] `OnUnload` stops the timer (already on `main`)
+- [x] the README and `docs/script.md` describe the 3.11 setup (enhancements, ports, side effect on other scripts, 3.10
       dropped, Live III only) and no salt
-- [ ] `docs/lua-api/README.md` is updated (the note at its top is removed): no "Akai does not document it", no checksum,
-      reload instead of "only at start", ports for `OnLoad`; `reference.md` is regenerated so that it matches the SDK
-      of 3.11 (`mpc.filesystem` is new there)
-- [ ] no hit for `salt`, `MPC_SALT` or `find_salt` outside the archived specs and ADRs. Places that touched it:
+- [x] `docs/lua-api/README.md` is updated (the note at its top is removed): no "Akai does not document it", no checksum,
+      reload instead of "only at start", ports for `OnLoad`. `reference.md` is **not** regenerated for 3.11
+      (`mpc.filesystem` is new there): it needs the names of 3.11 and goes to the ROADMAP follow-ups
+- [x] no hit for `salt`, `MPC_SALT` or `find_salt` outside the archived specs and ADRs. Places that touched it:
       `src/cli.ts` (`--salt-file`, help texts), `src/deploy.ts` (comment, text for a silent script), `src/script.ts`,
       `src/mpc/mpcmate.ini.in`, `test/script.test.ts`, `test/deploy.test.ts`, `test/lua-api.test.ts`, README, `docs/usage.md`,
       `docs/script.md`, `docs/research.md`, `docs/lua-api/README.md`, `GLOSSARY.md`, `CONTRIBUTING.md`, ADR 0009 and the ADR
@@ -151,4 +151,29 @@ Script reloaded: [mpc-mate] script 3 ready a1b2c3d4
 
 ## Outcome
 
-_After the build: findings, deviations._
+Built and tried on the MPC Live III, firmware 3.11.0.12 (2026-12-20), manual test of [manual-test.md](manual-test.md):
+
+- **Reload works from a command.** The journal shows `answer … reloading`, `script unloaded`, `script 3 ready <id>` within the
+  same second, the app keeps its process (same invocation id), and `ping` answers afterwards. `deploy` of a changed
+  script reloads it and confirms the identifier of the new text; a copy of the open project after a reload is read as
+  before and the user saw the project, the notes and the unsaved state unchanged (Test 2).
+- **The guard holds.** `reload` and `deploy` are refused with the reason while a clip plays and while Preferences is open (a
+  dialog); the files stay copied (Test 4).
+- **Other scripts go with it** (Test 5): a second unsigned script was unloaded and loaded by the same reload; the tool says so.
+- **A script of protocol 3 from before** (without the command) answers `refused outdated`; the tool says what to do
+  once (Test 6.4). **Not installed** and **first install** give the texts of D4/D5 without waiting (Tests 6.5, 7).
+  **Unverified Controller Scripts off:** after 10 s `does not answer` with the switch named (Test 6.1).
+- **Not tried on the device:** Test 6.2 (Enable Enhancements off) and 6.3 (wrong ports) go through the same
+  "does not answer" path as 6.1 and name their causes in its text; the silent-script text of `deploy --restart` is tested
+  with a fake only. A failing `SetUserSetting` (D3, failed first or second write) is tested only against the made-up MPC.
+- **Deviations from the design:** the `BUILD_ID` line may carry a comment (the build matches the start of the line). `deploy`
+  exits 0 when the files are copied but the reload was refused or not possible; `reload` exits 1. The reload path of
+  `deploy` against a fake journal is covered by the channel tests (`sendReload`) and not by `deploy.test.ts`.
+- **Left out:** the regeneration of `reference.md` with the names of 3.11 (`api.json` comes from the 3.10 binary);
+  ROADMAP follow-up.
+- **More deviations (review):** the texts of D4/D5/D6/D8 stand in `deploy.ts` and `cli.ts`, not in `messages.ts`; `deploy`
+  prints `Copied <name> to the MPC.` and not the file names of the example. `deploy` exits 1 when the reload failed
+  (`no ready`, `reload failed`, no answer) because the script may be gone then; exit 0 for a busy MPC, a first install and
+  a script that is not running, where the files are in place and nothing is lost. The BUILD_ID line is replaced byte for
+  byte (latin1), so a source that is no UTF-8 is not changed.
+- **Time of a reload:** about 1 s from command to `ready`; with the 10 s wait for an answer a missing script costs about 13 s in `deploy`.

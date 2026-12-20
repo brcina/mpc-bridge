@@ -164,10 +164,10 @@ test("028/D2: the crashes of 006 are in the reference", () => {
   assert.equal(exporter.ExportSong![0]!.status, "crash");
 });
 
-// Needs the files that stay on the machine of whoever ran the extraction (ADR 0005), so it skips elsewhere
+// Needs the files that stay on the machine of whoever ran the extraction (the cache of the extraction), so it skips elsewhere
 const cache = join(homedir(), ".cache/mpc-mate/firmware");
 const local = globSync(join(cache, "*/registrations.json"));
-test("028/D5: no text of Akai and no salt in the published files", { skip: local.length === 0 }, () => {
+test("028/D5: no text of Akai in the published files", { skip: local.length === 0 }, () => {
   const files = ["README.md", "reference.md", "api.json", "notes.json"].map(
     (f) => new URL(`../docs/lua-api/${f}`, import.meta.url),
   );
@@ -187,12 +187,4 @@ test("028/D5: no text of Akai and no salt in the published files", { skip: local
       .filter((r) => published.has(r)),
   );
   assert.deepEqual(found, []);
-  const salt = join(homedir(), ".config/mpc-mate/salt");
-  if (existsSync(salt)) {
-    const secret = readFileSync(salt, "utf8").trim();
-    assert.ok(
-      files.every((f) => !readFileSync(f, "utf8").includes(secret)),
-      "the salt is in a published file",
-    );
-  }
 });

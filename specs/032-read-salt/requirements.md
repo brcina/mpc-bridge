@@ -6,7 +6,7 @@
 ## Goal
 
 After a firmware update our scripts can be signed again without hand work. Today the salt is read with
-[`find_salt.py`](../005-script-signing/tools/find_salt.py) from 005 and put into `~/.config/mpc-mate/salt` by hand.
+`find_salt.py` (removed with 037) from 005 and put into `~/.config/mpc-mate/salt` by hand.
 Split off from [026](../026-script-deploy/requirements.md) on 2026-12-12 (user), so that copying and removing a script can
 be built first. Needed at the latest when a firmware changes the salt.
 
