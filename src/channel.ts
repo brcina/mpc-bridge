@@ -15,6 +15,8 @@ export interface ChannelDeps {
   run: SshRunner;
   midi: OpenPort;
   now: () => Date;
+  /** Waits; tests pass one that does not. */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 /** Where the copy lies on the MPC, and the file that says which project is open. */
@@ -242,6 +244,11 @@ export async function takeCopy(
     // the script did not answer at all: that is the reason, and it says nothing about its age
     if (answer?.kind === "none" && (answer.reason === "no answer in time" || answer.reason === "answer cut"))
       return { kind: "failed", reason: answer.reason === "answer cut" ? "answer cut" : "script does not answer" };
+    if (!state) {
+      // without a state nothing has shown yet that the script is there: a silent save would be blamed on the save
+      const alive = await ping(port, config);
+      if (alive.kind === "failed") return { kind: "failed", reason: alive.reason };
+    }
     const sentAt = deps.now().getTime();
     const got = await exchange(port, config, "save", {}, config.saveSeconds);
     const withState = (r: CopyResult): CopyResult => ({ ...r, ...(answer && { state: answer }) });

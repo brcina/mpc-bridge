@@ -138,8 +138,9 @@ function describe(e: FetchError, target: "cli" | "mcp"): Described {
           code: 1,
           message: `${what} It comes from the script on the MPC, which "readOnly": true in ${CONFIG_HINT} leaves out.`,
         };
-      if (e.reason === "no answer in time" || e.reason === "the script could not read it")
-        return { code: 1, message: `${what} Asking again may help.` };
+      // nothing answered, so the script may not be there at all: the causes, not "ask again"
+      if (e.reason === "no answer in time") return { code: 1, message: `${what} ${NO_ANSWER_CAUSES}` };
+      if (e.reason === "the script could not read it") return { code: 1, message: `${what} Asking again may help.` };
       const help = NO_COPY_HELP[e.reason];
       return { code: 1, message: `${what} ${cli ? help.cli.replace(/,$/, ".") : help.mcp}` };
     }

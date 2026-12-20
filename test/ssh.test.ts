@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, statSync, symlinkSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import { controlDirFor, DEFAULT_CONFIG, type Config } from "../src/config.ts";
 import { FetchFailure } from "../src/errors.ts";
-import { controlPath, makeSpawnSsh, ssh, type SshRunner } from "../src/ssh.ts";
+import { controlPath, makeSpawnSsh, sharingOptions, ssh, type SshRunner } from "../src/ssh.ts";
 import { ok } from "./helpers.ts";
 
 const dir = () => join(mkdtempSync(join(tmpdir(), "mpc-mate-ssh-")), "cache");
@@ -70,22 +70,43 @@ test("035/D7: the socket path has no space and no %, and fits a socket address, 
   assert.match(controlPath("/a", "root@one"), /^\/a\/mpc-mate-[0-9a-f]{10}$/);
 });
 
-test("035/D7: the folder of the socket is made with mode 700, and one that others can use is refused", async () => {
+test("035/D7: the folder of the socket is made with mode 700", async () => {
   const base = mkdtempSync(join(tmpdir(), "mpc-mate-ssh-"));
   const made = join(base, "made");
   const { run } = recorder();
   await ssh(run, { ...DEFAULT_CONFIG, controlDir: made }, ["true"]);
   assert.equal(statSync(made).mode & 0o777, 0o700);
+});
+
+test("035/D7: a folder that cannot be used is replaced by the one under the temp folder, else sharing is off", () => {
+  const base = mkdtempSync(join(tmpdir(), "mpc-mate-ssh-"));
+  const config = (controlDir: string): Config => ({ ...DEFAULT_CONFIG, controlDir });
+  const fallback = join(base, "fallback");
+  const used = (c: Config, dir = fallback) => option(sharingOptions(c, dir), "ControlPath");
+  const own = join(base, "own");
+  assert.equal(used(config(own)), controlPath(own, DEFAULT_CONFIG.host), "a good folder is used");
+
   const open = join(base, "open");
   mkdirSync(open, { mode: 0o755 });
   chmodSync(open, 0o755);
-  await assert.rejects(
-    ssh(run, { ...DEFAULT_CONFIG, controlDir: open }, ["true"]),
-    (e: unknown) => e instanceof FetchFailure && e.error.kind === "local" && e.error.path === open,
-  );
+  assert.equal(used(config(open)), controlPath(fallback, DEFAULT_CONFIG.host), "others can use it");
+  assert.equal(statSync(fallback).mode & 0o777, 0o700);
+
+  const file = join(base, "file");
+  writeFileSync(file, "x");
+  assert.equal(used(config(file)), controlPath(fallback, DEFAULT_CONFIG.host), "a file");
+  assert.equal(used(config(join(file, "below"))), controlPath(fallback, DEFAULT_CONFIG.host), "below a file");
+  const dangling = join(base, "dangling");
+  symlinkSync(join(base, "nowhere"), dangling);
+  assert.equal(used(config(dangling)), controlPath(fallback, DEFAULT_CONFIG.host), "a dangling link");
   const link = join(base, "link");
-  symlinkSync(made, link);
-  await assert.rejects(ssh(run, { ...DEFAULT_CONFIG, controlDir: link }, ["true"]), FetchFailure);
+  symlinkSync(own, link);
+  assert.equal(used(config(link)), controlPath(fallback, DEFAULT_CONFIG.host), "a link to a folder");
+
+  // the fallback fails too: no sharing, and no error
+  assert.equal(used(config(open), file), "none");
+  assert.equal(used(config(open), join(file, "x")), "none");
+  assert.equal(option(sharingOptions(config(open), file), "ControlMaster"), undefined);
 });
 
 test("035: every SSH call has a limit, and a call that takes longer is reported as not reachable", async () => {
@@ -156,4 +177,39 @@ test("035: spawnSsh reports a start that fails, and a normal close, once", async
   fine.emit("close", 3);
   fine.emit("exit", 3, null);
   assert.deepEqual([(await b).code, (await b).stderr], [3, "warn"]);
+});
+
+test("035: the grace after `exit` is an idle grace: a late chunk is still taken, then the call ends", async () => {
+  const child = fakeChild();
+  const run = makeSpawnSsh((() => child) as never);
+  const result = run(["x"], {});
+  child.emit("exit", 0, null);
+  await new Promise((r) => setTimeout(r, 120));
+  child.stdout.write("late"); // still within the grace, which starts again
+  await new Promise((r) => setTimeout(r, 120));
+  child.stdout.write("later");
+  const r = await result; // the pipes never close
+  assert.deepEqual([r.code, r.stdout.toString()], [0, "latelater"]);
+});
+
+test("035: an abort after `exit` ends with the exit code, and the wording of an abort is neutral", async () => {
+  const child = fakeChild();
+  const controller = new AbortController();
+  const run = makeSpawnSsh((() => child) as never);
+  const result = run(["x"], { signal: controller.signal });
+  child.stdout.write("done");
+  child.emit("exit", 0, null);
+  controller.abort();
+  const r = await result;
+  assert.deepEqual([r.code, r.stdout.toString(), r.stderr], [0, "done", ""]);
+  assert.equal(child.killed, false, "nothing to stop");
+
+  const other = fakeChild();
+  const own = new AbortController();
+  const pending = makeSpawnSsh((() => other) as never)(["x"], { signal: own.signal });
+  own.abort();
+  const stopped = await pending;
+  assert.equal(stopped.code, 255);
+  assert.doesNotMatch(stopped.stderr, /time limit/);
+  assert.ok(other.killed);
 });

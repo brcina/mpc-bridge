@@ -37,6 +37,8 @@ export interface Deps {
   /** Whether the MPC is plugged in over USB, without opening anything; undefined: not checked up front (tests). */
   cable?: () => boolean;
   now: () => Date;
+  /** Waits; tests pass one that does not. */
+  sleep?: (ms: number) => Promise<void>;
   env: Record<string, string | undefined>;
   /** Lua syntax check for `script build`; the default uses `luac` when installed. */
   syntaxCheck?: SyntaxCheck;
@@ -130,9 +132,10 @@ export async function resolveSource(
   }
 
   const config = loadConfig(deps.env);
-  // the open project needs the cable (a copy and its state come over USB MIDI): say so before the first SSH call,
-  // which takes a while with a cold connection
-  if (arg === undefined && !config.readOnly && deps.cable?.() === false) throw new FetchFailure({ kind: "noCable" });
+  // the state comes over USB MIDI: say so before the first SSH call, which takes a while with a cold connection. A
+  // young copy needs no cable, so only the overview, which asks for the state, stops here
+  if (arg === undefined && options.state && !config.readOnly && deps.cable?.() === false)
+    throw new FetchFailure({ kind: "noCable" });
   const listing = await discover(deps.run, config);
   const { projects, open, openNotFound } = buildProjects(listing);
 

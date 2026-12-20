@@ -123,12 +123,12 @@ echo DOWN`);
 }
 
 /**
- * After `ready`: a script can also take the app down a little later (026). Waits, then says `STILLUP` if the app runs
- * and is still the start that was asked for (`id`), else `CRASHED`.
+ * After `ready` and the wait of SETTLE_SECONDS (a script can also take the app down a little later, 026): says
+ * `STILLUP` if the app runs and is still the start that was asked for (`id`), else `CRASHED`. The wait is done by the
+ * caller, so that the SSH call itself is short.
  */
 export function stillRunning(id: string): string {
-  return whole(String.raw`sleep ${SETTLE_SECONDS}
-if systemctl is-active --quiet acvs && [ "$(systemctl show acvs -p InvocationID --value)" = ${shellQuote(id)} ]; then
+  return whole(String.raw`if systemctl is-active --quiet acvs && [ "$(systemctl show acvs -p InvocationID --value)" = ${shellQuote(id)} ]; then
   echo STILLUP
 else
   echo CRASHED
@@ -224,9 +224,7 @@ export async function deployScript(
     const result = await sendReload(port, config);
     if (result.kind !== "reloaded") return { kind: "copied", why: "reload", result };
     if (result.buildId !== script.buildId) {
-      throw new ScriptError(
-        `The script that runs (${result.buildId}) is not the one that was copied (${script.buildId}). Look at the journal: journalctl -u acvs`,
-      );
+      throw wrongScript(result.buildId, script.buildId);
     }
     return { ...result, others: await otherScripts(deps.run, config) };
   });
@@ -276,6 +274,11 @@ const readyOf = (buildId: string) => (text: string) => {
   return m !== null && m[1] === buildId;
 };
 
+const wrongScript = (running: string, copied: string) =>
+  new ScriptError(
+    `The script that runs (${running}) is not the one that was copied (${copied}). Look at the journal: journalctl -u acvs`,
+  );
+
 /**
  * Restarts the app, which closes the open project, and returns what the new script says about itself (`ready`). The
  * caller has opened `port` before it copied the files, so that a missing cable stops everything before anything on the
@@ -296,11 +299,20 @@ export async function restartWithScript(
     const { word, rest: startId } = await ask(deps.run, config, restartScript("script"));
     if (word !== "RESTARTED") throw restartProblem(word);
     const deadline = Date.now() + config.reloadSeconds * 1000;
+    // the last `ready` of another script, for the message when the right one never comes
+    let other: string | undefined;
+    const mine = readyOf(built.buildId);
+    const isMine = (text: string) => {
+      const m = /^ready \d+ (\S+)\s*$/.exec(text);
+      if (m !== null && !mine(text)) other = m[1];
+      return mine(text);
+    };
     while (Date.now() < deadline) {
       try {
-        const message = await port.waitFor(readyOf(built.buildId), deadline - Date.now());
+        const message = await port.waitFor(isMine, deadline - Date.now());
         const m = message === undefined ? null : /^ready (\d+) (\S+)/.exec(message);
         if (!m) break;
+        await (deps.sleep ?? sleep)(SETTLE_SECONDS * 1000);
         const after = (await ask(deps.run, config, stillRunning(startId.trim()))).word;
         if (after !== "STILLUP") throw restartProblem(after);
         return { version: Number(m[1]), buildId: m[2]! };
@@ -311,11 +323,15 @@ export async function restartWithScript(
         port = await reopen(deps, deadline);
       }
     }
-    throw restartProblem((await ask(deps.run, config, appIsUp())).word);
+    const up = (await ask(deps.run, config, appIsUp())).word;
+    if (up !== "DOWN" && other !== undefined) throw wrongScript(other, built.buildId);
+    throw restartProblem(up);
   } finally {
     port.close();
   }
 }
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 async function reopen(deps: ChannelDeps, deadline: number): Promise<Port> {
   for (;;) {
@@ -324,7 +340,7 @@ async function reopen(deps: ChannelDeps, deadline: number): Promise<Port> {
     } catch (err) {
       const gone = err instanceof FetchFailure && err.error.kind === "noCable";
       if (!gone || Date.now() >= deadline) throw err;
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      await sleep(500);
     }
   }
 }

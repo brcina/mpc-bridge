@@ -255,10 +255,10 @@ test("007/D3: in the default mode another project is read from its file, with no
   await assert.rejects(resolveSource(undefined, deps, "song"), (e: unknown) => e instanceof FetchFailure);
 });
 
-test("035: the open project names a missing cable before the first SSH call, so a cold connection costs nothing", async () => {
+test("035: the overview of the open project names a missing cable before the first SSH call, so a cold connection costs nothing", async () => {
   const { mpc, deps } = setup("", [], {}, null);
   const started = Date.now();
-  assert.deepEqual(await errorOf(resolveSource(undefined, { ...deps, cable: () => false }, "fetch")), {
+  assert.deepEqual(await errorOf(resolveSource(undefined, { ...deps, cable: () => false }, "fetch", { state: true })), {
     kind: "noCable",
   });
   assert.deepEqual(mpc.calls, [], "no SSH call");

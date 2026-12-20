@@ -22,7 +22,16 @@ import {
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { FetchFailure } from "../src/errors.ts";
 import type { SshRunner } from "../src/ssh.ts";
-import { STATE_FIELDS, copyStream, fakeMidi, makeXpj, ok, wavHeader, type ScriptReply } from "./helpers.ts";
+import {
+  STATE_FIELDS,
+  copyStream,
+  fakeMidi,
+  makeXpj,
+  ok,
+  wavHeader,
+  type ScriptReply,
+  type ScriptRequest,
+} from "./helpers.ts";
 
 const NOW = new Date(1_700_000_000_000);
 const xpj = makeXpj();
@@ -43,6 +52,12 @@ function deps(script?: Parameters<typeof fakeMidi>[0], stream?: Buffer) {
   const channel: ChannelDeps = { run: ssh.run, midi: midi.midi, now: () => NOW };
   return { channel, midi, ssh };
 }
+
+/** A script that answers `ping` and, to anything else, as `script` does. */
+const withPong =
+  (script: (r: ScriptRequest) => ScriptReply): ((r: ScriptRequest) => ScriptReply) =>
+  (r) =>
+    r.cmd === "ping" ? "pong 4" : script(r);
 
 test("035: a request is a Lua table of the protocol, and the port is open only while it is used", async () => {
   const { channel, midi } = deps(() => "pong 4");
@@ -94,16 +109,23 @@ test("007/D3, D8: a copy: save over MIDI with the time of `saveSeconds`, then on
     wav,
     Buffer.from("END\n"),
   ]);
-  const { channel, midi, ssh } = deps(() => "saved", stream);
+  const { channel, midi, ssh } = deps(
+    withPong(() => "saved"),
+    stream,
+  );
   const r = await takeCopy(channel, DEFAULT_CONFIG);
   assert.ok(r.kind === "copy", JSON.stringify(r));
   assert.deepEqual(r.copy.xpj, xpj);
   assert.deepEqual(Object.keys(r.copy.samples!), ["kick.wav"]);
   assert.equal(r.copy.takenAt, 1_700_000_000);
   assert.equal(r.copy.currentMtime, 100);
-  assert.equal(midi.requests.length, 1);
-  assert.equal(midi.requests[0]!.cmd, "save");
-  assert.equal(midi.requests[0]!.timeoutMs, 60_000, "saveSeconds");
+  assert.deepEqual(
+    midi.requests.map((q) => q.cmd),
+    ["ping", "save"],
+    "without a state the script is pinged first",
+  );
+  assert.equal(midi.requests[0]!.timeoutMs, 2000, "answerSeconds");
+  assert.equal(midi.requests[1]!.timeoutMs, 60_000, "saveSeconds");
   assert.equal(ssh.calls.length, 1, "one SSH call for the copy and the headers");
   assert.equal(midi.state.closed, 1);
 });
@@ -116,16 +138,29 @@ test("007/D6: what the script refuses becomes the reason, and nothing is fetched
     ["outdated", "script is outdated"],
     ["failed", "saving failed"],
   ] as const) {
-    const { channel, ssh } = deps(() => `refused ${why}`);
+    const { channel, ssh } = deps(withPong(() => `refused ${why}`));
     assert.deepEqual(await takeCopy(channel, DEFAULT_CONFIG), { kind: "failed", reason }, why);
     assert.deepEqual(ssh.calls, [], why);
   }
 });
 
 test("007/D10: a save without an answer is a failed save, and an answer that arrives cut", async () => {
-  const silent = deps(() => ({ reply: "none" }));
+  const silent = deps(withPong(() => ({ reply: "none" })));
   assert.deepEqual(await takeCopy(silent.channel, DEFAULT_CONFIG), { kind: "failed", reason: "saving failed" });
   assert.deepEqual(silent.ssh.calls, []);
+  const cut = deps(withPong(() => ({ reply: "cut" })));
+  assert.deepEqual(await takeCopy(cut.channel, DEFAULT_CONFIG), { kind: "failed", reason: "answer cut" });
+});
+
+test("035: a script that does not even answer the ping is not blamed on the save, and nothing is saved", async () => {
+  const none = deps(() => ({ reply: "none" }));
+  assert.deepEqual(await takeCopy(none.channel, DEFAULT_CONFIG), { kind: "failed", reason: "script does not answer" });
+  assert.deepEqual(
+    none.midi.requests.map((q) => [q.cmd, q.timeoutMs]),
+    [["ping", 2000]],
+    "no save is sent to a script that is not there",
+  );
+  assert.deepEqual(none.ssh.calls, []);
   const cut = deps(() => ({ reply: "cut" }));
   assert.deepEqual(await takeCopy(cut.channel, DEFAULT_CONFIG), { kind: "failed", reason: "answer cut" });
 });
@@ -173,7 +208,7 @@ test("007/D8, 035: the fetch brings the copy and its sample headers and deletes 
 
 test("035: the SSH call after `saved` that fails is a failed save", async () => {
   const failing: SshRunner = async () => ({ stdout: Buffer.alloc(0), stderr: "stat: can't stat", code: 1 });
-  const midi = fakeMidi(() => "saved");
+  const midi = fakeMidi(withPong(() => "saved"));
   await assert.rejects(
     takeCopy({ run: failing, midi: midi.midi, now: () => NOW }, DEFAULT_CONFIG),
     (e: unknown) => e instanceof FetchFailure && e.error.kind === "device",
@@ -416,7 +451,10 @@ test("007/D9, 035: the check of a copy against a project loaded meanwhile follow
   const stream = copyStream(xpj, 1000, 995);
   const run = async (secondsBetween: number) => {
     const ticks = [1_700_000_000_000, 1_700_000_000_000 + secondsBetween * 1000];
-    const { channel } = deps(() => "saved", stream);
+    const { channel } = deps(
+      withPong(() => "saved"),
+      stream,
+    );
     // the clock is read when the save is sent and when the copy has been fetched
     const clocked: ChannelDeps = { ...channel, now: () => new Date(ticks.shift() ?? ticks[1]!) };
     return (await takeCopy(clocked, DEFAULT_CONFIG)).kind;

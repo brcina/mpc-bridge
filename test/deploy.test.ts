@@ -37,6 +37,8 @@ interface FakeDevice {
   /** Remote commands that were run, the scripts as "sh". */
   calls: string[];
   restarts: () => number;
+  /** The waits the tool asked for, in ms; none of them really takes time. */
+  sleeps: number[];
   /** The USB MIDI port of this MPC: the script is not running unless the test says it answers. */
   midi: ReturnType<typeof fakeMidi>;
 }
@@ -100,10 +102,11 @@ esac`,
   const restarts = () =>
     existsSync(join(root, "restarts")) ? readFileSync(join(root, "restarts"), "utf8").trim().split("\n").length : 0;
   const midi = fakeMidi((r) => o.script?.(r.cmd) ?? { reply: "none" }, {
+    onDrain: () => calls.push("drain"),
     ready: o.ready ?? [],
     ...(o.openError && { openError: o.openError }),
   });
-  return { root, run, calls, restarts, midi };
+  return { root, run, calls, restarts, midi, sleeps: [] };
 }
 
 function built(name = "hello", script = `${name}.lua`): string {
@@ -117,7 +120,13 @@ function built(name = "hello", script = `${name}.lua`): string {
 async function cli(mpc: FakeDevice, ...argv: string[]) {
   let stdout = "";
   let stderr = "";
-  const deps = { run: mpc.run, midi: mpc.midi.midi, now: () => new Date(), env: tempEnv() };
+  const deps = {
+    run: mpc.run,
+    midi: mpc.midi.midi,
+    now: () => new Date(),
+    sleep: async (ms: number) => void mpc.sleeps.push(ms),
+    env: tempEnv(),
+  };
   const code = await runCli(["script", ...argv], deps, {
     stdout: (s) => void (stdout += s),
     stderr: (s) => void (stderr += s),
@@ -274,10 +283,32 @@ test("035/D1: deploy --restart without the cable changes nothing on the MPC and 
   assert.equal(mpc.restarts(), 0);
 });
 
-test("035: --restart drains the port right before the restart", async () => {
+test("035: --restart drains the port after the copy and right before the restart", async () => {
   const mpc = device({ ready: ["ready 4 b1d2c3e4"] });
   await cli(mpc, "deploy", built(), "--restart");
   assert.equal(mpc.midi.state.drained, 1);
+  // prepare, the two files, install; then the drain; then the restart and the look afterwards
+  assert.deepEqual(
+    mpc.calls.map((c) => (c.startsWith("cat") ? "cat" : c)),
+    ["sh", "cat", "cat", "sh", "drain", "sh", "sh"],
+  );
+});
+
+test("035: the wait after `ready` is made here, so the SSH call for the look is short", async () => {
+  const mpc = device({ ready: ["ready 4 b1d2c3e4"] });
+  const deps = { run: mpc.run, midi: mpc.midi.midi, now: () => new Date(), env: tempEnv({}, { sshSeconds: 1 }) };
+  const sleeps: number[] = [];
+  const code = await runCli(
+    ["script", "deploy", built(), "--restart"],
+    { ...deps, sleep: async (ms) => void sleeps.push(ms) },
+    {
+      stdout: () => {},
+      stderr: () => {},
+    },
+  );
+  assert.equal(code, 0);
+  assert.deepEqual(sleeps, [5000], "SETTLE_SECONDS, once");
+  assert.doesNotMatch(stillRunning("x"), /sleep/, "nothing on the MPC waits");
 });
 
 test("035: only the `ready` of the script that was built counts; others are waited through", async () => {
@@ -287,7 +318,12 @@ test("035: only the `ready` of the script that was built counts; others are wait
   assert.equal(r.stdout.split("\n")[1], "Loaded: [mpc-mate] script 4 ready b1d2c3e4");
   const other = await cli(device({ ready: ["ready 4 someone-else"] }), "deploy", built(), "--restart");
   assert.equal(other.code, 1, "the wrong script said ready, the right one never did");
-  assert.match(other.stderr, /did not say ready over USB MIDI/);
+  assert.match(
+    other.stderr,
+    /^The script that runs \(someone-else\) is not the one that was copied \(b1d2c3e4\)\. Look at the journal/,
+  );
+  const none = await cli(device({ ready: [] }), "deploy", built(), "--restart");
+  assert.match(none.stderr, /did not say ready over USB MIDI/, "no ready at all stays as it was");
 });
 
 test("026, 035: after `ready` the app must still be the same start; else it stopped again", async () => {

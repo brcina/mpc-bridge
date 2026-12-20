@@ -141,7 +141,7 @@ export type ScriptReply =
  */
 export function fakeMidi(
   script: (request: ScriptRequest) => ScriptReply = () => ({ reply: "none" }),
-  options: { ready?: string[]; openError?: FetchError } = {},
+  options: { ready?: string[]; openError?: FetchError; onDrain?: () => void } = {},
 ) {
   const requests: ScriptRequest[] = [];
   const state = {
@@ -177,6 +177,7 @@ export function fakeMidi(
     },
     drain() {
       state.drained++;
+      options.onDrain?.();
     },
     close() {
       // like the real port: closing twice is one close
