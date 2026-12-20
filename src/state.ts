@@ -1,24 +1,24 @@
 /** What is in front of the user on the MPC right now, in words. */
-import { sendState, CHANNEL_ROOTS, type ChannelRoots, type LiveAnswer, type LiveState } from "./channel.ts";
+import { sendState, CHANNEL_ROOTS, type ChannelRoots, type StateAnswer, type CurrentState } from "./channel.ts";
 import { loadConfig, type Config } from "./config.ts";
 import { FetchFailure } from "./errors.ts";
 import type { Deps } from "./source.ts";
 
 /** The most a reading may add to the overview; after that the overview comes without it. */
-export const LIVE_BUDGET_MS = 3000;
+export const STATE_BUDGET_MS = 3000;
 
-/** The state for `get_live_state` and `mpc-mate state`; the answer is all the user asked for, so it waits its time. */
-export async function readLiveState(deps: Deps, roots: ChannelRoots = CHANNEL_ROOTS): Promise<string> {
+/** The state for `get_current_state` and `mpc-mate state`; the answer is all the user asked for, so it waits its time. */
+export async function readCurrentState(deps: Deps, roots: ChannelRoots = CHANNEL_ROOTS): Promise<string> {
   const config = loadConfig(deps.env);
   // read-only mode works without the script (007/D14)
-  if (config.readOnly) throw new FetchFailure({ kind: "noLive", reason: "read-only mode is on" });
+  if (config.readOnly) throw new FetchFailure({ kind: "noState", reason: "read-only mode is on" });
   const answer = await sendState(deps.run, config, roots);
-  if (answer.kind === "none") throw new FetchFailure({ kind: "noLive", reason: answer.reason });
-  return liveLine(answer);
+  if (answer.kind === "none") throw new FetchFailure({ kind: "noState", reason: answer.reason });
+  return stateText(answer);
 }
 
 /** The state for an overview that rests on an earlier copy: it never fails and never takes longer than the budget. */
-export async function liveForOverview(deps: Deps, config: Config, budgetMs = LIVE_BUDGET_MS): Promise<LiveAnswer> {
+export async function stateForOverview(deps: Deps, config: Config, budgetMs = STATE_BUDGET_MS): Promise<StateAnswer> {
   const signal = AbortSignal.timeout(budgetMs);
   try {
     return await sendState(deps.run, config, CHANNEL_ROOTS, signal);
@@ -28,8 +28,8 @@ export async function liveForOverview(deps: Deps, config: Config, budgetMs = LIV
 }
 
 /** One line for the head of the overview: the state, or why there is none. */
-export function liveLine(answer: LiveAnswer): string {
-  return answer.kind === "state" ? liveText(answer.state) : `Live state not available: ${answer.reason}.`;
+export function stateText(answer: StateAnswer): string {
+  return answer.kind === "state" ? describeState(answer.state) : `Current state not available: ${answer.reason}.`;
 }
 
 /** Track types of the master section: they have no column in the matrix. */
@@ -45,14 +45,14 @@ function clock(epochSeconds: number): string {
 /** A name in quotes, on one line whatever it holds. */
 const quoted = (name: string) => `"${name.replace(/[\r\n]+/g, "↵")}"`;
 
-function selectedTrack(s: LiveState): string | undefined {
+function selectedTrack(s: CurrentState): string | undefined {
   if (s.trackName === undefined) return undefined;
   const details = [s.trackType, s.preset && `preset ${quoted(s.preset)}`].filter(Boolean).join(", ");
   return `track ${quoted(s.trackName)}${details && ` (${details})`}`;
 }
 
 /** The selected clip and track. Tracks are counted from 1, as everywhere in the tools. */
-function selection(s: LiveState): string | undefined {
+function selection(s: CurrentState): string | undefined {
   const track = selectedTrack(s);
   if (s.trackType !== undefined && MASTER_TYPES.has(s.trackType)) return track && `${track}, not a track of the matrix`;
   if (!s.slot) return track;
@@ -69,7 +69,7 @@ function selection(s: LiveState): string | undefined {
   return `${what} of track number ${column + 1}${track ? `; selected track: ${track}` : ""}`;
 }
 
-export function liveText(s: LiveState): string {
+export function describeState(s: CurrentState): string {
   const parts = [
     selection(s),
     s.playing === undefined ? undefined : s.playing ? "the MPC plays" : "the MPC stands still",

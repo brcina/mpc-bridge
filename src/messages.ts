@@ -1,7 +1,7 @@
 import type { NoCopy } from "./channel.ts";
 import { hostName } from "./config.ts";
 import type { FetchError, WriteRefusal } from "./errors.ts";
-import { liveLine } from "./live.ts";
+import { stateText } from "./state.ts";
 import { MAX_SIMILAR } from "./projects.ts";
 
 const WIFI_HINT = "Is the MPC on, on the same Wi-Fi (not the guest Wi-Fi), with developer mode enabled?";
@@ -96,8 +96,8 @@ interface Described {
 export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
   const described = describe(e, target);
   // a refused overview still says what is in front of the user; the same reason is not told twice
-  if (e.kind !== "noCopy" || !e.live || (e.live.kind === "none" && e.live.reason === e.reason)) return described;
-  return { ...described, message: `${described.message}\n${liveLine(e.live)}` };
+  if (e.kind !== "noCopy" || !e.state || (e.state.kind === "none" && e.state.reason === e.reason)) return described;
+  return { ...described, message: `${described.message}\n${stateText(e.state)}` };
 }
 
 function describe(e: FetchError, target: "cli" | "mcp"): Described {
@@ -133,8 +133,8 @@ function describe(e: FetchError, target: "cli" | "mcp"): Described {
             message: `${what} Tell the user the reason. ${help.mcp} Or the user can switch to read-only mode ("readOnly": true in ${CONFIG_HINT}): then the saved file is read, unsaved changes stay invisible and no clips can be written.`,
           };
     }
-    case "noLive": {
-      const what = `Live state not available: ${e.reason}.`;
+    case "noState": {
+      const what = `Current state not available: ${e.reason}.`;
       if (e.reason === "read-only mode is on")
         return {
           code: 1,

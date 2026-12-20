@@ -16,7 +16,7 @@ import {
 } from "../src/channel.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import type { SshRunner } from "../src/ssh.ts";
-import { LIVE_FIELDS, makeXpj, wavHeader } from "./helpers.ts";
+import { STATE_FIELDS, makeXpj, wavHeader } from "./helpers.ts";
 import { readFileSync } from "node:fs";
 
 /** The MPC runs BusyBox `sh`; it is used here too when it is installed. */
@@ -282,7 +282,7 @@ test("037/D4: reload: no script file, and a script that is silent", async () => 
 });
 
 /** The journal line of the state. */
-const logsState = (fields = LIVE_FIELDS, id = "$id") => `echo "[mpc-mate] state ${id} ${fields}" >> "$base/journal"`;
+const logsState = (fields = STATE_FIELDS, id = "$id") => `echo "[mpc-mate] state ${id} ${fields}" >> "$base/journal"`;
 
 test("009/D1, D2: the state comes with the time of its journal line", async () => {
   const m = mpc(`${logsState("clip=9,9", "other")}; ${logsState()}; ${says("state")} "$base/journal"`);
@@ -335,19 +335,19 @@ test("009/D1: an old script, none, or a silent one is the reason", async () => {
 test("009/D6, D7: one command brings the copy and the state, and a refused copy keeps the state", async () => {
   const both = mpc(`grep -q 'state = true' "$work/command.lua" && ${logsState()}; ${saved()}`);
   const r = await takeCopy(both.run, DEFAULT_CONFIG, both.roots, { state: true });
-  assert.ok(r.kind === "copy" && r.live?.kind === "state");
+  assert.ok(r.kind === "copy" && r.state?.kind === "state");
   assert.deepEqual(r.copy.xpj, makeXpj());
-  assert.equal(r.live.state.clipName, "Lead 2");
+  assert.equal(r.state.state.clipName, "Lead 2");
 
   const refused = mpc(`${logsState("playing=yes")}; ${says("refused playing")} "$base/journal"`);
   const no = await takeCopy(refused.run, DEFAULT_CONFIG, refused.roots, { state: true });
-  assert.ok(no.kind === "failed" && no.reason === "MPC is playing" && no.live?.kind === "state");
-  assert.equal(no.live.state.playing, true);
+  assert.ok(no.kind === "failed" && no.reason === "MPC is playing" && no.state?.kind === "state");
+  assert.equal(no.state.state.playing, true);
 
   const old = mpc(saved());
   const o = await takeCopy(old.run, DEFAULT_CONFIG, old.roots, { state: true });
   assert.ok(o.kind === "copy");
-  assert.deepEqual(o.live, { kind: "none", reason: "script is outdated" });
+  assert.deepEqual(o.state, { kind: "none", reason: "script is outdated" });
 
   const silent = mpc(undefined, { takeSeconds: 1 });
   assert.deepEqual(await takeCopy(silent.run, DEFAULT_CONFIG, silent.roots, { state: true }), {
