@@ -8,11 +8,14 @@ export interface SshResult {
   stderr: string;
   code: number;
 }
-export type SshRunner = (args: string[], options: { input?: string | Buffer }) => Promise<SshResult>;
+export type SshRunner = (
+  args: string[],
+  options: { input?: string | Buffer; signal?: AbortSignal },
+) => Promise<SshResult>;
 
-export const spawnSsh: SshRunner = (args, { input }) =>
+export const spawnSsh: SshRunner = (args, { input, signal }) =>
   new Promise((resolve) => {
-    const child = spawn("ssh", args, { stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn("ssh", args, { stdio: ["pipe", "pipe", "pipe"], signal });
     const out: Buffer[] = [];
     const err: Buffer[] = [];
     child.stdout.on("data", (c: Buffer) => out.push(c));
@@ -46,7 +49,14 @@ export function classify(result: SshResult, host: string): FetchError | undefine
 const ALIVE_INTERVAL_SECONDS = 3;
 const ALIVE_COUNT = 2;
 
-export async function ssh(run: SshRunner, config: Config, remote: string[], input?: string | Buffer): Promise<Buffer> {
+export async function ssh(
+  run: SshRunner,
+  config: Config,
+  remote: string[],
+  input?: string | Buffer,
+  /** Ends the call early; on the MPC it looks like a lost connection. */
+  signal?: AbortSignal,
+): Promise<Buffer> {
   const args = [
     "-o",
     "BatchMode=yes",
@@ -59,7 +69,7 @@ export async function ssh(run: SshRunner, config: Config, remote: string[], inpu
     config.host,
     ...remote,
   ];
-  const result = await run(args, input === undefined ? {} : { input });
+  const result = await run(args, { ...(input !== undefined && { input }), ...(signal && { signal }) });
   const error = classify(result, config.host);
   if (error) throw new FetchFailure(error);
   return result.stdout;

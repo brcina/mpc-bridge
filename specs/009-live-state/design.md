@@ -88,12 +88,12 @@ the call is cut off (the channel cleans up as for a lost connection); the line i
 
 ## Tasks
 
-- [ ] `read_state()`, the command `state` and `state = true` in `mpcmate.lua`; Lua tests
-- [ ] `parseState`, decoding, `sendState` and the state of a copy in `channel.ts`; tests
-- [ ] `src/state.ts` with `describeState`; tests
-- [ ] `source.ts`: state with the copy, state alone for a reused copy, refused copy keeps the state; tests
-- [ ] the overview line and the notes (`views.ts`, `errors.ts`, `messages.ts`); tests
-- [ ] tool `get_current_state`, command `mpc-mate state`, instructions; tests
-- [ ] docs: `docs/script.md` (command `state`, answer line), `docs/usage.md`, `GLOSSARY.md`, 007/D2 and 004/D16 get
+- [x] `read_state()`, the command `state` and `state = true` in `mpcmate.lua`; Lua tests
+- [x] `parseState`, decoding, `sendState` and the state of a copy in `channel.ts`; tests
+- [x] `src/state.ts` with `describeState`; tests
+- [x] `source.ts`: state with the copy, state alone for a reused copy, refused copy keeps the state; tests
+- [x] the overview line and the notes (`views.ts`, `errors.ts`, `messages.ts`); tests
+- [x] tool `get_current_state`, command `mpc-mate state`, instructions; tests
+- [x] docs: `docs/script.md` (command `state`, answer line), `docs/usage.md`, `GLOSSARY.md`, 007/D2 and 004/D16 get
       the command and the tool as a note, `README.md` tool list
 - [ ] hand test with the user; outcome in the requirements

@@ -1,0 +1,218 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { CHANNEL_MARK, parseState } from "../src/channel.ts";
+import { runCli } from "../src/cli.ts";
+import { DEFAULT_CONFIG } from "../src/config.ts";
+import { loadCurrentProject } from "../src/current.ts";
+import { liveForOverview, liveText } from "../src/live.ts";
+import { INSTRUCTIONS, TOOL_TEXTS, toolHandlers } from "../src/mcp.ts";
+import type { Deps } from "../src/source.ts";
+import {
+  copyStream,
+  fail,
+  listingText,
+  LIVE_FIELDS,
+  liveStream,
+  local,
+  makeXpj,
+  ok,
+  songData,
+  stateLine,
+  tempEnv,
+} from "./helpers.ts";
+
+const NOW = local(2026, 11, 30, 14, 2);
+const LIVE =
+  'In front of you (read 14:02:00): clip "Lead 2" in scene 3 of track "Lead 2" (Plugin, preset "Confused Chord"); the MPC stands still; screen Clip Matrix; project tempo 130.5; started clips (silent while the MPC stands still): track number 3 scene 3, track number 5 scene 8.';
+
+/** The line for `LIVE_FIELDS` with some fields changed. */
+const says = (over: Record<string, string> = {}) =>
+  liveText(
+    parseState(
+      NOW,
+      LIVE_FIELDS.split(" ")
+        .map((p) => p.split("=") as [string, string])
+        .map(([k, v]) => `${k}=${over[k] ?? v}`)
+        .join(" "),
+    ),
+  );
+
+test("009/D2: the state in words", () => {
+  assert.equal(says(), LIVE);
+  assert.match(says({ clipname: "" }), /: clip without a name in scene 3 of track "Lead 2"/);
+  assert.match(says({ hasclip: "no", clipname: "" }), /: empty slot in scene 3 of track "Lead 2"/);
+  assert.match(says({ clip: "4,0", hasclip: "no", clipname: "" }), /: arrangement of track "Lead 2"/);
+  assert.match(says({ started: "" }), /; no clip started\.$/);
+  assert.match(says({ popup: "Save" }), /; open dialog or menu: Save;/);
+  assert.match(says({ record: "1" }), /; recording is armed;/);
+  assert.match(says({ record: "2" }), /; the MPC records;/);
+});
+
+test("009/D2: a master track has no slot, and a track that is not the one of the column is told apart", () => {
+  const master = says({
+    tracktype: "Submix",
+    trackname: "Sub%201",
+    preset: "",
+    clip: "?",
+    hasclip: "?",
+    clipname: "?",
+  });
+  assert.match(master, /: track "Sub 1" \(Submix\), not a track of the matrix;/);
+  assert.doesNotMatch(master, /Unknown/);
+  assert.match(says({ track: "2", trackname: "Bass" }), /scene 3 of track number 5; selected track: track "Bass"/);
+});
+
+test("009/D3: what could not be read is named, never guessed", () => {
+  const s = says({ clip: "?", mode: "?", playing: "?", record: "?", started: "?" });
+  assert.match(s, /: track "Lead 2" .*\. Unknown: selected clip, screen, playback, recording, started clips\.$/);
+  assert.match(liveText({ at: NOW }), /: nothing could be read\. Unknown: selected clip, selected track, /);
+});
+
+test("009/D5: while the MPC plays the sequence is not known", () => {
+  const s = says({ playing: "yes" });
+  assert.match(s, /the MPC plays; .*started clips: track number 3 .* Which sequence is selected is not known while/);
+  assert.doesNotMatch(says(), /sequence/);
+});
+
+test("009: a name stays on one line", () => {
+  assert.equal(says({ trackname: "a%0ASource%3A" }).split("\n").length, 1);
+});
+
+const open = "/media/a/Projects/Berlin-35.xpj";
+const xpj = makeXpj(songData());
+
+/** A made-up MPC; `copy` and `state` are what the channel prints for the two commands. */
+function setup(
+  over: { copy?: Buffer; state?: Buffer | "offline" | "hangs"; script?: boolean } = {},
+  config: object | null = null,
+) {
+  const world = {
+    copy: Buffer.concat([liveStream(NOW), copyStream(xpj, NOW, 100)]),
+    state: liveStream(NOW),
+    script: true,
+    ...over,
+  };
+  const commands: string[] = [];
+  const deps: Deps = {
+    env: tempEnv({}, config),
+    now: () => new Date(NOW * 1000),
+    run: async (args, { input, signal }) => {
+      const script = input?.toString() ?? "";
+      if (script.startsWith(CHANNEL_MARK)) {
+        const cmd = /cmd = "(\w+)"/.exec(script)![1]! + (script.includes("state = true") ? "+state" : "");
+        commands.push(cmd);
+        if (cmd === "save") return ok(copyStream(xpj, NOW, 100)); // not asked for the state
+        if (cmd.startsWith("save")) return ok(world.copy);
+        if (world.state === "offline") return fail(255, "Connection reset");
+        if (world.state === "hangs")
+          return new Promise((resolve) => signal!.addEventListener("abort", () => resolve(fail(127, "aborted"))));
+        return ok(Buffer.concat([world.state as Buffer, Buffer.from("ANSWER state\n")]));
+      }
+      if (script.startsWith("d='")) return ok("NODIR\n");
+      if (args.includes("sh")) {
+        const files = [{ path: open, mtime: NOW - 60, size: xpj.length }];
+        return ok(listingText(open, [["/media/a", ""]], files) + stateLine(100, NOW, world.script));
+      }
+      return ok(xpj);
+    },
+  };
+  const cli = async (...args: string[]) => {
+    let out = "";
+    let err = "";
+    const code = await runCli(args, deps, { stdout: (s) => (out += s), stderr: (s) => (err += s) });
+    return { code, out, err };
+  };
+  const tools = toolHandlers((options) => loadCurrentProject(deps, options), deps);
+  return { world, commands, deps, cli, tools };
+}
+const textOf = (r: { content: { text: string }[] }) => r.content[0]!.text;
+
+test("009/D4, D6: the overview starts with the line, read together with the copy", async () => {
+  const t = setup();
+  const r = await t.cli("overview");
+  assert.equal(r.code, 0);
+  assert.ok(r.out.startsWith(`${LIVE}\nSource: MPC · Berlin-35 · copy of 14:02`), r.out.slice(0, 600));
+  assert.deepEqual(t.commands, ["save+state"]);
+  // a young copy is used again: the state is asked alone
+  assert.ok(textOf(await t.tools.get_overview()).startsWith(`${LIVE}\nSource:`));
+  assert.deepEqual(t.commands, ["save+state", "state"]);
+});
+
+test("009/D4: only the overview of the open project asks for the state", async () => {
+  const t = setup();
+  assert.ok((await t.cli("sequence")).out.startsWith("Source:"));
+  assert.ok(textOf(await t.tools.get_material({ scene: 1 })).startsWith("Source:"));
+  assert.deepEqual(t.commands, ["save"]);
+  const readOnly = setup({}, { readOnly: true });
+  assert.ok((await readOnly.cli("overview")).out.startsWith("READ-ONLY MODE"));
+  assert.deepEqual(readOnly.commands, []);
+});
+
+test("009/D4: calls at the same time: the overview has its line, the others do not", async () => {
+  const t = setup();
+  const [overview, sequence] = await Promise.all([t.tools.get_overview(), t.tools.get_sequence({})]);
+  assert.ok(textOf(overview).startsWith(LIVE));
+  assert.ok(textOf(sequence).startsWith("Source:"));
+  assert.deepEqual(t.commands, ["save+state"]);
+  const other = setup();
+  const [, late] = await Promise.all([other.tools.get_sequence({}), other.tools.get_overview()]);
+  assert.ok(textOf(late).startsWith(LIVE));
+});
+
+test("009/D7: a refused overview still says what is in front of the user", async () => {
+  const t = setup({ copy: Buffer.concat([liveStream(NOW), Buffer.from("ANSWER refused dialog\n")]) });
+  const cli = await t.cli("overview");
+  assert.equal(cli.code, 1);
+  assert.match(cli.err, /^No copy of the open project Berlin-35: a dialog or menu is open on the MPC\./);
+  assert.ok(cli.err.endsWith(`\n${LIVE}\n`), cli.err);
+  const tool = await t.tools.get_overview();
+  assert.equal(tool.isError, true);
+  assert.ok(textOf(tool).endsWith(`\n${LIVE}`));
+});
+
+test("009/D4: without a state the overview works and names the reason", async () => {
+  const old = setup({ copy: copyStream(xpj, NOW, 100), state: Buffer.alloc(0) });
+  const first = await old.cli("overview");
+  assert.equal(first.code, 0);
+  assert.match(first.out, /^Live state not available: script is outdated\.\nSource: MPC/);
+  assert.match((await old.cli("overview")).out, /^Live state not available: script is outdated\.\nSource: MPC/);
+  const gone = setup();
+  await gone.cli("overview");
+  gone.world.state = "offline";
+  assert.match((await gone.cli("overview")).out, /^Live state not available: script does not answer\.\nSource: MPC/);
+  gone.world.script = false;
+  assert.match((await gone.cli("overview")).out, /^Live state not available: script not installed\.\nSource: MPC/);
+  // an outdated script that refuses the copy for its age is told once
+  const refused = setup({ copy: Buffer.from("ANSWER refused outdated\n") });
+  assert.doesNotMatch((await refused.cli("overview")).err, /Live state/);
+});
+
+test("009/D6: a state that takes too long is cut off", async () => {
+  const t = setup({ state: "hangs" });
+  assert.deepEqual(await liveForOverview(t.deps, DEFAULT_CONFIG, 20), { kind: "none", reason: "no answer in time" });
+});
+
+test("009/D4: `state` and get_live_state say it, or why not", async () => {
+  const t = setup();
+  assert.deepEqual(await t.cli("state"), { code: 0, out: `${LIVE}\n`, err: "" });
+  assert.equal(textOf(await t.tools.get_live_state()), LIVE);
+  assert.deepEqual(t.commands, ["state", "state"]);
+  t.world.state = Buffer.alloc(0);
+  const old = await t.cli("state");
+  assert.equal(old.code, 1);
+  assert.match(old.err, /^Live state not available: script is outdated\. Install the current script/);
+  const tool = await t.tools.get_live_state();
+  assert.equal(tool.isError, true);
+  assert.match(textOf(tool), /must be replaced by the current one/);
+  const readOnly = setup({}, { readOnly: true });
+  assert.match((await readOnly.cli("state")).err, /^Live state not available: read-only mode is on\./);
+  assert.deepEqual(readOnly.commands, []);
+});
+
+test("009/D4, D5: the assistant is told when to call it and that the sequence is not in it", () => {
+  assert.match(INSTRUCTIONS, /"this clip", "here" or "what I have open", call get_live_state/);
+  assert.match(INSTRUCTIONS, /call it too when the overview was refused/);
+  assert.match(INSTRUCTIONS, /while the MPC plays say that you do not know it and ask the user to stop/);
+  assert.match(INSTRUCTIONS, /the line is right: it is newer/);
+  assert.match(TOOL_TEXTS.get_live_state.description, /which sequence is selected \(known only from a copy/);
+});

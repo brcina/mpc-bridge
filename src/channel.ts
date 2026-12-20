@@ -59,7 +59,13 @@ const REFUSED: Record<string, NoCopy> = {
  * A lost connection sends no signal; the line written to stderr on every pause turns it into SIGPIPE, which is trapped,
  * since the shell of the MPC would otherwise die without the EXIT trap.
  */
-function channelScript(cmd: string, id: string, roots: ChannelRoots, after: string, fields = ""): string {
+function channelScript(
+  cmd: string,
+  id: string,
+  roots: ChannelRoots,
+  after: string,
+  { fields = "", state = false } = {},
+): string {
   const q = shellQuote;
   return `${CHANNEL_MARK}
 main() {
@@ -104,10 +110,112 @@ main() {
   done
   rm -f "$work/command.lua"
   answer=\${line#*"answer ${id} "}
-${after}
+${state ? stateLine(id) : ""}${after}
 }
 main
 `;
+}
+
+/** Prints the state the script logged before its answer, with the time the journal stamped on it (009). */
+const stateLine = (
+  id: string,
+) => `  seen=$(journalctl -u acvs --no-pager -o short-unix --since "@$since" | grep -F "[mpc-mate] state ${id} " | tail -n 1)
+  [ -z "$seen" ] || printf 'STATE %s %s\\n' "\${seen%%.*}" "\${seen#*"state ${id} "}"
+`;
+
+/** What is in front of the user (009/D2). A field that is missing could not be read; an empty name is an empty name. */
+export interface LiveState {
+  /** Clock of the MPC when the script read it. */
+  at: number;
+  /** Column from 0 and row as the MPC counts them: row 0 is the arrangement, row n scene n. */
+  slot?: { column: number; row: number };
+  hasClip?: boolean;
+  clipName?: string;
+  /** Index of the selected track, from 0. */
+  track?: number;
+  trackName?: string;
+  trackType?: string;
+  preset?: string;
+  mode?: string;
+  popup?: string;
+  playing?: boolean;
+  record?: "off" | "waiting" | "running";
+  tempo?: number;
+  /** Clips that are started; they stay so after the Stop key, and one reading can miss one. */
+  started?: { column: number; row: number }[];
+}
+
+export type LiveAnswer = { kind: "state"; state: LiveState } | { kind: "none"; reason: NoCopy | "no answer in time" };
+
+const RECORD = { "0": "off", "1": "waiting", "2": "running" } as const;
+
+/** The `key=value` pairs of a state line. Unknown keys are ignored; what is double or does not decode counts as not read. */
+export function parseState(at: number, line: string): LiveState {
+  const values = new Map<string, string | undefined>();
+  for (const pair of line.trim().split(/\s+/)) {
+    const eq = pair.indexOf("=");
+    if (eq > 0) values.set(pair.slice(0, eq), values.has(pair.slice(0, eq)) ? undefined : pair.slice(eq + 1));
+  }
+  const text = (key: string) => {
+    const v = values.get(key);
+    if (v === undefined || !/^(?:[\w.~-]|%[0-9A-F]{2})*$/.test(v)) return undefined;
+    try {
+      return decodeURIComponent(v);
+    } catch {
+      return undefined;
+    }
+  };
+  const number = (key: string) => {
+    const v = values.get(key) ?? "";
+    return /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : undefined;
+  };
+  const flag = (key: string) => ({ yes: true, no: false })[values.get(key) ?? ""];
+  const slot = (v: string | undefined) => {
+    const m = /^(\d+),(\d+)$/.exec(v ?? "");
+    return m ? { column: Number(m[1]), row: Number(m[2]) } : undefined;
+  };
+  const list = values.get("started");
+  const started = list === "" ? [] : list?.split(";").map(slot);
+  return {
+    at,
+    slot: slot(values.get("clip")),
+    hasClip: flag("hasclip"),
+    clipName: text("clipname"),
+    track: number("track"),
+    trackName: text("trackname"),
+    trackType: text("tracktype"),
+    preset: text("preset"),
+    mode: text("mode"),
+    popup: text("popup"),
+    playing: flag("playing"),
+    record: RECORD[(values.get("record") ?? "") as keyof typeof RECORD],
+    tempo: number("tempo"),
+    started: started?.every((s) => s !== undefined) ? started : undefined,
+  };
+}
+
+/** Takes the `STATE` line off the front of what the channel printed. Without one the script does not know `state`. */
+function splitState(out: Buffer): { live: LiveAnswer; rest: Buffer } {
+  const eol = out.indexOf(10);
+  const m = /^STATE (\d+) (.*)$/.exec(out.subarray(0, eol < 0 ? 0 : eol).toString("utf8"));
+  if (!m) return { live: { kind: "none", reason: "script is outdated" }, rest: out };
+  return { live: { kind: "state", state: parseState(Number(m[1]), m[2]!) }, rest: out.subarray(eol + 1) };
+}
+
+/** Asks the script for the state alone (009/D1). It only reads, so the MPC may play, record or show a dialog. */
+export async function sendState(
+  run: SshRunner,
+  config: Config,
+  roots = CHANNEL_ROOTS,
+  signal?: AbortSignal,
+): Promise<LiveAnswer> {
+  const script = channelScript("state", randomUUID(), roots, `  echo "ANSWER $answer"`, { state: true });
+  const { live, rest } = splitState(await ssh(run, config, ["sh", "-s"], script, signal));
+  const word = rest.toString("utf8").trim().split(" ")[0]!;
+  if (word === "ANSWER") return live;
+  // nothing is saved here, so a late answer is no failed save
+  const reason = word === "TIMEOUT" ? undefined : NO_ANSWER[word];
+  return { kind: "none", reason: reason ?? "script does not answer" };
 }
 
 export type PingResult = { kind: "pong"; version: number } | { kind: "failed"; reason: NoCopy };
@@ -138,10 +246,17 @@ export interface Copy {
   samples: Record<string, WavInfo | "unreadable"> | null;
 }
 
-export type CopyResult = { kind: "copy"; copy: Copy } | { kind: "failed"; reason: NoCopy };
+/** `live` only when it was asked for and the script answered at all. */
+export type CopyResult = ({ kind: "copy"; copy: Copy } | { kind: "failed"; reason: NoCopy }) & { live?: LiveAnswer };
 
 /** A project saved by the script, fetched with its sample headers and deleted on the MPC again. */
-export async function takeCopy(run: SshRunner, config: Config, roots = CHANNEL_ROOTS): Promise<CopyResult> {
+export async function takeCopy(
+  run: SshRunner,
+  config: Config,
+  roots = CHANNEL_ROOTS,
+  /** Also what is in front of the user, read by the same command just before it saves (009/D6). */
+  { state = false } = {},
+): Promise<CopyResult> {
   const xpj = `${roots.copy}/copy.xpj`;
   const script = channelScript(
     "save",
@@ -160,9 +275,14 @@ export async function takeCopy(run: SshRunner, config: Config, roots = CHANNEL_R
   (
 ${sampleHeadersScript(`${roots.copy}/copy_[ProjectData]`)}
   )`,
+    { state, ...(state && { fields: ", state = true" }) },
   );
   const out = await ssh(run, config, ["sh", "-s"], script);
-  return parseCopy(out);
+  if (!state) return parseCopy(out);
+  const { live, rest } = splitState(out);
+  // the script did not answer at all: that is the reason, and it says nothing about its age
+  if (/^(NOTINSTALLED|NOANSWER|TIMEOUT)\b/.test(rest.subarray(0, 20).toString("utf8"))) return parseCopy(rest);
+  return { ...parseCopy(rest), live };
 }
 
 /** The first line says what follows; a stream that is cut off counts as a failed save. */
@@ -297,7 +417,7 @@ export async function sendCommand(
     .filter(([, x]) => x !== undefined)
     .map(([k, x]) => `, ${k} = ${luaValue(x)}`)
     .join("");
-  const script = channelScript(cmd, randomUUID(), roots, `  echo "ANSWER $answer"`, extra);
+  const script = channelScript(cmd, randomUUID(), roots, `  echo "ANSWER $answer"`, { fields: extra });
   const out = (await ssh(run, config, ["sh", "-s"], script)).toString("utf8").trim();
   const eol = out.indexOf(" ");
   const word = eol < 0 ? out : out.slice(0, eol);

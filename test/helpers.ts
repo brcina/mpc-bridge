@@ -52,6 +52,11 @@ export const isSamplesCall = (input?: string) => input?.startsWith("d='") ?? fal
 export const stateLine = (currentMtime: number, now: number, script = true, app = "start-1") =>
   `STATE\t${currentMtime}\t${now}\t${script ? 1 : 0}\t${app}\n`;
 
+/** The line the channel script prints first when the state was asked for (009), as the script logs it. */
+export const LIVE_FIELDS =
+  "clip=4,3 hasclip=yes clipname=Lead%202 track=4 trackname=Lead%202 tracktype=Plugin preset=Confused%20Chord mode=Clip%20Matrix popup=No%20Popup playing=no record=0 tempo=130.5 started=2,3;4,8";
+export const liveStream = (at: number, fields = LIVE_FIELDS) => Buffer.from(`STATE ${at} ${fields}\n`);
+
 /** What the channel script prints after a save. */
 export const copyStream = (
   xpj: Buffer,

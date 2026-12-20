@@ -56,6 +56,7 @@ and the drive label; error messages can contain the SSH host or the path of the 
 node src/cli.ts list                                                     # projects on the MPC, the open one marked
 node src/cli.ts fetch    [project]                                       # copy the project to a local file, print its path
 node src/cli.ts ping                                                     # does the script on the MPC answer?
+node src/cli.ts state                                                    # what is in front of you on the MPC right now
 node src/cli.ts overview [project|file.xpj]                              # sequences, locators, key, material
 node src/cli.ts sequence [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--pad a,b] [--steps 16|32]
 node src/cli.ts material [project|file.xpj] <scene> [--bars 3-4] [--track a,b] [--pad a,b] [--steps 16|32]   # clips of a scene
