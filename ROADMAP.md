@@ -101,6 +101,7 @@ Research done 2026-12-11. Settled in [021](specs/021-tune-and-chop-length/), in 
 
 ### Unsorted
 
+- [ ] [The current state names only started clips, not all tracks](FOLLOW-UPS.md#the-current-state-names-only-started-clips-not-all-tracks)
 - [ ] [Is project.BPM the tempo of the selected sequence](FOLLOW-UPS.md#is-projectbpm-the-tempo-of-the-selected-sequence)
 - [ ] [Current state lost when a save takes longer than 60 s](FOLLOW-UPS.md#current-state-lost-when-a-save-takes-longer-than-60-s)
 - [ ] [Overview and current state wait for each other](FOLLOW-UPS.md#overview-and-current-state-wait-for-each-other)

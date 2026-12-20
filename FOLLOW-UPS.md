@@ -396,3 +396,11 @@ marked "SDK".
 
 After the update to 3.11: unsigned scripts load, switching the enhancement off and on reloads them; built in 037.
 `~/.config/mpc-mate/salt` on the machine of the user is no longer read and can be deleted.
+
+### The current state names only started clips, not all tracks
+
+Found in the manual test of 035 (2026-12-20): `mpc-mate state` and the "in front of you" line name the selected track and
+the clips that are started, so a track without a started clip (here `Lead`) does not appear, and the assistant cannot
+tell from it which tracks exist. The track names came only from a refused `write` ("Tracks: …"). To talk over with the
+user: should `state` also list the tracks (name and type, from `normalTracks`; the script knows both), and how long may
+the line get with 8 to 64 tracks. Touches 009/D4 and the state line of 035.
