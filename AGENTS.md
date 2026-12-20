@@ -14,7 +14,9 @@ applies as well, if present; for anything about this repo, this file and `CONTRI
 
 What to do depends on the phase:
 
-- **New spec:** `npm run new-spec -- short-title`, never look for the next number by hand.
+- **New spec:** `npm run new-spec -- short-title`, never look for the next number by hand
+  or from `ROADMAP.md` or another overview. For an idea that gets a number before its spec exists (e.g. a
+  ROADMAP line), `npm run new-spec` without a title prints the next free number and creates nothing.
 - **Idea:** run the grill phase with the user, including the device checks (`CONTRIBUTING.md`); record the outcome
   in `requirements.md`, on `main`. Then start the requirements review (`CONTRIBUTING.md`), settle its findings with the
   user, and only then hand the file over for editing and approval.

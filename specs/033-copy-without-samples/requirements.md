@@ -50,6 +50,14 @@ during the manual test of 007 (2026-12-13, 2026-12-20): the system should not be
   program, sample load) is a step, whether the history has a limit at which the count stays the same, and whether undo
   followed by a new edit gives the same count as before. With `CanRedo` it can only save copies, never prove that
   nothing changed; the API gives no name or content of a step.
+  Measured in the device checks of [008](../008-write-notes/requirements.md#device-checks-2026-12-20-firmware-310112)
+  (2026-12-20, firmware 3.10.1.12, a new project, only clip steps tried): `NumCommands` is the length of the whole list,
+  **including steps that were undone**; Undo does not lower it, `UndoToIndex(n)` does not either (17 stayed 17), and
+  the next new step cuts the undone tail off (17 became 9, that is the position plus one). `CanUndo` and `CanRedo` show
+  the two ends and were right after the user pressed Undo (`CanUndo` false, `CanRedo` true). So an undo followed by one
+  new edit gives the **same count as before** (deduced from the 17 to 9 step, not measured as such): the count can show
+  that something changed, never that nothing did. Not measured: whether mixer, program and sample edits are steps, and
+  whether the list has a limit.
 - A first save at the start of the app, so that the samples are there before the first question (user, 2026-12-20, later).
 
 ## Requirements

@@ -64,7 +64,8 @@ An optional side trip from the requirements or the design, for a question that t
 ("can the MPC do this at all?", "does this way work?"). Elsewhere this is called a spike.
 
 1. **The question first.** `requirements.md` says what should be found out, and how the answer will be recognised.
-2. **The cheapest source first:** manuals and the web, then a trial on the laptop, the device last.
+2. **The cheapest source first:** the official SDK (`../refs/mpc-sdk`), then manuals and the web, then a trial on the laptop,
+   the device last.
 3. **Trial code lives on a branch `research/NNN-short-title`**, not on `main`.
 4. **Raw output is saved off the device right away.** The journal of the MPC does not survive a restart; the API dump of
    006 was lost that way. What may be public goes onto the research branch, the rest stays in a local, ignored folder.
@@ -100,7 +101,9 @@ says not to. The file only shows what is stored, not how the MPC applies it. Use
 Introduced with 015 (2026-12-05): a conclusion drawn from one save (keygroup transpose a copy of the track value)
 was wrong; the device showed two levels that add up.
 
-Before a device check, look the behaviour up: the official MPC user guide first, then other books and the web, each
+Before a device check, look the behaviour up: the official SDK (`../refs/mpc-sdk`: Lua API, file formats, plugins and
+presets; it describes MPC 3.11, the device may run an older version) and the official MPC user guide first, then other
+books and the web, each
 answer with its source (page or URL). The device check then covers what the sources leave open, and always which
 stored value means which setting, since manuals describe the screen, not the file. Manuals and books are not part
 of this repo (copyright); the spec names the version used. Introduced with 017 (2026-12-06): the manual settled mute
