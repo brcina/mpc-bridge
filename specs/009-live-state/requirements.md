@@ -12,7 +12,8 @@ never takes it silently).
 
 ## Facts (device checks of 2026-12-20, MPC Live III, firmware 3.11.0.12)
 
-Probe `tools/probe/probelive.lua` on the branch `research/009-live-state` (raw output there). It reads and changes nothing.
+Read with a small probe script that changed nothing. The script and its raw output are not kept: the facts are below, and
+the command `state` replaced the probe.
 
 - **Names a script sees** (`pairs`): `mpc.currentSequence` has `GetBPM`, `SetBPM`, `SetCurrentSequence`, `events` and `Help`;
   `mpc.song` has only writing functions. **There is no getter for the selected sequence, and no list of sequences**. The

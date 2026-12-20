@@ -26,6 +26,9 @@ test("createSpec: skips numbers of deleted specs and of other branches", (t) => 
   const spec = (name: string, text = "x") => {
     mkdirSync(join(root, "specs", name), { recursive: true });
     writeFileSync(join(root, "specs", name, "requirements.md"), text);
+    if (name === "_template")
+      for (const file of ["intent.md", "intent-bug.md", "decisions.md"])
+        writeFileSync(join(root, "specs", name, file), `# NNN Title: ${file}\n`);
   };
   const commit = () => {
     git("add", "-A");
@@ -50,6 +53,12 @@ test("createSpec: skips numbers of deleted specs and of other branches", (t) => 
     readFileSync(join(root, "specs/006-write-notes/requirements.md"), "utf8"),
     "# 006 Write notes\n\n## Goal\n",
   );
+
+  assert.equal(readFileSync(join(root, "specs/006-write-notes/intent.md"), "utf8"), "# 006 Write notes: intent.md\n");
+
+  assert.equal(createSpec(root, "fix-it", "bug"), "007-fix-it");
+  assert.equal(readFileSync(join(root, "specs/007-fix-it/intent.md"), "utf8"), "# 007 Fix it: intent-bug.md\n");
+  assert.throws(() => createSpec(root, "other", "idea"), /kind/);
 
   for (const bad of ["Write Notes", "007-write-notes", "../x", ""])
     assert.throws(() => createSpec(root, bad), /short title/);

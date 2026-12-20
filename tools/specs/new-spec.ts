@@ -19,18 +19,19 @@ export function nextNumber(names: string[]): string {
   return String(Math.max(0, ...numbers) + 1).padStart(3, "0");
 }
 
-/** Creates `specs/NNN-title/requirements.md` from the template and returns the folder name. */
-export function createSpec(root: string, title: string): string {
+/** Creates `specs/NNN-title/` with `intent.md`, `requirements.md` and `decisions.md` from the template and returns the folder name. */
+export function createSpec(root: string, title: string, kind = "feature"): string {
+  if (kind !== "feature" && kind !== "bug") throw new Error(`"${kind}": the kind is feature (default) or bug`);
   if (!/^[a-z0-9.]+(-[a-z0-9.]+)*$/.test(title) || /^\d{3}-/.test(title))
     throw new Error(`"${title}": use a short title like write-notes, lower case with hyphens, without the number`);
   const number = nextNumber(specNames(root));
   const folder = `${number}-${title}`;
-  const template = readFileSync(join(root, "specs/_template/requirements.md"), "utf8");
   mkdirSync(join(root, "specs", folder));
-  writeFileSync(
-    join(root, "specs", folder, "requirements.md"),
-    template.replace("# NNN Title", `# ${number} ${heading(title)}`),
-  );
+  for (const file of ["intent.md", "requirements.md", "decisions.md"]) {
+    const from = file === "intent.md" && kind === "bug" ? "intent-bug.md" : file;
+    const template = readFileSync(join(root, "specs/_template", from), "utf8");
+    writeFileSync(join(root, "specs", folder, file), template.replace("# NNN Title", `# ${number} ${heading(title)}`));
+  }
   return folder;
 }
 

@@ -14,11 +14,10 @@ First the text, then the code. The spec is written on `main`, only the build get
 flowchart TB
   subgraph spec["SPEC PHASE · on main, no pull request"]
     direction LR
-    idea["Idea"] --> req["Requirements<br/>what and why"]
-    req --> okreq{{"User<br/>approves"}}
-    okreq --> design["Design and<br/>manual test"]
-    design --> okdes{{"User<br/>approves"}}
-    okdes --> ready(["Ready"])
+    idea["Idea:<br/>challenge it,<br/>write intent.md"] --> okidea{{"User confirms,<br/>parks or drops"}}
+    okidea --> req["Requirements<br/>what and why"]
+    req --> design["Design and<br/>manual test"]
+    design --> ready(["Ready:<br/>Definition of Ready met"])
   end
   subgraph build["BUILD PHASE · on a branch, one pull request"]
     direction LR
@@ -33,24 +32,24 @@ flowchart TB
   classDef user fill:#f59e0b,stroke:#92400e,color:#000
   classDef ai fill:#3b82f6,stroke:#1e3a8a,color:#fff
   classDef result fill:#22c55e,stroke:#14532d,color:#000
-  class okreq,okdes,go,test,review,merge user
+  class okidea,go,test,review,merge user
   class idea,req,design,code ai
   class ready,done result
 ```
 
 Between "Ready" and "build it" any amount of time can pass. Several specs can be ready and wait.
 
-## 2. Spec phase: how a text gets approved
+## 2. Spec phase: reading and editing a text
 
-The same round for `requirements.md` and then for `design.md` with `manual-test.md`, as often as needed.
+The same round for `requirements.md` and then for `design.md` with `manual-test.md`, as often as the user wants to read them. No file needs an approval: the spec is ready when the [Definition of Ready](../CONTRIBUTING.md#definition-of-ready) is met, and "build it" is the approval. `intent.md` is confirmed in the same way before, after the [idea is challenged](#2a-the-idea-phase).
 
 ```mermaid
 flowchart TB
   write["Write the file,<br/>commit on main,<br/>open it in the editor"] --> read["Read and edit.<br/>Questions as a line with > ?"]
-  read --> ok{"Approved?"}
-  ok -- "not yet" --> work["Read the changes,<br/>answer every > ? line,<br/>commit"]
+  read --> ok{"More to change?"}
+  ok -- "yes" --> work["Read the changes,<br/>answer every > ? line,<br/>commit"]
   work --> read
-  ok -- "yes" --> next(["Next phase<br/>in ROADMAP.md"])
+  ok -- "no" --> next(["Next phase<br/>in ROADMAP.md"])
 
   classDef user fill:#f59e0b,stroke:#92400e,color:#000
   classDef ai fill:#3b82f6,stroke:#1e3a8a,color:#fff
@@ -62,6 +61,34 @@ flowchart TB
 
 Before the user reads the requirements, both go through the open questions together (grill phase), and a second AI
 looks for contradictions and gaps.
+
+## 2a. The idea phase
+
+Every idea is challenged first, with five questions ([CONTRIBUTING.md](../CONTRIBUTING.md#challenging-an-idea)). A bug whose
+aim is obvious skips that and goes straight on with three short parts. What is small and not urgent is parked.
+
+```mermaid
+flowchart TB
+  find["Finding or idea"] --> kind{"What is it?"}
+  kind -- "small, not urgent" --> park["Line in FOLLOW-UPS.md,<br/>title in the roadmap"]
+  kind -- "bug, aim obvious" --> bug["intent.md short:<br/>now, expected, must stay"]
+  kind -- "feature, improvement,<br/>research" --> ch["Challenge:<br/>why, gain, cheaper way,<br/>doing nothing, worth"]
+  ch --> intent["Write intent.md"]
+  intent --> ok{"User:<br/>go, park or drop?"}
+  ok -- "go" --> req(["Requirements<br/>grill phase"])
+  ok -- "park" --> parked(["parked<br/>reason in intent.md"])
+  ok -- "drop" --> dropped(["dropped<br/>reason stays"])
+  bug --> req
+
+  classDef user fill:#f59e0b,stroke:#92400e,color:#000
+  classDef ai fill:#3b82f6,stroke:#1e3a8a,color:#fff
+  classDef result fill:#22c55e,stroke:#14532d,color:#000
+  classDef side fill:#9ca3af,stroke:#374151,color:#000
+  class kind,ok user
+  class find,ch,intent,bug ai
+  class req result
+  class park,parked,dropped side
+```
 
 ## 3. Research: the optional side trip
 
@@ -96,6 +123,9 @@ that is in [CONTRIBUTING.md](../CONTRIBUTING.md#research). If several specs wait
 
 ## 4. Build phase: from "build it" to the merge
 
+The pull request is not a place for review: that has happened in difit. It is the gate (check `test`) and the written
+summary with a number to point to.
+
 The assistant works alone until the manual test. It asks only if something would be written on the MPC, or if the spec
 has to change in something the user would notice: spec changes are committed on `main`, never on the branch.
 
@@ -114,8 +144,8 @@ flowchart TB
   difit -- "comments" --> fix2["Work in the comments"]
   fix2 --> difit
   difit -- "all fine" --> push["Push"]
-  push --> pr["Open the pull request,<br/>after asking"]
-  pr --> ci["Automatic checks on GitHub"]
+  push --> pr["Open the pull request,<br/>after asking: summary<br/>from the template"]
+  pr --> ci["Gate: check test on GitHub<br/>(the review is already done)"]
   ci --> merge["Merge"]
   merge --> done(["Done, on main"])
 
@@ -152,6 +182,7 @@ gitGraph
 | Question                                   | File                                                                                            |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
 | Which phase is a spec in? What comes next? | [ROADMAP.md](../ROADMAP.md)                                                                     |
+| What is this about, in plain words?        | `specs/NNN-title/intent.md`                                                                     |
 | What do we build, and why?                 | `specs/NNN-title/requirements.md`                                                               |
 | How is it built?                           | `specs/NNN-title/design.md`                                                                     |
 | What do I have to try out?                 | `specs/NNN-title/manual-test.md`                                                                |
