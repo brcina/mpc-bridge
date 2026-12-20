@@ -69,6 +69,6 @@ afterwards with a second reload; the app was not restarted and the open project 
 **Not tried, belongs to the device test of 035:**
 
 - Recording (Q5): do the messages arrive, and does anything of them end up in the recording or on the DIN ports?
-- A start of the app and a reload **with the cable out**: does a script with the USB ports load? If yes, the ports can go
-  into the `.ini` of `mpc-mate`; if no, the USB part needs a script of its own, so that SSH keeps working without a cable.
+- A start of the app **with the cable out**, then plugging it in: does the script load and answer? (Without the cable no
+  commands are needed, 035/D1.)
 - An open dialog (Q3).

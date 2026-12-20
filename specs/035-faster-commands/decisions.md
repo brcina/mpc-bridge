@@ -1,0 +1,34 @@
+# 035 Faster commands: decisions
+
+One entry per decision, numbered D1, D2, … and never renumbered: other files refer to them (`035/D1`).
+
+## D1 Requests over USB MIDI, bulk data over SSH
+
+- **Decided** (user, 2026-12-20): every request and its response goes over USB MIDI. SSH only moves bulk data: the copy of
+  the project and the files of the script. Each task has one way, there is no fallback.
+- **Instead of:** every command over both ways, with the tool choosing; or SSH only, with a connection kept open.
+- **Because:** 039 measured about 30 ms per request over USB MIDI; `mpc-mate ping` over SSH takes 1 to 2 s. One way per
+  task keeps the code small.
+- **Consequence:** the command file, the timer that looks for it and the answers read from the journal go away. Without
+  the USB cable there are no commands, and the tool says so.
+
+## D2 One script
+
+- **Decided** (user, 2026-12-20): `mpc-mate` stays one script on the MPC.
+- **Instead of:** a second small script for USB that hands its requests to `mpc-mate`.
+- **Because:** the project is one thing that works as a whole, and it is simpler.
+
+## D3 All commands at once
+
+- **Decided** (user, 2026-12-20): 035 moves all commands, not a part of them.
+- **Instead of:** starting with `state` and `ping` only and shipping that.
+- **Because:** the user does not want to offer parts; and only then can the old channel be removed (D1).
+
+## D4 Writing a clip needs no copy of the project
+
+- **Decided** (user, 2026-12-20): writing works without a copy. Two checks that need one are dropped: that the project is
+  in 4/4 (008/D11), and with `copyOf` that no note goes beyond the end of the copied clip (008/D19, D20).
+- **Instead of:** a fresh copy before every write (008/D18).
+- **Because:** saving the copy takes 0.9 to 1.3 s and shows a window on the MPC; the API of the script gives neither the
+  time signature nor the length of a clip.
+- **Consequence:** the assistant gives the length of a new clip in beats instead of bars.

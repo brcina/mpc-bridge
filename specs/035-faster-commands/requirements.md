@@ -1,6 +1,6 @@
 # 035 Faster commands
 
-**Area:** both · **Version:** v2 · **Depends on:** 007, 008 · **Design:** –
+**Area:** both · **Version:** v2 · **Depends on:** 007, 008, 039 · **Design:** –
 
 ## Goal
 
@@ -46,29 +46,59 @@ Measured on 2026-12-20 (firmware 3.11.0.12, Wi-Fi, a few runs each):
   DIN port, or a recording; are the port numbers stable (look them up by name each time); does it work while a dialog is
   open; is a slow timer still needed as a fallback?
 
+**Parsing the project on the MPC** (question of the user, 2026-12-20): not worth it. Measured with the largest project
+(377 KB packed, 11.6 MB unpacked, Wi-Fi):
+
+- The script needs 0.9 to 1.3 s to save the copy (3 saves in the journal). Parsing on the MPC needs that copy as well.
+- Transferring the file takes 0.14 s on top of the SSH connection (0.29 s), unpacking and parsing on the laptop 0.1 s. That
+  is all a smaller file could save.
+- The MPC has `gzip` and `awk`, but no Python, `jq` or `perl`; the script itself has no `io`.
+
+**What the API gives for writing:** the names and types of the tracks (`normalTracks[i].Name`, `Type`), whether a slot
+holds a clip (`HasClip`) and the number of rows. It does not give the time signature, the length of a clip, the notes, or
+which plugin is on a track.
+
 ## Open questions
 
-- How long does each part take (copy, transfer, wait for the timer, wait for the answer)? Measure with time stamps in
-  the script and in the channel script before changing anything.
-- Does the write need the full copy? The plan needs the matrix and track names only; a smaller answer from the script
-  (the matrix as text) could replace the copy for writing. 008 chose the copy because it is one proven path (D18).
-- A shorter timer: how often can `HandleTimer` run before it costs the MPC (spec 031)? Does the app allow a faster
-  timer at all?
-- Keep one SSH connection open (ControlMaster) for several commands of one conversation?
-- Send `save` and `write` as one command, so that the script waits once?
+- **Q1 Drum machine plugins.** 008/D12 refuses tracks with a drum plugin (`DrumSynth:*`). The script only sees the type
+  `Plugin`, so this check goes away with the copy as well. Proposal: drop it; the overview marks such tracks as
+  `drum machine`, so the assistant knows. Drum, keygroup, audio and MIDI tracks are still refused.
+- **Q2 Linux only?** On Linux the MIDI port is a device file, which Node can read and write without a package. macOS and
+  Windows would need a native MIDI package. Proposal: Linux only for the commands; it covers the laptop and a Raspberry Pi.
+
+For the design: how a reload answers before the script goes away, what a second program does while the port is in use,
+how long answers are split (4096 bytes, 039), and which bytes the encoding avoids.
 
 ## Requirements
 
-_Idea only; the grill phase has not started._
+_Draft, not approved. Decisions with reasons: [decisions.md](decisions.md)._
 
-**Decisions**
-
-- **D1** …
+- **All commands** (`ping`, `state`, `save`, `write`, `take-back`, `reload`) go over USB MIDI to the one script, and their
+  answers come back the same way (D1, D2, D3).
+- **Writing is one request.** The tool sends the name of the track, the scene, the length in beats and the notes. The script
+  finds the track, checks and writes, or refuses with the reason; for an occupied slot it names the free scenes (D4).
+  Nothing is read beforehand, and the second attempt of 008 is no longer needed.
+- **Reading notes** stays: the script saves the copy on request, the tool fetches it over SSH.
+- **Without the cable** a command fails at once and says that the USB cable is missing. Reading saved projects still works.
+- **Removed:** the command file, the timer that looks for it, and reading answers from the journal. The script still logs
+  for debugging.
+- What the script refuses today (playing, recording, dialog, outdated script) stays as it is.
 
 **Non-goals**
 
-- …
+- Commands without the USB cable.
+- Faster saving of the copy.
 
 ## Acceptance criteria
 
-- [ ] …
+- [ ] `ping` and `state` answer in under 0.1 s, measured from sending to the answer (without the start of the program).
+- [ ] Writing a clip with 64 notes answers in under 0.5 s; no copy is saved and no window shows on the MPC.
+- [ ] Reading the open project with its notes takes under 2 s.
+- [ ] Without the cable each command names the missing cable within 1 s; after plugging it in, the next one works.
+- [ ] A start of the app without the cable, then plugging it in: `ping` answers.
+- [ ] While the MPC records, `state` answers, and nothing of the messages is in the recording.
+- [ ] The code of the old channel is gone.
+
+## Outcome
+
+_After the build: findings, deviations._
