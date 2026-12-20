@@ -146,6 +146,14 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 
 ### Unsorted
 
+- [ ] 007: every device error of the channel becomes `saving failed / ask again`, also lasting ones (`mkdir /nvme/mpc-bridge`
+      fails, the SSD is full, `stat` fails). Add the `stderr` to the message or a reason of its own. (AI review of 007,
+      2026-12-20)
+- [ ] 007: no check of free room on `/nvme` before the copy (up to 470 MB there, next to the user's MPC Documents).
+      `df` in the shell script, refuse when it is too little; or 033. (AI review of 007, 2026-12-20)
+- [ ] 007: a connection lost without a FIN (Wi-Fi gone) lets the shell on the MPC run on for up to 70 s, then `cat`
+      blocks until TCP gives up; lock and copy stay meanwhile and other calls wait. Belongs to "lock wait without
+      limit"; only read from the code. (AI review of 007, 2026-12-20)
 - [ ] Write a part as a file instead of note by note: `LoadTrack` and `LoadSequence` of the Lua API load `.xtk` and `.sxq`
       files, and the app also knows `.mid` and `.mpcpattern`. Could take one undo step, or change notes that are already
       there. Nothing tried. Look at it when 007 and 008 run, as an improvement. (User, 2026-12-12)

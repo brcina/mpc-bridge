@@ -175,7 +175,7 @@ READ-ONLY MODE: unsaved changes are not visible and no clips can be written.
 Source: MPC · Berlin-35 · saved 11:21 (3 h ago) · drive 1
 
 $ mpc-bridge ping
-The script on the MPC answers, script version 1.
+The script on the MPC answers, script version 2.
 ```
 
 - Reasons: `MPC is playing`, `MPC is recording`, `a dialog or menu is open on the MPC`, `script not installed`,
@@ -236,6 +236,7 @@ build, tests 1 to 6) and on 2026-12-20 (after the rework of D6, D8 and D14, test
   two calls at once, an outdated script, a project loaded between discovery and save. Tests 1, 4 and 5 were not
   repeated after the rework. Whether the user saw `unsaved project` and the sample lengths of a drum kit (test 5) was
   not confirmed.
+- **Protocol 2:** the first build saved to `/tmp`, so the protocol went from 1 to 2 with the SSD copy; a script of the first build answers `script is outdated`.
 - **Deviations from the first requirements:** D6 (no fallback to an older state), D7 (read-only mode for a project that was
   never saved), D8 (SSD instead of memory) and D14 (read-only mode) changed on 2026-12-20; D9 was extended on
   2026-12-13 with the start of the app (systemd `InvocationID` of `acvs`), because after a restart the MPC loads the

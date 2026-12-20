@@ -32,7 +32,7 @@ because the loader makes a global table of it.
 ### Script
 
 Looks once a second for `/tmp/mpc-bridge/command.lua`, read as in the trial script (text only, empty environment):
-`return { id = "…", cmd = "ping" | "save", protocol = 1 }`. `save` takes no name: the copy is always `/nvme/mpc-bridge/copy.xpj` (D8). A command that lies there at the start does not run.
+`return { id = "…", cmd = "ping" | "save", protocol = 2 }`. `save` takes no name: the copy is always `/nvme/mpc-bridge/copy.xpj` (D8). A command that lies there at the start does not run.
 
 Lines in the journal:
 
