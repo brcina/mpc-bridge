@@ -90,7 +90,7 @@ Settled by 006: never on a schedule, not while the MPC plays or records, not whi
 
 ## Requirements
 
-_Approved by the user 2026-12-12; D6, D7, D8 and D14 changed 2026-12-20 (after the manual test), waiting for approval._
+_Approved by the user 2026-12-12; D6, D7, D8 and D14 changed 2026-12-20 (after the manual test) and approved by the user 2026-12-20._
 
 **Decisions**
 
