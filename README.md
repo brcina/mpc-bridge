@@ -1,7 +1,7 @@
 # mpc-mate
 
-**The bridge between you, your AI assistant and your Akai MPC.** It sees your song, talks about it with you, and can
-write new clips (never over yours).
+**The bridge between your AI assistant and your Akai MPC.** It lets the assistant see the song you are working on, so
+you can talk about it, and lets it write new clips (never over yours).
 
 Makes the content of a song on an **Akai MPC** readable for an AI assistant: tracks, programs, pads, sequences,
 clips and **notes**. While working on the MPC you can talk to the assistant about composition, arrangement, harmony
