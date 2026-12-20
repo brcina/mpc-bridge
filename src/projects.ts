@@ -15,6 +15,11 @@ export interface Mount {
 
 export interface Listing {
   current: string;
+  /** When `CurrentProject` was last written, the clock of the MPC, whether our script is there, this start of the app. */
+  currentMtime: number;
+  now: number;
+  script: boolean;
+  app: string;
   mounts: Mount[];
   files: XpjFileInfo[];
 }
@@ -46,11 +51,16 @@ export function decodeXmlEntities(s: string): string {
 }
 
 export function parseListing(text: string): Listing {
-  const listing: Listing = { current: "", mounts: [], files: [] };
+  const listing: Listing = { current: "", currentMtime: 0, now: 0, script: false, app: "", mounts: [], files: [] };
   for (const line of text.split("\n")) {
     const f = line.split("\t");
     if (f[0] === "CURRENT") {
       listing.current = decodeXmlEntities((f[1] ?? "").trim());
+    } else if (f[0] === "STATE") {
+      listing.currentMtime = Number(f[1]) || 0;
+      listing.now = Number(f[2]) || 0;
+      listing.script = f[3] === "1";
+      listing.app = f[4] ?? "";
     } else if (f[0] === "MOUNT" && f[1]) {
       const label = (f[2] ?? "").replace(/\\x([0-9a-f]{2})/gi, (_, h: string) => String.fromCharCode(parseInt(h, 16)));
       listing.mounts.push({ path: f[1], label: label.trim() });

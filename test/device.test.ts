@@ -315,3 +315,10 @@ test("017/D4: a stream is split by the announced lengths; a cut-off stream throw
   assert.deepEqual(parseSampleHeaders(shortLast), { "a.wav": { rate: 48000, frames: 10 }, "b.wav": "unreadable" });
   assert.deepEqual(parseSampleHeaders(Buffer.from("END\n")), {});
 });
+
+test("007: discovery reports the time of CurrentProject, the clock and the script", () => {
+  const listing = parseListing("CURRENT\t\nSTATE\t100\t200\t1\tabc\n");
+  assert.deepEqual([listing.currentMtime, listing.now, listing.script, listing.app], [100, 200, true, "abc"]);
+  const empty = parseListing("CURRENT\t\nSTATE\t\t200\t0\n");
+  assert.deepEqual([empty.currentMtime, empty.script], [0, false]);
+});

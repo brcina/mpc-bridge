@@ -115,6 +115,8 @@ test("020/D4: a changed host key warns before it points to ssh-keygen", () => {
 
 test("004/D5: MCP messages name no CLI commands and no cache", () => {
   const errors: FetchError[] = [
+    { kind: "noCopy", reason: "script not installed" },
+    { kind: "noCopy", reason: "MPC is playing", name: "Berlin-35" },
     { kind: "noCurrentProject" },
     { kind: "openNotFound", name: "X" },
     { kind: "offline", host: "root@mpc.example" },
@@ -127,10 +129,10 @@ test("004/D5: MCP messages name no CLI commands and no cache", () => {
     { kind: "invalidFile", path: "a.xpj", problem: "bad gzip" },
     { kind: "local", path: "/home/u/.cache/mpc-bridge/x.xpj", problem: "disk full" },
   ];
-  for (const e of errors) assert.doesNotMatch(describeError(e, "mcp").message, /mpc-bridge|Cached|cache/, e.kind);
+  for (const e of errors) assert.doesNotMatch(describeError(e, "mcp").message, /mpc-bridge [a-z]|Cached|cache/, e.kind);
   assert.equal(
-    describeError({ kind: "noCurrentProject" }, "mcp").message,
-    "No open project detected on the MPC (new and not saved yet?). Ask the user to save it once.",
+    describeError({ kind: "noCopy", reason: "MPC is playing" }, "mcp").message,
+    "No copy of the unsaved project: MPC is playing. Tell the user the reason. Playback must stop first.",
   );
   assert.equal(
     describeError({ kind: "offline", host: "root@mpc.example" }, "mcp").message,

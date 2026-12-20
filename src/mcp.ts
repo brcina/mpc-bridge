@@ -18,9 +18,9 @@ export const INSTRUCTIONS = [
   // Which tool when
   "You can read the song open on the user's Akai MPC. Call get_overview first in a conversation, then load only the " +
     "part you need with get_sequence or get_material. Answer each new question about the song from a fresh tool call, as the user may have " +
-    "saved or opened another project. After that first overview any of the tools will do, as each asks the MPC: call " +
-    "the one you need. If the project or its save time in the source line changed (the age in brackets always does), " +
-    "call get_overview again and reload what you still rely on.",
+    "changed it or opened another project. After that first overview any of the tools will do, as each asks the MPC: " +
+    "call the one you need. If the project in the source line changed, or its save time or AutoSave time, call " +
+    "get_overview again and reload what you still rely on. A new copy time or the age in brackets alone is no reason to.",
   // How to read the data
   "The key set in Pad Perform and the estimate from the notes are both hints, and neither decides: the setting may be " +
     "left over, the estimate is weak with few notes. If they disagree, ask. A key tag in a sequence or scene name " +
@@ -32,8 +32,12 @@ export const INSTRUCTIONS = [
     "A preset name hints at a track's role (bass, pad, lead) but does not " +
     "prove it.",
   // How to answer
-  "The first line of every result says where the data comes from and how old it is: if it is old, say so and suggest " +
-    "saving on the MPC. Explain ideas in plain words; the user enters them by hand.",
+  'The first line of every result (after a READ-ONLY MODE notice, if there is one) says where the data comes from and how old it is. If it is old, say so and suggest saving on the MPC. "copy of" is the state in the ' +
+    "MPC's memory at that time, unsaved changes included. When there is no copy, the result is only the reason: " +
+    "pass it on and name what would help (stop playback, close the dialog or menu) instead of asking to save; never " +
+    "answer from memory about the song. If a result starts with READ-ONLY MODE, tell the user at the start of the " +
+    "conversation that you see only what is saved, so unsaved changes are invisible and you cannot write clips. " +
+    "Explain ideas in plain words; the user enters them by hand.",
 ].join("\n\n");
 
 /** Added to the descriptions of the tools that show drum kits (017/D7, D10; 024/D8). */

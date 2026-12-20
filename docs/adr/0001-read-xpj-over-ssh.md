@@ -1,6 +1,7 @@
 # 0001 Read the song from the saved `.xpj` over SSH
 
-**Status:** Accepted · **Date:** 2026-11-28 · **Spec:** 003
+**Status:** Accepted, extended 2026-12-12 ([0009](0009-read-the-open-project-from-a-copy.md)) · **Date:** 2026-11-28 ·
+**Spec:** 003
 
 ## Context
 

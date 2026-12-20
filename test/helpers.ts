@@ -1,7 +1,7 @@
 import type { Pad, Track } from "../src/model.ts";
 import type { SampleFiles } from "../src/samples.ts";
 import { HEADER_BYTES, type WavInfo } from "../src/wav.ts";
-import { mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -48,6 +48,18 @@ export interface FakeMpc {
 /** The call that reads the WAV headers of a sample folder (017). */
 export const isSamplesCall = (input?: string) => input?.startsWith("d='") ?? false;
 
+/** The lines of 007 in the output of discovery: when `CurrentProject` was written, the clock, the script. */
+export const stateLine = (currentMtime: number, now: number, script = true, app = "start-1") =>
+  `STATE\t${currentMtime}\t${now}\t${script ? 1 : 0}\t${app}\n`;
+
+/** What the channel script prints after a save. */
+export const copyStream = (
+  xpj: Buffer,
+  takenAt: number,
+  currentMtime: number,
+  samples: Buffer = Buffer.from("NODIR\n"),
+) => Buffer.concat([Buffer.from(`COPY ${takenAt} ${currentMtime} ${xpj.length}\n`), xpj, samples]);
+
 /** Fake `ssh`: discovery (`sh -s`) returns `discovery`, `cat '<path>'` returns `files[path]`, the sample header script returns `samples` (default: no folder). */
 export function fakeMpc(
   discovery: SshResult,
@@ -68,9 +80,18 @@ export function fakeMpc(
   return { run, calls };
 }
 
-export function tempEnv(extra: Record<string, string> = {}): Deps["env"] {
+/**
+ * Environment with its own config and cache folders. Without `config` the open project is read from its saved file
+ * (`readOnly`, 007/D14), as most tests of the views want; `null` writes no config at all (the strict default).
+ */
+export function tempEnv(extra: Record<string, string> = {}, config: object | null = { readOnly: true }): Deps["env"] {
   const base = mkdtempSync(join(tmpdir(), "mpc-bridge-test-"));
-  return { XDG_CONFIG_HOME: join(base, "config"), XDG_CACHE_HOME: join(base, "cache"), ...extra };
+  const env = { XDG_CONFIG_HOME: join(base, "config"), XDG_CACHE_HOME: join(base, "cache"), ...extra };
+  if (config) {
+    mkdirSync(join(env.XDG_CONFIG_HOME, "mpc-bridge"), { recursive: true });
+    writeFileSync(join(env.XDG_CONFIG_HOME, "mpc-bridge", "config.json"), JSON.stringify(config));
+  }
+  return env;
 }
 
 const noteEvent = (time: number, note: number, velocity = 0.8, length = 480) => ({

@@ -1,5 +1,7 @@
-import { mkdirSync, renameSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, renameSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import type { WavInfo } from "./wav.ts";
 
 /** A drive key or project name as one safe path segment. */
 const segment = (s: string) => {
@@ -25,4 +27,34 @@ export function saveCopy(file: string, bytes: Uint8Array, mtime: number): void {
   writeFileSync(tmp, bytes);
   utimesSync(tmp, mtime, mtime);
   renameSync(tmp, file);
+}
+
+/** What belongs to a copy the script has saved, next to the `.xpj` on this computer. */
+export interface ScriptCopy {
+  takenAt: number;
+  currentMtime: number;
+  /** The start of the MPC app it was taken in. */
+  app: string;
+  samples: Record<string, WavInfo | "unreadable"> | null;
+}
+
+/** Folder of the one copy of a project, told by its full path on the MPC ("" for one never saved). */
+export const scriptCopyPath = (root: string, projectPath: string) =>
+  join(root, "copies", createHash("sha256").update(projectPath).digest("hex").slice(0, 16), "copy.xpj");
+
+export function writeScriptCopy(file: string, xpj: Uint8Array, meta: ScriptCopy): void {
+  saveCopy(file, xpj, meta.takenAt);
+  const json = join(dirname(file), "copy.json");
+  writeFileSync(`${json}.${process.pid}.tmp`, JSON.stringify(meta));
+  renameSync(`${json}.${process.pid}.tmp`, json);
+}
+
+export function readScriptCopy(file: string): ScriptCopy | undefined {
+  try {
+    const meta = JSON.parse(readFileSync(join(dirname(file), "copy.json"), "utf8")) as ScriptCopy;
+    const usable = statSync(file).isFile() && typeof meta.takenAt === "number" && typeof meta.currentMtime === "number";
+    return usable ? meta : undefined;
+  } catch {
+    return undefined;
+  }
 }

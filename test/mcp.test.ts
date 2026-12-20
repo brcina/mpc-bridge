@@ -29,12 +29,12 @@ function online(current = song.path, bytes = makeXpj(songData())) {
 const handlers = (deps: Deps) => toolHandlers(() => loadCurrentProject(deps));
 const text = (r: { content: { text: string }[] }) => r.content[0]!.text;
 
-test("004/D11: every result starts with the source line", async () => {
+test("004/D11, 007/D14: every result starts with the source line, after the read-only notice", async () => {
   const { deps } = online();
   const h = handlers(deps);
   for (const r of [await h.get_overview(), await h.get_sequence({}), await h.get_material({ scene: 1 })]) {
     assert.equal(r.isError, undefined);
-    assert.match(text(r), /^Source: MPC · Song · saved .* \(10 min ago\) · drive 1\n/);
+    assert.match(text(r), /^READ-ONLY MODE: [^\n]*\nSource: MPC · Song · saved .* \(10 min ago\) · drive 1\n/);
   }
 });
 
@@ -139,7 +139,7 @@ test("004/D4: the same content under another name shows the new name", async () 
 });
 
 test("004/D16: the instructions do not take the changing age for a change of the song", () => {
-  assert.match(INSTRUCTIONS, /the age in brackets always does/);
+  assert.match(INSTRUCTIONS, /A new copy time or the age in brackets alone is no reason to/);
 });
 
 test("004/D20: sequence and scene results name the key for the whole sequence or scene", async () => {

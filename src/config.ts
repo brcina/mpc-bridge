@@ -7,12 +7,18 @@ export interface Config {
   host: string;
   extraProjectDirs: string[];
   connectTimeoutSeconds: number;
+  /** A copy younger than this is used again; 0 saves on every read. */
+  copyMaxAgeSeconds: number;
+  /** The open project is read from its saved file, and no copy is asked for. */
+  readOnly: boolean;
 }
 
 export const DEFAULT_CONFIG: Config = {
   host: "root@mpc-live-iii.local",
   extraProjectDirs: [],
   connectTimeoutSeconds: 5,
+  copyMaxAgeSeconds: 30,
+  readOnly: false,
 };
 
 type Env = Record<string, string | undefined>;
@@ -73,6 +79,17 @@ export function loadConfig(env: Env): Config {
         bad(`"connectTimeoutSeconds" must be a positive integer`);
       }
       config.connectTimeoutSeconds = timeout as number;
+    }
+    const age = obj.copyMaxAgeSeconds;
+    if (age !== undefined) {
+      if (typeof age !== "number" || !Number.isInteger(age) || age < 0) {
+        bad(`"copyMaxAgeSeconds" must be an integer from 0`);
+      }
+      config.copyMaxAgeSeconds = age as number;
+    }
+    if (obj.readOnly !== undefined) {
+      if (typeof obj.readOnly !== "boolean") bad(`"readOnly" must be true or false`);
+      config.readOnly = obj.readOnly as boolean;
     }
   }
 

@@ -1,6 +1,10 @@
+import type { NoCopy } from "./channel.ts";
+
 export type FetchError =
   | { kind: "config"; file: string; problem: string }
   | { kind: "notFound"; name: string; similar: string[] }
+  /** The open project gives no content without a copy; `name` is missing for a project that was never saved. */
+  | { kind: "noCopy"; reason: NoCopy; name?: string }
   | { kind: "noCurrentProject" }
   | { kind: "openNotFound"; name: string }
   | { kind: "offline"; host: string }

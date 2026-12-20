@@ -29,8 +29,19 @@ xpj() {
   [ -d "$1" ] || return 0
   find "$1" \( -name Expansions -o -name '*_\[ProjectData\]' \) -prune -o -type f -name '*.xpj' -exec stat -c "XPJ$T%Y$T%s$T%n" {} + 2>/dev/null
 }
+# the project the MPC has open, as its settings file says
 v=$(sed -n 's/.*name="lastProjectPath"[[:space:]]*val="\([^"]*\)".*/\1/p' ${q(roots.currentProject)} 2>/dev/null | head -n 1)
 printf 'CURRENT\t%s\n' "$v"
+
+# state of the app (007): when that settings file was written, the clock of the MPC, whether our script is
+# installed, and which start of the app this is (the id changes with every start)
+written=$(stat -c %Y ${q(roots.currentProject)} 2>/dev/null)
+clock=$(date +%s)
+installed=0
+[ -f ${q(`${roots.nvme}/MPC Documents/Devices/mpc-bridge/mpcbridge.lua`)} ] && installed=1
+app=$(systemctl show acvs -p InvocationID --value 2>/dev/null)
+printf 'STATE\t%s\t%s\t%s\t%s\n' "$written" "$clock" "$installed" "$app"
+
 for d in ${q(roots.media)}/*; do
   [ -d "$d" ] || continue
   # only mount points are drives, and only their projects are listed: a plain folder under /media is no drive;

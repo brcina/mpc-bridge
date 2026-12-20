@@ -975,6 +975,7 @@ Tested:
 - `Save()`: Returns `false`, writes nothing. _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-11)_
 - `Save("/nvme/MPC Documents/Projects/x.xpj")`: `true` after 1.3 s (30 MB of samples). Writes the unsaved state, leaves the open project alone, overwrites an existing file without asking; the samples are copied the first time only. _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-12)_
 - `Save("/tmp/x.xpj")`: `true` after 0.9 s (47 MB of samples): the memory of the MPC works as a place too. Also saves a project that was never saved. _(mpc-bridge 007, MPC Live III, 3.10.1.12, 2026-12-12)_
+- `Save("/tmp/x.xpj")`: Leaves the undo history and the unsaved mark of the open project alone and does not write `CurrentProject`. _(mpc-bridge 007, MPC Live III, 3.10.1.12, 2026-12-12)_
 - `GlobalAutomationFilterType`: Can be written. _(open-mpc C15, MPC Live II, 3.10.1)_
 - `BPM.value`: The tempo of the sequence as long as the master tempo is off. _(mpc-bridge 006, MPC Live III, 3.10.1.12, 2026-12-12)_
 
