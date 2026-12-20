@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { configFile, loadConfig, DEFAULT_CONFIG } from "../src/config.ts";
+import { cacheDir, configFile, loadConfig, DEFAULT_CONFIG } from "../src/config.ts";
 import { FetchFailure } from "../src/errors.ts";
 import { tempEnv } from "./helpers.ts";
 
@@ -25,18 +25,28 @@ const problem = (env: ReturnType<typeof tempEnv>) => {
 };
 
 test("003/D13: no config file means defaults", () => {
-  assert.deepEqual(loadConfig(tempEnv({}, null)), DEFAULT_CONFIG);
+  const env = tempEnv({}, null);
+  assert.deepEqual(loadConfig(env), { ...DEFAULT_CONFIG, controlDir: cacheDir(env) });
 });
 
 test("003/D13: keys are read, the rest keeps defaults", () => {
   const c = loadConfig(withConfig(JSON.stringify({ host: "mpc", extraProjectDirs: ["/x/y"] })));
-  assert.deepEqual(c, {
-    host: "mpc",
-    extraProjectDirs: ["/x/y"],
-    connectTimeoutSeconds: 5,
-    copyMaxAgeSeconds: 30,
-    readOnly: false,
-  });
+  assert.deepEqual(
+    { ...c, controlDir: undefined },
+    {
+      controlDir: undefined,
+      host: "mpc",
+      extraProjectDirs: ["/x/y"],
+      connectTimeoutSeconds: 5,
+      copyMaxAgeSeconds: 30,
+      readOnly: false,
+      answerSeconds: 2,
+      saveSeconds: 60,
+      reloadSeconds: 30,
+      sshSeconds: 30,
+      sshKeepSeconds: 60,
+    },
+  );
 });
 
 test("003/D5: MPC_HOST overrides the config file", () => {
@@ -71,4 +81,24 @@ test("007/D14: readOnly is true or false, nothing else", () => {
         e.error.kind === "config" &&
         /"readOnly" must be true or false/.test(e.error.problem),
     );
+});
+
+test("035: the five time limits are read, and checked like connectTimeoutSeconds", () => {
+  const limits = { answerSeconds: 3, saveSeconds: 90, reloadSeconds: 45, sshSeconds: 20, sshKeepSeconds: 0 };
+  const c = loadConfig(withConfig(JSON.stringify(limits)));
+  assert.deepEqual({ ...c, controlDir: undefined }, { ...DEFAULT_CONFIG, ...limits, controlDir: undefined });
+  for (const key of ["answerSeconds", "saveSeconds", "reloadSeconds", "sshSeconds"]) {
+    for (const bad of [0, -1, 1.5, "2", null]) {
+      assert.match(
+        problem(withConfig(JSON.stringify({ [key]: bad })))!.problem,
+        new RegExp(`"${key}" must be a positive`),
+      );
+    }
+  }
+  for (const bad of [-1, 1.5, "60"]) {
+    assert.match(
+      problem(withConfig(JSON.stringify({ sshKeepSeconds: bad })))!.problem,
+      /"sshKeepSeconds" must be an integer from 0/,
+    );
+  }
 });
