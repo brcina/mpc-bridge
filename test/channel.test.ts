@@ -410,3 +410,25 @@ test("009/D1, D3: names come through as typed, what was not read is missing", ()
     { column: 2, row: 3, trackName: undefined },
   ]);
 });
+
+test("007/D9, 035: the check of a copy against a project loaded meanwhile follows the injected clock", async () => {
+  // the MPC says: copy taken at 1000, CurrentProject written at 995, i.e. 5 s before the copy
+  const stream = copyStream(xpj, 1000, 995);
+  const run = async (secondsBetween: number) => {
+    const ticks = [1_700_000_000_000, 1_700_000_000_000 + secondsBetween * 1000];
+    const { channel } = deps(() => "saved", stream);
+    // the clock is read when the save is sent and when the copy has been fetched
+    const clocked: ChannelDeps = { ...channel, now: () => new Date(ticks.shift() ?? ticks[1]!) };
+    return (await takeCopy(clocked, DEFAULT_CONFIG)).kind;
+  };
+  assert.equal(await run(1), "copy", "1 s since the save was sent: written before it, so the copy is of this project");
+  assert.equal(await run(10), "failed", "10 s since: the file may have been written after the save was sent");
+});
+
+test("009/D4: `at` of a state is the clock of the computer when the answer arrived", async () => {
+  const { channel } = deps(() => ({ words: "state", state: STATE_FIELDS }));
+  const answer = await withPort(channel.midi, DEFAULT_CONFIG, (port) =>
+    sendState(port, DEFAULT_CONFIG, () => new Date(1_800_000_123_456)),
+  );
+  assert.equal(answer.kind === "state" && answer.state.at, 1_800_000_123);
+});

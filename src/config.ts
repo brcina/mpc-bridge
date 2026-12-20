@@ -53,6 +53,9 @@ export function cacheDir(env: Env): string {
   return join(env.XDG_CACHE_HOME || join(homedir(), ".cache"), "mpc-mate");
 }
 
+/** The most a time limit may be set to (a day): a larger number is a typo, and a timer cannot hold it anyway. */
+const MAX_SECONDS = 86400;
+
 /** A socket path may have 104 bytes on some systems, and ssh adds a suffix of 17 while it sets the socket up. */
 const MAX_CONTROL_PATH = 80;
 /** The longest a socket name can be: `/mpc-mate-` and 10 hex digits. */
@@ -136,8 +139,12 @@ export function loadConfig(env: Env): Config {
     ] as const) {
       const value = obj[key];
       if (value === undefined) continue;
-      if (typeof value !== "number" || !Number.isInteger(value) || value < min) {
-        bad(min === 0 ? `"${key}" must be an integer from 0` : `"${key}" must be a positive integer`);
+      if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > MAX_SECONDS) {
+        bad(
+          min === 0
+            ? `"${key}" must be an integer from 0 to ${MAX_SECONDS}`
+            : `"${key}" must be a positive integer, at most ${MAX_SECONDS}`,
+        );
       }
       config[key] = value as number;
     }

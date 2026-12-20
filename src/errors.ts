@@ -33,6 +33,8 @@ export type FetchError =
   | { kind: "noCable" }
   | { kind: "noPermission" }
   | { kind: "portBusy"; pid?: number }
+  /** The file that says who holds the port cannot be read, so the tool cannot tell whether the port is its own. */
+  | { kind: "portUnreadable"; path: string; problem: string }
   | { kind: "requestTooLarge"; bytes: number; limit: number }
   | { kind: "offline"; host: string }
   | { kind: "hostKey"; host: string }

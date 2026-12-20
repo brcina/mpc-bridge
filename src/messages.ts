@@ -171,6 +171,11 @@ function describe(e: FetchError, target: "cli" | "mcp"): Described {
         code: 3,
         message: `Another program, or another command of mpc-mate, is still using the USB MIDI port of the MPC${e.pid === undefined ? "" : ` (pid ${e.pid})`}.`,
       };
+    case "portUnreadable":
+      return {
+        code: 3,
+        message: `Cannot read ${e.path} (${e.problem}). Without it mpc-mate cannot tell whether the USB MIDI port of the MPC is its own.`,
+      };
     case "requestTooLarge":
       return {
         code: 1,

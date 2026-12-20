@@ -61,6 +61,15 @@ export async function withPort<T>(open: OpenPort, config: Config, use: (port: Po
 type Exchange = { kind: "answer"; words: string; state?: string } | { kind: "none" } | { kind: "cut" };
 
 /** A request as the Lua table text the script reads; `fields` are added to it. */
+export function requestText(id: string, cmd: string, fields: Record<string, unknown> = {}): string {
+  const extra = Object.entries(fields)
+    .filter(([, x]) => x !== undefined)
+    .map(([k, x]) => `, ${k} = ${luaValue(x)}`)
+    .join("");
+  return `return { id = "${id}", cmd = "${cmd}", protocol = ${PROTOCOL}${extra} }`;
+}
+
+/** Sends one request over the port and reads the answer. */
 async function exchange(
   port: Port,
   config: Config,
@@ -69,15 +78,7 @@ async function exchange(
   seconds: number = config.answerSeconds,
 ): Promise<Exchange> {
   const id = randomUUID();
-  const extra = Object.entries(fields)
-    .filter(([, x]) => x !== undefined)
-    .map(([k, x]) => `, ${k} = ${luaValue(x)}`)
-    .join("");
-  const reply = await port.request(
-    id,
-    `return { id = "${id}", cmd = "${cmd}", protocol = ${PROTOCOL}${extra} }`,
-    seconds * 1000,
-  );
+  const reply = await port.request(id, requestText(id, cmd, fields), seconds * 1000);
   if (reply.kind !== "answer") return reply;
   let words = "";
   let state: string | undefined;
@@ -94,7 +95,7 @@ const silent = <T extends string>(e: Exchange & { kind: "none" | "cut" }, ifNone
 
 /** What is in front of the user. A field that is missing could not be read; an empty name is an empty name. */
 export interface CurrentState {
-  /** Clock of the MPC when the script read it. */
+  /** Clock of the computer, in seconds, when the answer arrived. */
   at: number;
   /** Column from 0 and row as the MPC counts them: row 0 is the arrangement, row n scene n. */
   slot?: { column: number; row: number };
@@ -241,7 +242,7 @@ export async function takeCopy(
     // the script did not answer at all: that is the reason, and it says nothing about its age
     if (answer?.kind === "none" && (answer.reason === "no answer in time" || answer.reason === "answer cut"))
       return { kind: "failed", reason: answer.reason === "answer cut" ? "answer cut" : "script does not answer" };
-    const sentAt = Date.now();
+    const sentAt = deps.now().getTime();
     const got = await exchange(port, config, "save", {}, config.saveSeconds);
     const withState = (r: CopyResult): CopyResult => ({ ...r, ...(answer && { state: answer }) });
     // a save that is not answered in time is a failed save, as it was before the script answered over MIDI
@@ -254,7 +255,7 @@ export async function takeCopy(
       });
     }
     const out = await ssh(deps.run, config, ["sh", "-s"], fetchScript(roots));
-    return withState(parseCopy(out, (Date.now() - sentAt) / 1000));
+    return withState(parseCopy(out, (deps.now().getTime() - sentAt) / 1000));
   });
 }
 

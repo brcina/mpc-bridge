@@ -266,7 +266,12 @@ class MidiPort implements Port {
     }
   }
 
+  private closed = false;
+
+  /** Closing twice is closing once: the number of a closed device may belong to another file by then. */
   close(): void {
+    if (this.closed) return;
+    this.closed = true;
     try {
       this.device.close();
     } catch {
@@ -374,10 +379,13 @@ export async function openPort(env: MidiEnv, waitMs: number): Promise<Port> {
 
 async function openFirst(env: MidiEnv, card: number, deadline: number, release: () => void): Promise<Port> {
   const path = `${env.dev}/midiC${card}D0`;
+  const procFile = `${env.proc}/card${card}/midi0`;
   let holder: number | undefined;
   for (;;) {
     let device: Device | undefined;
     try {
+      // this open must stay synchronous: ALSA stores the id of the calling thread as the owner, and the check below
+      // compares it with the process id (an `await` between open and check could move us to another thread)
       device = env.openDevice(path);
     } catch (err) {
       const failure = openFailure(err);
@@ -386,13 +394,25 @@ async function openFirst(env: MidiEnv, card: number, deadline: number, release: 
     }
     let owners: { output?: number; input?: number } = {};
     try {
-      owners = portOwners(readFileSync(`${env.proc}/card${card}/midi0`, "utf8"));
-    } catch {
-      // not readable: the port is not ours as far as can be told
+      owners = portOwners(readFileSync(procFile, "utf8"));
+    } catch (err) {
+      // without this file nobody can tell whose the port is: fail now, with the reason, not after the whole wait
+      device?.close();
+      throw procFailure(err, procFile);
     }
     if (device && owners.output === env.pid && owners.input === env.pid) {
       const port = new MidiPort(device, release);
-      port.drain();
+      try {
+        port.drain();
+      } catch (err) {
+        // the device would stay open for as long as this process runs
+        try {
+          device.close();
+        } catch {
+          // already gone
+        }
+        throw err;
+      }
       return port;
     }
     device?.close();
@@ -401,4 +421,11 @@ async function openFirst(env: MidiEnv, card: number, deadline: number, release: 
       throw new FetchFailure({ kind: "portBusy", ...(holder !== undefined && { pid: holder }) });
     await sleep(100);
   }
+}
+
+/** A `/proc/asound` file that cannot be read: gone with the card is a missing cable, else its own cause. */
+function procFailure(err: unknown, path: string): FetchFailure {
+  const code = (err as NodeJS.ErrnoException).code ?? "";
+  if (code === "ENOENT" || code === "ENODEV" || code === "ENXIO") return noCable();
+  return new FetchFailure({ kind: "portUnreadable", path, problem: code || (err as Error).message });
 }

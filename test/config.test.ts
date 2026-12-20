@@ -102,3 +102,10 @@ test("035: the five time limits are read, and checked like connectTimeoutSeconds
     );
   }
 });
+
+test("035: a time limit is at most a day, and the message names the cap", () => {
+  for (const key of ["answerSeconds", "saveSeconds", "reloadSeconds", "sshSeconds", "sshKeepSeconds"]) {
+    assert.equal(loadConfig(withConfig(JSON.stringify({ [key]: 86400 })))[key as "answerSeconds"], 86400);
+    assert.match(problem(withConfig(JSON.stringify({ [key]: 86401 })))!.problem, new RegExp(`"${key}" must be .*86400`));
+  }
+});
