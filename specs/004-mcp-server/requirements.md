@@ -56,7 +56,7 @@ _Grill phase 2026-11-29, complete. Spec check before the build 2026-11-29: align
   (for a general question the overview is enough); make one fresh tool call per new question, any tool will do, and reload
   what is still relied on if the project or its save time changed (not just the age) — _because_ in the device test (2026-11-30) the first question loaded all 47 bars and the
   follow-up questions were answered from them without asking the MPC;
-  treat the key as in D20 and ask about notes outside it that look unintended; mind the source line and mention an old state (ask to save).
+  treat the key as in D20 and ask about notes outside it that look unintended; mind the source line and mention an old state (ask to save). ([009](../009-live-state/requirements.md): `get_live_state` for what is selected right now)
 - **D17** Not found (sequence, locator, scene, track, bars past the end): a normal result naming what exists, so the
   assistant can retry. Invalid input (`locator` and `bars` together, unreadable `bars`): an error result.
 - **D19** "Old" in the source line is left to the assistant: the line states the age; the instructions ask to mention

@@ -101,7 +101,8 @@ _Approved by the user 2026-12-12; D6, D7, D8 and D14 changed 2026-12-20 (after t
   once a second if it is measured to be harmless (2026-12-12).
 - **D2 The script knows a short, fixed list of commands** (at first `ping` and saving a copy); everything that needs
   thinking happens on the laptop. — _because_ a fault in the script can take the whole app down, and every change to it
-  costs a restart.
+  costs a restart. [009](../009-live-state/requirements.md) adds `state`, which only reads and is
+  answered also while the MPC is busy.
 - **D3 Whatever reads the content of the open project takes a copy first** (user, 2026-12-12; changes 003/D1, 003/D8 and
   003/D12): overview, sequence, material and `fetch`, on the command line and as MCP tools, without a project name or
   with the name of the open one. `list`, other projects and local files never cause a copy. An open project that the
