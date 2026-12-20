@@ -34,7 +34,7 @@ test("004/D11: every result starts with the source line", async () => {
   const h = handlers(deps);
   for (const r of [await h.get_overview(), await h.get_sequence({}), await h.get_material({ scene: 1 })]) {
     assert.equal(r.isError, undefined);
-    assert.match(text(r), /^Source: MPC · Song · saved .* \(10 min ago\) · drive 1 · no copy: script not installed\n/);
+    assert.match(text(r), /^READ-ONLY MODE: [^\n]*\nSource: MPC · Song · saved .* \(10 min ago\) · drive 1\n/);
   }
 });
 
@@ -65,7 +65,7 @@ test("004/D5: errors are only the message, flagged as errors", async () => {
       { ...online().deps, run: fakeMpc(fail(255, "Operation timed out")).run },
       /^Offline: mpc-live-iii\.local not reachable\. Is the MPC on/,
     ],
-    [online("").deps, /^No copy of the unsaved project: script not installed\./],
+    [online("").deps, /^No open project detected on the MPC/],
     [
       { ...online().deps, run: fakeMpc(fail(255, "Host key verification failed.")).run },
       /^SSH does not know the host key/,
@@ -165,7 +165,7 @@ test("004/D17: blank optional references count as not given, a blank scene match
 test("004/D5: loadCurrentProject throws typed errors", async () => {
   await assert.rejects(
     loadCurrentProject(online("").deps),
-    (e: unknown) => e instanceof FetchFailure && e.error.kind === "noUnsavedCopy",
+    (e: unknown) => e instanceof FetchFailure && e.error.kind === "noCurrentProject",
   );
 });
 

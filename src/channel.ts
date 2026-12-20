@@ -13,8 +13,10 @@ export const CHANNEL_MARK = "# mpc-bridge channel";
 export interface ChannelRoots {
   script: string;
   currentProject: string;
-  /** Emptied before and after every command. */
+  /** The command; emptied before and after every command. */
   work: string;
+  /** Where the script saves the copy, on the SSD and not in memory; emptied like `work`. */
+  copy: string;
   /** Outside `work`, so that emptying it does not take the lock away. */
   lock: string;
   takeSeconds: number;
@@ -24,6 +26,7 @@ export const CHANNEL_ROOTS: ChannelRoots = {
   script: "/nvme/MPC Documents/Devices/mpc-bridge/mpcbridge.lua",
   currentProject: "/data/Settings/MPC/CurrentProject",
   work: "/tmp/mpc-bridge",
+  copy: "/nvme/mpc-bridge",
   lock: "/tmp/mpc-bridge.lock",
   takeSeconds: 10,
   saveSeconds: 60,
@@ -58,13 +61,14 @@ function channelScript(cmd: "ping" | "save", id: string, roots: ChannelRoots, af
   return `${CHANNEL_MARK}
 main() {
 work=${q(roots.work)}
+copy=${q(roots.copy)}
 [ -f ${q(roots.script)} ] || { echo NOTINSTALLED; return 0; }
 trap 'exit 1' HUP INT TERM PIPE
 pause() { echo >&2; sleep 0.5 2>/dev/null || sleep 1; }
 exec 9>${q(roots.lock)} || return 1
 until flock -n 9; do pause; done
-trap 'rm -rf "$work"' EXIT
-rm -rf "$work" && mkdir "$work" || return 1
+trap 'rm -rf "$work" "$copy"' EXIT
+rm -rf "$work" "$copy" && mkdir "$work" "$copy" || return 1
 before=$(stat -c %Y ${q(roots.currentProject)} 2>/dev/null)
 since=$(date +%s)
 echo 'return { id = "${id}", cmd = "${cmd}", protocol = ${PROTOCOL} }' > "$work/command.new" && mv "$work/command.new" "$work/command.lua" || return 1
@@ -120,7 +124,7 @@ export type CopyResult = { kind: "copy"; copy: Copy } | { kind: "failed"; reason
 
 /** A project saved by the script, fetched with its sample headers and deleted on the MPC again. */
 export async function takeCopy(run: SshRunner, config: Config, roots = CHANNEL_ROOTS): Promise<CopyResult> {
-  const xpj = `${roots.work}/copy.xpj`;
+  const xpj = `${roots.copy}/copy.xpj`;
   const script = channelScript(
     "save",
     randomUUID(),
@@ -132,7 +136,7 @@ size=$(stat -c %s ${shellQuote(xpj)}) || return 1
 echo "COPY $(date +%s) \${after:-0} $size"
 cat ${shellQuote(xpj)} || return 1
 (
-${sampleHeadersScript(`${roots.work}/copy_[ProjectData]`)}
+${sampleHeadersScript(`${roots.copy}/copy_[ProjectData]`)}
 )`,
   );
   const out = await ssh(run, config, ["sh", "-s"], script);

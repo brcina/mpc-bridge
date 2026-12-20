@@ -130,7 +130,9 @@ export async function resolveSource(
   return fileSource(deps, config, match.item);
 }
 
-/** A copy the script has saved: a young one, else a new one, else whatever is newest of the old ones. */
+export const READ_ONLY_NOTICE = "READ-ONLY MODE: unsaved changes are not visible and no clips can be written";
+
+/** The open project: a copy the script has saved (a young one, else a new one), or in read-only mode its saved file. */
 async function openSource(
   deps: Deps,
   config: Config,
@@ -139,16 +141,29 @@ async function openSource(
   openNotFound: string | undefined,
 ): Promise<ResolvedSource> {
   const unsaved = listing.current === "";
+
+  if (config.readOnly) {
+    if (unsaved) throw new FetchFailure({ kind: "noCurrentProject" });
+    if (!open) throw new FetchFailure({ kind: "openNotFound", name: openNotFound! });
+    const source = await fileSource(deps, config, open);
+    return { ...source, line: `${READ_ONLY_NOTICE}\n${source.line}` };
+  }
+
   const name = unsaved ? UNSAVED_NAME : (open?.name ?? openNotFound!);
   const drive = unsaved ? undefined : (open?.drive ?? driveInfo(listing.current, listing.mounts).label);
   const path = scriptCopyPath(cacheDir(deps.env), listing.current);
   const now = listing.now ? new Date(listing.now * 1000) : deps.now();
 
-  const copySource = (meta: ScriptCopy, reason?: NoCopy): ResolvedSource => {
+  const copySource = (meta: ScriptCopy): ResolvedSource => {
     const parts = ["Source: MPC", name, `copy of ${stamped(meta.takenAt, now)}`];
     if (drive) parts.push(drive);
-    if (reason) parts.push(`no copy: ${reason}`);
-    return { path, name, label: `copy of ${name}`, line: parts.join(" · "), samples: { kind: "copy", files: meta.samples } };
+    return {
+      path,
+      name,
+      label: `copy of ${name}`,
+      line: parts.join(" · "),
+      samples: { kind: "copy", files: meta.samples },
+    };
   };
 
   // one from before the last write of `CurrentProject` or start of the app may hold discarded or lost changes
@@ -170,18 +185,15 @@ async function openSource(
         return copySource(meta);
       } else reason = result.reason;
     } catch (err) {
-      // a command that fails on the MPC, or a copy that cannot be read, leaves the older states
+      // a command that fails on the MPC, or a copy that cannot be read, is a failed save
       if (err instanceof FetchFailure && err.error.kind !== "device") throw err;
       if (!(err instanceof FetchFailure) && localError(err)) throw err;
       reason = "saving failed";
     }
   }
 
-  if (unsaved) throw new FetchFailure({ kind: "noUnsavedCopy", reason });
-  if (old && (!open || old.takenAt >= open.state.file.mtime)) return copySource(old, reason);
-  if (!open) throw new FetchFailure({ kind: "openNotFound", name });
-  const source = await fileSource(deps, config, open);
-  return { ...source, line: `${source.line} · no copy: ${reason}` };
+  // an older state is never given as the current one (D6)
+  throw new FetchFailure({ kind: "noCopy", reason, ...(unsaved ? {} : { name }) });
 }
 
 /** The newer of the saved file and its AutoSave. */

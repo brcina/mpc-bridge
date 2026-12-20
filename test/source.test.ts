@@ -17,11 +17,16 @@ const mounts: [string, string][] = [
 const now = new Date(2026, 10, 30, 14, 8);
 const xpj = makeXpj();
 
-function setup(current: string, files: { path: string; mtime: number }[], extra: Record<string, string> = {}) {
+function setup(
+  current: string,
+  files: { path: string; mtime: number }[],
+  extra: Record<string, string> = {},
+  config: object | null = { readOnly: true },
+) {
   // the listed size is the real one, as on the MPC, so the transfer check (D8) sees an unchanged file
   const listed = files.map((f) => ({ size: xpj.length, ...f }));
   const mpc = fakeMpc(ok(listingText(current, mounts, listed)), Object.fromEntries(files.map((f) => [f.path, xpj])));
-  const deps: Deps = { run: mpc.run, now: () => now, env: tempEnv(extra) };
+  const deps: Deps = { run: mpc.run, now: () => now, env: tempEnv(extra, config) };
   return { mpc, deps };
 }
 
@@ -58,13 +63,19 @@ test("003/D12: times are HH:MM today, else date and time", () => {
 test("003/D11: source line says AutoSave of HH:MM (age) when AutoSave is newer", async () => {
   const { deps } = setup(saved.path, [saved, auto]);
   const s = await resolveSource(undefined, deps, "song");
-  assert.equal(s.line, "Source: MPC · Berlin-35 · AutoSave of 14:02 (6 min ago) · drive 1 · no copy: script not installed");
+  assert.equal(
+    s.line,
+    "READ-ONLY MODE: unsaved changes are not visible and no clips can be written\nSource: MPC · Berlin-35 · AutoSave of 14:02 (6 min ago) · drive 1",
+  );
 });
 
 test("003/D11: source line says newer than AutoSave when the saved file wins", async () => {
   const { deps } = setup(saved.path, [saved, { ...auto, mtime: local(2026, 11, 28, 10, 0) }]);
   const s = await resolveSource("berlin-35", deps, "song");
-  assert.equal(s.line, "Source: MPC · Berlin-35 · saved 2026-11-28 11:21 (2 days ago) · drive 1 · newer than AutoSave · no copy: script not installed");
+  assert.equal(
+    s.line,
+    "READ-ONLY MODE: unsaved changes are not visible and no clips can be written\nSource: MPC · Berlin-35 · saved 2026-11-28 11:21 (2 days ago) · drive 1 · newer than AutoSave",
+  );
 });
 
 test("003/D11: a saved file without AutoSave has no suffix", async () => {
@@ -78,8 +89,7 @@ test("003/D11: a saved file without AutoSave has no suffix", async () => {
 test("003/D3, 007/D7: without a path and without a copy it is an error, not a guess", async () => {
   const { deps } = setup("", [saved]);
   assert.deepEqual(await errorOf(resolveSource(undefined, deps, "song")), {
-    kind: "noUnsavedCopy",
-    reason: "script not installed",
+    kind: "noCurrentProject",
   });
 });
 
@@ -123,7 +133,7 @@ test("003/D9: a local file makes no SSH call and needs no config", async () => {
   const file = join(dir, "Local.xpj");
   writeFileSync(file, xpj);
   utimesSync(file, now, new Date(2026, 10, 28, 11, 21));
-  const { mpc, deps } = setup("", [], { XDG_CONFIG_HOME: dir });
+  const { mpc, deps } = setup("", [], { XDG_CONFIG_HOME: dir }, null);
   writeFileSync(join(dir, "mpc-bridge"), "not a folder");
   const s = await resolveSource(file, deps, "song");
   assert.equal(s.line, `Source: file · ${file} · modified 2026-11-28 11:21 (2 days ago)`);

@@ -20,7 +20,7 @@ Tested with an MPC Live III on MPC OS 3.10.1. Unofficial, not affiliated with Ak
 
 ```
 MPC (developer mode, SSH)
- └─ saved project (.xpj), or a copy the script saves to /tmp
+  └─ saved project (.xpj), or a copy the script saves to /nvme/mpc-bridge
         │ SSH (list, fetch, copy)
         ▼
 Computer
@@ -174,10 +174,12 @@ Each project has one local copy under `~/.cache/mpc-bridge/`; it is transferred 
 changed (size or time). Every command needs the MPC: when it is unreachable there is no song, only a message (exit 3);
 a copy from before is never used instead.
 
+The open project is the exception in one respect: without a copy of the script it gives no song (see below), unless the read-only mode is on.
+
 ### The script on the MPC
 
 With the script of `mpc-bridge` installed, reading the open project (with or without its name) shows its unsaved state:
-the script saves a copy to `/tmp` in the memory of the MPC, the computer fetches it and the copy is deleted again. The
+the script saves a copy to `/nvme/mpc-bridge` on the internal SSD of the MPC (not in its memory), the computer fetches it and the copy is deleted again. The
 project of the user is not changed, undo history and the question about unsaved changes stay. The source line then says
 `copy of 14:02 (just now)`. Also a project that was never saved can be read this way (`unsaved project`).
 
@@ -189,11 +191,19 @@ node src/cli.ts script deploy build/mpcbridge.lua --restart    # closes the open
 node src/cli.ts ping
 ```
 
-No copy is taken while the MPC plays or records, while a dialog or menu is open, or when the script does not answer.
-Then the newest of the last copy, the saved file and the AutoSave is read, and the source line ends with the reason,
-such as `no copy: MPC is playing`. A copy younger than `copyMaxAgeSeconds` is used again, so several reads for one
-question save once; after the project is loaded again or the app has started again, older copies are
-not used.
+No copy is taken while the MPC plays or records, while a dialog or menu is open, or when the script is not installed,
+does not answer or is outdated. Then there is **no content**, only the reason with what helps, for example
+`No copy of the open project Berlin-35: MPC is playing.` An older state is never given as the current one. A copy
+younger than `copyMaxAgeSeconds` is used again, so several reads for one question save once; after the project is loaded
+again or the app has started again, older copies are not used.
+
+### Read-only mode
+
+Without the script, or if you want to read while the MPC plays, set `"readOnly": true` in the configuration. The open
+project is then read from its saved file or the AutoSave, whichever is newer, and no copy is asked for. Every result
+starts with `READ-ONLY MODE: unsaved changes are not visible and no clips can be written`. The configuration is read on
+every call, so no restart is needed to switch. `list`, other projects and local files are the same in both modes. A
+project that was never saved cannot be read in this mode.
 
 The script looks once a second for a command from the computer. What this and saving large projects cost the MPC is not
 measured yet ([031](specs/031-load-test/requirements.md)).
@@ -288,10 +298,11 @@ Optional configuration in `~/.config/mpc-bridge/config.json`; every key has a de
 | `extraProjectDirs`      | `[]`                      | Additional absolute folders on the MPC to search |
 | `connectTimeoutSeconds` | `5`                       | SSH connect timeout                              |
 | `copyMaxAgeSeconds`     | `30`                      | How long a copy is used again; `0` saves always  |
+| `readOnly`              | `false`                   | Read the open project from its file (no copy)    |
 
 Projects are searched in `Projects/` on every mounted drive and in `/nvme/MPC Documents`. The tool reads
 only when a command runs (no polling). It writes with `script deploy` and `script remove`, and reading the open
-project has the script save a copy to `/tmp`, deleted right after.
+project has the script save a copy to `/nvme/mpc-bridge` and a command file to `/tmp`, both deleted right after.
 
 ### Preparing the MPC (developer mode)
 

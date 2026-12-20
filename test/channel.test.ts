@@ -14,7 +14,7 @@ const SHELL = spawnSync("busybox", ["true"]).status === 0 ? ["busybox", "sh", "-
 
 /**
  * A made-up MPC: the shell scripts run here with `sh`, a fake `journalctl` reads a file, and a loop plays the script:
- * it reads the command and answers as `answer` says (shell code; `$id` and `$work` are set).
+ * it reads the command and answers as `answer` says (shell code; `$id`, `$work` and `$copy` are set).
  */
 function mpc(answer: string | undefined, over: Partial<ChannelRoots> = {}, hangUp?: "close" | "term") {
   const base = mkdtempSync(join(tmpdir(), "mpc-channel-"));
@@ -28,6 +28,7 @@ function mpc(answer: string | undefined, over: Partial<ChannelRoots> = {}, hangU
     script: join(base, "mpcbridge.lua"),
     currentProject: join(base, "CurrentProject"),
     work: join(base, "work"),
+    copy: join(base, "copy"),
     lock: join(base, "lock"),
     takeSeconds: 3,
     saveSeconds: 3,
@@ -41,7 +42,7 @@ function mpc(answer: string | undefined, over: Partial<ChannelRoots> = {}, hangU
   const player =
     answer === undefined
       ? ""
-      : `work='${roots.work}'; base='${base}'; last=
+      : `work='${roots.work}'; copy='${roots.copy}'; base='${base}'; last=
 while :; do
   id=$(sed -n 's/.*id = "\\([^"]*\\)".*/\\1/p' "$work/command.lua" 2>/dev/null)
   if [ -n "$id" ] && [ "$id" != "$last" ]; then
@@ -78,12 +79,13 @@ done`;
 
 const says = (text: string) => `echo "[mpc-bridge] answer $id ${text}" >>`;
 const saved = (journal = `"$base/journal"`) =>
-  `cp "$base/project.xpj" "$work/copy.xpj"; mkdir "$work/copy_[ProjectData]"; cp "$base/kick.wav" "$work/copy_[ProjectData]/"; ${says("saved")} ${journal}`;
+  `cp "$base/project.xpj" "$copy/copy.xpj"; mkdir "$copy/copy_[ProjectData]"; cp "$base/kick.wav" "$copy/copy_[ProjectData]/"; ${says("saved")} ${journal}`;
 
 test("007/D11: ping gets the version of the script", async () => {
   const m = mpc(`${says("pong 1")} "$base/journal"`);
   assert.deepEqual(await ping(m.run, DEFAULT_CONFIG, m.roots), { kind: "pong", version: 1 });
   assert.equal(existsSync(m.roots.work), false);
+  assert.equal(existsSync(m.roots.copy), false);
 });
 
 test("007/D3, D8: a copy comes with its sample headers and nothing stays on the MPC", async () => {
@@ -94,6 +96,7 @@ test("007/D3, D8: a copy comes with its sample headers and nothing stays on the 
   assert.deepEqual(Object.keys(r.copy.samples!), ["kick.wav"]);
   assert.ok(r.copy.takenAt > 0 && r.copy.currentMtime > 0);
   assert.equal(existsSync(m.roots.work), false);
+  assert.equal(existsSync(m.roots.copy), false);
 });
 
 test("007/D6: what the script refuses becomes the reason", async () => {
@@ -107,6 +110,7 @@ test("007/D6: what the script refuses becomes the reason", async () => {
     const m = mpc(`${says(`refused ${why}`)} "$base/journal"`);
     assert.deepEqual(await takeCopy(m.run, DEFAULT_CONFIG, m.roots), { kind: "failed", reason }, why);
     assert.equal(existsSync(m.roots.work), false, why);
+    assert.equal(existsSync(m.roots.copy), false, why);
   }
 });
 
@@ -122,6 +126,7 @@ test("007/D10: a script that does not answer, and a save that takes too long", a
     reason: "script does not answer",
   });
   assert.equal(existsSync(silent.roots.work), false, "the command is withdrawn");
+  assert.equal(existsSync(silent.roots.copy), false, "the command is withdrawn");
 
   const slow = mpc("sleep 10", { saveSeconds: 1 });
   assert.deepEqual(await takeCopy(slow.run, DEFAULT_CONFIG, slow.roots), { kind: "failed", reason: "saving failed" });
@@ -134,8 +139,8 @@ test("007/D9: a project loaded while saving: the copy is not used", async () => 
 
 test("007/D8: leftovers of an interrupted run go before the next save", async () => {
   const m = mpc(saved());
-  mkdirSync(join(m.roots.work, "copy_[ProjectData]"), { recursive: true });
-  writeFileSync(join(m.roots.work, "copy_[ProjectData]", "old.wav"), "old");
+  mkdirSync(join(m.roots.copy, "copy_[ProjectData]"), { recursive: true });
+  writeFileSync(join(m.roots.copy, "copy_[ProjectData]", "old.wav"), "old");
   const r = await takeCopy(m.run, DEFAULT_CONFIG, m.roots);
   assert.ok(r.kind === "copy");
   assert.deepEqual(Object.keys(r.copy.samples!), ["kick.wav"]);
@@ -148,6 +153,7 @@ test("007/D8, D10: a lost connection or a kill withdraws the command and cleans 
     await takeCopy(m.run, DEFAULT_CONFIG, m.roots).catch(() => {}); // the caller is gone
     assert.ok(Date.now() - before < 10_000, `${hangUp}: the script on the MPC ends at once`);
     assert.equal(existsSync(m.roots.work), false, hangUp);
+    assert.equal(existsSync(m.roots.copy), false, hangUp);
   }
 });
 
@@ -164,6 +170,7 @@ test("007/D12: two calls at the same time are both answered", async () => {
     ["copy", "copy"],
   );
   assert.equal(readdirSync(m.base).includes("work"), false);
+  assert.equal(readdirSync(m.base).includes("copy"), false);
 });
 
 test("007: a stream that is cut off counts as a failed save", () => {

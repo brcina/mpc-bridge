@@ -4,7 +4,7 @@
 local VERSION = 1 -- of the protocol between this script and the tool
 local FOLDER = "/tmp/mpc-bridge/"
 local COMMAND = FOLDER .. "command.lua"
-local COPY = FOLDER .. "copy.xpj" -- the only file the script ever writes, by way of Save
+local COPY = "/nvme/mpc-bridge/copy.xpj" -- the only file the script ever writes, by way of Save; on the SSD, not in memory
 local TAG = "[mpc-bridge] "
 
 local last_id = nil
