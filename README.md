@@ -20,14 +20,13 @@ CLI, so it works with any MCP-capable assistant.
 small script on the MPC. Progress: [ROADMAP.md](ROADMAP.md). Reading projects was tested with an MPC Live III on MPC OS 3.10.1; the script on the MPC needs 3.11 (checked on 3.11.0.12).
 
 **The script (MPC 3.11):** switch on **Enable Enhancements** and **Unverified Controller Scripts** in Preferences. The script needs no
-signing key; its `.ini` names the DIN ports of the Live III (for another model change the port names). A new version of the script
+signing key; its `.ini` names the port `USB MIDI Port 1`. A new version of the script
 is loaded by `mpc-mate script deploy` without a restart, the open project stays open; the reload loads every unsigned script
 on the MPC again. MPC 3.10 only reads projects. Details: [docs/script.md](docs/script.md).
 
-> **Coming change ([035](specs/035-faster-commands/requirements.md), not built yet):** the commands to the script (state,
-> write, reading the unsaved project, reload) will go over the **USB cable** as MIDI instead of over SSH, in well under a
-> second. They will then need the USB cable and **Linux**. On macOS and Windows only saved projects can be read until a
-> later version; the commands that work there today over SSH go away.
+**Commands over USB:** the commands to the script (state, write, saving the copy of the open project, reload) go over
+the **USB cable** as MIDI, in well under a second. They need the cable and **Linux** (the user in the `audio` group).
+On macOS and Windows only saved projects can be read. SSH only moves files.
 
 ## Why this project exists
 
@@ -41,9 +40,9 @@ human reviews and decides. The workflow is described in [CONTRIBUTING.md](CONTRI
 ## How it works
 
 ```
-MPC (developer mode, SSH)
+MPC (developer mode, SSH, USB cable)
   └─ saved project (.xpj), or a copy the script saves to /nvme/mpc-mate
-        │ SSH (list, fetch, copy)
+        │ SSH (list, fetch, copy)   USB MIDI (state, write, save, reload)
         ▼
 Computer
  ├─ reads the .xpj (compressed JSON with every note) and builds a song model
