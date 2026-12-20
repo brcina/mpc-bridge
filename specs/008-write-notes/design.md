@@ -11,6 +11,7 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-20
 | `src/write.ts` (new)              | The request (types, validation of notes, beats to pulses), the plan, and the flow: copy, check, send, answer (D9, D20)                                                                           |
 | `src/channel.ts`                  | `channelScript` takes any command text; new `sendWrite` and `sendTakeBack`; parses the answer line                                                                                               |
 | `src/source.ts`                   | `resolveSource` gets an option `maxAgeSeconds` (here 0): a fresh copy for writing, not the one of 007/D5 (D18); the memo of `loadCurrentProject` is not used                                     |
+| `src/render.ts`                   | The overview gets a line `Tracks:` with all tracks and their kind (D22); generated docs and the instructions of the tools follow                                                                 |
 | `src/messages.ts`                 | Texts of the refusals, for the CLI and for the assistant                                                                                                                                         |
 | `src/mcp.ts`                      | Tools `write_clip` and `take_back_clip`, not read-only; new instructions (D16)                                                                                                                   |
 | `src/cli.ts`                      | `write` and `take-back` (flags below); both refuse in the read-only mode (D16)                                                                                                                   |
@@ -218,6 +219,7 @@ result (`isError`), as the missing copy is today.
 - [ ] `src/messages.ts`, `src/errors.ts`: the reasons and texts
 - [ ] `src/mcp.ts`: both tools, annotations, instructions; tests; `npm run docs`
 - [ ] `src/cli.ts`: `write`, `take-back`; tests
+- [ ] `src/render.ts`: the overview lists all tracks with their kind (D22); tests; `npm run docs`
 - [ ] ADR "The tool writes to the MPC through the script" (what ADR 0001 says about SSH that only reads), README
       ("The script on the MPC": protocol 3, reinstall), glossary entries if the repo has them
 - [ ] Manual test on the device ([manual-test.md](manual-test.md)); Outcome in the requirements; ROADMAP
