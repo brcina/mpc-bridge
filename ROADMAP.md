@@ -156,6 +156,10 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 
 ### Unsorted
 
+- [ ] The texts of the tool are spread: `messages.ts` holds the refusals, but `write.ts` throws its own wording for
+      invalid input (`invalid("...")`), `render.ts` and others have theirs. Gather them in one place (for the texts with
+      parameters a module of functions, as `messages.ts`, keeps the types checked; a `.json` or `.properties` file would
+      only pay if a second language comes). Found in the difit review of 008, user (2026-12-20).
 - [ ] The official SDK ([refs/mpc-sdk](../refs/mpc-sdk), MPC 3.11, created 2026-11-24) documents the Lua API
       (`features/code/midi-controller-scripts/docs/api-reference.md`) and the project format (`features/formats/projects`,
       `programs`). Compare with [docs/lua-api](docs/lua-api/reference.md) and [docs/xpj-format.md](docs/xpj-format.md):
