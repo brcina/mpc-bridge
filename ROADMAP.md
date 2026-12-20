@@ -72,6 +72,8 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       assistant. No spec yet; removed from 003 as out of scope for v1 (003/D8, D10, 2026-11-30).
 - [ ] Claude Desktop with the README config (absolute node path): connection and one question not tested yet.
       Moved out of v1.1 by the user (2026-12-11). (Device test of #3, 2026-11-30)
+- [ ] `docs/lua-api/reference.md` still lists the names of 3.10 (`api.json` from the 3.10 binary): regenerate with the names of 3.11
+      (`mpc.filesystem` is new; the official SDK lists them; spec 030 is related). Left out of 037.
 - [ ] A script that is installed but not loaded (not yet started, or the enhancement is off) costs every read 10 s; remembering that for a
       while would help (007 review)
 - [ ] Two processes writing the same local copy at once can leave the `.xpj` of one beside the metadata of the other
