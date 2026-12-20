@@ -32,6 +32,11 @@ export type FetchError =
   | { kind: "noState"; reason: NoState | "read-only mode is on" }
   | { kind: "noCurrentProject" }
   | { kind: "openNotFound"; name: string }
+  /** The USB cable is not plugged in: no MPC among the sound cards (035). */
+  | { kind: "noCable" }
+  | { kind: "noPermission" }
+  | { kind: "portBusy"; pid?: number }
+  | { kind: "requestTooLarge"; bytes: number; limit: number }
   | { kind: "offline"; host: string }
   | { kind: "hostKey"; host: string }
   | { kind: "hostKeyChanged"; host: string }

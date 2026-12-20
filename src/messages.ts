@@ -154,6 +154,30 @@ function describe(e: FetchError, target: "cli" | "mcp"): Described {
       };
     case "openNotFound":
       return { code: 1, message: `Open project "${e.name}" not found on the drives (drive removed?).` };
+    case "noCable":
+      return {
+        code: 3,
+        message: cli
+          ? "No USB MIDI connection to the MPC: plug in the USB cable (MPC Live III MIDI 1 not found)."
+          : "No USB MIDI connection to the MPC: the user must plug in the USB cable (MPC Live III MIDI 1 not found).",
+      };
+    case "noPermission":
+      return {
+        code: 3,
+        message: cli
+          ? "No permission to use the USB MIDI port of the MPC.\nAdd your user to the group audio: sudo usermod -aG audio $USER, then log in again."
+          : "No permission to use the USB MIDI port of the MPC. The user must be in the group audio (sudo usermod -aG audio $USER, then log in again).",
+      };
+    case "portBusy":
+      return {
+        code: 3,
+        message: `The USB MIDI port of the MPC is in use by another program${e.pid === undefined ? "" : ` (pid ${e.pid})`}.`,
+      };
+    case "requestTooLarge":
+      return {
+        code: 1,
+        message: `Not sent: the request has ${Math.ceil(e.bytes / 1024)} KB, at most ${e.limit / 1024} KB fit into one message. Write fewer notes at once.`,
+      };
     case "offline": {
       const host = hostName(e.host);
       return {
