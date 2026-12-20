@@ -56,11 +56,11 @@ later), and the first install of a script (nothing running yet) needs one start:
 Controller Scripts** off and on in Preferences.
 
 A reload switches that one setting off and on, so it loads **every** unsigned script on the MPC again, not only this one.
-`script remove` deletes the folder; the script keeps running until the app starts again but no longer answers. No other
+`script remove` deletes the folder; the script keeps running and answering until the app starts again. No other
 folder on the MPC is written.
 
 If the script does not answer or load: check that both switches are on, that the USB cable is plugged in, that
 `input=` and `output=` of the `.ini` name `USB MIDI Port 1`, and the journal of the app (`journalctl -u acvs`; the script
-writes its load line there, answers do not go there). If a reload stopped after switching off, switch **Unverified
+writes its load line there, and its answers are logged there too, for debugging). If a reload stopped after switching off, switch **Unverified
 Controller Scripts** on again in Preferences. A script of an older version (before 037) cannot reload: switch the
 setting off and on once by hand, after that `deploy` reloads by itself.

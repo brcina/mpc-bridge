@@ -13,6 +13,6 @@ Decisions that outlive a single piece of work, one file each. How ADRs are writt
 | [0006](0006-ticket-grill-spec-workflow.md)            | Workflow ticket → grill → spec → code                                 | Superseded by 0007                   |
 | [0007](0007-spec-driven-workflow.md)                  | Spec-driven workflow: idea → requirements → design → code             | Accepted, amended 2026-12-12 (0008)  |
 | [0008](0008-spec-on-main-pr-for-build.md)             | Specs are written on `main`, only the build gets a pull request       | Accepted                             |
-| [0009](0009-read-the-open-project-from-a-copy.md)     | Read the open project from a copy the MPC saves                       | Accepted                             |
-| [0010](0010-write-clips-through-the-script.md)        | Write clips through the script, the whole part in one command         | Accepted                             |
+| [0009](0009-read-the-open-project-from-a-copy.md)     | Read the open project from a copy the MPC saves                       | Accepted, amended 2026-12-20 (0012)  |
+| [0010](0010-write-clips-through-the-script.md)        | Write clips through the script, the whole part in one command         | Accepted, amended 2026-12-20 (0012)  |
 | [0012](0012-commands-over-usb-midi-files-over-ssh.md) | Commands over USB MIDI, files over SSH                                | Accepted                             |

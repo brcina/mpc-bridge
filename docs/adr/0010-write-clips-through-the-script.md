@@ -1,6 +1,6 @@
 # 0010 Write clips through the script
 
-**Status:** Accepted · **Date:** 2026-12-20 · **Spec:** 008
+**Status:** Accepted, amended by ADR 0012 (the command file and the journal are replaced by USB MIDI) · **Date:** 2026-12-20 · **Spec:** 008
 
 ## Context
 
