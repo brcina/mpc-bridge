@@ -296,7 +296,7 @@ Everything committed is public.
 - Docs and code use placeholders (`<MPC-IP>`, `/media/<drive>`). Real IPs, network names, device identifiers and
   paths belong in local, ignored files (`.env*`, `*.local.json`).
 - Own songs stay in `samples/` (ignored); only the test projects in `test/fixtures/` are committed.
-- The Lua script-signing salt and Akai binaries are never committed ([ADR 0005](docs/adr/0005-signing-salt-stays-local.md)).
+- Akai binaries are never committed (a salt for signing scripts, from before MPC 3.11, was kept out too: [ADR 0005](docs/adr/0005-signing-salt-stays-local.md), superseded).
 
 ## Working on the device
 

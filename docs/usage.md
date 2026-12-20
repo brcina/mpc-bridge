@@ -61,8 +61,9 @@ node src/cli.ts sequence [project|file.xpj] [--seq N|name] [--locator name|slot 
 node src/cli.ts material [project|file.xpj] <scene> [--bars 3-4] [--track a,b] [--pad a,b] [--steps 16|32]   # clips of a scene
 node src/cli.ts write <notes.json> --track <name> --scene <n> [--bars <n> | --copy-of <track>:<scene>] [--name <text>]   # a new clip with notes (changes the MPC)
 node src/cli.ts take-back                                                # take the clip `write` made last back, if nothing else happened
-node src/cli.ts script build <source.lua> [--out folder] [--salt-file file]   # sign a Lua device script (no MPC needed)
-node src/cli.ts script deploy <build/name.lua> [--restart]                # copy a built script to the MPC
+node src/cli.ts script build <source.lua> [--out folder]                  # build a Lua device script (no MPC needed)
+node src/cli.ts script deploy <build/name.lua> [--no-reload] [--restart]  # copy a built script to the MPC and let the app load it
+node src/cli.ts script reload                                             # make the app load the script files again, project stays open
 node src/cli.ts script remove [--restart]                                # take it off the MPC again
 node src/cli.ts mcp                                                      # MCP server on stdio (see above)
 ```

@@ -1,6 +1,6 @@
 -- Runs src/mpc/mpcmate.lua against a made-up MPC: lua5.4 test/lua/mpcmate_test.lua (in the repo root)
 local real_print, real_loadfile = print, loadfile
-local lines, saved, file, state, save_result, dev, make_device, stopped
+local lines, saved, file, state, save_result, dev, make_device, stopped, settings, setting_fails, written, late
 local PATH = "/tmp/mpc-mate/command.lua"
 
 -- A made-up clip matrix with a history that behaves like the one seen on the device (008): a step is added by every call
@@ -66,6 +66,7 @@ end
 
 local function start(before)
   lines, saved, file, save_result = {}, {}, nil, true
+  settings, setting_fails, written, late = {}, nil, false, 0
   dev = make_device()
   state = { popup = "No Popup", playing = false, record = 0 }
   print = function(text) lines[#lines + 1] = text end
@@ -74,12 +75,20 @@ local function start(before)
     if file then return load(file, path, mode, env) end
     return nil, "no such file"
   end
-  mpc = {
+  local real = {
     engineMode = { CurrentPopup = property("popup") },
     sequencer = { Playing = property("playing"), RecordState = property("record") },
     project = { Save = function(path) saved[#saved + 1] = path; return save_result end },
     clipMatrix = dev.matrix, commandManager = dev.history,
+    engine = { SetUserSetting = function(key, value)
+      -- the journal line of the answer must stand before the first write (037/D3)
+      settings[#settings + 1] = { key, value, lines_before = #lines }
+      if #settings == 2 then written = true end
+      if setting_fails == #settings then error("fails: SetUserSetting") end
+    end },
   }
+  -- every access to mpc after the second write is counted: the script must not touch mpc after it (037/D3)
+  mpc = setmetatable({}, { __index = function(_, k) if written then late = late + 1 end return real[k] end, __newindex = function(_, k, v) real[k] = v end })
   mpcmate = { timer = { Start = function() stopped = false end, Stop = function() stopped = true end } }
   if before then before() end
   real_loadfile("src/mpc/mpcmate.lua")()
@@ -100,7 +109,7 @@ end
 local function check(name, ok) assert(ok, name .. "\n" .. table.concat(lines, "\n")); real_print("ok  " .. name) end
 
 start()
-check("says that it is ready", count("script 3 ready") == 1)
+check("says that it is ready", count("script 3 ready dev") == 1)
 mpcmate.HandleTimer()
 check("without a command nothing is printed", #lines == 1)
 send("a", "ping")
@@ -249,11 +258,37 @@ start(); file = 'return { id = "e1", cmd = "write", protocol = 3, column = 3, ro
 mpcmate.HandleTimer(); mpcmate.HandleTimer()
 check("a command file cannot call anything", #dev.calls == 0 and next(dev.clips) == nil)
 
+-- reload (037/D3, D3a)
+start(); send("r1", "reload")
+check("reload answers first, then writes the one key off and on",
+  count("answer r1 reloading") == 1 and #settings == 2
+  and settings[1][1] == "Enhancements.UnverifiedControllerScripts" and settings[1][2] == "0"
+  and settings[2][1] == "Enhancements.UnverifiedControllerScripts" and settings[2][2] == "1")
+check("the answer is in the journal before the first write", settings[1].lines_before == 3 and lines[3] == "[mpc-mate] answer r1 reloading")
+send("r1", "reload")
+check("a command file that stays does not reload twice", #settings == 2)
+for _, why in ipairs({ { "playing", true, "playing" }, { "record", 1, "recording" }, { "popup", "Save", "dialog" }, { "playing", nil, "dialog" } }) do
+  start(); state[why[1]] = why[2]; send("g", "reload")
+  check("reload is refused: " .. why[3], count("answer g refused " .. why[3]) == 1 and #settings == 0)
+end
+start(); send("r2", "reload", 2)
+check("reload of another protocol is refused", count("answer r2 refused outdated") == 1 and #settings == 0)
+start(); setting_fails = 1; send("r3", "reload")
+check("a failing first write is logged and the script stays", count("answer r3 reloading") == 1 and count("reload failed first") == 1 and #settings == 1)
+send("r3b", "ping")
+check("after a failed first write the script still answers", count("answer r3b pong 3") == 1)
+start(); setting_fails = 2; send("r4", "reload")
+check("a failing second write is logged", count("reload failed second") == 1 and #settings == 2)
+start(); send("r6", "reload")
+check("nothing of mpc is touched after the second write", #settings == 2 and late == 0)
+start(); send("r5", "ping")
+check("only reload writes a setting", #settings == 0)
+
 start()
 mpcmate.OnUnload()
 check("unloading stops the timer and says so", stopped == true and count("script unloaded") == 1)
 check("all seven callbacks exist", mpcmate.HandleMIDINoteOn and mpcmate.HandleMIDINoteOff and mpcmate.HandleMIDICC and mpcmate.HandleMIDISysex and mpcmate.HandleTimer and mpcmate.OnLoad and mpcmate.OnUnload)
 start()
-check("loading again starts clean and ready", count("script 3 ready") == 1 and stopped == false)
+check("loading again starts clean and ready", count("script 3 ready dev") == 1 and stopped == false)
 
 real_print("all ok")

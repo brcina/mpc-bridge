@@ -30,7 +30,7 @@ tracks, clips, tempo, Q-Links and ideally the notes.
 
 - **Notes cannot be read directly** (events: only create/edit/delete, no iteration; `GetState` not reachable from Lua).
   Ways around: export as MIDI/project file + read over SSH, or a native library reads MPC memory (offsets per firmware, risky).
-- Scripts on hardware need `checksum = sha256(lua || salt)`; the salt must be read from one's own firmware (it is not published).
+- Scripts on hardware needed `checksum = sha256(lua || salt)` up to MPC 3.10 (the salt read from one's own firmware); from 3.11 an unsigned script loads with "Unverified Controller Scripts" on (spec 037).
 - `io`/`os` are nil, but `package.loadlib` loads native .so files → a socket/server inside the MPC process is possible (crash = MPC crash).
 - Each native function call costs ~2.9 ms; property reads are free → listeners/properties instead of function calls.
 - Plugin name not reachable; pad perform scale/root not visible.
@@ -49,7 +49,7 @@ tracks, clips, tempo, Q-Links and ideally the notes.
 - Which device exactly (Live II = Gen1/32-bit vs. Live III = Gen2/64-bit) and which firmware?
 - Developer mode/SSH active? Network (Wi-Fi/Ethernet/USB)?
 - Read only (context) or also write (assistant creates notes/clips)?
-- Willingness to extract the checksum salt from one's own firmware, or to run native code on the device?
+- Willingness to run native code on the device? (The checksum salt is no question any more since MPC 3.11, spec 037.)
 
 ## Update 2026-11-28: decisions and new findings
 
@@ -78,7 +78,7 @@ Live access (Lua, plugins) comes later (ADR 0001).
 
 ### Stages
 
-- v2: a Lua script exports on request, no more saving by hand (signing needed).
+- v2: a Lua script exports on request, no more saving by hand (signing was needed up to MPC 3.10, not any more since 3.11, spec 037).
   - **Preferred: `mpc.exporter.ExportSequence` / `ExportClip`** into a temp folder. The saved project is not overwritten;
     the export is targeted (only the current sequence or clip).
   - Fallback: `mpc.project.Save` → then read the `.xpj` as in v1. Overwrites the saved project state, though.

@@ -17,7 +17,12 @@ composition, arrangement, harmony and groove with you. It connects through the o
 CLI, so it works with any MCP-capable assistant.
 
 **Status:** v1 works: reading the open project, locally and over SSH, as CLI and MCP server; writing new clips through a
-small script on the MPC. Progress: [ROADMAP.md](ROADMAP.md). Tested with an MPC Live III on MPC OS 3.10.1.
+small script on the MPC. Progress: [ROADMAP.md](ROADMAP.md). Reading projects was tested with an MPC Live III on MPC OS 3.10.1; the script on the MPC needs 3.11 (checked on 3.11.0.12).
+
+**The script (MPC 3.11):** switch on **Enable Enhancements** and **Unverified Controller Scripts** in Preferences. The script needs no
+signing key; its `.ini` names the DIN ports of the Live III (for another model change the port names). A new version of the script
+is loaded by `mpc-mate script deploy` without a restart, the open project stays open; the reload loads every unsigned script
+on the MPC again. MPC 3.10 only reads projects. Details: [docs/script.md](docs/script.md).
 
 ## Why this project exists
 
@@ -81,8 +86,7 @@ You need Node.js ≥ 24 and an MPC with developer mode on the same network as yo
 - What the tools return is sent to the provider of the AI assistant in use, as part of the conversation: the notes of
   the open song and all its names. Details: [docs/usage.md](docs/usage.md#what-the-assistant-gets).
 - Own songs (`samples/`, `.cache/`) stay local; only the test projects in `test/fixtures/` are in the repo.
-- The signing key of the scripts is read from your own MPC and never committed or published
-  ([ADR 0005](docs/adr/0005-signing-salt-stays-local.md)).
+- The script needs no signing key any more (MPC 3.11, [ADR 0011](docs/adr/0011-scripts-without-signature-reload-by-setting.md)).
 
 ## License
 

@@ -19,6 +19,6 @@ A script of our own, installed by the user, saves a copy to `/nvme/mpc-mate` (th
   on the drives are still never modified over SSH (ADR 0001).
 - A script runs in the MPC app all the time and saves far more often than a user would. What this costs is measured in
   spec 031.
-- Without the script (not installed, or a firmware changed the salt) the open project is read only in the read-only mode.
+- Without the script (not installed, or not loaded) the open project is read only in the read-only mode.
 - Each question writes the samples of the project to the SSD; writing them only once is spec 033.
-- The script depends on the signing salt and has to be installed again when a firmware changes it (ADR 0005).
+- The script needs MPC 3.11 (unsigned scripts, [ADR 0011](0011-scripts-without-signature-reload-by-setting.md)); before that it depended on the signing salt (ADR 0005, superseded).
