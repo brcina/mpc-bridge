@@ -3,6 +3,7 @@
 Order and status of all work, one line each. What an entry is about is in its spec ([`intent.md`](specs/README.md) in the
 folder); entries without a spec are in [FOLLOW-UPS.md](FOLLOW-UPS.md).
 Phases: Idea → Requirements → Design → Ready → Build → Review → Done ([CONTRIBUTING.md](CONTRIBUTING.md#workflow)).
+Idea has states: _challenged_ (`intent.md` confirmed), _parked_, _dropped_ ([how an idea is challenged](CONTRIBUTING.md#challenging-an-idea)); a line says which, and the kind (feature, bug, research) if it is not a feature.
 
 **Ready** means: nothing left to decide. Once the user starts the build, it runs without further input up to the
 manual test. ✅ marks these entries. 🚧 marks the entry being worked on now, ⏸ an entry on

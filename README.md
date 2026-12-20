@@ -72,6 +72,7 @@ You need Node.js ≥ 24 and an MPC with developer mode on the same network as yo
 | ------------------------------------------------------ | ------------------------------------------------------------ |
 | Install, set up SSH, connect an assistant              | [docs/setup.md](docs/setup.md)                               |
 | Know what the assistant gets, use the CLI, write clips | [docs/usage.md](docs/usage.md)                               |
+| See how the parts fit together                         | [docs/architecture.md](docs/architecture.md)                 |
 | Read the unsaved project, install or remove the script | [docs/script.md](docs/script.md)                             |
 | Understand key, scale tags and "notes fit"             | [docs/key-and-scales.md](docs/key-and-scales.md)             |
 | Know exactly what the assistant is told                | [docs/assistant-interface.md](docs/assistant-interface.md)   |

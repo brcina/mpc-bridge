@@ -14,19 +14,23 @@ applies as well, if present; for anything about this repo, this file and `CONTRI
 
 What to do depends on the phase:
 
-- **New spec:** `npm run new-spec -- short-title`, never look for the next number by hand
+- **New spec:** `npm run new-spec -- short-title` (`-- short-title bug` for a bug), never look for the next number by hand
   or from `ROADMAP.md` or another overview. For an idea that gets a number before its spec exists (e.g. a
   ROADMAP line), `npm run new-spec` without a title prints the next free number and creates nothing.
-- **Idea:** run the grill phase with the user, including the device checks (`CONTRIBUTING.md`); record the outcome
-  in `requirements.md`, on `main`. Then start the requirements review (`CONTRIBUTING.md`), settle its findings with the
-  user, and only then hand the file over for editing and approval.
-- **Requirements** approved: write `design.md` and `manual-test.md`, on `main`, and hand them over in the same way.
+- **Idea:** first challenge it with the user ("Challenging an idea" in `CONTRIBUTING.md`: why, gain, cheaper way,
+  doing nothing, worth) and write `intent.md`; the user confirms, parks or drops it. A bug with an obvious aim gets the
+  short `intent-bug.md` and no challenge. Then run the grill phase with the user, including the device checks
+  (`CONTRIBUTING.md`); record the outcome in `requirements.md`, on `main`, and decisions of a new spec in
+  `decisions.md`. Then start the requirements review (`CONTRIBUTING.md`), settle its findings with the
+  user, and only then hand the file over to the user to read.
+- **Requirements** finished: write `design.md` and `manual-test.md`, on `main`, and hand them over in the same way.
 - **Handing over a spec file:** commit, then open it for the user. When they are finished, `git diff` shows their edits.
-  Answer every `> ?` line, work it into the text in English and commit without it. Repeat until the user approves in
-  words ("Editing a spec" in `CONTRIBUTING.md`).
+  Answer every `> ?` line, work it into the text in English and commit without it. Repeat while the user
+  keeps editing ("Editing a spec" in `CONTRIBUTING.md`).
 - **A question that reading cannot settle**, in either phase: "Research" in `CONTRIBUTING.md`. Trial code lives on
   `research/NNN-…`, raw output is saved at once. It is finished when every step of the list there is done.
-- **Ready** (design approved): wait. The build starts only when the user explicitly asks for it.
+- **Ready** (Definition of Ready met, `CONTRIBUTING.md`): report it as a short list with the acceptance criteria and
+  non-goals, then wait. The build starts only when the user explicitly asks for it; that is the approval.
 - **Ready → Build:** create the branch `spec/NNN-…` from `main`, run the spec check with a small model, then build
   (models: see `CONTRIBUTING.md`), tick off the tasks.
 - **Review:** run the AI review from `CONTRIBUTING.md` (a separate agent with only diff, spec and standards, e.g. a
@@ -42,3 +46,7 @@ What to do depends on the phase:
 
 - Commits carry only the human author, without co-author or "Generated with" lines.
 - Agree on any command that writes on the device with the user first.
+- The user takes in documentation better as a picture than as text. Show a process, the architecture or a phase as a
+  Mermaid diagram, with little text beside it, and open the file in Typora when handing it over. Rules per diagram type,
+  colours and size: "Diagrams" in `CONTRIBUTING.md`. When the workflow or the way the parts talk to each other
+  changes, update `docs/workflow.md` or `docs/architecture.md` in the same commit.
