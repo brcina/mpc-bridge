@@ -377,19 +377,20 @@ mpc-bridge/
 
 External repos used for reading, cloned next to this repo in `../refs/` (not part of it):
 
-| Repo                           | Used for                                                                                    |
-| ------------------------------ | ------------------------------------------------------------------------------------------- |
-| `MPC-project-file-definitions` | Docs of the `.xpj` format (OS 3.7+)                                                         |
-| `mpfree`                       | `tools/mpc-import/inspect-xpj.py`: Python reference for reading `.xpj`                      |
-| `padporter`                    | `core/src/XpjReader.cpp`: `.xpj` → MIDI (C++)                                               |
-| `mpcsample`                    | `.xpj` codec (TypeScript)                                                                   |
-| `mpc-controllers`              | Lua controller script API (3.10), limits, findings                                          |
-| `mpc-clip-bridge`              | Addin that reads and edits clips in the running app ([029](specs/029-read-notes-from-app/)) |
-| `mpc-launchpad-pro-mk3`        | Complete Lua API dump                                                                       |
-| `mpc-plugin-builder-sdk`       | Official plugin SDK, SSH patterns                                                           |
-| `mpc-vst-plugins`              | MPC OS internals, plugin manager                                                            |
-| `mpc-remote-screen`            | Remote screen viewer                                                                        |
-| `az0x-open-source`             | GPL sources of the MPC Linux environment                                                    |
+| Repo                           | Used for                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `mpc-sdk`                      | Official SDK of inMusic (MPC 3.11): Lua API, file formats, plugins, presets; first place to look |
+| `MPC-project-file-definitions` | Docs of the `.xpj` format (OS 3.7+)                                                              |
+| `mpfree`                       | `tools/mpc-import/inspect-xpj.py`: Python reference for reading `.xpj`                           |
+| `padporter`                    | `core/src/XpjReader.cpp`: `.xpj` → MIDI (C++)                                                    |
+| `mpcsample`                    | `.xpj` codec (TypeScript)                                                                        |
+| `mpc-controllers`              | Lua controller script API (3.10), limits, findings                                               |
+| `mpc-clip-bridge`              | Addin that reads and edits clips in the running app ([029](specs/029-read-notes-from-app/))      |
+| `mpc-launchpad-pro-mk3`        | Complete Lua API dump                                                                            |
+| `mpc-plugin-builder-sdk`       | Official plugin SDK, SSH patterns                                                                |
+| `mpc-vst-plugins`              | MPC OS internals, plugin manager                                                                 |
+| `mpc-remote-screen`            | Remote screen viewer                                                                             |
+| `az0x-open-source`             | GPL sources of the MPC Linux environment                                                         |
 
 ## License
 
