@@ -173,7 +173,7 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
       invalid input (`invalid("...")`), `render.ts` and others have theirs. Gather them in one place (for the texts with
       parameters a module of functions, as `messages.ts`, keeps the types checked; a `.json` or `.properties` file would
       only pay if a second language comes). Found in the difit review of 008, user (2026-12-20).
-- [x] The official SDK ([refs/mpc-sdk](../refs/mpc-sdk), MPC 3.11) compared with [docs/lua-api](docs/lua-api/reference.md) and
+- [x] The official SDK ([inmusic-software/mpc-sdk](https://github.com/inmusic-software/mpc-sdk), MPC 3.11; a local copy lies in `refs/mpc-sdk` next to the repo) compared with [docs/lua-api](docs/lua-api/reference.md) and
       [docs/xpj-format.md](docs/xpj-format.md) (2026-12-20): the Lua API agrees (new there: `mpc.filesystem` with
       `Write`, `Read`, `Delete`, `FileSizeMB`, and `mpc.tui.Open`); `xpj-format.md` corrected (`LoopMode` 2 is ping-pong, 3
       reverse; program types 7 Send and 10 Input; song items; MIDI automation ids; modifier names). The SDK has **no
