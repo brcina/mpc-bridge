@@ -1,6 +1,6 @@
 # 009 Live state via Lua (v3)
 
-**Area:** both · **Version:** v3 · **Depends on:** 007, 037 · **Related:** 008, 035 · **Design:** –
+**Area:** both · **Version:** v3 · **Depends on:** 007, 037 · **Related:** 008, 035 · **Design:** [design.md](design.md)
 
 ## Goal
 
