@@ -71,8 +71,8 @@ the call is cut off (the channel cleans up as for a lost connection); the line i
   reason in the same words as for a copy (`script not installed`, `script does not answer`, `script is outdated`).
 - A line with an unknown key is ignored, a line with a key twice or a value that does not decode makes that field `?`.
 - `state` never fails the overview: every error of it is caught in `source.ts`/`views.ts` and becomes the note.
-- In the script every read goes through `read()` (a failing read gives `?`), and the whole function through `pcall`; if
-  that fails, the answer is `refused failed`. The tool names that as its own reason, not as an old script.
+- In the script every read goes through `read()` (a failing read gives `?`), and the whole function as well; if that
+  fails, the line is `state <id> failed`, and the tool names that as its own reason, not as an old script.
 
 ## Testing
 
