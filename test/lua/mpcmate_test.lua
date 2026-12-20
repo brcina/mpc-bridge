@@ -1,6 +1,6 @@
 -- Runs script/mpcmate.lua against a made-up MPC: lua5.4 test/lua/mpcmate_test.lua (in the repo root)
 local real_print, real_loadfile = print, loadfile
-local lines, saved, file, state, save_result, dev, make_device
+local lines, saved, file, state, save_result, dev, make_device, stopped
 local PATH = "/tmp/mpc-mate/command.lua"
 
 -- A made-up clip matrix with a history that behaves like the one seen on the device (008): a step is added by every call
@@ -80,7 +80,7 @@ local function start(before)
     project = { Save = function(path) saved[#saved + 1] = path; return save_result end },
     clipMatrix = dev.matrix, commandManager = dev.history,
   }
-  mpcmate = { timer = { Start = function() end } }
+  mpcmate = { timer = { Start = function() stopped = false end, Stop = function() stopped = true end } }
   if before then before() end
   real_loadfile("script/mpcmate.lua")()
   mpcmate.OnLoad()
@@ -248,5 +248,12 @@ check("a restart of the script loses the record", answered("b16", "refused nothi
 start(); file = 'return { id = "e1", cmd = "write", protocol = 3, column = 3, row = 2, track = "Lead", pulses = 7680, notes = { { 60, 0, 0.5, 10 } }, name = os.exit(1) }'
 mpcmate.HandleTimer(); mpcmate.HandleTimer()
 check("a command file cannot call anything", #dev.calls == 0 and next(dev.clips) == nil)
+
+start()
+mpcmate.OnUnload()
+check("unloading stops the timer and says so", stopped == true and count("script unloaded") == 1)
+check("all seven callbacks exist", mpcmate.HandleMIDINoteOn and mpcmate.HandleMIDINoteOff and mpcmate.HandleMIDICC and mpcmate.HandleMIDISysex and mpcmate.HandleTimer and mpcmate.OnLoad and mpcmate.OnUnload)
+start()
+check("loading again starts clean and ready", count("script 3 ready") == 1 and stopped == false)
 
 real_print("all ok")
