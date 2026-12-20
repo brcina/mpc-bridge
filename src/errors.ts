@@ -1,4 +1,4 @@
-import type { LiveAnswer, NoCopy } from "./channel.ts";
+import type { LiveAnswer, NoCopy, NoLive } from "./channel.ts";
 
 /** Why a clip was not written or taken back. */
 export type WriteRefusal =
@@ -27,9 +27,9 @@ export type FetchError =
       kind: "noCopy";
       reason: NoCopy;
       name?: string;
-      /** What the script still said about the MPC (009/D7). */ live?: LiveAnswer;
+      /** What the script still said about the MPC. */ live?: LiveAnswer;
     }
-  | { kind: "noLive"; reason: NoCopy | "no answer in time" | "read-only mode is on" }
+  | { kind: "noLive"; reason: NoLive | "read-only mode is on" }
   | { kind: "noCurrentProject" }
   | { kind: "openNotFound"; name: string }
   | { kind: "offline"; host: string }

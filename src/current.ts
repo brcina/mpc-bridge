@@ -12,7 +12,7 @@ export interface CurrentProject {
   project: Project;
   /** `Source: …` */
   line: string;
-  /** What is in front of the user, when it was asked for (009). */
+  /** What is in front of the user, when it was asked for. */
   live?: LiveAnswer;
 }
 
@@ -34,15 +34,17 @@ let memo: { key: string; project: Project } | undefined;
 const running = new WeakMap<Deps, { live: boolean; load: Promise<CurrentProject> }>();
 
 /**
- * The project open on the MPC; calls at the same time share one read, so the MPC is asked once. `live` also asks what
- * is in front of the user; such a call joins only a read that asks for it too.
+ * The project open on the MPC; calls at the same time share one read, so the MPC saves once. `live` also asks what is in
+ * front of the user: such a call joins a read that asks for it too, and waits for any other, to use its young copy.
  */
 export function loadCurrentProject(deps: Deps, { live = false } = {}): Promise<CurrentProject> {
   const current = running.get(deps);
-  if (current && (current.live || !live)) return current.load;
-  const load = readCurrentProject(deps, live).finally(() => {
-    if (running.get(deps)?.load === load) running.delete(deps);
-  });
+  if (current) {
+    if (current.live || !live) return current.load;
+    const again = () => loadCurrentProject(deps, { live });
+    return current.load.then(again, again);
+  }
+  const load = readCurrentProject(deps, live).finally(() => running.delete(deps));
   running.set(deps, { live, load });
   return load;
 }

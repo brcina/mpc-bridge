@@ -46,7 +46,7 @@ export interface ResolvedSource {
   line: string;
   /** Where the sample files (WAV headers) are looked up. */
   samples: SamplesSource;
-  /** What is in front of the user, when it was asked for and the script is in use (009). */
+  /** What is in front of the user, when it was asked for and the script is in use. */
   live?: LiveAnswer;
 }
 
@@ -116,7 +116,7 @@ export async function resolveSource(
   /** Replaces `copyMaxAgeSeconds` for this call: 0 takes a new copy of the open project. */
   options: {
     maxAgeSeconds?: number;
-    /** Also read what is in front of the user, for the open project (009/D4). */ live?: boolean;
+    /** Also read what is in front of the user, for the open project. */ live?: boolean;
   } = {},
 ): Promise<ResolvedSource> {
   if (mode === "song" && arg !== undefined) {

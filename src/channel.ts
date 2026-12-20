@@ -116,14 +116,14 @@ main
 `;
 }
 
-/** Prints the state the script logged before its answer, with the time the journal stamped on it (009). */
+/** Prints the state the script logged before its answer, with the time the journal stamped on it. */
 const stateLine = (
   id: string,
 ) => `  seen=$(journalctl -u acvs --no-pager -o short-unix --since "@$since" | grep -F "[mpc-mate] state ${id} " | tail -n 1)
   [ -z "$seen" ] || printf 'STATE %s %s\\n' "\${seen%%.*}" "\${seen#*"state ${id} "}"
 `;
 
-/** What is in front of the user (009/D2). A field that is missing could not be read; an empty name is an empty name. */
+/** What is in front of the user. A field that is missing could not be read; an empty name is an empty name. */
 export interface LiveState {
   /** Clock of the MPC when the script read it. */
   at: number;
@@ -145,7 +145,10 @@ export interface LiveState {
   started?: { column: number; row: number }[];
 }
 
-export type LiveAnswer = { kind: "state"; state: LiveState } | { kind: "none"; reason: NoCopy | "no answer in time" };
+/** Why there is no state. */
+export type NoLive = NoCopy | "no answer in time" | "the script could not read it";
+
+export type LiveAnswer = { kind: "state"; state: LiveState } | { kind: "none"; reason: NoLive };
 
 const RECORD = { "0": "off", "1": "waiting", "2": "running" } as const;
 
@@ -202,7 +205,7 @@ function splitState(out: Buffer): { live: LiveAnswer; rest: Buffer } {
   return { live: { kind: "state", state: parseState(Number(m[1]), m[2]!) }, rest: out.subarray(eol + 1) };
 }
 
-/** Asks the script for the state alone (009/D1). It only reads, so the MPC may play, record or show a dialog. */
+/** Asks the script for the state alone. It only reads, so the MPC may play, record or show a dialog. */
 export async function sendState(
   run: SshRunner,
   config: Config,
@@ -212,6 +215,8 @@ export async function sendState(
   const script = channelScript("state", randomUUID(), roots, `  echo "ANSWER $answer"`, { state: true });
   const { live, rest } = splitState(await ssh(run, config, ["sh", "-s"], script, signal));
   const word = rest.toString("utf8").trim().split(" ")[0]!;
+  if (rest.toString("utf8").startsWith("ANSWER refused failed"))
+    return { kind: "none", reason: "the script could not read it" };
   if (word === "ANSWER") return live;
   // nothing is saved here, so a late answer is no failed save
   const reason = word === "TIMEOUT" ? undefined : NO_ANSWER[word];
@@ -254,7 +259,7 @@ export async function takeCopy(
   run: SshRunner,
   config: Config,
   roots = CHANNEL_ROOTS,
-  /** Also what is in front of the user, read by the same command just before it saves (009/D6). */
+  /** Also what is in front of the user, read by the same command just before it saves. */
   { state = false } = {},
 ): Promise<CopyResult> {
   const xpj = `${roots.copy}/copy.xpj`;

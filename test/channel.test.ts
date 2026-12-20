@@ -32,7 +32,10 @@ function mpc(answer: string | undefined, over: Partial<ChannelRoots> = {}, hangU
   mkdirSync(bin);
   const journal = join(base, "journal");
   writeFileSync(journal, "");
-  writeFileSync(join(bin, "journalctl"), `#!/bin/sh\ncat '${journal}'\n`);
+  writeFileSync(
+    join(bin, "journalctl"),
+    `#!/bin/sh\ncase " $* " in\n  *' -o cat '*) cat '${journal}' ;;\n  *' -o short-unix '*) sed 's/^/1700000000.347434 mpc-live-iii az01-launch-MPC[1]: /' '${journal}' ;;\nesac\n`,
+  );
   chmodSync(join(bin, "journalctl"), 0o755);
   const roots: ChannelRoots = {
     script: join(base, "mpcmate.lua"),
@@ -278,9 +281,8 @@ test("037/D4: reload: no script file, and a script that is silent", async () => 
   });
 });
 
-/** The journal line of the state, with the stamp `-o short-unix` puts in front. */
-const logsState = (fields = LIVE_FIELDS, id = "$id") =>
-  `echo "1700000000.347434 mpc-live-iii az01-launch-MPC[1]: [mpc-mate] state ${id} ${fields}" >> "$base/journal"`;
+/** The journal line of the state. */
+const logsState = (fields = LIVE_FIELDS, id = "$id") => `echo "[mpc-mate] state ${id} ${fields}" >> "$base/journal"`;
 
 test("009/D1, D2: the state comes with the time of its journal line", async () => {
   const m = mpc(`${logsState("clip=9,9", "other")}; ${logsState()}; ${says("state")} "$base/journal"`);
@@ -317,6 +319,11 @@ test("009/D1: an old script, none, or a silent one is the reason", async () => {
   assert.deepEqual(await sendState(none.run, DEFAULT_CONFIG, none.roots), {
     kind: "none",
     reason: "script not installed",
+  });
+  const broken = mpc(`${says("refused failed")} "$base/journal"`);
+  assert.deepEqual(await sendState(broken.run, DEFAULT_CONFIG, broken.roots), {
+    kind: "none",
+    reason: "the script could not read it",
   });
   for (const m of [mpc(undefined, { takeSeconds: 1 }), mpc("sleep 10", { saveSeconds: 1 })])
     assert.deepEqual(await sendState(m.run, DEFAULT_CONFIG, m.roots), {

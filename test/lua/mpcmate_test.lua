@@ -297,7 +297,16 @@ local function live(track, playing_clips)
   mpc.engineMode.CurrentMode = value("Clip Matrix")
   mpc.project.BPM = value(130.5)
   d.matrix.GetClipName = function(c, r) return d.clips[c .. "," .. r].name end
-  d.matrix.ClipIsPlaying = function(c, r) return (playing_clips or {})[c .. "," .. r] == true end
+  -- every other function of these tables counts as a call that changes something
+  for _, t in ipairs({ mpc.tracks, mpc.sequencer, mpc.engineMode, mpc.project, d.matrix }) do
+    setmetatable(t, { __index = function(_, k) return function() d.calls[#d.calls + 1] = k end end })
+  end
+  d.asked = 0
+  d.matrix.ClipIsPlaying = function(c, r)
+    assert(c >= 0 and c < 5 and r >= 1 and r < 9, "only slots that exist")
+    d.asked = d.asked + 1
+    return (playing_clips or {})[c .. "," .. r] == true
+  end
 end
 local function state_line(id)
   local found
@@ -315,6 +324,7 @@ send("s1", "state")
 check("state says what is in front of the user", state_line("s1").text ==
   "clip=4,3 hasclip=yes clipname=Lead%202 track=4 trackname=Lead%202 tracktype=Plugin preset=Confused%20Chord mode=Clip%20Matrix popup=No%20Popup playing=no record=0 tempo=130.5 started=2,3;4,8")
 check("state is answered once, after its line", count("answer s1 state") == 1 and lines[state_line("s1").at + 1] == "[mpc-mate] answer s1 state")
+check("every slot of the matrix is asked once", dev.asked == 40)
 check("state changes nothing", #dev.calls == 0 and #saved == 0 and #settings == 0 and #dev.steps == 0)
 
 start(); live(LEAD); dev.selected = { 4, 5 }; send("s2", "state")
@@ -342,6 +352,9 @@ check("a read that fails does not stop the answer",
   field("s7", "started") == "?" and field("s7", "playing") == "?" and field("s7", "record") == "?" and field("s7", "track") == "4" and count("answer s7 state") == 1)
 start(); dev.matrix.GetSelectedClipColumn = nil; send("s8", "state")
 check("without a project the script answers", field("s8", "clip") == "?" and field("s8", "trackname") == "?" and count("answer s8 state") == 1)
+
+start(); live(LEAD); mpc.tracks.SizeNormalTracks = function() return 400 end; send("s13", "state")
+check("a huge matrix is not asked slot by slot", field("s13", "started") == "?" and dev.asked == 0)
 
 start(); live(LEAD); command("s9", { cmd = "save", state = true })
 check("a save brings the state, read before it", #saved == 1 and count("answer s9 saved") == 1 and lines[state_line("s9").at + 1] == "[mpc-mate] answer s9 saved")
