@@ -166,6 +166,36 @@ after the end of the copied clip are not heard.`
 - The tests of the shell channel and the journal go away with them.
 - Timing and recording: manual test.
 
+## Clarifications (spec check, 2026-12-20)
+
+- **Parts of an answer:** `k` and `n` are raw bytes, 1 to 127. The four bytes that break a message matter only for
+  messages **to** the script (they are pasted into Lua there); answers go to the computer and are read as bytes. A part
+  holds at most 4000 bytes of body, so with `F0 7D 61 k n … F7` it stays under the 4096 bytes of 039. 127 parts are
+  about 500 KB.
+- **16 KB** is 16384 bytes of the encoded body of a request, what is sent.
+- **Id:** `randomUUID()` as today; the script checks it as today (`valid_id`: letters, digits, hyphens).
+- **Notes and beats:** the tool takes notes as today (`{ note, start, length, velocity }`, start and length in quarter
+  notes, velocity 1 to 127, `notesFor` in `write.ts`) and checks them against the clip of `beats` × 960 pulses (`PPQ`);
+  a beat is a quarter note. For a copy only the start is checked (not below 0); the end is not known (D4). The script
+  gets `[note, start, velocity 0..1, length]` in pulses, as today.
+- **Scene and row:** scene `n` is row `n` of the matrix, from 1; row 0 is the arrangement and is refused, as in 008.
+- **Refusal words and what they carry** (names percent-encoded as in `state`): `refused track-unknown known=<name>,<name>`,
+  `refused row-unknown rows=<scenes>`, `refused track-type type=<Type>`, `refused occupied free=<rows> [ours=yes]`,
+  `refused source-missing`, `refused too-large`, and those of today. They map to the refusals of `messages.ts` today
+  (`trackUnknown`, `sceneUnknown`, `trackType`, `occupied`, `sourceMissing`); the text of `trackType` loses "(no drum
+  machines)".
+- **Record, take-back, roll-back:** the code of the script for them stays as it is (`record`, `take_back`,
+  `roll_back`); only the column comes from the track name now.
+- **`bars`** is removed from `write_clip` and `mpc-mate write`; `beats` takes its place. An old call with `bars` fails
+  like any unknown option.
+- **Names:** the CLI says `take-back`, the script command is `takeback`, as today. `mpc-mate ping` prints "script
+  version 4" for the answer `pong 4`.
+- **The port:** the first `/proc/asound/card<N>/midi0` whose first line starts with `MPC` (all MPC models); the
+  requirement "found by name" means this.
+- **SSH calls of the overview:** two, as today: the listing of discovery and the fetch; D7 keeps one connection for both.
+- **Also changed:** `src/ssh.ts` (D7, `sshSeconds`), `src/config.ts` (five keys). The new reasons are added to `NoCopy`
+  and `NoState` in `channel.ts`; `FetchFailure` in `errors.ts` stays.
+
 ## Tasks
 
 - [ ] `src/midi.ts` with tests

@@ -1,6 +1,6 @@
 # 035 Faster commands
 
-**Area:** both · **Version:** v2 · **Depends on:** 007, 008, 009, 037, 039 · **Design:** –
+**Area:** both · **Version:** v2 · **Depends on:** 007, 008, 009, 037, 039 · **Design:** [design.md](design.md)
 
 ## Goal
 
@@ -86,15 +86,15 @@ the USB cable (MPC Live III MIDI 1 not found).` Reading saved projects and `scri
 but no answer (app not running, script not loaded or older than protocol 4), the message names these causes and
 `script deploy --restart`. The protocol number goes up to 4; an older script never answers over MIDI.
 
-**The port** is found by its name (`MPC Live III MIDI 1`), not by its card number. Permission denied names the group
+**The port** is found by the name of the MPC's sound card, not by its card number. Permission denied names the group
 `audio`. Two MPCs on one computer are not supported: the first one found is used, and the docs say so. The `.ini` of the
 script names `USB MIDI Port 1` instead of the DIN ports (039: the only names that load).
 
 **One command at a time.** Every request carries an id, and an answer counts only with its id. A second program waits
-until the first command is done, as long as 007 lets a command wait today. A port held by another program (a DAW) is
+until the first command is done, up to `saveSeconds` plus 10 s (design). A port held by another program (a DAW) is
 named in the message.
 
-**Limits** (039). No message contains the bytes `0x0A`, `0x0D`, `0x27` or `0x5C`, and names with any character arrive
+**Limits** (039). No message **to the script** contains the bytes `0x0A`, `0x0D`, `0x27` or `0x5C`, and names with any character arrive
 whole. An answer longer than 4096 bytes is split and put back together; an answer that arrives cut is reported as an
 error, never used. A request too large for one message (16 KB, 039) is not sent: the tool says so at once, with the size and the limit.
 
