@@ -46,7 +46,7 @@ was never saved, on a plugin track with a piano, nothing playing.
 
 ## Requirements
 
-_In progress (grill phase not started)._
+_In progress (grill phase; D1 to D8 decided by the user 2026-12-20, device checks open)._
 
 **Decisions**
 
@@ -54,10 +54,23 @@ _In progress (grill phase not started)._
   conversation as today and writes only after a yes. — _because_ most ideas are only talked about.
 - **D2 A whole new part goes into a new clip** (user, 2026-12-12). — _because_ nothing of the user's can get lost, and the
   part goes away as a whole by deleting its clip, while Undo takes one note at a time.
-- **D3 (wish of the user, 2026-12-12, details open) Sometimes the assistant writes into the selected clip**, when the user
-  wants that. It knows that many notes are a problem there because of Undo, and says so. Goes further than
-  [ADR 0004](../../docs/adr/0004-write-only-to-new-clips.md) (proposed: existing clips are never modified), which is
-  adjusted when this is settled.
+- **D3 A variation of an existing clip is a copy with the new notes added** (user, 2026-12-20; replaces the wish of
+  2026-12-12 to write into the selected clip; keeps [ADR 0004](../../docs/adr/0004-write-only-to-new-clips.md)). The
+  clip of the user is never changed. — _because_ the script cannot read notes, so it could not tell what is already
+  there, doubled notes could not be taken back one by one, and Undo takes one note at a time.
+- **D4 The target is named by track and scene; an occupied slot is refused** (user, 2026-12-20). The tool reads the
+  matrix from the copy of [007](../007-message-channel-to-script/requirements.md), never overwrites and never picks
+  another slot by itself; it suggests a free one. — _because_ "bass, scene 2" is how the user speaks, and nothing of the
+  user's may get lost.
+- **D5 One clip on one track per command** (user, 2026-12-20). Several tracks or a whole scene are several commands, or a
+  later spec. — _because_ it keeps the first build small.
+- **D6 No keep/discard pad on the device** (user, 2026-12-20). Feedback comes in the conversation; taking a part back is
+  a command of its own. — _because_ a pad needs a MIDI device for the script (007/D1).
+- **D7 Writing settings (transposition, tuning) is not part of 008** (user, 2026-12-20); goes to `ROADMAP.md` as an idea.
+- **D8 Notes are written only while the MPC stands still** (no playback, no recording, no dialog; same check as the copy
+  of 007), and the length of the clip is set before the notes. — _because_ with "Launch selected clip during playback"
+  (manual, UG p.131) `SelectClip` would start the clip, and a clip that gets shorter after the notes may keep or lose
+  notes behind its end (manual unclear). To be confirmed on the device.
 
 ## API (from `../refs/mpc-controllers`)
 
