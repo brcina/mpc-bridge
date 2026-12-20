@@ -153,7 +153,6 @@ function printView(io: Io, source: { line: string }, result: ViewResult): void {
 }
 
 const RELOAD_OTHERS_NOTE = "A reload loads every unsigned script on the MPC again, not only this one.";
-const RESTART_NOTE = "Restarting closes the open project, so save first:";
 
 /** The command tree; a new one per run, since commander keeps parse state. */
 function buildProgram(deps: Deps, io: Io): Command {
