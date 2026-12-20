@@ -51,6 +51,8 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 
 ## Later
 
+- [ ] [039 Research: talk to the script over USB MIDI](specs/039-script-over-usb-midi/) · Phase: Idea (2026-12-20, user), facts read, trial
+      waits for the user; to be done before 035
 - [ ] A second way to the script over MIDI (user, 2026-12-20, only an idea, nothing checked): a command and its answer as SysEx
       over the MPC's USB MIDI ports instead of SSH and the journal; it could make `state` take milliseconds. Open: does the
       laptop see the ports, does the script receive reliably, and is a second access next to SSH worth keeping up.
