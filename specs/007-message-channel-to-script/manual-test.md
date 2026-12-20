@@ -39,7 +39,7 @@ The assistant checks:
 
 You should see:
 
-- an answer; the source line ends with `no copy: MPC is playing`;
+- no song, but the message `No copy of the open project …: MPC is playing.` with the hint about the read-only mode;
 - no dropout in the sound.
 
 ## Test 4: discarded changes
@@ -63,8 +63,20 @@ You should see:
 ## Test 6: without the script
 
 1. The assistant removes the script and restarts the app (save first if anything matters).
-2. Ask about a saved project.
+2. Ask about the open project.
 
 You should see:
 
-- an answer as quick as before 007, with `no copy: script not installed`.
+- the message `No copy of the open project …: script not installed.`, after less than a second.
+
+## Test 7: the read-only mode
+
+1. Set `"readOnly": true` in `~/.config/mpc-bridge/config.json` (the assistant does this).
+2. Ask about the open project, then about another one.
+3. Set it back and ask again, without restarting anything.
+
+You should see:
+
+- the notice `READ-ONLY MODE …` first, then the song from the saved file, with no window on the MPC;
+- the other project as always, with and without the mode;
+- after switching back, copies again.

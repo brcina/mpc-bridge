@@ -1,19 +1,19 @@
 # 007 Design
 
-How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-12
+How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-12; the choice of the state and the errors changed 2026-12-20 (D6, D14), waiting for approval
 
 ## Modules
 
-| File                               | Responsibility                                                                         |
-| ---------------------------------- | -------------------------------------------------------------------------------------- |
-| `script/mpcbridge.lua`, `.ini.in`  | The script in the MPC app, and the template of its signed `.ini` (D2, D11, see below)  |
-| `src/channel.ts` (new)             | Runs on the laptop: holds the shell script it sends to the MPC, and reads the answer   |
-| `src/copy.ts`                      | Also the local copy taken by the script, with what it belongs to and when it was taken |
-| `src/source.ts`                    | Decides which state is read (D3, D5, D6, D7, D9) and words the source line             |
-| `src/device.ts`, `src/projects.ts` | Discovery also reports the time of `CurrentProject` and the clock of the MPC           |
-| `src/current.ts`, `src/samples.ts` | Take the sample lengths that came with the copy                                        |
-| `src/cli.ts`, `src/mcp.ts`         | `ping`; the new instructions (D13)                                                     |
-| `src/config.ts`                    | `copyMaxAgeSeconds`, an integer from 0, default 30                                     |
+| File                               | Responsibility                                                                           |
+| ---------------------------------- | ---------------------------------------------------------------------------------------- |
+| `script/mpcbridge.lua`, `.ini.in`  | The script in the MPC app, and the template of its signed `.ini` (D2, D11, see below)    |
+| `src/channel.ts` (new)             | Runs on the laptop: holds the shell script it sends to the MPC, and reads the answer     |
+| `src/copy.ts`                      | Also the local copy taken by the script, with what it belongs to and when it was taken   |
+| `src/source.ts`                    | Decides which state is read (D3, D5, D6, D7, D9) and words the source line               |
+| `src/device.ts`, `src/projects.ts` | Discovery also reports the time of `CurrentProject` and the clock of the MPC             |
+| `src/current.ts`, `src/samples.ts` | Take the sample lengths that came with the copy                                          |
+| `src/cli.ts`, `src/mcp.ts`         | `ping`; the new instructions (D13)                                                       |
+| `src/config.ts`                    | `copyMaxAgeSeconds`, an integer from 0, default 30; `readOnly`, a boolean, default false |
 
 ## Two programs on the MPC
 
@@ -78,46 +78,37 @@ project uses a folder of its own that is written again on every call and never r
 
 ### Which state is read
 
-| Target                                    | Read                                                                                  |
-| ----------------------------------------- | ------------------------------------------------------------------------------------- |
-| Local file, another project, `list`       | as today                                                                              |
-| Open project (no name, or its name)       | valid young copy; else a new one; else the newest of valid copy, saved, AutoSave (D6) |
-| Open project not found by the search      | the same, without saved and AutoSave; no copy either → today's message                |
-| No path in `CurrentProject` (never saved) | a new copy; else `No copy of the unsaved project: <reason>.`, exit 1 (D7)             |
+| Target                                    | Read                                                                                                                                                                                  |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local file, another project, `list`       | as today                                                                                                                                                                              |
+| Open project (no name, or its name)       | valid young copy; else a new one; else no content and the reason (D6)                                                                                                                 |
+| Open project not found by the search      | the same: copy or reason                                                                                                                                                              |
+| No path in `CurrentProject` (never saved) | a new copy; else `No copy of the unsaved project: <reason>.`, exit 1 (D7)                                                                                                             |
+| `readOnly` in the configuration (D14)     | the open project from the newer of saved file and AutoSave; no call to the script; the notice comes first; never saved: `No open project detected (new and not saved yet?).` (003/D3) |
 
-`fetch` prints the path of whatever file was chosen, the local copy included.
-
-### Details
-
-- The script keeps the id of the last command in memory, so a command runs once. `OnLoad` starts the timer and prints the
-  `ready` line, `OnUnload` is defined as well.
-- It reads `engineMode.CurrentPopup` (menus included), `sequencer.Playing` and `sequencer.RecordState`.
-- An unknown command is answered with `refused outdated`; a file that cannot be read gets no answer.
-- The only thing the script writes is the copy, by `Save` into `/tmp/mpc-bridge/`, which the shell script creates.
-- The trap covers `EXIT`, `HUP`, `INT`, `TERM` and `PIPE`. A lost connection sends no signal; a line written to stderr
-  on every pause turns it into `PIPE`. The lock is taken by trying (`flock -n`), so that waiting notices it too. A `Save` still running when the call gives up may write after the
-  folder is removed; the next call or a restart removes that (D8).
-- A second call waits at the lock without a limit of its own; the holder is bounded by the times of D10.
-- "Now" for the age of a copy is the clock of the MPC, reported by discovery.
+`fetch` prints the path of whatever file was chosen, the local copy included. The configuration is read on every call
+(`loadConfig`), so the mode can change while the MCP server runs.
 
 ## Errors
 
-| Case                                                                             | Reason in the source line |
-| -------------------------------------------------------------------------------- | ------------------------- |
-| folder or script file missing                                                    | `script not installed`    |
-| no `taken` within 10 s                                                           | `script does not answer`  |
-| `refused outdated`, other protocol                                               | `script is outdated`      |
-| `refused playing`, `recording`, `dialog`                                         | as in the requirements    |
-| `refused failed`, 60 s over, cut-off stream, project switched, copy not readable | `saving failed`           |
+| Case                                                                             | Reason                   |
+| -------------------------------------------------------------------------------- | ------------------------ |
+| folder or script file missing                                                    | `script not installed`   |
+| no `taken` within 10 s                                                           | `script does not answer` |
+| `refused outdated`, other protocol                                               | `script is outdated`     |
+| `refused playing`, `recording`, `dialog`                                         | as in the requirements   |
+| `refused failed`, 60 s over, cut-off stream, project switched, copy not readable | `saving failed`          |
 
-SSH errors stay as today (offline, exit 3). A problem with the copy never ends a command that has another state to read.
+The reason ends the command: error kind `noCopy` (with the project name, or none for an unsaved project), exit 1. The
+CLI adds the line about `readOnly`; the MCP message tells the assistant to pass the reason on and name the mode.
+SSH errors stay as today (offline, exit 3). `describeError` brings back the message of 003/D3 for the read-only mode.
 
 ## Testing
 
 - The script against a made-up MPC with `lua5.4` (from the trial's `test.lua`), run by `npm test` when `lua5.4` is there.
 - The shell script of the channel run locally with `sh`: roots injected as in discovery, a fake `journalctl`, a helper
   that plays the script. Refusals, timeouts (shortened), cleanup after a kill, two at the same time.
-- `source.ts` with a fake SSH runner: every row of the table above, D5 with 0 and 30, D9.
+- `source.ts` with a fake SSH runner: every row of the table above, D5 with 0 and 30, D9, D14 (no call to the script).
 - No test talks to the MPC.
 
 ## Tasks

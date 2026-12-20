@@ -90,7 +90,7 @@ Settled by 006: never on a schedule, not while the MPC plays or records, not whi
 
 ## Requirements
 
-_Approved by the user 2026-12-12._
+_Approved by the user 2026-12-12; D6, D7 and D14 changed 2026-12-20 (after the manual test), waiting for approval._
 
 **Decisions**
 
@@ -116,26 +116,25 @@ _Approved by the user 2026-12-12._
   its full path. The age is configurable (user, 2026-12-12). A change made after a copy shows at the latest after that
   age. — _because_ one answer often reads several times in a row, which would mean several saves and possibly different
   states within it. The 30 s are a careful estimate.
-- **D6 Without a new copy, the newest of the last copy, the saved file and the AutoSave is read** (changes 003/D11), and
-  the source line says why there is no new one. No new copy while the MPC plays or records or a dialog or menu is open,
-  or when the script does not answer. — _because_ reading works over SSH without a script, and a question must get an
-  answer even then. The tool is a helper between takes, not a real-time application; asking while playing is the
-  exception (user, 2026-12-12).
+- **D6 Without a copy the open project gives no content** (user, 2026-12-20; replaces the fallback of 2026-12-12 and
+  changes 003/D11 for the open project). The answer names the reason (the MPC plays or records, a dialog or menu is
+  open, the script is not installed, does not answer, is outdated, or saving failed) and how to switch to the read-only
+  mode (D14). Never is an older state given as if it were the current one. — _because_ the tool exists for the script:
+  the user cannot ask while the script does not run anyway, and an answer from an old file looks like the real state.
+  Asking while playing is the exception (user, 2026-12-12).
 - **D7 A project that was never saved can be asked about** (user, 2026-12-12; changes 003/D3). It is called
-  `unsaved project`. Every call takes a new copy (D5 does not apply), and without one there is no answer (D6 does not
-  apply). — _because_ help is wanted while an idea starts, and two unsaved projects cannot be told apart, so an older
-  copy may belong to another one.
+  `unsaved project`. Every call takes a new copy (D5 does not apply). In the read-only mode (D14) there is no file to
+  read, and the message of 003/D3 applies. — _because_ help is wanted while an idea starts, and two unsaved projects
+  cannot be told apart, so an older copy may belong to another one.
 - **D8 No copy stays on the MPC** (user, 2026-12-12). Project and samples are deleted as soon as the laptop has the
   project file and what it reads from the samples (their lengths, 017). Leftovers of an interrupted run go before the
-  next save or with a restart. The reuse of D5 and the last copy of D6 are the ones on the laptop. — _because_ `/tmp`
+  next save or with a restart. The reuse of D5 is of the copy on the laptop. — _because_ `/tmp`
   lies in memory, which the app needs; a copy holds all samples of the project (up to 470 MB on this device).
 - **D9 A copy is dropped once the MPC has written `CurrentProject` after it was taken, or the MPC app has started again**
-  (the second part: user, 2026-12-13, from the manual test). It is neither reused (D5) nor read as the last copy (D6),
-  and a copy during which the file was written is not used. — _because_ the MPC writes that file when a project is
+  (the second part: user, 2026-12-13, from the manual test). It is not reused (D5), and a copy during which the file was written is not used. — _because_ the MPC writes that file when a project is
   loaded, but not when the same project is opened again after a start of the app: a copy from before may then hold
   changes that were discarded or lost in a crash, or belong to another project.
-- **D10 The script gets 10 s to take a command and 60 s to save** (both estimates). After that, or when saving fails,
-  D6 applies; a command that was given up never runs later. — _because_ a large project may take long, and a command
+- **D10 The script gets 10 s to take a command and 60 s to save** (both estimates). After that, or when saving fails, there is no copy (D6); a command that was given up never runs later. — _because_ a large project may take long, and a command
   left behind would run at a moment nobody chose.
 - **D11 The script is part of the repository and tells its version** (user, 2026-12-12). The user builds and installs it
   (025, 026); on loading it prints the `[mpc-bridge]` line of 026/D4. A script that does not fit the tool is not asked
@@ -143,30 +142,44 @@ _Approved by the user 2026-12-12._
 - **D12 Only one copy is taken at a time.** A second call, also from another process, waits for it and never removes a
   copy that is being made or fetched. — _because_ the command line and the assistant share one command file and one
   folder.
-- **D13 The assistant is told about copies** (changes 004/D16): a new copy time alone is no reason to load the overview
-  again, and with `no copy:` it names the reason and what would help (stop playback, close the dialog) instead of asking
-  the user to save. The tools stay marked as read-only. — _because_ today's instructions rest on the save time, and the
-  project of the user is not changed.
+- **D13 The assistant is told about copies and about the read-only mode** (changes 004/D16): a new copy time alone is no
+  reason to load the overview again; with no copy it names the reason and what would help (stop playback, close the
+  dialog) instead of asking the user to save; in the read-only mode it tells the user at the start of the conversation
+  that it sees only what is saved. The tools stay marked as read-only. — _because_ today's instructions rest on the
+  save time, and the project of the user is not changed.
+- **D14 A read-only mode the user switches to** (user, 2026-12-20): `"readOnly": true` in the configuration. The open
+  project is then read from the saved file or the AutoSave, the newer one (003/D11), and no copy is asked for. The
+  configuration is read on every call, so the switch needs no restart. Every result starts with a notice that says so.
+  `list`, other projects and local files are the same in both modes. — _because_ without the script (not installed,
+  skipped after a firmware update changed the salt) the tool would stand still, and the user may want to go on reading
+  consciously; the assistant cannot write clips in this mode (008), which the user should not forget.
 
 **What the user sees**
 
 ```text
 Source: MPC · Berlin-35 · copy of 14:02 (just now) · drive 1
-Source: MPC · Berlin-35 · saved 11:21 (3 h ago) · drive 1 · no copy: MPC is playing
-Source: MPC · Berlin-35 · copy of 13:50 (12 min ago) · drive 1 · no copy: MPC is playing
-Source: MPC · Berlin-35 · AutoSave of 11:40 (2 h ago) · drive 1 · no copy: script not installed
 Source: MPC · unsaved project · copy of 14:02 (just now)
+
+$ mpc-bridge overview          # no copy (D6), exit 1
+No copy of the open project Berlin-35: MPC is playing.
+Stop playback and ask again, or read the saved file: set "readOnly": true in ~/.config/mpc-bridge/config.json.
+
+$ mpc-bridge overview          # unsaved project, no copy (D6, D7), exit 1
+No copy of the unsaved project: script not installed.
+
+$ mpc-bridge overview          # "readOnly": true (D14)
+READ-ONLY MODE: unsaved changes are not visible and no clips can be written.
+Source: MPC · Berlin-35 · saved 11:21 (3 h ago) · drive 1
 
 $ mpc-bridge ping
 The script on the MPC answers, script version 1.
 ```
 
-- Reasons after `no copy:`: `MPC is playing`, `MPC is recording`, `a dialog or menu is open on the MPC`,
-  `script not installed`, `script does not answer`, `script is outdated`, `saving failed`.
-- An unsaved project without a copy: `No copy of the unsaved project: <reason>.`, exit 1.
+- Reasons: `MPC is playing`, `MPC is recording`, `a dialog or menu is open on the MPC`, `script not installed`,
+  `script does not answer`, `script is outdated`, `saving failed`.
 - `ping` without an answer says whether the script is not installed or does not answer, exit 1; MPC not reachable as for every command.
 - The age of D5 is `copyMaxAgeSeconds` in the configuration, default 30; `0` saves every time.
-- Without the script a question takes less than 1 s longer than today.
+- Without the script (not installed) the message comes in less than 1 s, as no copy is waited for.
 
 ## Solution ideas
 
@@ -187,10 +200,9 @@ _Input for the design, not binding._
 - D2: an unknown command is refused; the script writes nowhere but its own folder.
 - D3: after an unsaved change the next question shows it, once the age of D5 has passed; `list` saves nothing.
 - D5: two reads within the set age save once (one line of the script in the journal); with `0` they save twice.
-- D6: while the MPC plays or records, with a dialog open and without the script, the question is answered and the source
-  line names the reason; without the script it takes less than 1 s longer than before.
-- D7: a project that was never saved is read and named `unsaved project`; without a copy the message of "What the user
-  sees" and exit 1.
+- D6: while the MPC plays or records, with a dialog open and without the script, the open project gives no content, the
+  message names the reason and the switch, and the exit code is 1; other projects are read as before.
+- D7: a project that was never saved is read and named `unsaved project`; without a copy the message of "What the user sees" and exit 1; in the read-only mode the message of 003/D3.
 - D8: after a question, and after one interrupted with Ctrl-C and then repeated, no copy is left on the MPC; a drum kit
   in an unsaved project shows its sample lengths.
 - D9: after discarding changes by loading the project again, the discarded state is not shown, also while playing.
@@ -198,5 +210,7 @@ _Input for the design, not binding._
 - D11: an outdated script gives `no copy: script is outdated`; the README describes build and deploy.
 - D12: two calls at the same time are both answered.
 - D13: the instructions of the MCP server hold what D13 says.
+- D14: with `readOnly` the open project is read from the file, every result starts with the notice, switching back needs
+  no restart, and `list` and other projects are as without it.
 - `mpc-bridge ping` reaches the script and gets its version.
 - `npm test`, `npm run typecheck` and `npm run format:check` pass.
