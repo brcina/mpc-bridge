@@ -43,8 +43,8 @@ mpc-mate/
 │  ├─ script.ts    build and sign a Lua device script
 │  ├─ deploy.ts    install a built script on the MPC, remove it, restart the app
 │  └─ cli.ts       command line
-├─ script/         the Lua script that runs on the MPC, and its .ini template
-├─ scripts/        generated documents (npm run docs, npm run lua-api), new specs (npm run new-spec)
+├─ src/mpc/        the Lua script that runs on the MPC, and its .ini template
+├─ tools/          generated documents (npm run docs, npm run lua-api), new specs (npm run new-spec)
 │  ├─ docs/        docs/assistant-interface.md from the tool texts
 │  ├─ lua-api/     the Lua API reference: *.py read it from the MPC program, reference.ts builds the document
 │  └─ specs/       next spec number and folder from the template

@@ -8,7 +8,7 @@ project of the user is not changed, undo history and the question about unsaved 
 Install it once (salt and restart as described below):
 
 ```sh
-node src/cli.ts script build script/mpcmate.lua
+node src/cli.ts script build src/mpc/mpcmate.lua
 node src/cli.ts script deploy build/mpcmate.lua --restart    # closes the open project, save first
 node src/cli.ts ping
 ```

@@ -1,4 +1,4 @@
--- Runs script/mpcmate.lua against a made-up MPC: lua5.4 test/lua/mpcmate_test.lua (in the repo root)
+-- Runs src/mpc/mpcmate.lua against a made-up MPC: lua5.4 test/lua/mpcmate_test.lua (in the repo root)
 local real_print, real_loadfile = print, loadfile
 local lines, saved, file, state, save_result, dev, make_device, stopped
 local PATH = "/tmp/mpc-mate/command.lua"
@@ -82,7 +82,7 @@ local function start(before)
   }
   mpcmate = { timer = { Start = function() stopped = false end, Stop = function() stopped = true end } }
   if before then before() end
-  real_loadfile("script/mpcmate.lua")()
+  real_loadfile("src/mpc/mpcmate.lua")()
   mpcmate.OnLoad()
 end
 

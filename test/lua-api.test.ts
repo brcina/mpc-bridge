@@ -11,7 +11,7 @@ import {
   type Notes,
   REFERENCE_PATH,
   staleNotes,
-} from "../scripts/lua-api/reference.ts";
+} from "../tools/lua-api/reference.ts";
 
 const api: Api = {
   firmware: "2",
