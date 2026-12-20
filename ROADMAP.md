@@ -46,7 +46,7 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 - [ ] [031 Load test: our changes do not disturb the MPC](specs/031-load-test/) · Phase: Idea (2026-12-12): repeated after
       changes to our script and after firmware updates; first run after 008 (user: writing notes matters more for daily use)
 - [x] [032 Read the signing salt from the MPC with a command](specs/032-read-salt/) · Closed, replaced by 037 (2026-12-20): MPC 3.11 needs no signature (split off from 026, 2026-12-12)
-- [ ] [037 Scripts without signing, with a reload command](specs/037-scripts-without-signing/) · Phase: Build (2026-12-20): on 3.11 no salt and no signature; the script reloads itself (`script reload`, `deploy`) through `SetUserSetting`; replaces 032, and 005/025's signing
+- [x] [037 Scripts without signing, with a reload command](specs/037-scripts-without-signing/) · Phase: Review (2026-12-20): on 3.11 no salt and no signature; the script reloads itself (`script reload`, `deploy`) through `SetUserSetting`; replaces 032, and 005/025's signing
 - [ ] [033 Copy without samples](specs/033-copy-without-samples/) · Phase: Idea (2026-12-20): the copy of 007 holds all samples, which costs time and memory for large projects; research on a folder that stays or a link to the originals, after 007
 
 ## Later
