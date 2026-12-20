@@ -50,7 +50,7 @@ Order of the checks, the first failure ends it; every refusal names its reason (
    the tool before the copy is read: its length comes from the matrix in step 4, so the end check runs after it.
 3. A fresh copy (`resolveSource` with `maxAgeSeconds: 0`, D18). No copy: the reasons of 007/D6, "nothing written".
 4. `slots.ts` on the copy:
-   - track by exact name among the musical tracks: none, `track unknown`; two, `track name ambiguous`; column is the
+   - track by exact name among the musical tracks: none, `track unknown`; column is the
      index of the track in the file (checked on the device: column 3 was the fourth track, "Lead");
    - scene `1 .. number of scenes in the file`; else `scene unknown`; scene 0 and beyond: refused (D18);
    - slot occupied (`sharedClipMatrixData[scene - 1].clips` has the track name): `slot occupied`, with the free scenes
@@ -180,7 +180,7 @@ result (`isError`), as the missing copy is today.
 - `test/slots.test.ts`: occupied slots including empty clips, free scenes, number of scenes, duplicate track names,
   a DrumSynth plugin track, another time signature.
 - `test/write.test.ts`: notes (every refusal of D20, rounding, 320 for a triplet eighth), the plan against the
-  fixtures in `test/fixtures/` (track unknown or ambiguous, scene 0, beyond the matrix, occupied slot with free scenes,
+  fixtures in `test/fixtures/` (track unknown, scene 0, beyond the matrix, occupied slot with free scenes,
   not a plugin track, another time signature, copy source missing), Lua text (escaping of names with quotes, backslash,
   newline, umlauts, an apostrophe through the shell script; a note list round-trips through `load` in an empty
   environment), the default name "<original> copy" and the answer `name=failed` (D14), a timeout after the script took

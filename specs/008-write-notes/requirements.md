@@ -139,12 +139,12 @@ back`). Known gap: if the user presses Undo once and then makes exactly one new 
   `DeleteClip` of the slot) and says so. A restart of the app in the middle of writing is not covered: the user deletes
   the clip.
 - **D18 Track and scene are resolved by the tool, checked by the script.** A track is meant by its exact name in the
-  copy; an ambiguous or unknown name is refused (`track unknown`, `track name ambiguous`). A scene is meant by its
+  copy; an unknown name is refused (`track unknown`; the MPC gives every track its own name, so a name is never twice in a project). A scene is meant by its
   number as the MPC shows it (row 1 is scene 1); scene 0 and scenes beyond the matrix are refused (no rows are added).
   Every `write` takes a **fresh copy** (007/D5 does not apply), so that free scenes are true. The script gets column,
   row and the name of the track and refuses when that column holds another track (`track changed`). The reasons of
   007/D6 (playing, recording, dialog, script missing, outdated, not answering) apply to writing as well: without a copy
-  nothing is written. — _because_ the matrix may have changed since the last copy, and track names can occur twice.
+  nothing is written. — _because_ the matrix may have changed since the last copy, and a track may have moved.
 - **D19 A copy has its own rules.** The source must be an existing clip on a plugin track; the copy keeps its length
   (no bars are given) and the notes are added to it; an empty or missing source, or one on another track type, is
   refused. The target follows D4 and D12. — _because_ the length belongs to the original, and `CopyClip` copies it.
@@ -219,7 +219,7 @@ _Input for the design, not binding._
   missing, outdated) nothing is written.
 - D22: the overview of a project with empty tracks lists all of them with name and what is loaded (plugin and preset,
   keygroup program, drum kit), drum machine plugins marked; a project without notes shows the block too.
-- D18: an unknown or ambiguous track, scene 0 and a scene beyond the matrix are refused with the reasons named; a
+- D18: an unknown track, scene 0 and a scene beyond the matrix are refused with the reasons named; a
   column that holds another track than the one named is refused.
 - D10/D20: invalid notes (outside 0 to 127, velocity outside 1 to 127, length 0, start outside the clip, end beyond the
   clip, no notes) are refused and nothing is written; a written note has the start, length and velocity given (read

@@ -156,6 +156,16 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 
 ### Unsorted
 
+- [ ] 008: take back with `DeleteClip` instead of, or after, the undo. Now `take_back_clip` goes back in the history to the
+      position before the write and refuses after any other change (Undo, a change by the user, a restart of the app);
+      the clip then stays, though the user still wants it gone. The clip is ours, so deleting it by `DeleteClip` (one
+      undo step) would work when the history changed, if the slot still holds the clip that was written (record of
+      column, row, number of events). Risk: the user has edited that clip meanwhile. Decide when to delete and when to
+      refuse; try on the device. User (2026-12-20), not tried now.
+- [ ] `src/source.ts` holds more than its name says: `resolveSource` (where the project comes from: a local file, a
+      saved project on the MPC, a copy of the open one), the types `Deps` and `ResolvedSource`, `formatTime` and
+      `formatAge`, `listProjects`. A split (`resolve-source.ts`, time formatting apart) would make the names fit. Found in
+      the difit review of 008, user (2026-12-20); twelve files import it.
 - [ ] The texts of the tool are spread: `messages.ts` holds the refusals, but `write.ts` throws its own wording for
       invalid input (`invalid("...")`), `render.ts` and others have theirs. Gather them in one place (for the texts with
       parameters a module of functions, as `messages.ts`, keeps the types checked; a `.json` or `.properties` file would
