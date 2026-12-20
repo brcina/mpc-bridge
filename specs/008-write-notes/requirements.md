@@ -232,3 +232,46 @@ _Input for the design, not binding._
 - The result of every command names what it did or why it did not; "unknown" cases (open questions) are marked.
 - The manual test `manual-test.md` passes on the device; `npm test`, `npm run typecheck` and `npm run format:check`
   pass.
+
+## Outcome
+
+_Built on `spec/008-write-notes`; tried on the MPC Live III, firmware 3.10.1.12, on 2026-12-20 with the script of
+protocol 3 (`script deploy --restart`), in a project that was never saved. Two AI reviews of the build (17 and 6
+findings) are worked in._
+
+- **Shown on the device:**
+  - A new clip with 8 notes in `Lead 2`, scene 1 (test 1): notes, starts and velocities as given, 2 bars, loop end the
+    same, 11 steps (1 clip, 2 length, 8 notes). The user heard it and found it right. The same for 4, 16, 64 and 200 notes
+    in `Lead` and for 4 notes elsewhere.
+  - An occupied slot is refused and says it is the clip of the last write, with the free scenes (test 2, D21).
+  - A copy of `Lead`, scene 1 with 2 notes added went to `Lead 2`, scene 2 as "Lead idea": 6 notes, original unchanged
+    (test 3, plugin to plugin).
+  - Refused with the reason and nothing changed (test 4): playing, a dialog open, the drum kit, `DrmSynth` and `Cuts`
+    (not plugin tracks or drum machines), scene 0 and 9, bars 0 and 17, note 128, velocity 0, a start after the end, an
+    end beyond the clip, no notes; a scene "two" is refused by the command line (exit 2).
+  - Taking back (test 5): right after a write the clip is gone in one step and Redo brings all of it back; after the
+    user's Undo, after a change of the user, and after a restart of the app it refuses and removes nothing.
+  - The selection is put back (test 6), also a track without a clip (an empty cell of `Bass` was selected), and the view
+    did not change in any run. The read-only mode refuses both commands (test 7).
+  - A conversation (test 8): the assistant said what it would write and asked, wrote after the yes, took the clip back on
+    request and wrote a changed version into the free slot again.
+- **Measured:** `GetTrackName` counts columns from 0 (as assumed); `SetClipName` works; 200 notes were written without a
+  problem, `MAX_NOTES = 256` stays a guess above that. Writing inside the script takes 0.07 s for 16 notes and 0.25 s for
+  200, the whole call 3.5 to 5 s: the rest is copy, timer and answer, kept as idea [035](../035-faster-commands/requirements.md).
+- **Found in the manual test:** the assistant could not know that a track `Bass` exists (the overview listed only tracks
+  with notes), so D22 was added and built: the overview names every track with what is loaded, drum machines marked. The
+  user asked for the preset category too: not in the project file, only in the file names of factory presets of some
+  plugins (ROADMAP, preset categories).
+- **Deviations from the design:** no refusal for two tracks with the same name (the MPC numbers equal names, found in the manual test); the script answers `refused invalid` for a request it finds malformed before changing
+  anything; `before` of the record is corrected after the first step if a Redo was pending; the source column of a copy is
+  checked by track name (`from.track`); `ours=yes` needs an unchanged history; a command that was not taken is removed
+  before giving up; a cut connection counts as `late`; more than 256 notes are refused by the tool; `scriptVersion` is 1.0
+  (the build accepts no other). An occupied slot is still sent to the script so that it can say whose clip it is.
+- **Not tried on the device, only by automated tests:** a write refused by the script itself (playing, recording, dialog
+  are caught earlier when the copy is taken), `track-changed`, `rows`, the retry with a fresh copy, `failed`
+  with and without rollback, a lost connection, the fifth event in the file of the device checks (unexplained, not looked at again).
+- **Not confirmed:** whether the client asks for permission before `write_clip`. The conversation window ran in
+  automatic mode (user), where no one is asked; the tools are not marked read-only, but the prompt in the normal mode was
+  not seen.
+- **Mistakes in the test run:** two names that I took for unknown tracks (`Bass`, `Pad`) were real plugin tracks and got a
+  clip of 4 notes each; both were taken back at once with `take-back` and the matrix was empty again.

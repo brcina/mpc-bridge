@@ -211,15 +211,15 @@ result (`isError`), as the missing copy is today.
 
 ## Tasks
 
-- [ ] Measure with a probe on the device: `GetTrackName` base, `GetRows`, `SetClipName`, a write of 16/64/200 notes
-- [ ] `script/mpcbridge.lua`: protocol 3, `write`, `takeback`, record; `.ini` version; test against the made-up MPC
-- [ ] `src/slots.ts` and `src/write.ts`: request, validation, plan, Lua text; tests
-- [ ] `src/channel.ts`: generalised script, `sendWrite`, `sendTakeBack`, answers; tests
-- [ ] `src/source.ts`, `src/current.ts`: fresh copy for writing
-- [ ] `src/messages.ts`, `src/errors.ts`: the reasons and texts
-- [ ] `src/mcp.ts`: both tools, annotations, instructions; tests; `npm run docs`
-- [ ] `src/cli.ts`: `write`, `take-back`; tests
-- [ ] `src/render.ts`: the overview lists all tracks with what is loaded (D22); tests; `npm run docs`
-- [ ] ADR "The tool writes to the MPC through the script" (what ADR 0001 says about SSH that only reads), README
+- [x] Measure with a probe on the device: `GetTrackName` base, `GetRows`, `SetClipName`, a write of 16/64/200 notes
+- [x] `script/mpcbridge.lua`: protocol 3, `write`, `takeback`, record; `.ini` version; test against the made-up MPC
+- [x] `src/slots.ts` and `src/write.ts`: request, validation, plan, Lua text; tests
+- [x] `src/channel.ts`: generalised script, `sendWrite`, `sendTakeBack`, answers; tests
+- [x] `src/source.ts`, `src/current.ts`: fresh copy for writing
+- [x] `src/messages.ts`, `src/errors.ts`: the reasons and texts
+- [x] `src/mcp.ts`: both tools, annotations, instructions; tests; `npm run docs`
+- [x] `src/cli.ts`: `write`, `take-back`; tests
+- [x] `src/render.ts`: the overview lists all tracks with what is loaded (D22); tests; `npm run docs`
+- [x] ADR "The tool writes to the MPC through the script" (what ADR 0001 says about SSH that only reads), README
       ("The script on the MPC": protocol 3, reinstall), glossary entries if the repo has them
-- [ ] Manual test on the device ([manual-test.md](manual-test.md)); Outcome in the requirements; ROADMAP
+- [x] Manual test on the device ([manual-test.md](manual-test.md)); Outcome in the requirements; ROADMAP
