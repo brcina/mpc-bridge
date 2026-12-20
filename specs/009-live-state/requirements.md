@@ -54,7 +54,7 @@ Probe `tools/probe/probelive.lua` on the branch `research/009-live-state` (raw o
 
 ## Requirements
 
-_Requirements review done (2026-12-20, 18 findings, worked in); D6 and D7 agreed with the user; approval is open._
+_Requirements review done (2026-12-20, 18 findings, worked in); D6 and D7 agreed with the user; approved 2026-12-20._
 
 **Decisions** (agreed with the user, 2026-12-20)
 

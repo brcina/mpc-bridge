@@ -26,7 +26,7 @@ called.
 other command), and for a request for state a line of the same id before it is answered:
 
 ```
-[mpc-mate] state <id> clip=4,3 clipname=Lead%202 track=4 trackname=Lead%202 tracktype=Plugin preset=Confused%20Chord mode=Clip%20Matrix popup=No%20Popup playing=no record=0 tempo=130.0 started=2,3;5,3
+[mpc-mate] state <id> clip=4,3 hasclip=yes clipname=Lead%202 track=4 trackname=Lead%202 tracktype=Plugin preset=Confused%20Chord mode=Clip%20Matrix popup=No%20Popup playing=no record=0 tempo=130.0 started=2,3;5,3
 ```
 
 - Values are pairs `key=value` without spaces. Text (names, mode, popup, preset) is percent-encoded byte by byte except
@@ -38,13 +38,16 @@ other command), and for a request for state a line of the same id before it is a
   from `ClipIsPlaying` over the rows and columns of the matrix; a single reading can miss a clip (facts in the
   requirements).
 - `record` is 0, 1 or 2 like `RecordState`; `playing` is `Playing`; `tempo` is `project.BPM` (Q1 of the requirements).
-- Master and sub tracks: when `tracktype` is not a type of a normal track, `clip` is `?`. The types that occur are fixed
-  by the hand test (T4); until then only `Plugin` and the drum type seen in 008 count as normal.
+- `track`, `trackname`, `tracktype` and `preset` are `Index`, `Name`, `Type` and `PluginPresetName` of
+  `mpc.tracks.currentTrack` (read by the probe). `track` and the column of `clip` are reported apart; the tool says so
+  when they differ.
+- Master and sub tracks: when `tracktype` is `Output`, `Send` or `Submix` (the types the official scripts of the SDK test
+  the master tracks for), `clip`, `hasclip` and `clipname` are `?`. Every other type is a track of the matrix (T4).
+- `started` covers the columns `0` to `SizeNormalTracks() - 1` and the rows `1` to `GetRows() - 1`.
 - The script does not read the position of the playhead, Q-Links, mixer, pad or pad bank, and not the sequence.
 
-**Time.** The shell part prints the clock of the MPC (`date +%s`) in front of the state line it takes from the journal,
-so the tool can say "answered at …" (the script has no clock; it is the time of the journal line). The copy keeps its own
-time.
+**Time.** The shell part takes the state line from the journal with its stamp (`journalctl -o short-unix`), so "answered
+at …" is the moment of the reading also when a save followed it (the script has no clock). The copy keeps its own time.
 
 **Tool side.** `LiveState` is `{ at, clip?, clipName?, track?, trackType?, preset?, mode?, popup?, playing?, record?,
 tempo?, started }`; a missing field was `?`. `liveText` says in words, for example: "In front of you (answered 21:04:12):
@@ -58,10 +61,11 @@ the line is left out and the answer says "live state not available: script is ou
 
 **Time budget (D6).** The state travels with the copy command, so it costs one journal line and about 12 ms in the same
 tick. A young copy is reused: then `state` alone costs one round of the channel (1 to 2 s). If it takes longer than 3 s,
-the overview does not wait; the line is left out and says so. Measured in the hand test (T5).
+the call is cut off (the channel cleans up as for a lost connection); the line is left out and says so. Measured in the hand test (T5).
 
 ## Errors
 
+- An answer to a command without the `state` line that was asked for means an old script (`script is outdated`).
 - No answer, a script that is not installed or old, a `state` line that is missing: the line is left out with the
   reason in the same words as for a copy (`script not installed`, `script does not answer`, `script is outdated`).
 - A line with an unknown key is ignored, a line with a key twice or a value that does not decode makes that field `?`.
