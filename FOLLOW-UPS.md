@@ -12,6 +12,14 @@ A second way to the script over MIDI (user, 2026-12-20, only an idea, nothing ch
 over the MPC's USB MIDI ports instead of SSH and the journal; it could make `state` take milliseconds. Open: does the
 laptop see the ports, does the script receive reliably, and is a second access next to SSH worth keeping up.
 
+### Watch for new MPC versions automatically
+
+The release notes of Akai (`https://www.akaipro.com/mpc-release-notes/`) cannot be fetched by a program, the page needs
+JavaScript. Wanted (user, 2026-12-20): something that notices a new MPC version and its changes without the user
+copying text, so that the Lua API reference, the file format and the script can be checked against it. Look at: the
+version history of the official SDK (`refs/mpc-sdk`, `git pull`, `docs/mpc-software-history.md`), a feed or an API
+behind the page, and a scheduled check that opens a note when something new appears.
+
 ### Raspberry Pi next to the MPC
 
 Research: a small computer next to the MPC, e.g. a Raspberry Pi (user, 2026-12-20, only an idea, nothing checked): it

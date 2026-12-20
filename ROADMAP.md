@@ -53,6 +53,7 @@ error from it in the conversation tests of 024); v2 comes first (2026-12-11).
 Without a spec yet, ideas:
 
 - [ ] [Second way to the script over MIDI (now 039)](FOLLOW-UPS.md#second-way-to-the-script-over-midi-now-039)
+- [ ] [Watch for new MPC versions automatically](FOLLOW-UPS.md#watch-for-new-mpc-versions-automatically)
 - [ ] [Raspberry Pi next to the MPC](FOLLOW-UPS.md#raspberry-pi-next-to-the-mpc)
 - [ ] [Write settings from the assistant](FOLLOW-UPS.md#write-settings-from-the-assistant)
 - [ ] [History of project states](FOLLOW-UPS.md#history-of-project-states)
