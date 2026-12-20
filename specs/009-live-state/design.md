@@ -43,7 +43,8 @@ other command), and for a request for state a line of the same id before it is a
   when they differ.
 - Master and sub tracks: when `tracktype` is `Output`, `Send` or `Submix` (the types the official scripts of the SDK test
   the master tracks for), `clip`, `hasclip` and `clipname` are `?`. Every other type is a track of the matrix (T4).
-- `started` covers the columns `0` to `SizeNormalTracks() - 1` and the rows `1` to `GetRows() - 1`.
+- `started` covers the columns `0` to `SizeNormalTracks() - 1` and the rows `1` to `GetRows() - 1`. A matrix of more than 2048 slots is
+  not asked (`?`): the reading runs in the thread that draws the screen, and 256 slots took about 10 ms.
 - The script does not read the position of the playhead, Q-Links, mixer, pad or pad bank, and not the sequence.
 
 **Time.** The shell part takes the state line from the journal with its stamp (`journalctl -o short-unix`), so "answered
@@ -71,7 +72,7 @@ the call is cut off (the channel cleans up as for a lost connection); the line i
 - A line with an unknown key is ignored, a line with a key twice or a value that does not decode makes that field `?`.
 - `state` never fails the overview: every error of it is caught in `source.ts`/`views.ts` and becomes the note.
 - In the script every read goes through `read()` (a failing read gives `?`), and the whole function through `pcall`; if
-  that fails, the answer is `refused failed`.
+  that fails, the answer is `refused failed`. The tool names that as its own reason, not as an old script.
 
 ## Testing
 

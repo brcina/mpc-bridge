@@ -163,6 +163,9 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 
 ### Unsorted
 
+- [ ] Live state: lost when a save takes longer than its 60 s, though the journal has the line already (009 review, 2026-12-20)
+- [ ] Live state: an overview on a young copy and `get_live_state` at the same time wait for each other, close to the 3 s
+      of the overview line; share one reading if T5 of the hand test shows it (009 review, 2026-12-20)
 - [ ] 008: take back with `DeleteClip` instead of, or after, the undo. Now `take_back_clip` goes back in the history to the
       position before the write and refuses after any other change (Undo, a change by the user, a restart of the app);
       the clip then stays, though the user still wants it gone. The clip is ours, so deleting it by `DeleteClip` (one
