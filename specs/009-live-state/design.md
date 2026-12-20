@@ -96,4 +96,4 @@ the call is cut off (the channel cleans up as for a lost connection); the line i
 - [x] tool `get_current_state`, command `mpc-mate state`, instructions; tests
 - [x] docs: `docs/script.md` (command `state`, answer line), `docs/usage.md`, `GLOSSARY.md`, 007/D2 and 004/D16 get
       the command and the tool as a note, `README.md` tool list
-- [ ] hand test with the user; outcome in the requirements
+- [x] hand test with the user; outcome in the requirements
