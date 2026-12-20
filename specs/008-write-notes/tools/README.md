@@ -11,8 +11,8 @@ Send commands with `probe/send.sh root@<MPC-IP> 'cmd = "state"'`. Slots are `col
 
 | Command                                    | What it does                                                                               |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `state`                                    | Selected slot, number of columns and rows, undo steps                                      |
-| `select column=, row=`                     | `SelectClip`; says what was selected before                                                |
+| `state`                                    | Selected slot, number of columns and rows, undo steps, `CanUndo` and `CanRedo`             |
+| `select column=, row=`                     | `SelectClip`, row from 0 (0 = the track without a clip); says what was selected before     |
 | `make column=, row=`                       | Selects the empty slot and creates a clip there                                            |
 | `length column=, row=, pulses=`            | `SetClipEnd` and `SetClipLoopEnd` (3840 pulses = one bar of 4/4)                           |
 | `notes column=, row=, root=[, keep="1"]`   | Four notes into the empty clip there; with `keep` the old selection is put back afterwards |

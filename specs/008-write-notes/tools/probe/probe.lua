@@ -128,13 +128,14 @@ function commands.state()
   local m = mpc.clipMatrix
   return "selected " .. selection() .. ", columns " .. tostring(m.GetColumns()) .. ", rows " .. tostring(m.GetRows())
     .. ", undo steps " .. commands_count() .. ", can undo " .. tostring(read(function() return mpc.commandManager.CanUndo() end))
+    .. ", can redo " .. tostring(read(function() return mpc.commandManager.CanRedo() end))
 end
 
 function commands.select(c)
   local ok, why = still()
   if not ok then return "refused, " .. why end
-  local column, row = slot_of(c)
-  if not column then return "refused, " .. row end
+  local column, row = math.tointeger(c.column), math.tointeger(c.row)
+  if not column or not row or column < 0 or row < 0 then return "refused, column and row needed, row from 0" end -- row 0: the track without a clip
   local before = selection()
   mpc.clipMatrix.SelectClip(column, row)
   return "selection " .. before .. " -> " .. selection()
