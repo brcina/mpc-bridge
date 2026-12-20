@@ -26,7 +26,7 @@ called.
 other command), and for a request for state a line of the same id before it is answered:
 
 ```
-[mpc-mate] state <id> clip=4,3 hasclip=yes clipname=Lead%202 track=4 trackname=Lead%202 tracktype=Plugin preset=Confused%20Chord mode=Clip%20Matrix popup=No%20Popup playing=no record=0 tempo=130.0 started=2,3;5,3
+[mpc-mate] state <id> clip=4,3 hasclip=yes clipname=Lead%202 track=4 trackname=Lead%202 tracktype=Plugin preset=Confused%20Chord mode=Clip%20Matrix popup=No%20Popup playing=no record=0 tempo=130.0 started=2,3,Bass;5,3,Pad
 ```
 
 - Values are pairs `key=value` without spaces. Text (names, mode, popup, preset) is percent-encoded byte by byte except
@@ -34,7 +34,7 @@ other command), and for a request for state a line of the same id before it is a
   another answer; the tool finds the line by the id.
 - A value the script could not read is `?` (a name can never be `?`: it would be `%3F`). An empty name is `clipname=`.
 - `clip` is `column,row` as the MPC counts (column from 0, row from 1, row 0 is the arrangement); the tool turns it into
-  the words of [008](../008-write-notes/requirements.md) (D18). `started` is a list of `column,row` pairs, empty for none,
+  the words of [008](../008-write-notes/requirements.md) (D18). `started` is a list of `column,row,name of the track`, empty for none,
   from `ClipIsPlaying` over the rows and columns of the matrix; a single reading can miss a clip (facts in the
   requirements).
 - `record` is 0, 1 or 2 like `RecordState`; `playing` is `Playing`; `tempo` is `project.BPM` (Q1 of the requirements).

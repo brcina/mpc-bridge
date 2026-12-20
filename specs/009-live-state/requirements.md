@@ -43,7 +43,9 @@ Probe `tools/probe/probelive.lua` on the branch `research/009-live-state` (raw o
   started clip. Clips that wait to start or stop and clips that record are not told apart by `ClipIsPlaying`.
 - The matrix is shared by all sequences of a project (xpj format, `sharedClipMatrixData`): column and row do not depend on
   the selected sequence; only row 0 (the arrangement) does.
-- `RecordState` is 0 off, 1 waiting, 2 running; the probe saw only 0.
+- `RecordState` is 0 off, 1 waiting, 2 running. Hand test of 2026-12-20: 1 during the count-in (`Playing` is true then),
+  then 2. `ClipIsPlaying` says no for every clip during the count-in and in the first moment after Play; two seconds later
+  the started clips are back.
 - Not checked: no project open (`New Project` popup), a master or sub track selected, the pad bank (value 2, meaning
   unknown), `GetBPM`.
 
@@ -66,7 +68,7 @@ _Requirements review done (2026-12-20, 18 findings, worked in); D6 and D7 agreed
   listener and a poll costs the MPC for nothing; one reading costs about 12 ms.
 - **D2 Content.** The selected clip (column, row, whether a clip is there, its name), the selected track (index, name, type,
   preset), the screen and the open popup, transport (plays; record off, waiting or running; the project tempo), the clips that are
-  started (list of slots; they stay started after the Stop key until stopped themselves, so "started" is not "sounds now",
+  started (track by name and scene, user 2026-12-20; they stay started after the Stop key until stopped themselves, so "started" is not "sounds now",
   `playing` says that, and one reading can miss a clip, see the facts). Row 0 is named "arrangement", row n from 1
   "scene n"; columns and rows are counted like in [008](../008-write-notes/requirements.md) (D18). The track is named by
   its name and type; for a master or sub track the column and row are `unknown`. Not in it: position of the playhead, Q-Links, mixer, selected pad, selected sequence (see the non-goals).
