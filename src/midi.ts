@@ -154,7 +154,6 @@ class Assembler {
     const text = this.parts.join("");
     this.parts = [];
     this.total = 0;
-    this.cut = false; // a whole answer is there: what was broken before does not matter now
     return text;
   }
 

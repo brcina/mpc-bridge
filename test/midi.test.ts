@@ -343,7 +343,7 @@ test("035: a device that does not take the request until the deadline is a send 
   assert.deepEqual(await failure(port.request("y", `id = "y"`, 80)), { kind: "noCable" });
 });
 
-test("035: a status byte inside a SysEx marks it as cut; a whole answer after it clears that", async () => {
+test("035: a status byte inside a SysEx marks the reader as cut; a request starts clean and a whole answer after a cut one counts", async () => {
   const r = new SysexReader();
   assert.equal(r.cut, false);
   r.push(Buffer.from([0xf0, 1, 2, 0x90, 60, 100, 0xf7]));
@@ -357,13 +357,26 @@ test("035: a status byte inside a SysEx marks it as cut; a whole answer after it
   const { env, device } = setup();
   const port = await openPort(env, 100);
   // the answer is broken off by a status byte, and never arrives whole: `cut`, not `none`
-  device.reply = (m) => [Buffer.from([0xf0, 0x7d, 0x61, 1, 1, ...Buffer.from(`answer ${idOf(m)} pong`), 0x90, 1, 2, 0xf7])];
+  device.reply = (m) => [
+    Buffer.from([0xf0, 0x7d, 0x61, 1, 1, ...Buffer.from(`answer ${idOf(m)} pong`), 0x90, 1, 2, 0xf7]),
+  ];
   assert.deepEqual(await port.request("a", `id = "a"`, 100), { kind: "cut" });
   // the next one is whole: it counts, and the broken one is forgotten
   device.reply = (m) => answer(`answer ${idOf(m)} pong 4`);
   assert.equal((await port.request("b", `id = "b"`, 500)).kind, "answer");
   device.reply = () => [];
   assert.deepEqual(await port.request("c", `id = "c"`, 80), { kind: "none" });
+});
+
+test("035: a cut answer followed by another whole message in the same request is still `cut`", async () => {
+  const { env, device } = setup();
+  const port = await openPort(env, 100);
+  device.reply = (m) => {
+    // the whole message, for another request, comes a little later: in a read of its own
+    setTimeout(() => device.incoming.push(...answer("answer other pong 4")[0]!), 30);
+    return [Buffer.from([0xf0, 0x7d, 0x61, 1, 1, ...Buffer.from(`answer ${idOf(m)} pong`), 0x90, 1, 2, 0xf7])];
+  };
+  assert.deepEqual(await port.request("a", `id = "a"`, 100), { kind: "cut" });
 });
 
 test("035: the message of a busy port also names our own earlier command", () => {
@@ -373,7 +386,10 @@ test("035: the message of a busy port also names our own earlier command", () =>
       "Another program, or another command of mpc-mate, is still using the USB MIDI port of the MPC (pid 777).",
     );
   }
-  assert.match(describeError({ kind: "portBusy" }, "cli").message, /^Another program, or another command of mpc-mate, is still using the USB MIDI port of the MPC\.$/);
+  assert.match(
+    describeError({ kind: "portBusy" }, "cli").message,
+    /^Another program, or another command of mpc-mate, is still using the USB MIDI port of the MPC\.$/,
+  );
 });
 
 test("035: closing twice closes the device once", async () => {
@@ -410,5 +426,8 @@ test("035: a /proc file that cannot be read fails at once with its own cause, an
   assert.deepEqual(await failure(openPort(env, 5000)), { kind: "portUnreadable", path: file, problem: "EISDIR" });
   assert.ok(Date.now() - started < 1000, "not after the whole wait");
   assert.equal(device.closed, true);
-  assert.match(describeError({ kind: "portUnreadable", path: file, problem: "EISDIR" }, "cli").message, /Cannot read .*EISDIR/);
+  assert.match(
+    describeError({ kind: "portUnreadable", path: file, problem: "EISDIR" }, "cli").message,
+    /Cannot read .*EISDIR/,
+  );
 });
