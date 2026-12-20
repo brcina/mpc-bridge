@@ -141,8 +141,8 @@ Script reloaded: [mpc-mate] script 3 ready a1b2c3d4
 - [x] the README and `docs/script.md` describe the 3.11 setup (enhancements, ports, side effect on other scripts, 3.10
       dropped, Live III only) and no salt
 - [x] `docs/lua-api/README.md` is updated (the note at its top is removed): no "Akai does not document it", no checksum,
-      reload instead of "only at start", ports for `OnLoad`; `reference.md` is regenerated so that it matches the SDK
-      of 3.11 (`mpc.filesystem` is new there)
+      reload instead of "only at start", ports for `OnLoad`. `reference.md` is **not** regenerated for 3.11
+      (`mpc.filesystem` is new there): it needs the names of 3.11 and goes to the ROADMAP follow-ups
 - [x] no hit for `salt`, `MPC_SALT` or `find_salt` outside the archived specs and ADRs. Places that touched it:
       `src/cli.ts` (`--salt-file`, help texts), `src/deploy.ts` (comment, text for a silent script), `src/script.ts`,
       `src/mpc/mpcmate.ini.in`, `test/script.test.ts`, `test/deploy.test.ts`, `test/lua-api.test.ts`, README, `docs/usage.md`,
@@ -169,4 +169,6 @@ Built and tried on the MPC Live III, firmware 3.11.0.12 (2026-12-20), manual tes
 - **Deviations from the design:** the `BUILD_ID` line may carry a comment (the build matches the start of the line). `deploy`
   exits 0 when the files are copied but the reload was refused or not possible; `reload` exits 1. The reload path of
   `deploy` against a fake journal is covered by the channel tests (`sendReload`) and not by `deploy.test.ts`.
+- **Left out:** the regeneration of `reference.md` with the names of 3.11 (`api.json` comes from the 3.10 binary);
+  ROADMAP follow-up.
 - **Time of a reload:** about 1 s from command to `ready`; with the 10 s wait for an answer a missing script costs about 13 s in `deploy`.
