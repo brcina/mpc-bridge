@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import type { Config } from "./config.ts";
-import { ping, sendReload, type ReloadResult } from "./channel.ts";
+import { CHANNEL_ROOTS, ping, sendReload, type ReloadResult } from "./channel.ts";
 import { checkIni, readable, readUtf8, ScriptError } from "./script.ts";
 import { shellQuote, ssh, type SshRunner } from "./ssh.ts";
 
@@ -32,7 +32,7 @@ export interface BuiltScript {
   lua: Buffer;
   ini: Buffer;
   /** The identifier `script build` put into the script (037/D7); what `ready` has to say after a reload. */
-  buildId: string | undefined;
+  buildId: string;
 }
 
 /** The pair `script build` wrote. */
@@ -46,7 +46,10 @@ export function readBuiltScript(luaPath: string): BuiltScript {
   const { problems } = checkIni(ini, iniPath, `${name}.lua`);
   if (problems.length) throw new ScriptError(problems.join("\n"));
   const lua = readable(luaPath, () => readFileSync(luaPath));
-  const buildId = /^local BUILD_ID = "([^"\n]*)"/m.exec(lua.toString("utf8"))?.[1];
+  const buildId = /^local BUILD_ID = "([^"\n]*)"/m.exec(lua.toString("latin1"))?.[1];
+  if (buildId === undefined) {
+    throw new ScriptError(`${luaPath}: no line \`local BUILD_ID = "..."\`; it was not made by script build.`);
+  }
   return { name, lua, ini: Buffer.from(ini, "utf8"), buildId };
 }
 
@@ -195,7 +198,7 @@ export async function deployScript(
   }
   const result = await sendReload(run, config);
   if (result.kind !== "reloaded") return { kind: "copied", why: "reload", result };
-  if (script.buildId !== undefined && result.buildId !== script.buildId) {
+  if (result.buildId !== script.buildId) {
     throw new ScriptError(
       `The script that runs (${result.buildId}) is not the one that was copied (${script.buildId}). Look at the journal: journalctl -u acvs`,
     );
@@ -219,7 +222,7 @@ export function reloadProblem(result: Exclude<ReloadResult, { kind: "reloaded" }
     if (result.reason === "script is outdated") {
       return "The script on the MPC is of an older version and does not know reload. Switch Unverified Controller Scripts off and on once in Preferences, or use --restart. After that the script reloads by itself.";
     }
-    return `Not reloaded: ${result.reason}. The files are in place; run mpc-mate script reload when the MPC is quiet.`;
+    return `Not reloaded: ${result.reason}. Run mpc-mate script reload when the MPC is quiet (the files of a deploy are in place).`;
   }
   switch (result.reason) {
     case "script not installed":
@@ -227,7 +230,7 @@ export function reloadProblem(result: Exclude<ReloadResult, { kind: "reloaded" }
     case "script does not answer":
       return "The script does not answer: the app has not loaded it. Check that Enable Enhancements and Unverified Controller Scripts are on, then switch Unverified Controller Scripts off and on once in Preferences, or use --restart.";
     case "no ready":
-      return `The script said it reloads but the new one did not report within ${WAIT_SECONDS} seconds. Look at the journal (journalctl -u acvs). The setting key may have been renamed by a firmware update. Check that Enable Enhancements and Unverified Controller Scripts are on, and that input= and output= of the .ini name your MIDI ports.`;
+      return `The script said it reloads but the new one did not report within ${CHANNEL_ROOTS.reloadSeconds} seconds. Look at the journal (journalctl -u acvs). The setting key may have been renamed by a firmware update. Check that Enable Enhancements and Unverified Controller Scripts are on, and that input= and output= of the .ini name your MIDI ports.`;
     case "reload failed":
       return "The script could not switch the setting (journal: reload failed). If Unverified Controller Scripts is off now, switch it on in Preferences.";
   }

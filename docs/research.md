@@ -78,7 +78,7 @@ Live access (Lua, plugins) comes later (ADR 0001).
 
 ### Stages
 
-- v2: a Lua script exports on request, no more saving by hand (signing needed).
+- v2: a Lua script exports on request, no more saving by hand (signing was needed up to MPC 3.10, not any more since 3.11, spec 037).
   - **Preferred: `mpc.exporter.ExportSequence` / `ExportClip`** into a temp folder. The saved project is not overwritten;
     the export is targeted (only the current sequence or clip).
   - Fallback: `mpc.project.Save` → then read the `.xpj` as in v1. Overwrites the saved project state, though.

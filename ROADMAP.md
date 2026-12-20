@@ -249,8 +249,8 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 - [ ] Scales not saved one by one in 022 (Major, Pentatonic Major and Minor, Lydian, Mixolydian, Locrian) and the
       notes of Blues as the MPC plays it. (Device session 022)
 
-- [ ] Minify for Lua device scripts: 025/D3 signs the source as it is. Only if measuring shows that comments or size
-      cost something on the MPC: an optional step with an existing tool in front of the signing (LuaSrcDiet runs with
+- [ ] Minify for Lua device scripts: 025/D3 copies the source as it is. Only if measuring shows that comments or size
+      cost something on the MPC: an optional step with an existing tool in front of the build (LuaSrcDiet runs with
       `lua5.4`, no JavaScript needed). (Review of 025, 2026-12-11)
 - [ ] Test of the default `build/` folder of `script build` (needs a `chdir` in the test). (Review of 025, 2026-12-11)
 

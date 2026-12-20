@@ -279,6 +279,7 @@ function buildProgram(deps: Deps, io: Io): Command {
   script
     .command("deploy")
     .description("copy a built script to the MPC and let the app load it again; replaces the one installed before")
+    .addHelpText("after", `\n${RELOAD_OTHERS_NOTE}`)
     .argument("<name.lua>", "the .lua file that script build wrote, with its .ini next to it")
     .option("--no-reload", "only copy; the running script stays as it is")
     .option("--restart", "restart the MPC app so that the script runs; closes the open project")
@@ -301,14 +302,17 @@ function buildProgram(deps: Deps, io: Io): Command {
         io.stdout("The running script is not changed. Load the new one with: mpc-mate script reload\n");
       } else if (out.why === "not-installed") {
         io.stdout(
-          `Installed for the first time. The app loads it at its next start: save the project, then ${`mpc-mate script deploy ${quoted} --restart`} (or switch Unverified Controller Scripts off and on in Preferences).\n`,
+          `Installed for the first time. The app loads it at its next start: save the project, then ${`mpc-mate script deploy ${quoted} --restart`} (or switch Unverified Controller Scripts off and on in Preferences). If a script was running before (after script remove), mpc-mate script reload is enough.\n`,
         );
       } else if (out.why === "not-running") {
         io.stdout(
           `The script on the MPC is not running. Check that Enable Enhancements and Unverified Controller Scripts are on, then switch Unverified Controller Scripts off and on in Preferences, or use ${`mpc-mate script deploy ${quoted} --restart`} (closes the open project).\n`,
         );
-      } else if (out.why === "reload") {
+      } else if (out.why === "reload" && out.result.kind === "refused") {
         io.stdout(`${reloadProblem(out.result)}\n`);
+      } else if (out.why === "reload") {
+        // the script may not be running any more: not a success for whoever called deploy
+        throw new ScriptError(`${reloadProblem(out.result)}`);
       }
     });
   script

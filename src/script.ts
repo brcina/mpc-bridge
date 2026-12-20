@@ -160,11 +160,12 @@ export function buildScript(opts: BuildOptions): BuildResult {
   if ("skipped" in syntax) warnings.push("No Lua compiler (luac) found: the syntax was not checked.");
   else if (!syntax.ok) throw new ScriptError(`syntax error: ${syntax.message.replace(/stdin:/g, `${opts.source}:`)}`);
 
-  if (!BUILD_ID_LINE.test(lua.toString("utf8"))) {
+  if (!BUILD_ID_LINE.test(lua.toString("latin1"))) {
     throw new ScriptError(`${opts.source}: no line \`local BUILD_ID = "..."\`; deploy could not tell which text runs.`);
   }
   const buildId = createHash("sha256").update(lua).digest("hex").slice(0, 8);
-  const built = Buffer.from(lua.toString("utf8").replace(BUILD_ID_LINE, `local BUILD_ID = "${buildId}"`), "utf8");
+  // latin1 both ways keeps every byte of the source as it is, also one that is no UTF-8
+  const built = Buffer.from(lua.toString("latin1").replace(BUILD_ID_LINE, `local BUILD_ID = "${buildId}"`), "latin1");
   const iniPath = join(opts.outDir, `${name}.ini`);
 
   mkdirSync(opts.outDir, { recursive: true });
