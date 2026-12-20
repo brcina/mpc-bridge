@@ -42,8 +42,8 @@ MPC (developer mode, SSH)
         ▼
 Computer
  ├─ reads the .xpj (compressed JSON with every note) and builds a song model
- ├─ CLI   mpc-mate list | fetch | overview | sequence | material | write | ping
- └─ MCP   mpc-mate mcp: get_overview, get_sequence, get_material, write_clip, take_back_clip
+ ├─ CLI   mpc-mate list | fetch | overview | sequence | material | write | state | ping
+ └─ MCP   mpc-mate mcp: get_overview, get_live_state, get_sequence, get_material, write_clip, take_back_clip
 ```
 
 Reading needs no code on the MPC ([ADR 0001](docs/adr/0001-read-xpj-over-ssh.md)). For the project that is open right
@@ -54,7 +54,7 @@ now, including what is not saved yet, and for writing clips, a small Lua script 
 | ------- | -------------------------------------------------------------------------------- |
 | **v1**  | Save → fetch `.xpj` over SSH → CLI + MCP server                                  |
 | **v2**  | Lua script on the MPC: export on request (no saving), write notes into new clips |
-| **v3**  | Live state: selected track, playing clips, transport, Q-Links                    |
+| **v3**  | Live state: selected clip and track, started clips, transport                    |
 | **v4**  | Mixdown analysis                                                                 |
 
 ## Quick start

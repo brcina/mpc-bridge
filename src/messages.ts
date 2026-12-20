@@ -1,6 +1,7 @@
 import type { NoCopy } from "./channel.ts";
 import { hostName } from "./config.ts";
 import type { FetchError, WriteRefusal } from "./errors.ts";
+import { liveLine } from "./live.ts";
 import { MAX_SIMILAR } from "./projects.ts";
 
 const WIFI_HINT = "Is the MPC on, on the same Wi-Fi (not the guest Wi-Fi), with developer mode enabled?";
@@ -93,6 +94,13 @@ interface Described {
 
 /** Message and exit code of an error; the MCP variant names no CLI commands. */
 export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
+  const described = describe(e, target);
+  // a refused overview still says what is in front of the user; the same reason is not told twice (009/D7)
+  if (e.kind !== "noCopy" || !e.live || (e.live.kind === "none" && e.live.reason === e.reason)) return described;
+  return { ...described, message: `${described.message}\n${liveLine(e.live)}` };
+}
+
+function describe(e: FetchError, target: "cli" | "mcp"): Described {
   const cli = target === "cli";
   switch (e.kind) {
     case "refused":
@@ -124,6 +132,17 @@ export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
             code: 1,
             message: `${what} Tell the user the reason. ${help.mcp} Or the user can switch to read-only mode ("readOnly": true in ${CONFIG_HINT}): then the saved file is read, unsaved changes stay invisible and no clips can be written.`,
           };
+    }
+    case "noLive": {
+      const what = `Live state not available: ${e.reason}.`;
+      if (e.reason === "read-only mode is on")
+        return {
+          code: 1,
+          message: `${what} It comes from the script on the MPC, which "readOnly": true in ${CONFIG_HINT} leaves out.`,
+        };
+      if (e.reason === "no answer in time") return { code: 1, message: `${what} Asking again may help.` };
+      const help = NO_COPY_HELP[e.reason];
+      return { code: 1, message: `${what} ${cli ? help.cli.replace(/,$/, ".") : help.mcp}` };
     }
     case "noCurrentProject":
       return {
