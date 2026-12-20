@@ -142,7 +142,14 @@ result (`isError`), as the missing copy is today.
 - A line that is not understood is `script is outdated`. A timeout: `script does not answer`; the message adds that the
   clip may have been written after all (the answer was late) and to look at the matrix before asking again; D21 helps
   with the repeat.
-- Writing is never repeated by the tool on its own.
+- **One retry when the matrix changed under the command.** The script answers `occupied`, `source-missing`,
+  `track-changed` or `rows` only when the copy, taken seconds before, no longer fits. Then the tool goes back to step 3
+  once: a fresh copy, the whole plan again, and sends again if the plan still says yes (a track that moved or was
+  renamed is found at its new place; rows that came are there). If the plan now says no, the refusal of the plan is the
+  answer, with the free scenes as they are now. A second script refusal of these four ends it as it is. No other reason
+  is retried: playing, recording and a dialog need the user, and `failed` may have written something. Never a retry
+  that picks another slot (D4).
+- Apart from that, writing is never repeated by the tool on its own.
 
 ## Testing
 
@@ -152,6 +159,9 @@ result (`isError`), as the missing copy is today.
   newline, umlauts; a note list round-trips through `load` in an empty environment).
 - `test/channel.test.ts`: the answer lines of the table, unknown words, timeout, with the fake SSH runner of the tests
   we have.
+- `test/write.test.ts` also: the retry (a script that refuses `track-changed` once and then writes; one that refuses twice;
+  one that refuses `occupied` and a second copy that shows the slot taken, so the plan refuses with the new free scenes;
+  `playing` and `failed` are never retried: one call to the script only).
 - `test/lua/mpcbridge_test.lua`: the script against a made-up MPC with a clip matrix, selection and history that behave
   like the device checks: `write` happy path (order of calls, selection put back, `steps`), every refusal of the table,
   failure in the middle with rollback, `takeback` (after write; after `CanRedo`; after another step; after restart =
