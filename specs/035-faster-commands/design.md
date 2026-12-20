@@ -1,6 +1,6 @@
 # 035 Design
 
-How [requirements.md](requirements.md) is built. **Status:** draft
+How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-20
 
 ## At a glance
 
@@ -53,8 +53,7 @@ sequenceDiagram
   reads `/proc/asound/card<N>/midi0`: if `Output 0` and `Input 0` are not owned by its own pid, it closes and tries again
   every 100 ms. This is the lock across programs (requirements: one command at a time). Tried on the laptop
   2026-12-20: a second open gets substream 1 and `/proc` shows the owner of each.
-- **How long it waits for the port:** 70 s (the 60 s of a save and a margin), then `port-busy`, naming the pid that holds
-  it. A port held by a DAW looks the same.
+- **How long it waits for the port:** `saveSeconds` plus 10 s (70 s), then `port-busy`, naming the pid that holds it. A port held by a DAW looks the same.
 - **Reading:** the file is read every 2 ms while an answer is awaited (non-blocking, `EAGAIN` is "nothing yet").
   Real-time bytes (`F8` to `FF`) are dropped; SysEx is cut out between `F0` and `F7`.
 - **Interface:** `openPort(deps) → Port` with `request(text, timeoutMs) → Answer`, `waitFor(match, timeoutMs)` for
@@ -90,6 +89,19 @@ All data is 7-bit ASCII. Manufacturer id `7D` (non-commercial), then a letter fo
 | `takeback` | 2 s                           |                                                                                                                     |
 | `reload`   | 2 s, then `ready` within 30 s | The script answers `reloading`, starts its timer at 10 ms; `HandleTimer` stops it and switches the setting (037/D3) |
 
+**Time limits in the configuration** (`~/.config/mpc-mate/config.json`, like `connectTimeoutSeconds` today; whole
+seconds from 1). The wait for the port is not a key of its own: it follows `saveSeconds`. A call that takes longer is ended and reported like a broken connection ("MPC not reachable").
+
+| Key              | Default | For                                                                                          |
+| ---------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `answerSeconds`  | `2`     | the answer to `ping`, `state`, `write`, `takeback`, and to `reload`                          |
+| `saveSeconds`    | `60`    | the answer to `save`                                                                         |
+| `reloadSeconds`  | `30`    | `ready` of the new script after `reload` and `deploy --restart`                              |
+| `sshSeconds`     | `30`    | every SSH call as a whole: list, fetch a project or the copy, sample headers, deploy, remove |
+| `sshKeepSeconds` | `60`    | how long one SSH connection stays open for the next call (D7); `0`: a new one each time      |
+
+Longest wait of a command with the defaults, when another program holds the port: the overview 70 + 2 + 60 + 30 s, about 2.7 minutes; `write` 70 + 2 s. Without another program: the overview 2 + 60 + 30 s, `write` 2 s.
+
 **The overview** opens the port once and keeps it for `state`, `save` and the SSH fetch, so a second program waits for
 the whole of it (007/D12).
 
@@ -117,6 +129,7 @@ tool remembers how long ago it sent `save`; if `CurrentProject` was written afte
 
 - `mpc-mate write notes.json --track Lead --scene 2 --beats 8` and `write_clip` with `beats` (1 to 64) instead of `bars`.
 - No cable: `No USB MIDI connection to the MPC: plug in the USB cable (MPC Live III MIDI 1 not found).`
+- Request too large: `Not sent: the request has 18 KB, at most 16 KB fit into one message. Write fewer notes at once.`
 - No answer: `The script on the MPC does not answer over USB MIDI. Is the MPC app running, are Enable Enhancements and
 Unverified Controller Scripts on, and is the script version 4? Install it with: mpc-mate script deploy --restart`
 - Port in use: `The USB MIDI port of the MPC is in use by another program (pid 1234).`
@@ -125,28 +138,31 @@ after the end of the copied clip are not heard.`
 
 ## Errors
 
-| Case                          | Detected by                               | Result                                                    |
-| ----------------------------- | ----------------------------------------- | --------------------------------------------------------- |
-| No cable                      | no MPC in `/proc/asound`                  | `no-cable`, at once                                       |
-| No permission                 | `EACCES` on open                          | `no-permission`                                           |
-| Port held by another program  | owner pid in `/proc` after open, for 70 s | `port-busy`                                               |
-| Cable pulled during a command | read or write fails with `ENODEV` / `EIO` | `no-cable`; for `write` and `takeback`: `late`            |
-| No answer in time             | timer                                     | `no-answer` with the causes; for `write`: `late`          |
-| Answer cut                    | missing part or not ASCII                 | `answer-cut`; for `write`: `late`                         |
-| Old script (protocol 3)       | does not answer SysEx                     | `no-answer`, which names version 4 and `deploy --restart` |
-| SSH fetch fails               | as today                                  | "saving failed" (007/D6)                                  |
+| Case                              | Detected by                               | Result                                                                         |
+| --------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------ |
+| No cable                          | no MPC in `/proc/asound`                  | `no-cable`, at once                                                            |
+| No permission                     | `EACCES` on open                          | `no-permission`                                                                |
+| Port held by another program      | owner pid in `/proc` after open, for 70 s | `port-busy`                                                                    |
+| Cable pulled during a command     | read or write fails with `ENODEV` / `EIO` | `no-cable`; for `write` and `takeback`: `late`                                 |
+| No answer in time                 | timer                                     | `no-answer` with the causes; for `write`: `late`                               |
+| Answer cut                        | missing part or not ASCII                 | `answer-cut`; for `write`: `late`                                              |
+| Old script (protocol 3)           | does not answer SysEx                     | `no-answer`, which names version 4 and `deploy --restart`                      |
+| Request too large                 | the tool, before anything is sent         | `request-too-large`: nothing is sent; the message names the size and the limit |
+| Answer too large (over 127 parts) | the script, before it sends               | the script answers `refused too-large`; the tool reports it                    |
+| SSH fetch fails                   | as today                                  | "saving failed" (007/D6)                                                       |
 
 `FetchFailure` keeps its kinds; the new causes become reasons of `NoCopy`/`NoState`, so the overview, `state` and
 `write` name them the way they name "script does not answer" today.
 
 ## Testing
 
+- A request over 16 KB is refused before anything is written to the port.
 - `midi.ts` against a fake device: a pipe pair or a temporary file stands for `/dev/snd/…`, a made-up
   `/proc/asound/card*/midi0`; parts, ids, real-time bytes, cut answers, time limits, the owner check.
 - `channel.ts`, `write.ts`, `deploy.ts`, `source.ts` with a fake `Port` and the fake SSH runner of today.
 - The Lua test (`test/lua/mpcmate_test.lua`) calls `HandleMIDISysex` with encoded requests and records `SendMIDISysex`:
   every command, every refusal word, `free=`, `length=unknown`, a name with `'`, `\` and a line break, parts over 4000
-  bytes, `ready` from `OnLoad`, reload through the timer.
+  bytes, an answer over 127 parts refused, `ready` from `OnLoad`, reload through the timer.
 - The tests of the shell channel and the journal go away with them.
 - Timing and recording: manual test.
 
@@ -159,5 +175,8 @@ after the end of the copied clip are not heard.`
 - [ ] Copy: `save` over MIDI, SSH fetch, switched check by time; tests
 - [ ] `write.ts` without copy and plan; `slots.ts` removed; `beats` in CLI and MCP; texts; tests
 - [ ] `deploy.ts`: `ready` over MIDI, `--restart` without journal; tests
+- [ ] `ssh.ts`: `ControlMaster=auto`, `ControlPersist=<sshKeepSeconds>`, the socket in the cache folder (`ControlPath`,
+      short enough for the 104-byte limit of a socket path); tests of the arguments
+- [ ] Five keys in `config.ts` with checks; `sshSeconds` for every SSH call in `ssh.ts`; `docs/setup.md`
 - [ ] Messages for the new causes; docs, README, ADR, generated tool docs
 - [ ] Manual test

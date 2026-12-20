@@ -96,9 +96,10 @@ named in the message.
 
 **Limits** (039). No message contains the bytes `0x0A`, `0x0D`, `0x27` or `0x5C`, and names with any character arrive
 whole. An answer longer than 4096 bytes is split and put back together; an answer that arrives cut is reported as an
-error, never used.
+error, never used. A request too large for one message (16 KB, 039) is not sent: the tool says so at once, with the size and the limit.
 
-**Time limits.** `ping`, `state`, `write`, `take-back`: an answer within 2 s. `save`: as today (007/D10, 60 s).
+**Time limits**, each set in the configuration, without a change of code (user, 2026-12-20); every SSH call has one
+as well (30 s), not only the connect timeout of today. `ping`, `state`, `write`, `take-back`: an answer within 2 s. `save`: as today (007/D10, 60 s).
 `reload`: `ready` within 30 s (037). A command without an answer in time is not sent again; for `write` the tool says
 that it may have been written (as 008/D17 "late"), and a repeat is refused as `occupied` with `ours=yes` (008/D21).
 
@@ -124,6 +125,9 @@ overview before writing to know the tracks; that overview may be older than the 
 **The overview** keeps its order and texts of 009: `state` first, then the copy; when the copy is refused, the line of
 `state` is still shown (009/D7). The time of `state` is the clock of the computer when the answer arrives. The copy is
 saved and fetched as today, one at a time (007/D12), and used again within `copyMaxAgeSeconds` (007/D5).
+
+**SSH stays open** (D7): after a call the connection is kept for `sshKeepSeconds` (60 s) and the next call uses it;
+`0` in the configuration opens a new one every time, as today.
 
 **Read-only mode** (007/D14): as today. `write` and `take-back` refuse; the rest reads.
 
@@ -151,11 +155,12 @@ Measured on the MPC Live III with the cable, at rest, 50 runs each, from sending
 - [ ] D4: every refusal of the table above comes back with its reason; an occupied slot names the free scenes.
 - [ ] D5: a DrumSynth track is written; a drum, keygroup, audio and MIDI track is refused.
 - [ ] D1: the overview with notes of the largest project (Berlin-28, 377 KB) takes under 3 s over Wi-Fi.
+- [ ] D7: a second overview within a minute makes no new SSH connection, and `sshKeepSeconds: 0` does.
 - [ ] D1: without the cable, each command of the table that needs it names the missing cable within 1 s; after
       plugging it in, the next one works; `script remove` and reading saved files work without it.
 - [ ] D1: `script reload` and `script deploy` show the `ready` line of the new script, over MIDI.
 - [ ] Limits: a track or clip name with `'`, `\` and a line break arrives whole in `state`; an answer of more than 4096
-      bytes is put together; a cut answer is reported.
+      bytes is put together; a cut answer is reported. A request over 16 KB is refused before sending, with its size.
 - [ ] Two programs send at the same time: both get their own answer.
 - [ ] An older script (protocol 3) is named as a cause, with `script deploy --restart`.
 - [ ] Q3: while the MPC records, `state` answers; whether anything of the messages is in the recording or on the DIN

@@ -49,3 +49,11 @@ One entry per decision, numbered D1, D2, … and never renumbered: other files r
 - **Instead of:** a native MIDI package for all systems now.
 - **Because:** on Linux the MIDI port is a device file that Node reads and writes without a package; that covers the
   laptop and a Raspberry Pi.
+
+## D7 The SSH connection is kept open for a while
+
+- **Decided** (user, 2026-12-20): one SSH connection to the MPC is kept open after a call and used again by the next
+  ones, for `sshKeepSeconds` (60 s, set in the configuration; `0` switches it off).
+- **Instead of:** a new connection for every call, as today.
+- **Because:** measured 2026-12-20 over Wi-Fi: a new connection costs 0.3 to 1.2 s, a call over the open one 0.02 to
+  0.04 s. The overview makes two SSH calls (list and fetch).
