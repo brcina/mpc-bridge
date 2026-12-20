@@ -24,6 +24,11 @@ signing key; its `.ini` names the DIN ports of the Live III (for another model c
 is loaded by `mpc-mate script deploy` without a restart, the open project stays open; the reload loads every unsigned script
 on the MPC again. MPC 3.10 only reads projects. Details: [docs/script.md](docs/script.md).
 
+> **Coming change ([035](specs/035-faster-commands/requirements.md), not built yet):** the commands to the script (state,
+> write, reading the unsaved project, reload) will go over the **USB cable** as MIDI instead of over SSH, in well under a
+> second. They will then need the USB cable and **Linux**. On macOS and Windows only saved projects can be read until a
+> later version; the commands that work there today over SSH go away.
+
 ## Why this project exists
 
 Two reasons. The tool itself: talking about a song with an assistant that knows what is in it. And the way it is made:
