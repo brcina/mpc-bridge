@@ -37,6 +37,14 @@ during the manual test of 007 (2026-12-13, 2026-12-20): the system should not be
   seems to be no such function for a whole sequence. That would give notes without samples. Is there a way to start it
   without the screen (script, command, a file the app writes)? What does a MIDI file lack against the `.xpj` (pad
   mapping, probability, ratchet, modifiers)? Asked of the manuals; an own spec only if a way to start it exists.
+  Manual research (2026-12-20, from the manuals; the forum claims are weak): on the hardware (Live III guide v3.10.1,
+  p. 69) there are _Clip as MIDI/Pattern_ and _All Clips_ (Menu > Save, field "Export MIDI As": MIDI file or
+  `.mpcpattern`), and per the MPC Bible _Track as MIDI/Pattern_ (current sequence only). No export of a whole sequence
+  on the hardware; the desktop software has it (File > Export > As MIDI Sequence File). The Lua API has nothing for it
+  (`mpc.exporter` renders audio only and crashed the app); whether the Save dialog can be driven by `save.Press()` and
+  the buttons is untested. What a `.mid` or `.mpcpattern` keeps (probability, ratchet, modifiers, pad mapping) is not
+  documented, and a forum report says a `.mid` from a Live 3 on 3.7 came out empty. Result: no known way to start it
+  from outside, so no own spec for now; it needs a device test with a clip that has probability, ratchet, pitch bend and CC.
 - A first save at the start of the app, so that the samples are there before the first question (user, 2026-12-20, later).
 
 ## Requirements
