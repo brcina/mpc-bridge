@@ -28,7 +28,8 @@ Probe `tools/probe/probelive.lua` on the branch `research/009-live-state` (raw o
 - **Transport:** `mpc.sequencer.Playing` is true when a clip or the sequence plays and false after stop; `RecordState` 0.
   `PlayheadPosition()` runs from 0 to the end (`GetEndOrLoop()`, 15360 pulses in this project) and keeps its last value
   when stopped. `mpc.project.BPM` gave 130.
-- **Not usable:** `mpc.tracks.Count` gave 37, not the number of tracks; `mpc.currentSequence.BPM` is not a property (error);
+- **Not needed or not usable:** `mpc.tracks.Count` gave 37: the count of the whole pool (tracks, sub tracks, sends, master;
+  user, 2026-12-20), not of the tracks of the matrix; `mpc.currentSequence.BPM` is not a property (error);
   `mpc.masterClipMatrix` selection stayed -1,-1.
 - **Cost:** one snapshot of about 20 reads plus `ClipIsPlaying` for 16 × 16 slots took 9 to 13 ms.
 - `ClipIsPlaying(column, row)` was true for a clip that was started and **stayed true after the transport stopped**
