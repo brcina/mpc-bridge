@@ -33,7 +33,8 @@ The assistant checks:
 
 - The copy holds 8 notes with the starts and lengths given (pulses exactly) and the velocities to within 1/127.
 - The clip ends at 7680 pulses and the loop end is the same.
-- One undo step for the clip and its length plus one per note, as in the device checks (the answer names the steps).
+- The history grew by the steps of the device checks: 1 for the clip, 2 for its length, one per note, and one if a name
+  was set (the answer names the steps).
 
 ## Test 2: an occupied slot (D4, D21)
 

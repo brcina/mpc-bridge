@@ -4,18 +4,18 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-20
 
 ## Modules
 
-| File                              | Responsibility                                                                                                         |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `script/mpcbridge.lua`            | Two new commands, `write` and `takeback`, and the record of the last write (D9, D15, D17); protocol 3                  |
-| `src/slots.ts` (new)              | Reads the clip matrix of a copy: which slot of which track is occupied, track kinds, time signature (D4, D12, D18)     |
-| `src/write.ts` (new)              | The request (types, validation of notes, beats to pulses), the plan, and the flow: copy, check, send, answer (D9, D20) |
-| `src/channel.ts`                  | `channelScript` takes any command text; new `sendWrite` and `sendTakeBack`; parses the answer line                     |
-| `src/source.ts`, `src/current.ts` | A fresh copy on demand (age 0) for writing, without the memo of `loadCurrentProject` (D18)                             |
-| `src/messages.ts`                 | Texts of the refusals, for the CLI and for the assistant                                                               |
-| `src/mcp.ts`                      | Tools `write_clip` and `take_back_clip`, not read-only; new instructions (D16)                                         |
-| `src/cli.ts`                      | `write` and `take-back`                                                                                                |
-| `specs/008-write-notes/tools/`    | The trial script of the device checks stays as it is; the build starts from it                                         |
-| `docs/adr/`, `docs/`, `README.md` | ADR 0004 (accepted), a new ADR for writing through the script, the generated tool docs, the README                     |
+| File                              | Responsibility                                                                                                                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `script/mpcbridge.lua`            | Two new commands, `write` and `takeback`, and the record of the last write (D9, D15, D17); protocol 3                                                                                            |
+| `src/slots.ts` (new)              | Reads the raw clip matrix of a copy (`sharedClipMatrixData`, also empty clips; `Project.scenes` leaves them out): which slot of which track is occupied, number of scenes, free scenes (D4, D18) |
+| `src/write.ts` (new)              | The request (types, validation of notes, beats to pulses), the plan, and the flow: copy, check, send, answer (D9, D20)                                                                           |
+| `src/channel.ts`                  | `channelScript` takes any command text; new `sendWrite` and `sendTakeBack`; parses the answer line                                                                                               |
+| `src/source.ts`                   | `resolveSource` gets an option `maxAgeSeconds` (here 0): a fresh copy for writing, not the one of 007/D5 (D18); the memo of `loadCurrentProject` is not used                                     |
+| `src/messages.ts`                 | Texts of the refusals, for the CLI and for the assistant                                                                                                                                         |
+| `src/mcp.ts`                      | Tools `write_clip` and `take_back_clip`, not read-only; new instructions (D16)                                                                                                                   |
+| `src/cli.ts`                      | `write` and `take-back` (flags below); both refuse in the read-only mode (D16)                                                                                                                   |
+| `specs/008-write-notes/tools/`    | The trial script of the device checks stays as it is; the build starts from it                                                                                                                   |
+| `docs/adr/`, `docs/`, `README.md` | ADR 0004 (accepted), a new ADR for writing through the script, the generated tool docs, the README                                                                                               |
 
 ## Interfaces and data
 
@@ -32,6 +32,10 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-20
 | `copyOf` | `{ track, scene }` of the clip to copy; optional (D19)                                                                                                        |
 | `notes`  | List of `{ note, start, length, velocity }`: note 0 to 127, start and length in quarter notes (numbers, fractions allowed, e.g. 0.5), velocity 1 to 127 (D10) |
 
+CLI: `mpc-bridge write <notes.json> --track <name> --scene <n> [--bars <n>] [--name <text>] [--copy-of <track>:<scene>]`
+(notes from a file, or `-` for stdin) and `mpc-bridge take-back`. `--bars` and `--copy-of` exclude each other, one of
+them is needed.
+
 The CLI takes the notes as a JSON file (`mpc-bridge write notes.json --track Lead --scene 2 --bars 2`) or from stdin. The
 notes are the only thing that does not fit on a command line.
 
@@ -43,7 +47,7 @@ Order of the checks, the first failure ends it; every refusal names its reason (
 2. The notes (D20): number range, start inside the clip, end not beyond the clip, at least one note. Pulses are
    `Math.round(quarters * 960)`; velocity is `velocity / 127` for the script. A copy has no length of its own known to
    the tool before the copy is read: its length comes from the matrix in step 4, so the end check runs after it.
-3. A fresh copy (`takeCopy` with age 0, D18). No copy: the reasons of 007/D6, "nothing written".
+3. A fresh copy (`resolveSource` with `maxAgeSeconds: 0`, D18). No copy: the reasons of 007/D6, "nothing written".
 4. `slots.ts` on the copy:
    - track by exact name among the musical tracks: none, `track unknown`; two, `track name ambiguous`; column is the
      index of the track in the file (checked on the device: column 3 was the fourth track, "Lead");
@@ -51,8 +55,9 @@ Order of the checks, the first failure ends it; every refusal names its reason (
    - slot occupied (`sharedClipMatrixData[scene - 1].clips` has the track name): `slot occupied`, with the free scenes
      of that track (D4) and, if the record of the script says so, that it is our last write (D21, from the answer of an
      earlier call; see Open points);
-   - track kind `plugin`, else `track type not tried` (D12);
-   - time signature of the project 4/4 (`timeSignatures` has one entry with 4 beats of 960), else
+   - a plugin track that is no drum machine (`kind === "plugin"` and not `isDrumTrack`, which also catches the
+     DrumSynth plugins), else `track type not tried` (D12);
+   - time signature 4/4: the current sequence has one entry in `Sequence.timeSignatures` with 4 beats of 960, else
      `time signature unknown` (D11); the clip's own signature is not readable, an open question of the spec;
    - for `copyOf`: the same lookup for the source, which must exist, be on a plugin track and hold a clip; the length of
      the copy is the length of the original clip (`endPulses`), and with it the end check of step 2 runs (D19).
@@ -69,30 +74,32 @@ return { id = "…", cmd = "write", protocol = 3,
   notes = { { 60, 0, 0.25, 240 }, … } }      -- note, start, velocity 0..1, length; pulses
 ```
 
-Strings are written as Lua literals with `\`, `"` and every character below 32 or above 126 escaped as `\ddd`; names
+The shell script of `channel.ts` puts the whole command text into the file through `shellQuote`, not between fixed
+single quotes as the short commands of 007 do, so an apostrophe in a name is harmless. Strings are written as Lua literals with `\`, `"` and every character below 32 or above 126 escaped as `\ddd`; names
 are limited to 64 printable characters (tool side, `name too long` or `name not allowed`). Notes are positional, to keep
 the file small (a part of 200 notes is about 6 KB).
 
 The script answers in the journal like today, one line, words and `key=value` pairs without spaces in values:
 
-| Answer                                                                                   | Meaning                                                                                     |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `written slot=3,2 notes=12 events=12 selection=restored name=set steps=16-30`            | done; `selection=restored` or `moved`, `name=set` or `failed`, steps before and after       |
-| `refused playing`, `recording`, `dialog`                                                 | the checks of 007 (D8)                                                                      |
-| `refused outdated`                                                                       | protocol differs, as today                                                                  |
-| `refused occupied` / `source-missing` / `track-changed` / `rows`                         | the slot, the source, the name of the track in that column, or the row do not fit (D9, D18) |
-| `refused failed rolled-back` / `refused failed not-rolled-back`                          | something went wrong after the clip was made (D17)                                          |
-| `taken-back slot=3,2` / `refused nothing-to-take-back` / `history-changed` / `not-found` | `take back` (D15)                                                                           |
+| Answer                                                                                      | Meaning                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `written slot=3,2 notes=12 events=12 selection=restored name=set steps=16-30`               | done; `events` is `GetSize()` of the clip (the file may show one more, see the open question of the requirements); `selection=restored` or `moved`, `name=set`, `failed` or `none`, steps before and after |
+| `refused playing`, `recording`, `dialog`                                                    | the checks of 007 (D8)                                                                                                                                                                                     |
+| `refused outdated`                                                                          | protocol differs, as today                                                                                                                                                                                 |
+| `refused occupied` (also `occupied ours=yes`) / `source-missing` / `track-changed` / `rows` | the slot, the source, the name of the track in that column, or the row do not fit (D9, D18); `ours=yes`: the slot is the one of the last write (D21)                                                       |
+| `refused failed rolled-back` / `refused failed not-rolled-back`                             | something went wrong after the clip was made (D17)                                                                                                                                                         |
+| `taken-back slot=3,2` / `refused nothing-to-take-back` / `history-changed` / `not-found`    | `take back` (D15)                                                                                                                                                                                          |
 
 `channel.ts` keeps its map of reasons; the new ones are added to it and to `messages.ts`. A word the tool does not know
 is `script is outdated`, as for an unknown command today.
 
 ### The script (`script/mpcbridge.lua`)
 
-`write(request)`, in this order, every call to the API through `pcall`:
+`write(request)`, in this order, every call to the API through `pcall` (`pulses` is a whole number from 3840 to 61440 and
+only given without `from`; the length of a copy is the one of its source):
 
 1. `busy()` (exists). Any reason: `refused <reason>`.
-2. Request valid: integers, `pulses` between 960 and 61440, at most `MAX_NOTES` notes (set after measuring, see Open
+2. Request valid: integers, `pulses` between 3840 and 61440, at most `MAX_NOTES` notes (set after measuring, see Open
    points), every note with the types of the table. Else `refused failed` (the tool has checked all this; a fail here
    means a script and tool that disagree).
 3. The column holds the track named: `clipMatrix.GetTrackName(column)` equals `track`; the row is from 1 and below
@@ -106,8 +113,9 @@ is `script is outdated`, as for an unknown command today.
 7. Notes: `selectedClip.events.CreateNoteEvent(note, start, velocity, length, 100)` for each; a result that is not a
    string is a failure.
 8. Name: `SetClipName(column, row, name)` in its own `pcall`; failure sets `name=failed` and goes on.
-9. Failure at 6 or 7 or 8-after-which-the-clip-is-wrong: `UndoToIndex(before)`; if `HasClip` is still true, `DeleteClip`;
-   restore the selection; answer `refused failed rolled-back` or `not-rolled-back`.
+9. A failure in 6 or 7 (the clip, the length or a note) is rolled back: `UndoToIndex(before)`; if `HasClip` is still true,
+   `DeleteClip`; restore the selection; answer `refused failed rolled-back` or `not-rolled-back`. A failure of the name
+   in 8 is no failure: the clip stays and the answer says `name=failed`.
 10. Record `{ column, row, before, after = NumCommands(), events = GetSize() }`, replacing the old one.
 11. Put the selection back: `SelectClip(old column, old row)`, also row 0; compare with `GetSelectedClip…` and say
     `restored` or `moved`.
@@ -135,13 +143,14 @@ result (`isError`), as the missing copy is today.
 
 ## Errors
 
-- Failures before anything is sent (readOnly, invalid notes, unknown track and so on): `FetchFailure`-like error with a
+- Failures before anything is sent (readOnly, for `write` and `take-back` alike, invalid notes, unknown track and so on): `FetchFailure`-like error with a
   new kind `refused` carrying the reason and the free scenes; no SSH call after the copy.
 - Failures of the channel (offline, host key, script missing, no answer) use the existing kinds and texts; the copy
   that was taken for a refused write is deleted on the MPC as always (the shell script removes it).
-- A line that is not understood is `script is outdated`. A timeout: `script does not answer`; the message adds that the
-  clip may have been written after all (the answer was late) and to look at the matrix before asking again; D21 helps
-  with the repeat.
+- A line that is not understood is `script is outdated`. A timeout while the script was taken: `script does not answer`; a
+  timeout after it took the command (the shell script says `TIMEOUT`) gets a text of its own for writing: the clip may
+  have been written after all, look at the matrix before asking again; D21 helps with the repeat. Not the "saving
+  failed" of the copy.
 - **One retry when the matrix changed under the command.** The script answers `occupied`, `source-missing`,
   `track-changed` or `rows` only when the copy, taken seconds before, no longer fits. Then the tool goes back to step 3
   once: a fresh copy, the whole plan again, and sends again if the plan still says yes (a track that moved or was
@@ -153,10 +162,14 @@ result (`isError`), as the missing copy is today.
 
 ## Testing
 
+- `test/slots.test.ts`: occupied slots including empty clips, free scenes, number of scenes, duplicate track names,
+  a DrumSynth plugin track, another time signature.
 - `test/write.test.ts`: notes (every refusal of D20, rounding, 320 for a triplet eighth), the plan against the
   fixtures in `test/fixtures/` (track unknown or ambiguous, scene 0, beyond the matrix, occupied slot with free scenes,
   not a plugin track, another time signature, copy source missing), Lua text (escaping of names with quotes, backslash,
-  newline, umlauts; a note list round-trips through `load` in an empty environment).
+  newline, umlauts, an apostrophe through the shell script; a note list round-trips through `load` in an empty
+  environment), the default name "<original> copy" and the answer `name=failed` (D14), a timeout after the script took
+  the command (D17: the text of its own).
 - `test/channel.test.ts`: the answer lines of the table, unknown words, timeout, with the fake SSH runner of the tests
   we have.
 - `test/write.test.ts` also: the retry (a script that refuses `track-changed` once and then writes; one that refuses twice;
@@ -176,9 +189,8 @@ result (`isError`), as the missing copy is today.
   arrangement row) on the device in the first task, with a probe from `tools/probe`.
 - **`MAX_NOTES` and the time of a write:** measure 16, 64, 200 notes; set the limit with a margin and say it in the
   tool description.
-- **D21 needs memory on the laptop.** The record of the last write lives in the script; the tool learns of it only by
-  asking. Simplest: the refusal `slot occupied` is worded without it, and the script answers `refused occupied` with
-  `ours=yes` when the slot is the one of its record. The tool then says so. The test covers both.
+- **D21 is answered by the script:** it says `refused occupied ours=yes` when the slot is the one of its record; the
+  tool words it (the record is lost with a restart of the app, then the plain refusal comes).
 - **`SetClipName`** is untried (requirements, open questions): the first task includes one device trial, otherwise the
   manual test finds it.
 
