@@ -20,3 +20,6 @@ CLAUDE.md
 # Signed Lua scripts built by `mpc-mate script build`
 build/
 __pycache__/
+
+# IDE settings stay local
+.idea/
