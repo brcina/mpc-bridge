@@ -1,4 +1,4 @@
-# Type check, tests and Markdown format on every pull request and on main.
+# Type check, tests, Markdown format and links on every pull request and on main.
 # Tests run against synthetic data and the real projects in test/fixtures/.
 name: ci
 on:
@@ -21,3 +21,4 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run format:check
+      - run: npm run links

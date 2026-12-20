@@ -91,16 +91,16 @@ Buses and outputs are also listed as tracks.
 | `program.name`  | Program name (the kit name for drum kits)   |
 
 | `program.type` | Kind                        | In `mpc-mate` | Seen         |
-| -------------- | --------------------------- | --------------- | ------------ |
-| 0              | Drum                        | `drum`          | ✅           |
-| 1              | Keygroup                    | `keygroup`      | ⚠️ docs only |
-| 3              | Plugin                      | `plugin`        | ✅           |
-| 4              | MIDI                        | `midi`          | ⚠️           |
-| 5              | CV                          | `cv`            | ⚠️           |
-| 6              | Audio                       | `audio`         | ⚠️           |
-| 7              | Return bus                  | `return`        | ✅           |
-| 8              | Submix bus                  | `submix`        | ✅           |
-| 9              | Output (Out 1/2, USB Out …) | `output`        | ✅           |
+| -------------- | --------------------------- | ------------- | ------------ |
+| 0              | Drum                        | `drum`        | ✅           |
+| 1              | Keygroup                    | `keygroup`    | ⚠️ docs only |
+| 3              | Plugin                      | `plugin`      | ✅           |
+| 4              | MIDI                        | `midi`        | ⚠️           |
+| 5              | CV                          | `cv`          | ⚠️           |
+| 6              | Audio                       | `audio`       | ⚠️           |
+| 7              | Return bus                  | `return`      | ✅           |
+| 8              | Submix bus                  | `submix`      | ✅           |
+| 9              | Output (Out 1/2, USB Out …) | `output`      | ✅           |
 
 A typical project has ~35 entries, of which only 6–8 are real instruments; the rest are buses and outputs.
 

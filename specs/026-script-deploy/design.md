@@ -23,8 +23,8 @@ artifact for `<name>.lua`. The signature itself cannot be checked without the sa
 
 **On the MPC**, two folders:
 
-| Folder                                   | What for                                                                                   |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Folder                                 | What for                                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `/nvme/MPC Documents/Devices/mpc-mate` | the installed script                                                                       |
 | `/tmp/mpc-mate-deploy`                 | the new files while they come over the network; in memory, gone after a restart of the MPC |
 

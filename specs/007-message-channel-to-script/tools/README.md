@@ -5,7 +5,7 @@ not covered by `npm test`.
 
 | File in `mailbox/` | What it does                                                                                         |
 | ------------------ | ---------------------------------------------------------------------------------------------------- |
-| `probe.lua`        | The script: looks for `/tmp/mpc-mate/command.lua`, runs the command once, answers in the journal   |
+| `probe.lua`        | The script: looks for `/tmp/mpc-mate/command.lua`, runs the command once, answers in the journal     |
 | `test.lua`         | Runs the script against a made-up MPC: `lua5.4 test.lua`                                             |
 | `send.sh`          | Sends one command and waits for the answer: `./send.sh root@<MPC-IP> 'cmd = "ping"'`                 |
 | `measure.sh`       | Watches sound streams and processor time, reads only: `./measure.sh root@<MPC-IP> <seconds> <label>` |

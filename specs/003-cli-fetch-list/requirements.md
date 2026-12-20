@@ -152,10 +152,10 @@ An unknown key, or a value of the wrong type, is an invalid configuration (exit 
 
 | Case                                                   | Message (stderr)                                                                                                                       | Exit |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| No name, open project not detectable (D3)              | `No open project detected (new and not saved yet?).`<br>`Name a project: mpc-mate overview <name> · all projects: mpc-mate list`   | 1    |
+| No name, open project not detectable (D3)              | `No open project detected (new and not saved yet?).`<br>`Name a project: mpc-mate overview <name> · all projects: mpc-mate list`       | 1    |
 | Open project not found by discovery (D2)               | `Open project "X" not found on the drives (drive removed?).`                                                                           | 1    |
 | Name not found, similar names exist (D14)              | `Project "berlin" not found. Similar: Berlin-34, Berlin-35` (more than 5: the first 5 and `…`)                                         | 1    |
-| Name not found                                         | `Project "x" not found. mpc-mate list shows all projects.`                                                                           | 1    |
+| Name not found                                         | `Project "x" not found. mpc-mate list shows all projects.`                                                                             | 1    |
 | Sequence, locator, scene, track or bars not found      | as in 012/D13, naming what exists                                                                                                      | 1    |
 | Local file does not exist                              | `File not found: <path>`                                                                                                               | 1    |
 | Usage error, invalid config file (also an unknown key) | usage text / file name and problem                                                                                                     | 2    |

@@ -15,7 +15,7 @@ from the program itself. Firmware 3.10.1.12 on an MPC Live III unless noted.
 
 1. A script is a folder in `MPC Documents/Devices/` with `<name>.lua` and `<name>.ini`. The `.ini` holds a checksum over
    the Lua file; without the right one the script is skipped without a message. `mpc-mate script build` writes both
-   files ([README](../../README.md)).
+   files ([README](../script.md)).
 2. Scripts are read **only when the app starts**. A restart of the app closes the open project, so save first.
 3. The loader creates a global table named after the file. Functions such as `OnLoad` are added to it by the script. If
    `OnLoad` is missing, the journal shows a harmless error at every start.

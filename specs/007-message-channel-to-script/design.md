@@ -6,7 +6,7 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-12
 
 | File                               | Responsibility                                                                           |
 | ---------------------------------- | ---------------------------------------------------------------------------------------- |
-| `script/mpcmate.lua`, `.ini.in`  | The script in the MPC app, and the template of its signed `.ini` (D2, D11, see below)    |
+| `script/mpcmate.lua`, `.ini.in`    | The script in the MPC app, and the template of its signed `.ini` (D2, D11, see below)    |
 | `src/channel.ts` (new)             | Runs on the laptop: holds the shell script it sends to the MPC, and reads the answer     |
 | `src/copy.ts`                      | Also the local copy taken by the script, with what it belongs to and when it was taken   |
 | `src/source.ts`                    | Decides which state is read (D3, D5, D6, D7, D9) and words the source line               |
@@ -18,10 +18,10 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-12
 ## Two programs on the MPC
 
 |        | Lua script (`script/mpcmate.lua`)                                                    | Shell script (text in `src/channel.ts`)                           |
-| ------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Runs   | inside the MPC app, all the time                                                       | in the Linux below it, once per call over SSH                     |
+| ------ | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| Runs   | inside the MPC app, all the time                                                     | in the Linux below it, once per call over SSH                     |
 | Does   | looks once a second for a command, answers `ping`, calls `Save` to `/nvme/mpc-mate/` | writes the command file, sends the copy to the laptop, deletes it |
-| Cannot | write or delete files                                                                  | make the app save                                                 |
+| Cannot | write or delete files                                                                | make the app save                                                 |
 
 Neither can do the job alone. The shell script is used the same way as for discovery and deploy today. The `.ini` next
 to the Lua script carries the signature; without it the MPC does not load the script. The file name has no hyphen,
