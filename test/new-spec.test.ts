@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
-import { createSpec, nextNumber, roadmapLine } from "../scripts/specs/new-spec.ts";
+import { createSpec, nextNumber, roadmapLine } from "../tools/specs/new-spec.ts";
 
 test("next number: one above the highest, gaps stay, other names are ignored", () => {
   assert.equal(nextNumber(["001-a", "007-b", "README.md", "_template"]), "008");

@@ -240,4 +240,17 @@ function mpcmate.OnLoad()
   log("script " .. VERSION .. " ready")
 end
 
-function mpcmate.OnUnload() end
+-- The timer does not stop by itself when the script is unloaded (SDK, script lifecycle): stop it, and forget what
+-- belongs to the last run, as OnLoad starts clean again.
+function mpcmate.OnUnload()
+  mpcmate.timer.Stop()
+  last_id = nil
+  record = nil
+  log("script unloaded")
+end
+
+-- The interface wants all seven callbacks defined. The script maps no MIDI, so these are never called.
+function mpcmate.HandleMIDINoteOn() end
+function mpcmate.HandleMIDINoteOff() end
+function mpcmate.HandleMIDICC() end
+function mpcmate.HandleMIDISysex() end

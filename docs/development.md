@@ -43,8 +43,8 @@ mpc-mate/
 │  ├─ script.ts    build and sign a Lua device script
 │  ├─ deploy.ts    install a built script on the MPC, remove it, restart the app
 │  └─ cli.ts       command line
-├─ script/         the Lua script that runs on the MPC, and its .ini template
-├─ scripts/        generated documents (npm run docs, npm run lua-api), new specs (npm run new-spec)
+├─ src/mpc/        the Lua script that runs on the MPC, and its .ini template
+├─ tools/          generated documents (npm run docs, npm run lua-api), new specs (npm run new-spec)
 │  ├─ docs/        docs/assistant-interface.md from the tool texts
 │  ├─ lua-api/     the Lua API reference: *.py read it from the MPC program, reference.ts builds the document
 │  └─ specs/       next spec number and folder from the template
@@ -55,6 +55,20 @@ mpc-mate/
 │  └─ lua-api/     Lua API of the MPC: README.md, reference.md (generated)
 └─ samples/        your own .xpj files for testing (not in git)
 ```
+
+## Checking the controller script
+
+inMusic ships a static checker with the SDK: `features/code/midi-controller-scripts/skills/write-mpc-controller-script/check_controller_script.py`.
+It checks the `.ini` and the Lua file (syntax, all seven callbacks, a stopped timer, API names against the SDK
+reference). It does not run the script and writes nothing. It needs the whole SDK folder, as it reads the API reference
+next to it:
+
+```sh
+git clone https://github.com/inmusic-software/mpc-sdk
+python3 -I mpc-sdk/features/code/midi-controller-scripts/skills/write-mpc-controller-script/check_controller_script.py build/mpcmate.ini
+```
+
+The warning about `loadfile` is expected: the script reads its commands from a file on purpose.
 
 ## Sources and credits
 

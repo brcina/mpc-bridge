@@ -1,5 +1,13 @@
 # Lua scripts on the MPC: what is known
 
+> [!NOTE]
+> This page was written for MPC 3.10.1.12. Since MPC 3.11 the official
+> [SDK](https://github.com/inmusic-software/mpc-sdk) documents the interface. Out of date here: that Akai does not
+> document it, the checksum in the `.ini` (not needed with "Unverified Controller Scripts"), and that scripts are read
+> only at the start of the app (switching the setting off and on reloads them, if the `.ini` lists ports). Checked on
+> 3.11.0.12 and written down in [spec 037](../../specs/037-scripts-without-signing/requirements.md); this page is
+> updated when that spec is built.
+
 MPC 3.10 runs Lua scripts that are meant for MIDI controllers. Akai does not document the interface. This folder
 collects what is known about it:
 
@@ -122,7 +130,7 @@ register("Save", ["filepath"], "<help text of Akai>", C++ function)
 So names, arguments and help texts are in the file `/usr/bin/MPC`. The tool runs exactly this registration code **on the
 laptop** and listens. On the MPC nothing is run; the program file is copied once.
 
-**Step 1: read the program** (Python, `scripts/lua-api/`, only for a new firmware)
+**Step 1: read the program** (Python, `tools/lua-api/`, only for a new firmware)
 
 1. **Find the places** (`program.py`). The community list says which names a script sees, such as `Save`. The tool looks
    for these names in the file and for the code that uses them.
@@ -135,7 +143,7 @@ laptop** and listens. On the MPC nothing is run; the program file is copied once
 5. **Assign them to tables.** `Press` exists for buttons, pads and the data dial. A registration goes to the tables it
    shares the most names with. If nothing fits well enough, the gap stays visible.
 
-**Step 2: build the document** (TypeScript, `scripts/lua-api/reference.ts`, after every change of a description)
+**Step 2: build the document** (TypeScript, `tools/lua-api/reference.ts`, after every change of a description)
 
 ```
 api.json    names, arguments, types (generated)    ─┐
@@ -169,10 +177,10 @@ ssh root@<MPC-IP> 'cat /usr/bin/MPC' > ~/.cache/mpc-mate/firmware/<version>/MPC
 
 # 2. Once: a folder of its own for the Python packages the extraction needs, so the system stays as it is
 python3 -m venv ~/.cache/mpc-mate/venv
-~/.cache/mpc-mate/venv/bin/pip install -r scripts/lua-api/requirements.txt
+~/.cache/mpc-mate/venv/bin/pip install -r tools/lua-api/requirements.txt
 
 # 3. Read names, arguments and types from the program file: writes api.json
-~/.cache/mpc-mate/venv/bin/python scripts/lua-api/extract.py \
+~/.cache/mpc-mate/venv/bin/python tools/lua-api/extract.py \
   ~/.cache/mpc-mate/firmware/<version>/MPC <version> <mpc-controllers>/docs/api-reference.md
 
 # 4. Build reference.md from api.json and notes.json

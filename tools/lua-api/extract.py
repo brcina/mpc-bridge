@@ -1,6 +1,6 @@
 """Reads names, arguments, types and help texts of the Lua API from a local copy of the MPC program (028).
 
-    python scripts/lua-api/extract.py <program file> <firmware> <api-reference.md of open-mpc/mpc-controllers>
+    python tools/lua-api/extract.py <program file> <firmware> <api-reference.md of open-mpc/mpc-controllers>
 
 Writes docs/lua-api/api.json (no text of Akai) and, next to the program file, registrations.json with
 the help texts, which stays local.

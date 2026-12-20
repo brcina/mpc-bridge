@@ -11,6 +11,6 @@ test("007, 008: the script on the MPC, against a made-up MPC", { skip: !lua && "
 });
 
 test("008: the protocol number of the script and of the tool are the same", () => {
-  const text = readFileSync(new URL("../script/mpcmate.lua", import.meta.url), "utf8");
+  const text = readFileSync(new URL("../src/mpc/mpcmate.lua", import.meta.url), "utf8");
   assert.equal(Number(/^local VERSION = (\d+)/m.exec(text)?.[1]), PROTOCOL);
 });
