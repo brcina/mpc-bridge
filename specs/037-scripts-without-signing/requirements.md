@@ -32,8 +32,8 @@ Output 1` and the `f_midi` names did not match (Live III, no other model tried).
   same switch, and unloaded by the next one. The reload is not limited to ours.
 - Opening another project in the MPC app restarts the app and unloads the script (journal: `script unloaded`, then the
   service restarts, then `ready`). The script is loaded again by itself at the restart.
-- The timer of a script does not stop when the script is unloaded (SDK: call `timer.Stop()` in `OnUnload`); done on the branch
-  `chore/script-unload` (commit `531b2af`), with all seven callbacks defined.
+- The timer of a script does not stop when the script is unloaded (SDK: call `timer.Stop()` in `OnUnload`); done and on `main`
+  (`adc0be4`), with all seven callbacks defined.
 
 ## Open questions
 
@@ -67,7 +67,7 @@ _Approved 2026-12-20 (in words), after the requirements review._
 - **D1 No signing.** `script build` writes the `.lua` and an `.ini` without `checksum`; no salt, no `--salt-file`, no
   `MPC_SALT`, no `~/.config/mpc-mate/salt`. All code, tests, texts and files that sign, read, find or mention the salt go
   or are rewritten (the list is the last acceptance criterion); ADR 0005 is marked superseded, and so is the part of
-  ADR 0009 that hangs on the salt; 005 and 025 stay as the record, 032 is closed. — _because_ the SDK made it
+  ADR 0009 that hangs on the salt; the texts of 005 and 025 stay as the record (their `tools/` folders, with `find_salt.py`, go), 032 is closed. — _because_ the SDK made it
   unnecessary and the salt was the one thing tied to a firmware.
 - **D2 Ports in the `.ini`.** The template names the DIN ports of the Live III for `input=` and `output=`, so that the
   script loads at the start of the app and on a rescan. The build check changes: `checksum` is no longer required; a
@@ -76,7 +76,7 @@ _Approved 2026-12-20 (in words), after the requirements review._
 - **D3 A command `reload`** (protocol 3, as before). The script answers it by writing `0` and then `1` into
   `Enhancements.UnverifiedControllerScripts`, and by nothing else: no other key, no other value. The order is fixed:
   first the answer `reloading` in the journal, then the two writes, then no access to `mpc` any more. After the reload
-  the script is the new one and says `ready`. If a write fails, the answer or the journal says so; after a failure of the
+  the script is the new one and says `ready`. If a write fails, the journal says so (the answer is already given); after a failure of the
   second write the script is gone and the setting stays `0`, and only Preferences (switch on again) repairs it. A
   `takeback` after a reload is no longer possible (the record is gone with the script). — _because_ it is the only way a
   program can switch the enhancement; Preferences by hand is too slow for daily work. **Side effect:** the switch
@@ -86,17 +86,17 @@ _Approved 2026-12-20 (in words), after the requirements review._
 - **D4 `mpc-mate script reload`.** Sends the command and waits for the new `ready` line (up to 30 seconds, as `deploy`
   does). Errors say what to do, one message each: not installed or not loaded (switch the enhancement off and on once, or
   `--restart`); busy (D3a); script of protocol 3 without the command (once by hand or `--restart`); `reloading` but no
-  `ready` in time (look at the journal; check **Enable Enhancements**, **Unverified Controller Scripts** and the ports in
+  `ready` in time (the key may have been renamed by a firmware update; look at the journal; check **Enable Enhancements**, **Unverified Controller Scripts** and the ports in
   the `.ini`; if the setting stayed off, switch it on in Preferences). The text of `deploy --restart` for a silent
   script changes as well: it no longer asks about the salt, it names these causes.
-- **D5 `deploy` ends with a reload** (Q4). Before the copy it pings; a missing script gives "install once with
-  `--restart`" at once, without waiting. After the reload it prints the `ready` line and, if other folders lie in
+- **D5 `deploy` ends with a reload** (Q4). Before the copy it pings; a missing script gives no waiting for a reload: the files are copied and the text says
+  "install once with `--restart`". After the reload it prints the `ready` line and, if other folders lie in
   `Devices/`, one line that their scripts were reloaded too. `--no-reload` copies only. This changes 026/D3 ("no restart
   without asking"): a reload, unlike a restart, does not close the project; 026 gets a note.
 - **D6 `remove` does not reload.** `script remove` stays as it is. The script keeps running until the app starts again
   and no longer answers, because without its file the channel reports "not installed"; the message says so.
 - **D7 The loaded text is checkable.** `script build` puts an identifier of the source (a short hash) into the built
-  `.lua`; the `ready` line carries it. `deploy` and `reload` compare it with the file they copied and say if they differ.
+  `.lua`; the `ready` line carries it. `deploy` compares it with the file it copied and says if they differ; `reload` copies nothing and only prints the identifier.
   Only a `ready` line that appeared after the command counts. — _because_ a `ready` line alone cannot tell the new script
   from the old one, and a failed copy or reload must not look like success. Consequence: the journal line of `ready`
   changes and the channel reads the new form.
@@ -137,7 +137,7 @@ Script reloaded: [mpc-mate] script 3 ready a1b2c3d4
       journal before the first write (test), and a failing write is answered and does not stop the script (test)
 - [ ] `deploy` without a running script says "install once with `--restart`" without waiting; `--no-reload` copies only;
       a script of protocol 3 gives the "by hand" message (D5, Q4)
-- [ ] `OnUnload` stops the timer (already on `chore/script-unload`)
+- [ ] `OnUnload` stops the timer (already on `main`)
 - [ ] the README and `docs/script.md` describe the 3.11 setup (enhancements, ports, side effect on other scripts, 3.10
       dropped, Live III only) and no salt
 - [ ] `docs/lua-api/README.md` is updated (the note at its top is removed): no "Akai does not document it", no checksum,
