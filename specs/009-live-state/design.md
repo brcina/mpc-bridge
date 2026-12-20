@@ -8,14 +8,14 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-20
   script then reads the state **before** it runs the command and logs it as a second journal line. No new protocol number
   (an old script ignores the field and answers a `state` command with `refused outdated`).
 - `src/channel.ts`: `sendState` (the command `state` alone) and the tail of the shell script that fetches the `state` line
-  of the same id from the journal; `parseState`, the decoding of values, `LiveState` as a type.
-- `src/live.ts` (new): `readLiveState(deps)` (reads the state alone), `liveText(state, copyAge?)` (plain words for the
+  of the same id from the journal; `parseState`, the decoding of values, `CurrentState` as a type.
+- `src/state.ts` (new): `readCurrentState(deps)` (reads the state alone), `describeState(state, copyAge?)` (plain words for the
   tool, the CLI and the overview line), the rule for the sequence (D5) in one place.
 - `src/source.ts`: when it takes a copy (`takeCopy`) it asks for the state in the same call; a refused copy keeps the
   state it got (D7). A copy that is young enough is reused, then the state is asked alone.
 - `src/views.ts` and `src/errors.ts`/`src/messages.ts`: the overview puts the line first; the words for "no state" next
   to the other reasons.
-- `src/mcp.ts`, `src/cli.ts`: tool `get_live_state`, command `mpc-mate state`; instructions say when to call it.
+- `src/mcp.ts`, `src/cli.ts`: tool `get_current_state`, command `mpc-mate state`; instructions say when to call it.
 
 ## Interfaces and data
 
@@ -50,15 +50,15 @@ other command), and for a request for state a line of the same id before it is a
 **Time.** The shell part takes the state line from the journal with its stamp (`journalctl -o short-unix`), so "answered
 at …" is the moment of the reading also when a save followed it (the script has no clock). The copy keeps its own time.
 
-**Tool side.** `LiveState` is `{ at, clip?, clipName?, track?, trackType?, preset?, mode?, popup?, playing?, record?,
-tempo?, started }`; a missing field was `?`. `liveText` says in words, for example: "In front of you (answered 21:04:12):
+**Tool side.** `CurrentState` is `{ at, clip?, clipName?, track?, trackType?, preset?, mode?, popup?, playing?, record?,
+tempo?, started }`; a missing field was `?`. `describeState` says in words, for example: "In front of you (answered 21:04:12):
 clip Lead 2 in scene 3 of track Lead 2, MPC stands, screen Clip Matrix, project tempo 130, no clip started." It names
 what is unknown ("record state not readable"). While it plays, one more sentence: "The sequence is not known while the
 MPC plays; ask the user to stop." (D5). With a copy: its time next to it, and the rule that the live line wins.
 
 **Overview (D4, D6, D7).** The overview rests on the copy (as today). The line comes first. If the copy is refused, the
 text is the refusal plus the line. Without the script (read-only mode) no line, the hint first. When the script is old,
-the line is left out and the answer says "live state not available: script is outdated" in one short sentence.
+the line is left out and the answer says "current state not available: script is outdated" in one short sentence.
 
 **Time budget (D6).** The state travels with the copy command, so it costs one journal line and about 12 ms in the same
 tick. A young copy is reused: then `state` alone costs one round of the channel (1 to 2 s). If it takes longer than 3 s,
@@ -81,19 +81,19 @@ the call is cut off (the channel cleans up as for a lost connection); the line i
   `state = true`; asserts that `state` changes nothing (the fake counts writes) and that `busy()` is not asked.
 - `test/channel.test.ts`: `parseState` (every field, `?`, decoding, bad lines, same id only), `sendState` and the state
   of a copy command with a stub SSH; the tail of the shell script for a refused copy.
-- `test/live.test.ts` (new): `liveText` for the cases of D2, D5 and the unknown fields, the words for row 0 and scenes.
+- `test/state.test.ts` (new): `describeState` for the cases of D2, D5 and the unknown fields, the words for row 0 and scenes.
 - `test/views.test.ts`, `test/mcp.test.ts`, `test/cli.test.ts`: the overview with and without a line, refused copy plus
-  line, old script, the tool and the command, instructions mention `get_live_state`.
+  line, old script, the tool and the command, instructions mention `get_current_state`.
 - Faked: the device (stub SSH and fake `mpc`). Real device: [manual-test.md](manual-test.md).
 
 ## Tasks
 
 - [ ] `read_state()`, the command `state` and `state = true` in `mpcmate.lua`; Lua tests
 - [ ] `parseState`, decoding, `sendState` and the state of a copy in `channel.ts`; tests
-- [ ] `src/live.ts` with `liveText`; tests
+- [ ] `src/state.ts` with `describeState`; tests
 - [ ] `source.ts`: state with the copy, state alone for a reused copy, refused copy keeps the state; tests
 - [ ] the overview line and the notes (`views.ts`, `errors.ts`, `messages.ts`); tests
-- [ ] tool `get_live_state`, command `mpc-mate state`, instructions; tests
+- [ ] tool `get_current_state`, command `mpc-mate state`, instructions; tests
 - [ ] docs: `docs/script.md` (command `state`, answer line), `docs/usage.md`, `GLOSSARY.md`, 007/D2 and 004/D16 get
       the command and the tool as a note, `README.md` tool list
 - [ ] hand test with the user; outcome in the requirements

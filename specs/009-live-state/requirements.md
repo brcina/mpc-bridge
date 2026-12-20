@@ -1,4 +1,4 @@
-# 009 Live state via Lua (v3)
+# 009 Current state via Lua (v3)
 
 **Area:** both · **Version:** v3 · **Depends on:** 007, 037 · **Related:** 008, 035 · **Design:** [design.md](design.md)
 
@@ -76,12 +76,13 @@ _Requirements review done (2026-12-20, 18 findings, worked in); D6 and D7 agreed
   answer (`playing`, `popup`). — _because_ reading changes nothing, and the moments in which a copy is refused are the
   interesting ones. A value that cannot be read is named `unknown`, never guessed.
 - **D4 Where the assistant sees it.** A line at the head of the overview ("in front of you: …") and a tool
-  `get_live_state` with a CLI `mpc-mate state`. Names come from the script
+  `get_current_state` with a CLI `mpc-mate state`. Names come from the script
   (track, clip). The line carries the time of the answer (the time of its journal line; the script has no clock) and,
   next to it, the time of the copy the overview rests on. If the live line and the copy disagree (a clip renamed since
   the copy), the live line is right, and the instructions say so. If the script does not answer or is outdated, the
-  line is left out and the reason is named. The instructions tell the assistant when to call `get_live_state` itself:
-  when the user says "this clip", "here", "what I have open", and always when the overview was refused.
+  line is left out and the reason is named. The instructions tell the assistant when to call `get_current_state` itself:
+  when the user says "this clip", "here", "what I have open", and always when the overview was refused. The tool does not
+  say "live": that reads like the name of the device (MPC Live III) (user, 2026-12-20).
 - **D5 The sequence stays with the copy.** The assistant says which sequence is selected only from a copy; while the MPC
   plays it says it does not know and asks to stop. A guess from tempo or length is not made. Column and row do not
   depend on the sequence (see the facts), so a clip is found without it; the selected sequence only matters for row 0.
@@ -115,10 +116,10 @@ Checked by tests (script and tool):
 - [ ] names with spaces, quotes, semicolons or a line break come through unchanged or are shown as cut, and never
       produce a second answer
 - [ ] an old script answers as outdated and the tool names that; no answer leaves the line out with the reason
-- [ ] `get_live_state` and `mpc-mate state` show it in plain words with the time of the answer
+- [ ] `get_current_state` and `mpc-mate state` show it in plain words with the time of the answer
 - [ ] the overview shows the line when the script answers and also when the copy is refused (D7); the overview still
       works without it
-- [ ] the tool descriptions and the instructions say when to call `get_live_state` and that the sequence is not known
+- [ ] the tool descriptions and the instructions say when to call `get_current_state` and that the sequence is not known
       live (D5)
 
 Checked on the device (hand test):
