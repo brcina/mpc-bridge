@@ -14,7 +14,7 @@ from the program itself. Firmware 3.10.1.12 on an MPC Live III unless noted.
 ## From file to running script
 
 1. A script is a folder in `MPC Documents/Devices/` with `<name>.lua` and `<name>.ini`. The `.ini` holds a checksum over
-   the Lua file; without the right one the script is skipped without a message. `mpc-bridge script build` writes both
+   the Lua file; without the right one the script is skipped without a message. `mpc-mate script build` writes both
    files ([README](../../README.md)).
 2. Scripts are read **only when the app starts**. A restart of the app closes the open project, so save first.
 3. The loader creates a global table named after the file. Functions such as `OnLoad` are added to it by the script. If
@@ -30,7 +30,7 @@ what is needed right away.
 ## Reading a file
 
 `io` and `os` are missing, but `loadfile` works. With it a script can read data that something else has written, such as a
-command from a computer over SSH (mpc-bridge 007, 3.10.1.12):
+command from a computer over SSH (mpc-mate 007, 3.10.1.12):
 
 ```lua
 local chunk = loadfile("/tmp/my-script/command.lua", "t", {})  -- text only, and no names the file could call
@@ -164,16 +164,16 @@ nobody needs Python to use, build or test the reference.
 
 ```sh
 # 1. Copy the program file from the MPC
-mkdir -p ~/.cache/mpc-bridge/firmware/<version>
-ssh root@<MPC-IP> 'cat /usr/bin/MPC' > ~/.cache/mpc-bridge/firmware/<version>/MPC
+mkdir -p ~/.cache/mpc-mate/firmware/<version>
+ssh root@<MPC-IP> 'cat /usr/bin/MPC' > ~/.cache/mpc-mate/firmware/<version>/MPC
 
 # 2. Once: a folder of its own for the Python packages the extraction needs, so the system stays as it is
-python3 -m venv ~/.cache/mpc-bridge/venv
-~/.cache/mpc-bridge/venv/bin/pip install -r scripts/lua-api/requirements.txt
+python3 -m venv ~/.cache/mpc-mate/venv
+~/.cache/mpc-mate/venv/bin/pip install -r scripts/lua-api/requirements.txt
 
 # 3. Read names, arguments and types from the program file: writes api.json
-~/.cache/mpc-bridge/venv/bin/python scripts/lua-api/extract.py \
-  ~/.cache/mpc-bridge/firmware/<version>/MPC <version> <mpc-controllers>/docs/api-reference.md
+~/.cache/mpc-mate/venv/bin/python scripts/lua-api/extract.py \
+  ~/.cache/mpc-mate/firmware/<version>/MPC <version> <mpc-controllers>/docs/api-reference.md
 
 # 4. Build reference.md from api.json and notes.json
 npm run lua-api

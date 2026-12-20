@@ -1,6 +1,6 @@
 # Assistant interface
 
-What an assistant is told about mpc-bridge over MCP: the server instructions and, per tool, its description and parameters. Generated from `src/mcp.ts` by `npm run docs`; do not edit by hand.
+What an assistant is told about mpc-mate over MCP: the server instructions and, per tool, its description and parameters. Generated from `src/mcp.ts` by `npm run docs`; do not edit by hand.
 
 ## Instructions
 

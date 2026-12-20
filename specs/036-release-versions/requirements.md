@@ -8,7 +8,7 @@ The project has one release version that says which state of the tool someone ha
 changed between two versions. Idea of the user (2026-12-20): "I would like a release version in the project".
 
 Today four counts exist side by side and none is a release version: the milestones v1 to v4 in README and ROADMAP (a
-plan), the protocol number between script and tool (`VERSION` in `script/mpcbridge.lua`, now 3), `scriptVersion` in the
+plan), the protocol number between script and tool (`VERSION` in `script/mpcmate.lua`, now 3), `scriptVersion` in the
 `.ini` of the script (read by the loader of the MPC, only `1.0` is known to load) and `"version": "0.1.0"` in
 `package.json`, which was never touched. There are no git tags and no changelog.
 

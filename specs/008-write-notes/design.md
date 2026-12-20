@@ -6,7 +6,7 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-20
 
 | File                              | Responsibility                                                                                                                                                                                                                |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `script/mpcbridge.lua`            | Two new commands, `write` and `takeback`, and the record of the last write (D9, D15, D17); protocol 3                                                                                                                         |
+| `script/mpcmate.lua`            | Two new commands, `write` and `takeback`, and the record of the last write (D9, D15, D17); protocol 3                                                                                                                         |
 | `src/slots.ts` (new)              | Reads the raw clip matrix of a copy (`sharedClipMatrixData`, also empty clips; `Project.scenes` leaves them out): which slot of which track is occupied, number of scenes, free scenes (D4, D18)                              |
 | `src/write.ts` (new)              | The request (types, validation of notes, beats to pulses), the plan, and the flow: copy, check, send, answer (D9, D20)                                                                                                        |
 | `src/channel.ts`                  | `channelScript` takes any command text; new `sendWrite` and `sendTakeBack`; parses the answer line                                                                                                                            |
@@ -22,7 +22,7 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-20
 
 ### What the assistant sends
 
-`write_clip` and `mpc-bridge write` take the same data:
+`write_clip` and `mpc-mate write` take the same data:
 
 | Field    | Meaning                                                                                                                                                       |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -33,11 +33,11 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-20
 | `copyOf` | `{ track, scene }` of the clip to copy; optional (D19)                                                                                                        |
 | `notes`  | List of `{ note, start, length, velocity }`: note 0 to 127, start and length in quarter notes (numbers, fractions allowed, e.g. 0.5), velocity 1 to 127 (D10) |
 
-CLI: `mpc-bridge write <notes.json> --track <name> --scene <n> [--bars <n>] [--name <text>] [--copy-of <track>:<scene>]`
-(notes from a file, or `-` for stdin) and `mpc-bridge take-back`. `--bars` and `--copy-of` exclude each other, one of
+CLI: `mpc-mate write <notes.json> --track <name> --scene <n> [--bars <n>] [--name <text>] [--copy-of <track>:<scene>]`
+(notes from a file, or `-` for stdin) and `mpc-mate take-back`. `--bars` and `--copy-of` exclude each other, one of
 them is needed.
 
-The CLI takes the notes as a JSON file (`mpc-bridge write notes.json --track Lead --scene 2 --bars 2`) or from stdin. The
+The CLI takes the notes as a JSON file (`mpc-mate write notes.json --track Lead --scene 2 --bars 2`) or from stdin. The
 notes are the only thing that does not fit on a command line.
 
 ### The tool turns it into a plan (`write.ts`)
@@ -94,7 +94,7 @@ The script answers in the journal like today, one line, words and `key=value` pa
 `channel.ts` keeps its map of reasons; the new ones are added to it and to `messages.ts`. A word the tool does not know
 is `script is outdated`, as for an unknown command today.
 
-### The script (`script/mpcbridge.lua`)
+### The script (`script/mpcmate.lua`)
 
 `write(request)`, in this order, every call to the API through `pcall` (`pulses` is a whole number from 3840 to 61440 and
 only given without `from`; the length of a copy is the one of its source):
@@ -190,7 +190,7 @@ result (`isError`), as the missing copy is today.
 - `test/write.test.ts` also: the retry (a script that refuses `track-changed` once and then writes; one that refuses twice;
   one that refuses `occupied` and a second copy that shows the slot taken, so the plan refuses with the new free scenes;
   `playing` and `failed` are never retried: one call to the script only).
-- `test/lua/mpcbridge_test.lua`: the script against a made-up MPC with a clip matrix, selection and history that behave
+- `test/lua/mpcmate_test.lua`: the script against a made-up MPC with a clip matrix, selection and history that behave
   like the device checks: `write` happy path (order of calls, selection put back, `steps`), every refusal of the table,
   failure in the middle with rollback, `takeback` (after write; after `CanRedo`; after another step; after restart =
   no record; the clip changed), busy states, outdated protocol, the data file calls nothing.
@@ -212,7 +212,7 @@ result (`isError`), as the missing copy is today.
 ## Tasks
 
 - [x] Measure with a probe on the device: `GetTrackName` base, `GetRows`, `SetClipName`, a write of 16/64/200 notes
-- [x] `script/mpcbridge.lua`: protocol 3, `write`, `takeback`, record; `.ini` version; test against the made-up MPC
+- [x] `script/mpcmate.lua`: protocol 3, `write`, `takeback`, record; `.ini` version; test against the made-up MPC
 - [x] `src/slots.ts` and `src/write.ts`: request, validation, plan, Lua text; tests
 - [x] `src/channel.ts`: generalised script, `sendWrite`, `sendTakeBack`, answers; tests
 - [x] `src/source.ts`, `src/current.ts`: fresh copy for writing

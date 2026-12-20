@@ -1,6 +1,6 @@
 # The MPC `.xpj` project format
 
-How the MPC (OS 3.x) stores a project and what `mpc-bridge` reads from it.
+How the MPC (OS 3.x) stores a project and what `mpc-mate` reads from it.
 Verified on real projects from an **MPC Live III, firmware 3.10.1.12** (`test/fixtures/Berlin-35.xpj`,
 `test/fixtures/Berlin-34-autosave.xpj`), cross-checked with `../refs/MPC-project-file-definitions` (kurtjcu, 3.7+).
 
@@ -90,7 +90,7 @@ Buses and outputs are also listed as tracks.
 | `program.type`  | Program type, see table                     |
 | `program.name`  | Program name (the kit name for drum kits)   |
 
-| `program.type` | Kind                        | In `mpc-bridge` | Seen         |
+| `program.type` | Kind                        | In `mpc-mate` | Seen         |
 | -------------- | --------------------------- | --------------- | ------------ |
 | 0              | Drum                        | `drum`          | ✅           |
 | 1              | Keygroup                    | `keygroup`      | ⚠️ docs only |
@@ -146,7 +146,7 @@ Example Berlin-35, kit "TrapSoul-Kit-JS Pure Love 90 F#m":
 | …   | …        | …                                 |
 
 Notes in drum clips are **MIDI notes** (36, 37, …), not pad numbers. `padNoteMap` turns them into "Kick", "Snare"
-and so on. `mpc-bridge` only returns pads with at least one active sample layer.
+and so on. `mpc-mate` only returns pads with at least one active sample layer.
 
 Sample metadata may contain key and tempo, e.g. `"key": "F# Natural Minor", "tempo": 90.0`.
 That is a good hint at the song's key. Many drum programs have no `program.samples[]`; the project's own list
@@ -180,7 +180,7 @@ The sample rate is **not** in the project: it is in the WAV header (44.1 and 48 
 float files exist). The MPC writes its own chunks before `data`: `atem` (JSON) holds the Chop slices as
 `value0["Num slices"]` and `value0["Slice N"]: {Start, End, LoopStart, LoopMode, …}` in frames, N from 0 as in the
 layer's `sliceIndex`; `End` equals the next slice's `Start` in most files, so it is taken as the first frame after the
-slice. Chunk `slic` holds the same bounds in binary. `atem` reaches about 12 KB; `mpc-bridge` reads the first 16 KB of
+slice. Chunk `slic` holds the same bounds in binary. `atem` reaches about 12 KB; `mpc-mate` reads the first 16 KB of
 each file (`src/wav.ts`).
 
 ---
@@ -302,14 +302,14 @@ velocity 0 does not sound; both count as muted.
 { "time": 0, "type": 1, "invented": true, "automation": { "parameter": 114, "value": 0.504, "note": 256 } }
 ```
 
-What `parameter` means is not evaluated yet. `mpc-bridge` only counts automation events.
+What `parameter` means is not evaluated yet. `mpc-mate` only counts automation events.
 
 ### 7.1 ✅ Which part of a clip plays
 
 In Berlin-35 most notes lie **far past the clip end**. The clip is 8 bars long with loop 1–4, but the events reach
 bar 245. Example bass: 500 notes, 11 of them in the loop. Berlin-34 does not show this.
 
-The MPC keeps these events (e.g. after shortening a clip or long recordings) but does not play them. `mpc-bridge`
+The MPC keeps these events (e.g. after shortening a clip or long recordings) but does not play them. `mpc-mate`
 keeps all notes in the model; `audibleNotes()` returns only the notes whose start lies in the played range
 (`playRange()`, spec 019, ADR 0003):
 

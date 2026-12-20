@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Looks at the MPC between the steps of run 5 and keeps a copy of everything on the laptop. Reads only.
 #   ./check.sh root@<MPC-IP> "<path of the project copy>.xpj" <label>
-# The output goes to ~/.cache/mpc-bridge/research/006/<label>/: it holds project names, so it stays out of the repo.
+# The output goes to ~/.cache/mpc-mate/research/006/<label>/: it holds project names, so it stays out of the repo.
 set -euo pipefail
 [ $# -eq 3 ] || { sed -n '2,4p' "$0"; exit 2; }
-host=$1 copy=$2 out=~/.cache/mpc-bridge/research/006/$3
+host=$1 copy=$2 out=~/.cache/mpc-mate/research/006/$3
 new="/nvme/MPC Documents/Projects"
 [ ! -e "$out" ] || { echo "$out exists, take another label"; exit 2; }
 mkdir -p "$out"

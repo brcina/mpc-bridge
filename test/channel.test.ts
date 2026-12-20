@@ -26,7 +26,7 @@ function mpc(answer: string | undefined, over: Partial<ChannelRoots> = {}, hangU
   writeFileSync(join(bin, "journalctl"), `#!/bin/sh\ncat '${journal}'\n`);
   chmodSync(join(bin, "journalctl"), 0o755);
   const roots: ChannelRoots = {
-    script: join(base, "mpcbridge.lua"),
+    script: join(base, "mpcmate.lua"),
     currentProject: join(base, "CurrentProject"),
     work: join(base, "work"),
     copy: join(base, "copy"),
@@ -47,7 +47,7 @@ function mpc(answer: string | undefined, over: Partial<ChannelRoots> = {}, hangU
 while :; do
   id=$(sed -n 's/.*id = "\\([^"]*\\)".*/\\1/p' "$work/command.lua" 2>/dev/null)
   if [ -n "$id" ] && [ "$id" != "$last" ]; then
-    last=$id; echo "[mpc-bridge] taken $id" >> '${journal}'
+    last=$id; echo "[mpc-mate] taken $id" >> '${journal}'
     ${answer}
   fi
   sleep 0.05
@@ -78,7 +78,7 @@ done`;
   return { run, roots, base, journal };
 }
 
-const says = (text: string) => `echo "[mpc-bridge] answer $id ${text}" >>`;
+const says = (text: string) => `echo "[mpc-mate] answer $id ${text}" >>`;
 const saved = (journal = `"$base/journal"`) =>
   `cp "$base/project.xpj" "$copy/copy.xpj"; mkdir "$copy/copy_[ProjectData]"; cp "$base/kick.wav" "$copy/copy_[ProjectData]/"; ${says("saved")} ${journal}`;
 
@@ -116,7 +116,7 @@ test("007/D6: what the script refuses becomes the reason", async () => {
 });
 
 test("007/D6: without the script file there is no waiting", async () => {
-  const m = mpc(undefined, { script: "/nowhere/mpcbridge.lua", takeSeconds: 60 });
+  const m = mpc(undefined, { script: "/nowhere/mpcmate.lua", takeSeconds: 60 });
   assert.deepEqual(await takeCopy(m.run, DEFAULT_CONFIG, m.roots), { kind: "failed", reason: "script not installed" });
 });
 
@@ -203,7 +203,7 @@ test("008/D9, D17: a write command reaches the MPC as written, the answer comes 
 });
 
 test("008/D17: a command that was taken but not answered is late, not lost", async () => {
-  const m = mpc(`echo "[mpc-bridge] taken $id" >/dev/null`, { takeSeconds: 2, saveSeconds: 1 });
+  const m = mpc(`echo "[mpc-mate] taken $id" >/dev/null`, { takeSeconds: 2, saveSeconds: 1 });
   assert.deepEqual(await sendCommand(m.run, DEFAULT_CONFIG, "takeback", {}, m.roots), {
     kind: "failed",
     reason: "late",

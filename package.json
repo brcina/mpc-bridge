@@ -1,5 +1,5 @@
 {
-  "name": "mpc-bridge",
+  "name": "mpc-mate",
   "version": "0.1.0",
   "private": true,
   "description": "MCP server and CLI that make the song content of an Akai MPC (.xpj) readable for AI assistants",
@@ -23,7 +23,7 @@
     "typescript": "^5.9.3"
   },
   "bin": {
-    "mpc-bridge": "src/cli.ts"
+    "mpc-mate": "src/cli.ts"
   },
   "license": "MIT",
   "dependencies": {

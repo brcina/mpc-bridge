@@ -13,11 +13,11 @@ Tests 1 to 6 need no device and no judgement, so the assistant ran them itself o
 1. A terminal on branch `spec/025-script-build`, in the repo folder, with Node loaded:
 
    ```sh
-   cd ~/dev/akai-mpc/mpc-bridge
+   cd ~/dev/akai-mpc/mpc-mate
    source ~/.nvm/nvm.sh
    ```
 
-2. The salt of your MPC is in `~/.config/mpc-bridge/salt` (it is, after `find_salt.py`). No MPC connection is needed for
+2. The salt of your MPC is in `~/.config/mpc-mate/salt` (it is, after `find_salt.py`). No MPC connection is needed for
    this test.
 3. A small script and its template in a scratch folder:
 
@@ -25,7 +25,7 @@ Tests 1 to 6 need no device and no judgement, so the assistant ran them itself o
    mkdir -p /tmp/mt025 && cd /tmp/mt025 && rm -rf build
    printf -- '-- a comment\n\nlocal x = 1\n    print("hi " .. x)\n' > demo.lua
    printf '[info]\ndevice=demo\nmanufacturer=demo\nscript=demo.lua\nscriptVersion=1.0\nchecksum=PLACEHOLDER\n' > demo.ini.in
-   alias build='node ~/dev/akai-mpc/mpc-bridge/src/cli.ts script build'
+   alias build='node ~/dev/akai-mpc/mpc-mate/src/cli.ts script build'
    ```
 
 ## Test 1: build a script
@@ -90,8 +90,8 @@ What happened:
 
 ## Test 6: the salt never shows
 
-1. `build demo.lua 2>&1 | grep -cF -- "$(cat ~/.config/mpc-bridge/salt)"` and
-   `grep -cF -- "$(cat ~/.config/mpc-bridge/salt)" build/*`.
+1. `build demo.lua 2>&1 | grep -cF -- "$(cat ~/.config/mpc-mate/salt)"` and
+   `grep -cF -- "$(cat ~/.config/mpc-mate/salt)" build/*`.
 
 You should see:
 

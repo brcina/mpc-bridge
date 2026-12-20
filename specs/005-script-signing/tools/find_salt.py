@@ -22,7 +22,7 @@ Akai secret: do not commit it or paste it anywhere.
 
 usage: find_salt.py <ssh-target> [-o OUTFILE]
   <ssh-target>   e.g. root@192.168.1.55
-  -o OUTFILE     where to store the salt (default: ~/.config/mpc-bridge/salt)
+  -o OUTFILE     where to store the salt (default: ~/.config/mpc-mate/salt)
 """
 import argparse
 import hashlib
@@ -164,8 +164,8 @@ def main() -> None:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("ssh_target", help="e.g. root@192.168.1.55")
     ap.add_argument("-o", "--out",
-                    default=os.path.expanduser("~/.config/mpc-bridge/salt"),
-                    help="salt output file (0600); default ~/.config/mpc-bridge/salt")
+                    default=os.path.expanduser("~/.config/mpc-mate/salt"),
+                    help="salt output file (0600); default ~/.config/mpc-mate/salt")
     args = ap.parse_args()
 
     print(f"reading reference pairs and process memory from {args.ssh_target} ...",
@@ -192,7 +192,7 @@ def main() -> None:
         fh.write(salt)
     print(f"salt ({len(salt)} chars) written to {args.out} (value not printed).",
           file=sys.stderr)
-    print(f"use it with:  mpc-bridge script build <source.lua> --salt-file {args.out}",
+    print(f"use it with:  mpc-mate script build <source.lua> --salt-file {args.out}",
           file=sys.stderr)
 
 

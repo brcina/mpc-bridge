@@ -165,7 +165,7 @@ test("028/D2: the crashes of 006 are in the reference", () => {
 });
 
 // Needs the files that stay on the machine of whoever ran the extraction (ADR 0005), so it skips elsewhere
-const cache = join(homedir(), ".cache/mpc-bridge/firmware");
+const cache = join(homedir(), ".cache/mpc-mate/firmware");
 const local = globSync(join(cache, "*/registrations.json"));
 test("028/D5: no text of Akai and no salt in the published files", { skip: local.length === 0 }, () => {
   const files = ["README.md", "reference.md", "api.json", "notes.json"].map(
@@ -187,7 +187,7 @@ test("028/D5: no text of Akai and no salt in the published files", { skip: local
       .filter((r) => published.has(r)),
   );
   assert.deepEqual(found, []);
-  const salt = join(homedir(), ".config/mpc-bridge/salt");
+  const salt = join(homedir(), ".config/mpc-mate/salt");
   if (existsSync(salt)) {
     const secret = readFileSync(salt, "utf8").trim();
     assert.ok(

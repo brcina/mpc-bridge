@@ -87,7 +87,7 @@ Source: the community notes in `../refs/mpc-controllers` (`docs/api-reference.md
   script version (D5 e).
 - **D3 The probe is a plain script, built with `script build` (025), copied by hand.** No deploy command exists yet
   ([026](../026-script-deploy/requirements.md)); for a handful of runs copying and restarting by hand is acceptable. It
-  has its own folder (`mpc-bridge-probe`) so 026's `remove` of `mpc-bridge` neither deletes it nor collides, and defines
+  has its own folder (`mpc-mate-probe`) so 026's `remove` of `mpc-mate` neither deletes it nor collides, and defines
   `function probe.OnLoad()`. — _because_ 005 proved the chain, and a probe should not wait for the tools around it.
 - **D4 Every call that can fail runs in `pcall`, and its error text is logged with `print`, which goes to the journal
   (`io` and `os` are nil).** — _because_ an error text may name the expected parameters, and an uncaught error ends the

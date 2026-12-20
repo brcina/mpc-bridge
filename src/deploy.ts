@@ -7,7 +7,7 @@ import { checkIni, readable, readUtf8, ScriptError } from "./script.ts";
 import { shellQuote, ssh, type SshRunner } from "./ssh.ts";
 
 /** What every script of ours prints first when it loads. */
-export const LOAD_MARK = "[mpc-bridge]";
+export const LOAD_MARK = "[mpc-mate]";
 const WAIT_SECONDS = 30;
 /** After this long the app has read its scripts and would have gone down again if it could not start. */
 const SETTLE_SECONDS = 5;
@@ -18,9 +18,9 @@ export interface ScriptRoots {
   /** The new files on their way; the app does not look here. */
   staging: string;
 }
-const SCRIPT_ROOTS: ScriptRoots = { documents: "/nvme/MPC Documents", staging: "/tmp/mpc-bridge-deploy" };
+const SCRIPT_ROOTS: ScriptRoots = { documents: "/nvme/MPC Documents", staging: "/tmp/mpc-mate-deploy" };
 
-const target = (roots: ScriptRoots) => shellQuote(`${roots.documents}/Devices/mpc-bridge`);
+const target = (roots: ScriptRoots) => shellQuote(`${roots.documents}/Devices/mpc-mate`);
 const sha256 = (data: Buffer) => createHash("sha256").update(data).digest("hex");
 
 /** As a function, so that a script cut off on its way does nothing instead of half of it. */
@@ -164,7 +164,7 @@ export async function restartWithScript(run: SshRunner, config: Config): Promise
   if (word === "LOADED") return rest;
   const e = problem(word);
   throw word === "DOWN" || word === "CRASHED"
-    ? new ScriptError(`${e.message}\nTake the script off again: mpc-bridge script remove --restart`)
+    ? new ScriptError(`${e.message}\nTake the script off again: mpc-mate script remove --restart`)
     : e;
 }
 

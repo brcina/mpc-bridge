@@ -9,7 +9,7 @@ const MCP_WIFI_HINT = "Is the MPC on, on the same Wi-Fi, with developer mode ena
 const similarList = (names: string[]) =>
   names.length > MAX_SIMILAR ? `${names.slice(0, MAX_SIMILAR).join(", ")} …` : names.join(", ");
 
-const CONFIG_HINT = "~/.config/mpc-bridge/config.json";
+const CONFIG_HINT = "~/.config/mpc-mate/config.json";
 
 /** What helps against each reason, as a sentence for the CLI and one for the assistant. */
 const NO_COPY_HELP: Record<NoCopy, { cli: string; mcp: string }> = {
@@ -104,7 +104,7 @@ export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
         e.similar.length > 0
           ? ` Similar: ${similarList(e.similar)}`
           : cli
-            ? " mpc-bridge list shows all projects."
+            ? " mpc-mate list shows all projects."
             : "";
       return { code: 1, message: `Project "${e.name}" not found.${hint}` };
     }
@@ -129,7 +129,7 @@ export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
       return {
         code: 1,
         message: cli
-          ? "No open project detected (new and not saved yet?).\nName a project: mpc-bridge overview <name> · all projects: mpc-bridge list"
+          ? "No open project detected (new and not saved yet?).\nName a project: mpc-mate overview <name> · all projects: mpc-mate list"
           : "No open project detected on the MPC (new and not saved yet?). Ask the user to save it once.",
       };
     case "openNotFound":

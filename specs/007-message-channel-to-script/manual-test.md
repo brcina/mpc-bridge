@@ -23,7 +23,7 @@ You should see:
 
 The assistant checks:
 
-- no copy is left in `/nvme/mpc-bridge` on the MPC, and the project file is unchanged.
+- no copy is left in `/nvme/mpc-mate` on the MPC, and the project file is unchanged.
 
 ## Test 2: a second question right away
 
@@ -71,7 +71,7 @@ You should see:
 
 ## Test 7: the read-only mode
 
-1. Set `"readOnly": true` in `~/.config/mpc-bridge/config.json` (the assistant does this).
+1. Set `"readOnly": true` in `~/.config/mpc-mate/config.json` (the assistant does this).
 2. Ask about the open project, then about another one.
 3. Set it back and ask again, without restarting anything.
 

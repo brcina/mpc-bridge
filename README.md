@@ -1,9 +1,15 @@
-# mpc-bridge
+# mpc-mate
+
+**The bridge between you, your AI assistant and your Akai MPC.** It sees your song, talks about it with you, and can
+write new clips (never over yours).
 
 Makes the content of a song on an **Akai MPC** readable for an AI assistant: tracks, programs, pads, sequences,
 clips and **notes**. While working on the MPC you can talk to the assistant about composition, arrangement, harmony
 and groove, and the assistant knows what is actually in the song.
 It connects through the open Model Context Protocol (MCP) and a CLI, so it works with any MCP-capable assistant.
+
+> Unofficial. Not affiliated with, endorsed by or sponsored by Akai Professional or inMusic. "MPC" and "Akai" are
+> trademarks of their owners and are used here only to say which device the tool works with.
 
 ```
 User:       The bassline in scene 1 feels too busy, what do you think?
@@ -16,11 +22,20 @@ Assistant:  (reads the song) The bass plays C#2 on every eighth and hits almost 
 
 Tested with an MPC Live III on MPC OS 3.10.1. Unofficial, not affiliated with Akai/inMusic.
 
+## Why this project exists
+
+Two reasons. The tool itself: talking about a song with an assistant that knows what is in it. And the way it is made:
+the project is also an experiment with AI-assisted programming, in particular spec-driven development. Every feature
+starts as a written spec (requirements, design, manual test), an AI assistant builds it against that spec, and a
+human reviews and decides. The workflow is described in [CONTRIBUTING.md](CONTRIBUTING.md) and
+[docs/workflow.md](docs/workflow.md); the decisions are in [docs/adr/](docs/adr/README.md), and every spec in
+[specs/](specs/README.md) stays as the record of why things are the way they are.
+
 ## How it works
 
 ```
 MPC (developer mode, SSH)
-  └─ saved project (.xpj), or a copy the script saves to /nvme/mpc-bridge
+  └─ saved project (.xpj), or a copy the script saves to /nvme/mpc-mate
         │ SSH (list, fetch, copy)
         ▼
 Computer
@@ -31,8 +46,8 @@ Computer
  ├─ samples.ts sample files of a project (WAV headers from `<name>_[ProjectData]`), cached
  ├─ wav.ts     WAV header → sample rate and frames
  ├─ channel.ts commands to the script on the MPC: ping, save a copy
- ├─ CLI        mpc-bridge list | fetch | overview | sequence | material | ping
- └─ MCP        mpc-bridge mcp: get_overview, get_sequence, get_material for the assistant
+ ├─ CLI        mpc-mate list | fetch | overview | sequence | material | ping
+ └─ MCP        mpc-mate mcp: get_overview, get_sequence, get_material for the assistant
 ```
 
 The `.xpj` of MPC OS 3.x is compressed JSON containing every note. Reading it needs no code on the MPC and no script
@@ -54,7 +69,7 @@ signing ([ADR 0001](docs/adr/0001-read-xpj-over-ssh.md)). Format: [docs/xpj-form
 ## Installation
 
 ```sh
-git clone https://github.com/brcina/mpc-bridge.git && cd mpc-bridge
+git clone https://github.com/brcina/mpc-mate.git && cd mpc-mate
 npm install
 ```
 
@@ -63,22 +78,22 @@ shell.
 
 ## Use with an AI assistant
 
-`mpc-bridge mcp` starts a local MCP server on stdio. Set it up once, with `mpc-bridge` on the `PATH` (`npm link` in
+`mpc-mate mcp` starts a local MCP server on stdio. Set it up once, with `mpc-mate` on the `PATH` (`npm link` in
 the clone):
 
 ```sh
-claude mcp add mpc-bridge -- mpc-bridge mcp
+claude mcp add mpc-mate -- mpc-mate mcp
 # without npm link:
-claude mcp add mpc-bridge -- node <path-to-clone>/src/cli.ts mcp
+claude mcp add mpc-mate -- node <path-to-clone>/src/cli.ts mcp
 ```
 
-The `mpc-bridge` command starts with `#!/usr/bin/env node`, so `node` must be on the `PATH` of the program that
+The `mpc-mate` command starts with `#!/usr/bin/env node`, so `node` must be on the `PATH` of the program that
 starts the server. Claude Code started from a shell has it. A GUI client such as Claude Desktop often has no `node`
 (with nvm it is not on the system `PATH`); use the absolute path to `node` there, and for Claude Code as a robust
 alternative:
 
 ```sh
-claude mcp add mpc-bridge -- "$(nvm which 24)" <path-to-clone>/src/cli.ts mcp
+claude mcp add mpc-mate -- "$(nvm which 24)" <path-to-clone>/src/cli.ts mcp
 ```
 
 In the configuration of Claude Desktop (and other MCP clients) the same as JSON:
@@ -86,7 +101,7 @@ In the configuration of Claude Desktop (and other MCP clients) the same as JSON:
 ```json
 {
   "mcpServers": {
-    "mpc-bridge": { "command": "<absolute path to node>", "args": ["<path-to-clone>/src/cli.ts", "mcp"] }
+    "mpc-mate": { "command": "<absolute path to node>", "args": ["<path-to-clone>/src/cli.ts", "mcp"] }
   }
 }
 ```
@@ -154,7 +169,7 @@ node src/cli.ts script remove [--restart]                                # take 
 node src/cli.ts mcp                                                      # MCP server on stdio (see above)
 ```
 
-`npm link` puts the command `mpc-bridge` on the PATH, as `npm install -g` would; after that `mpc-bridge list` works
+`npm link` puts the command `mpc-mate` on the PATH, as `npm install -g` would; after that `mpc-mate list` works
 from any folder.
 
 **Project names.** Without an argument the project currently open on the MPC is used; it is never guessed. A name is
@@ -171,7 +186,7 @@ shows them. `--pad` (labels or exact names, comma-separated) needs exactly one `
 at 1) or by name (also partial, case-insensitive). Unknown names exit with status 1 and list what exists.
 
 `fetch` prints only the local path, so it chains: `node src/cli.ts fetch | xargs -d '\n' node src/cli.ts overview`.
-Each project has one local copy under `~/.cache/mpc-bridge/`; it is transferred again only when the file on the MPC
+Each project has one local copy under `~/.cache/mpc-mate/`; it is transferred again only when the file on the MPC
 changed (size or time). Every command needs the MPC: when it is unreachable there is no song, only a message (exit 3);
 a copy from before is never used instead.
 
@@ -179,16 +194,16 @@ The open project is the exception in one respect: without a copy of the script i
 
 ### The script on the MPC
 
-With the script of `mpc-bridge` installed, reading the open project (with or without its name) shows its unsaved state:
-the script saves a copy to `/nvme/mpc-bridge` on the internal SSD of the MPC (not in its memory), the computer fetches it and the copy is deleted again. The
+With the script of `mpc-mate` installed, reading the open project (with or without its name) shows its unsaved state:
+the script saves a copy to `/nvme/mpc-mate` on the internal SSD of the MPC (not in its memory), the computer fetches it and the copy is deleted again. The
 project of the user is not changed, undo history and the question about unsaved changes stay. The source line then says
 `copy of 14:02 (just now)`. Also a project that was never saved can be read this way (`unsaved project`).
 
 Install it once (salt and restart as described below):
 
 ```sh
-node src/cli.ts script build script/mpcbridge.lua
-node src/cli.ts script deploy build/mpcbridge.lua --restart    # closes the open project, save first
+node src/cli.ts script build script/mpcmate.lua
+node src/cli.ts script deploy build/mpcmate.lua --restart    # closes the open project, save first
 node src/cli.ts ping
 ```
 
@@ -216,7 +231,7 @@ quarter notes from the start of the clip, velocity 1 to 127. Rules in short:
   [008/D15](specs/008-write-notes/requirements.md).
 - Not in the [read-only mode](#read-only-mode).
 
-The script on the MPC has to be the current one (protocol 3): build and deploy it again after an update of mpc-bridge.
+The script on the MPC has to be the current one (protocol 3): build and deploy it again after an update of mpc-mate.
 
 ### Read-only mode
 
@@ -231,12 +246,12 @@ measured yet ([031](specs/031-load-test/requirements.md)).
 `script build` is the one command that does not touch the MPC. It signs a Lua script, so the MPC app
 accepts it as a device script: `<name>.lua` and a template `<name>.ini.in` (with `checksum=PLACEHOLDER`) go in,
 `build/<name>.lua` (a copy of the source) and `build/<name>.ini` come out. The signature needs the script-signing salt of your own MPC, read
-from `--salt-file`, else the environment variable `MPC_SALT`, else the file `~/.config/mpc-bridge/salt` (mode 0600).
+from `--salt-file`, else the environment variable `MPC_SALT`, else the file `~/.config/mpc-mate/salt` (mode 0600).
 The salt belongs to Akai and is never printed or committed ([ADR 0005](docs/adr/0005-signing-salt-stays-local.md)).
 The build refuses what the loader would skip silently (a wrong `scriptVersion`, a missing `[info]` line) and checks the
 syntax with `luac` when it is installed.
 
-`script deploy` copies the two built files to the internal drive of the MPC, into `MPC Documents/Devices/mpc-bridge/`.
+`script deploy` copies the two built files to the internal drive of the MPC, into `MPC Documents/Devices/mpc-mate/`.
 That folder holds one script: whatever was in it before is deleted first. `script remove` deletes the folder. No other
 folder on the MPC is written. The MPC app reads scripts only when it starts, and a restart closes the open project, so
 neither command restarts it on its own: save the project, then add `--restart`. `deploy --restart` waits up to 30 seconds
@@ -302,7 +317,7 @@ ssh-copy-id root@mpc-live-iii.local
 
 SSH stores the host key per name. If it was confirmed only for the IP (`ssh root@<MPC-IP>`), the tool stops with
 "SSH does not know the host key of mpc-live-iii.local yet". Either confirm it once under the name as above, or connect
-by IP in `~/.config/mpc-bridge/config.json` (for a single call: `MPC_HOST=root@<MPC-IP>`):
+by IP in `~/.config/mpc-mate/config.json` (for a single call: `MPC_HOST=root@<MPC-IP>`):
 
 ```json
 { "host": "root@<MPC-IP>" }
@@ -310,7 +325,7 @@ by IP in `~/.config/mpc-bridge/config.json` (for a single call: `MPC_HOST=root@<
 
 The IP can change when the router assigns a new one; the name stays.
 
-Optional configuration in `~/.config/mpc-bridge/config.json`; every key has a default, `MPC_HOST` overrides `host`:
+Optional configuration in `~/.config/mpc-mate/config.json`; every key has a default, `MPC_HOST` overrides `host`:
 
 | Key                     | Default                   | Meaning                                          |
 | ----------------------- | ------------------------- | ------------------------------------------------ |
@@ -322,7 +337,7 @@ Optional configuration in `~/.config/mpc-bridge/config.json`; every key has a de
 
 Projects are searched in `Projects/` on every mounted drive and in `/nvme/MPC Documents`. The tool reads
 only when a command runs (no polling). It writes with `script deploy` and `script remove`, and reading the open
-project has the script save a copy to `/nvme/mpc-bridge`; the computer writes a command file to `/tmp/mpc-bridge`. Both are deleted right after; only the empty lock file `/tmp/mpc-bridge.lock` stays (memory, gone with a restart).
+project has the script save a copy to `/nvme/mpc-mate`; the computer writes a command file to `/tmp/mpc-mate`. Both are deleted right after; only the empty lock file `/tmp/mpc-mate.lock` stays (memory, gone with a restart).
 
 ### Preparing the MPC (developer mode)
 
@@ -346,7 +361,7 @@ Notes for AI assistants: [AGENTS.md](AGENTS.md).
 ### Project structure
 
 ```
-mpc-bridge/
+mpc-mate/
 ├─ src/
 │  ├─ xpj.ts       decode .xpj (gzip, header, JSON)
 │  ├─ config.ts    config file, XDG paths

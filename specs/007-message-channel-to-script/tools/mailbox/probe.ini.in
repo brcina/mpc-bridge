@@ -1,6 +1,6 @@
 [info]
-device=mpc-bridge
-manufacturer=mpc-bridge
+device=mpc-mate
+manufacturer=mpc-mate
 script=probe.lua
 scriptVersion=1.0
 checksum=PLACEHOLDER

@@ -167,15 +167,15 @@ back`). Known gap: if the user presses Undo once and then makes exactly one new 
 **What the user sees** (wording is for the design)
 
 ```text
-$ mpc-bridge write --track Lead --scene 2 --bars 2 --name "Lead idea" notes.json   # syntax is an example
+$ mpc-mate write --track Lead --scene 2 --bars 2 --name "Lead idea" notes.json   # syntax is an example
 Written: 12 notes into Lead, scene 2 (2 bars, 4/4), clip "Lead idea". Selection put back.
-$ mpc-bridge write --track Lead --scene 2 ...
+$ mpc-mate write --track Lead --scene 2 ...
 Not written: Lead, scene 2 holds a clip. Free in Lead: scenes 3, 4.
-$ mpc-bridge write --track Lead --scene 5 ...      # while playing
+$ mpc-mate write --track Lead --scene 5 ...      # while playing
 Not written: the MPC is playing. Stop playback and ask again.
-$ mpc-bridge write --track Bass --scene 3 --copy-of Lead:2 --name "Lead idea v2" notes.json
+$ mpc-mate write --track Bass --scene 3 --copy-of Lead:2 --name "Lead idea v2" notes.json
 Written: copy of Lead scene 2 with 4 notes added, in Bass scene 3.
-$ mpc-bridge write --take-back
+$ mpc-mate write --take-back
 Taken back: the clip Lead, scene 2 is gone, the history is as before.
 Not taken back: the history changed since (Undo was pressed).
 ```
@@ -197,7 +197,7 @@ _Input for the design, not binding._
 
 - [ ] Script: `write` and `take back` next to `ping` and `save`; protocol version 3 (007/D11 refuses an old script)
 - [ ] The tool reads the free slots from the copy of 007 and names them in a refusal (D4)
-- [ ] CLI `mpc-bridge write` and MCP tool `write_clip`; notes as JSON in beats and velocity (D10)
+- [ ] CLI `mpc-mate write` and MCP tool `write_clip`; notes as JSON in beats and velocity (D10)
 - [ ] The trial script of the device checks is the starting point: [`tools/probe`](tools/README.md)
 
 ## Acceptance criteria

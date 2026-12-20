@@ -7,7 +7,7 @@ import { cachedSampleFiles, loadSampleFiles, localSampleFiles, wantedFiles, type
 import type { ResolvedSource } from "../src/source.ts";
 import { fail, fakeMpc, makeKit, makePad, ok, sampleStream, tempEnv, wavHeader } from "./helpers.ts";
 
-const tmp = () => mkdtempSync(join(tmpdir(), "mpc-bridge-samples-"));
+const tmp = () => mkdtempSync(join(tmpdir(), "mpc-mate-samples-"));
 
 test("017/D4: local files: found, missing, unreadable, other case of the name", () => {
   const base = tmp();

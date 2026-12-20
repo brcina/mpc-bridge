@@ -1,7 +1,7 @@
 -- Runs probe.lua against a made-up MPC: lua5.4 test.lua (in this folder)
 local real_print, real_loadfile = print, loadfile
 local lines, saved, files, state, clock, timer, clips, notes
-local PATH = "/tmp/mpc-bridge/command.lua"
+local PATH = "/tmp/mpc-mate/command.lua"
 
 local function property(key)
   return setmetatable({}, { __index = function(_, k) if k == "value" then return state[key] end end })
@@ -56,7 +56,7 @@ start(function() files[PATH] = 'return { id = "9", cmd = "save", name = "x" }' e
 check("a command from before the start does not run", #saved == 0)
 
 start(); send('return { id = "1", cmd = "save", name = "copy" }')
-check("save goes to /tmp/mpc-bridge", #saved == 1 and saved[1] == "/tmp/mpc-bridge/copy.xpj")
+check("save goes to /tmp/mpc-mate", #saved == 1 and saved[1] == "/tmp/mpc-mate/copy.xpj")
 for i, name in ipairs({ "../x", "a/b", "", "a.b", "x\\n" }) do
   send('return { id = "n' .. i .. '", cmd = "save", name = "' .. name .. '" }')
 end

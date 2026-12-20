@@ -205,7 +205,7 @@ export function toolHandlers(load: Loader, deps?: Deps) {
 
 function createServer(load: Loader, deps?: Deps): McpServer {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
-  const server = new McpServer({ name: "mpc-bridge", version: pkg.version }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: "mpc-mate", version: pkg.version }, { instructions: INSTRUCTIONS });
   const handlers = toolHandlers(load, deps);
   const annotations = { readOnlyHint: true, openWorldHint: false };
   // the tools that change the MPC are not read-only, so that a client can ask the user first

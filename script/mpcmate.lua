@@ -1,12 +1,12 @@
--- mpc-bridge: looks for a command the laptop wrote over SSH, runs it once and answers in the journal.
+-- mpc-mate: looks for a command the laptop wrote over SSH, runs it once and answers in the journal.
 --   return { id = "1", cmd = "ping" | "save" | "write" | "takeback", protocol = 3, ... }
 -- `write` makes a clip with notes in an empty slot.
 
 local VERSION = 3 -- of the protocol between this script and the tool
-local FOLDER = "/tmp/mpc-bridge/"
+local FOLDER = "/tmp/mpc-mate/"
 local COMMAND = FOLDER .. "command.lua"
-local COPY = "/nvme/mpc-bridge/copy.xpj" -- the only file the script ever writes, by way of Save; on the SSD, not in memory
-local TAG = "[mpc-bridge] "
+local COPY = "/nvme/mpc-mate/copy.xpj" -- the only file the script ever writes, by way of Save; on the SSD, not in memory
+local TAG = "[mpc-mate] "
 
 local MAX_NOTES = 256 -- a guess until the time of a write is measured on the device (008, open points)
 local TRACK_NAME_BASE = 0 -- what GetTrackName takes for the first column: not yet measured (008, open points)
@@ -222,7 +222,7 @@ local function answer_to(request)
   return "refused outdated" -- a command of a later tool
 end
 
-function mpcbridge.HandleTimer()
+function mpcmate.HandleTimer()
   local request = read_request()
   if not request or request.id == last_id then return end
   last_id = request.id -- set first: a command runs once, whatever it does
@@ -233,11 +233,11 @@ function mpcbridge.HandleTimer()
   log("answer " .. request.id .. " " .. answer)
 end
 
-function mpcbridge.OnLoad()
+function mpcmate.OnLoad()
   local left_over = read_request() -- a command left from before the start must not run
   last_id = left_over and left_over.id
-  mpcbridge.timer.Start(1000)
+  mpcmate.timer.Start(1000)
   log("script " .. VERSION .. " ready")
 end
 
-function mpcbridge.OnUnload() end
+function mpcmate.OnUnload() end

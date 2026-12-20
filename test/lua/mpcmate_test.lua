@@ -1,7 +1,7 @@
--- Runs script/mpcbridge.lua against a made-up MPC: lua5.4 test/lua/mpcbridge_test.lua (in the repo root)
+-- Runs script/mpcmate.lua against a made-up MPC: lua5.4 test/lua/mpcmate_test.lua (in the repo root)
 local real_print, real_loadfile = print, loadfile
 local lines, saved, file, state, save_result, dev, make_device
-local PATH = "/tmp/mpc-bridge/command.lua"
+local PATH = "/tmp/mpc-mate/command.lua"
 
 -- A made-up clip matrix with a history that behaves like the one seen on the device (008): a step is added by every call
 -- that changes something, Undo does not lower NumCommands, a new step cuts off what was undone.
@@ -80,34 +80,34 @@ local function start(before)
     project = { Save = function(path) saved[#saved + 1] = path; return save_result end },
     clipMatrix = dev.matrix, commandManager = dev.history,
   }
-  mpcbridge = { timer = { Start = function() end } }
+  mpcmate = { timer = { Start = function() end } }
   if before then before() end
-  real_loadfile("script/mpcbridge.lua")()
-  mpcbridge.OnLoad()
+  real_loadfile("script/mpcmate.lua")()
+  mpcmate.OnLoad()
 end
 
 local function send(id, cmd, protocol)
   file = string.format('return { id = "%s", cmd = "%s", protocol = %d }', id, cmd, protocol or 3)
-  mpcbridge.HandleTimer()
-  mpcbridge.HandleTimer()
+  mpcmate.HandleTimer()
+  mpcmate.HandleTimer()
 end
 
 local function count(text)
   local n = 0
-  for _, line in ipairs(lines) do if line == "[mpc-bridge] " .. text then n = n + 1 end end
+  for _, line in ipairs(lines) do if line == "[mpc-mate] " .. text then n = n + 1 end end
   return n
 end
 local function check(name, ok) assert(ok, name .. "\n" .. table.concat(lines, "\n")); real_print("ok  " .. name) end
 
 start()
 check("says that it is ready", count("script 3 ready") == 1)
-mpcbridge.HandleTimer()
+mpcmate.HandleTimer()
 check("without a command nothing is printed", #lines == 1)
 send("a", "ping")
 check("ping is taken and answered once, though the file stays", count("taken a") == 1 and count("answer a pong 3") == 1)
 
 send("b", "save")
-check("save goes to the one place", count("answer b saved") == 1 and #saved == 1 and saved[1] == "/nvme/mpc-bridge/copy.xpj")
+check("save goes to the one place", count("answer b saved") == 1 and #saved == 1 and saved[1] == "/nvme/mpc-mate/copy.xpj")
 
 for reason, set in pairs({
   playing = { playing = true }, recording = { record = 2, playing = true }, dialog = { popup = "Mode Select" },
@@ -129,12 +129,12 @@ check("another protocol and unknown commands are refused",
   and count("answer h refused outdated") == 1) -- protocol 1 saved to /tmp, the first build
 
 start(function() file = 'return { id = "old", cmd = "save", protocol = 3 }' end)
-mpcbridge.HandleTimer()
+mpcmate.HandleTimer()
 check("a command from before the start does not run", #saved == 0)
 
 start()
 for _, text in ipairs({ "return {", "os.exit(1)", "return { id = 5 }", 'return { id = "a b", cmd = "save" }' }) do
-  file = text; mpcbridge.HandleTimer()
+  file = text; mpcmate.HandleTimer()
 end
 check("a file that is no command does nothing", #saved == 0 and #lines == 1)
 
@@ -153,7 +153,7 @@ local notes = { { 60, 0, 0.25, 240 }, { 64, 960, 0.5, 480 }, { 67, 1920, 1.0, 96
 local function command(id, fields)
   fields.id, fields.protocol = id, fields.protocol or 3
   file = "return " .. lit(fields)
-  mpcbridge.HandleTimer(); mpcbridge.HandleTimer()
+  mpcmate.HandleTimer(); mpcmate.HandleTimer()
 end
 local function write(id, extra)
   local r = { cmd = "write", column = 3, row = 2, track = "Lead", pulses = 7680, name = "Idea", notes = notes }
@@ -161,7 +161,7 @@ local function write(id, extra)
   command(id, r)
 end
 local function answered(id, text)
-  for _, line in ipairs(lines) do if line:find("[mpc-bridge] answer " .. id .. " " .. text, 1, true) == 1 then return true end end
+  for _, line in ipairs(lines) do if line:find("[mpc-mate] answer " .. id .. " " .. text, 1, true) == 1 then return true end end
   return false
 end
 
@@ -246,7 +246,7 @@ start(); write("b15"); start(); command("b16", { cmd = "takeback" })
 check("a restart of the script loses the record", answered("b16", "refused nothing-to-take-back"))
 
 start(); file = 'return { id = "e1", cmd = "write", protocol = 3, column = 3, row = 2, track = "Lead", pulses = 7680, notes = { { 60, 0, 0.5, 10 } }, name = os.exit(1) }'
-mpcbridge.HandleTimer(); mpcbridge.HandleTimer()
+mpcmate.HandleTimer(); mpcmate.HandleTimer()
 check("a command file cannot call anything", #dev.calls == 0 and next(dev.clips) == nil)
 
 real_print("all ok")

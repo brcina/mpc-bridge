@@ -1,8 +1,8 @@
 # Trial scripts of 008
 
-Trial code for the device checks of [008](../requirements.md): not part of `mpc-bridge`, not covered by `npm test`.
+Trial code for the device checks of [008](../requirements.md): not part of `mpc-mate`, not covered by `npm test`.
 Made from the probe of [007](../../007-message-channel-to-script/tools/README.md); install and remove as there
-(device folder `mpc-bridge-probe`, journal tag `[probe8]`).
+(device folder `mpc-mate-probe`, journal tag `[probe8]`).
 
 `probe/probe.lua` writes to the open project. **Only use it in a new project that was never saved.** Every writing
 command refuses while the MPC plays, records or shows a dialog.

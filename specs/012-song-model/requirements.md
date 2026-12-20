@@ -5,7 +5,7 @@
 
 ## Goal
 
-`mpc-bridge` describes a project the way it is built on the MPC: the song as sequences (its building blocks) with
+`mpc-mate` describes a project the way it is built on the MPC: the song as sequences (its building blocks) with
 their arrangement and locators, and the clip matrix as shared material. Today's parser only reads each sequence's Arrange layer
 and ignores the clip matrix and the locators.
 
@@ -86,7 +86,7 @@ _Grill phase 2026-11-29, complete._
 
 - **D11** **Key**: the Pad Perform setting (`padPerformSettings.baseNote`, `scaleType`) is the key and scale the
   user intends to play in. It is a hint, not a constraint: notes outside it can be played anyway (e.g. from a MIDI
-  keyboard). `mpc-bridge` delivers **facts, the assistant judges**:
+  keyboard). `mpc-mate` delivers **facts, the assistant judges**:
   - the declared key; a missing Pad Perform block is reported as "key unknown", not as no key (changed by
     [020/D1](../020-cleanup-v1.1/requirements.md));
   - the notes outside the declared scale: pitch class, share of note time, bars and tracks;
@@ -104,9 +104,9 @@ _Grill phase 2026-11-29, complete._
 - **D12** Output is English (004/D3); the German glossary column goes away.
 - **D13** Commands (user-visible, one per 004 tool; changes 003/D9, replaces `track`/`tracks`):
   ```
-  mpc-bridge overview  [project|file.xpj]
-  mpc-bridge sequence  [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--steps 16|32]
-  mpc-bridge material  [project|file.xpj] <scene> [--track a,b] [--steps 16|32]
+  mpc-mate overview  [project|file.xpj]
+  mpc-mate sequence  [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--steps 16|32]
+  mpc-mate material  [project|file.xpj] <scene> [--track a,b] [--steps 16|32]
   ```
   - `overview` covers all sequences; it has no `--seq`.
   - `--seq`: default is the sequence selected on the MPC. `--locator`: a name first, otherwise a slot number 1–6.

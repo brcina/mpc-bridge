@@ -25,7 +25,7 @@ it, a script can look once a second for a command file that the laptop writes ov
 **Room for the copy.** `/tmp` lies in memory (3.9 GB, empty; 5.8 GB of memory available with the app running) and is
 emptied by a restart of the MPC. The sample folders of the largest projects on the device have 470 MB, most have under
 100 MB. The project search looks into `Projects/` on the drives, `/nvme/MPC Documents` and configured folders (003/D4), so
-a copy in `/tmp` does not show up there. The internal SSD `/nvme` (ext4) has 70 GB free, and only `/nvme/MPC Documents` of it is searched, so a folder `/nvme/mpc-bridge` does not show up either.
+a copy in `/tmp` does not show up there. The internal SSD `/nvme` (ext4) has 70 GB free, and only `/nvme/MPC Documents` of it is searched, so a folder `/nvme/mpc-mate` does not show up either.
 
 **What can be measured on the MPC** (seen with the app running, real-time kernel `6.18.44-rt6`, 8 cores). The sound is made
 in threads of its own (`Audio Processin…`, `AudioWorker0` to `3`) with real-time priority 20; the main thread and the
@@ -127,7 +127,7 @@ _Approved by the user 2026-12-12; D6, D7, D8 and D14 changed 2026-12-20 (after t
   read, and the message of 003/D3 applies. — _because_ help is wanted while an idea starts, and two unsaved projects
   cannot be told apart, so an older copy may belong to another one.
 - **D8 The copy lies on the internal SSD, not in memory, and none stays** (user, 2026-12-12 and 2026-12-20). The copy goes
-  to `/nvme/mpc-bridge/`, a folder outside every project search. Project and samples are deleted as soon as the laptop
+  to `/nvme/mpc-mate/`, a folder outside every project search. Project and samples are deleted as soon as the laptop
   has the project file and what it reads from the samples (their lengths, 017). Leftovers of an interrupted run go at the
   start of the next one. Only the command file stays in `/tmp`, it is tiny. The reuse of D5 is of the copy on the
   laptop. — _because_ the app already holds the samples of a project in memory, and a second set in `/tmp` costs memory
@@ -140,7 +140,7 @@ _Approved by the user 2026-12-12; D6, D7, D8 and D14 changed 2026-12-20 (after t
 - **D10 The script gets 10 s to take a command and 60 s to save** (both estimates). After that, or when saving fails, there is no copy (D6); a command that was given up never runs later. — _because_ a large project may take long, and a command
   left behind would run at a moment nobody chose.
 - **D11 The script is part of the repository and tells its version** (user, 2026-12-12). The user builds and installs it
-  (025, 026); on loading it prints the `[mpc-bridge]` line of 026/D4. A script that does not fit the tool is not asked
+  (025, 026); on loading it prints the `[mpc-mate]` line of 026/D4. A script that does not fit the tool is not asked
   to save. — _because_ later specs add commands, and an old script stays installed until someone replaces it.
 - **D12 Only one copy is taken at a time.** A second call, also from another process, waits for it and never removes a
   copy that is being made or fetched. — _because_ the command line and the assistant share one command file and one
@@ -163,18 +163,18 @@ _Approved by the user 2026-12-12; D6, D7, D8 and D14 changed 2026-12-20 (after t
 Source: MPC · Berlin-35 · copy of 14:02 (just now) · drive 1
 Source: MPC · unsaved project · copy of 14:02 (just now)
 
-$ mpc-bridge overview          # no copy (D6), exit 1
+$ mpc-mate overview          # no copy (D6), exit 1
 No copy of the open project Berlin-35: MPC is playing.
-Stop playback and ask again, or read the saved file: set "readOnly": true in ~/.config/mpc-bridge/config.json.
+Stop playback and ask again, or read the saved file: set "readOnly": true in ~/.config/mpc-mate/config.json.
 
-$ mpc-bridge overview          # unsaved project, no copy (D6, D7), exit 1
+$ mpc-mate overview          # unsaved project, no copy (D6, D7), exit 1
 No copy of the unsaved project: script not installed.
 
-$ mpc-bridge overview          # "readOnly": true (D14)
+$ mpc-mate overview          # "readOnly": true (D14)
 READ-ONLY MODE: unsaved changes are not visible and no clips can be written.
 Source: MPC · Berlin-35 · saved 11:21 (3 h ago) · drive 1
 
-$ mpc-bridge ping
+$ mpc-mate ping
 The script on the MPC answers, script version 2.
 ```
 
@@ -190,7 +190,7 @@ _Input for the design, not binding._
 
 - [ ] First choice: command file in `/tmp`, read with `loadfile` in text mode and an empty
       environment, so that it can hold data but call nothing; each command has an id, so that it runs once
-- [ ] Only if the load test fails: small helper on the MPC that opens a virtual ALSA sequencer port ("mpc-bridge"); started over SSH
+- [ ] Only if the load test fails: small helper on the MPC that opens a virtual ALSA sequencer port ("mpc-mate"); started over SSH
       (aarch64, statically built, or via `package.loadlib` from the script)
 - [ ] With the helper: protocol SysEx with command + data, reply via `SendMIDISysex` (`SetHandleSysex(true)`)
 - [ ] Define `OnUnload` as well as `OnLoad`: without it the journal shows an error when the app ends
@@ -206,7 +206,7 @@ _Input for the design, not binding._
 - D6: while the MPC plays or records, with a dialog open and without the script, the open project gives no content, the
   message names the reason and the switch, and the exit code is 1; other projects are read as before.
 - D7: a project that was never saved is read and named `unsaved project`; without a copy the message of "What the user sees" and exit 1; in the read-only mode the message of 003/D3.
-- D8: the copy is written to `/nvme/mpc-bridge/`, nothing to `/tmp` but the command; after a question, and after one interrupted with Ctrl-C and then repeated, no copy is left on the MPC; a leftover of an earlier run is gone after the next question; a drum kit
+- D8: the copy is written to `/nvme/mpc-mate/`, nothing to `/tmp` but the command; after a question, and after one interrupted with Ctrl-C and then repeated, no copy is left on the MPC; a leftover of an earlier run is gone after the next question; a drum kit
   in an unsaved project shows its sample lengths.
 - D9: after discarding changes by loading the project again, the discarded state is not shown, also while playing.
 - D10: a command that was given up does not run later.
@@ -215,7 +215,7 @@ _Input for the design, not binding._
 - D13: the instructions of the MCP server hold what D13 says.
 - D14: with `readOnly` the open project is read from the file, every result starts with the notice, switching back needs
   no restart, and `list` and other projects are as without it.
-- `mpc-bridge ping` reaches the script and gets its version.
+- `mpc-mate ping` reaches the script and gets its version.
 - `npm test`, `npm run typecheck` and `npm run format:check` pass.
 
 ## Outcome
@@ -228,8 +228,8 @@ build, tests 1 to 6) and on 2026-12-20 (after the rework of D6, D8 and D14, test
   user heard no dropout (test 3); without the script the answer is the reason `script not installed` in 0.5 s (test 6);
   the read-only mode reads the saved file with the notice first, other projects are the same in both modes, and
   switching back needs no restart (test 7).
-- **The copy on the SSD** (`/nvme/mpc-bridge`) works: a question for a project that was never saved took 3.3 s from
-  call to output, and `/nvme/mpc-bridge` and `/tmp/mpc-bridge` were empty afterwards. How long `Save` alone takes there,
+- **The copy on the SSD** (`/nvme/mpc-mate`) works: a question for a project that was never saved took 3.3 s from
+  call to output, and `/nvme/mpc-mate` and `/tmp/mpc-mate` were empty afterwards. How long `Save` alone takes there,
   and how the samples weigh on large projects, is not measured: [031](../031-load-test/requirements.md),
   [033](../033-copy-without-samples/requirements.md).
 - **Tried by the user, not checked in the journal:** a second question within the age of D5 (test 2, 2026-12-13). The

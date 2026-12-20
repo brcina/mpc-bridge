@@ -8,7 +8,7 @@ import type { WavInfo } from "./wav.ts";
 /** Of the protocol between the script and this tool. */
 export const PROTOCOL = 3;
 /** First line of every script below, so that it can be told apart from the other calls. */
-export const CHANNEL_MARK = "# mpc-bridge channel";
+export const CHANNEL_MARK = "# mpc-mate channel";
 
 export interface ChannelRoots {
   script: string;
@@ -23,11 +23,11 @@ export interface ChannelRoots {
   saveSeconds: number;
 }
 export const CHANNEL_ROOTS: ChannelRoots = {
-  script: "/nvme/MPC Documents/Devices/mpc-bridge/mpcbridge.lua",
+  script: "/nvme/MPC Documents/Devices/mpc-mate/mpcmate.lua",
   currentProject: "/data/Settings/MPC/CurrentProject",
-  work: "/tmp/mpc-bridge",
-  copy: "/nvme/mpc-bridge",
-  lock: "/tmp/mpc-bridge.lock",
+  work: "/tmp/mpc-mate",
+  copy: "/nvme/mpc-mate",
+  lock: "/tmp/mpc-mate.lock",
   takeSeconds: 10,
   saveSeconds: 60,
 };
@@ -80,7 +80,7 @@ main() {
 
   # the last journal line of the script about this command ($1: taken or answer)
   said() {
-    journalctl -u acvs --no-pager -o cat --since "@$since" | grep -F "[mpc-bridge] $1 ${id}" | tail -n 1
+    journalctl -u acvs --no-pager -o cat --since "@$since" | grep -F "[mpc-mate] $1 ${id}" | tail -n 1
   }
   end=$(($(date +%s) + ${roots.takeSeconds}))
   until [ -n "$(said taken)" ] || [ -n "$(said answer)" ]; do

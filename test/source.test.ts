@@ -129,12 +129,12 @@ test("003/D1: only discovery and cat run on the MPC", async () => {
 });
 
 test("003/D9: a local file makes no SSH call and needs no config", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "mpc-bridge-file-"));
+  const dir = mkdtempSync(join(tmpdir(), "mpc-mate-file-"));
   const file = join(dir, "Local.xpj");
   writeFileSync(file, xpj);
   utimesSync(file, now, new Date(2026, 10, 28, 11, 21));
   const { mpc, deps } = setup("", [], { XDG_CONFIG_HOME: dir }, null);
-  writeFileSync(join(dir, "mpc-bridge"), "not a folder");
+  writeFileSync(join(dir, "mpc-mate"), "not a folder");
   const s = await resolveSource(file, deps, "song");
   assert.equal(s.line, `Source: file · ${file} · modified 2026-11-28 11:21 (2 days ago)`);
   assert.equal(s.name, "Local");
@@ -231,7 +231,7 @@ test("017/D4: the source says where the sample files are: on the MPC next to the
 });
 
 test("017/D4: a local file's samples are looked up next to it", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "mpc-bridge-file-"));
+  const dir = mkdtempSync(join(tmpdir(), "mpc-mate-file-"));
   const file = join(dir, "Local.xpj");
   writeFileSync(file, xpj);
   const { deps } = setup("", []);
@@ -244,7 +244,7 @@ test("007/D3: in the default mode another project is read from its file, with no
   const s = await resolveSource("berlin-34", deps, "song");
   assert.equal(s.line, "Source: MPC · Berlin-34 · saved 2026-11-27 09:00 (3 days ago) · drive 1");
   assert.equal(
-    mpc.calls.some((c) => c.input?.startsWith("# mpc-bridge channel")),
+    mpc.calls.some((c) => c.input?.startsWith("# mpc-mate channel")),
     false,
   );
   // the open project in the same mode gives no content without the script

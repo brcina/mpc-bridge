@@ -17,6 +17,6 @@ node_modules/
 # Tool-specific agent entry points stay out of the repo; shared instructions live in AGENTS.md
 CLAUDE.md
 
-# Signed Lua scripts built by `mpc-bridge script build`
+# Signed Lua scripts built by `mpc-mate script build`
 build/
 __pycache__/

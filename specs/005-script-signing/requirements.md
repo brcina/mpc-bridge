@@ -41,14 +41,14 @@ Akai documents none of this; sources are the community notes in `../refs/mpc-con
 
 **Device check, done 2026-12-11** (a, b and c):
 
-- (b) A folder `Devices/mpc-bridge-check/` with `check.lua`/`check.ini` and a deliberately wrong checksum: after
+- (b) A folder `Devices/mpc-mate-check/` with `check.lua`/`check.ini` and a deliberately wrong checksum: after
   `systemctl restart acvs`, the journal shows no trace of the script (no print line, no error). Confirmed silent.
 - (c) The folder removed, `systemctl restart acvs` again: the app comes back active, only the usual boot noise
   (Sentry, an unreachable IPv6 address, a USB gadget setup message), nothing tied to the change.
 - (a) **Passed 2026-12-11.** The minimal script [`tools/hello/hello.lua`](tools/hello/hello.lua) with its template
-  `hello.ini.in`, built with `mpc-bridge script build` ([025](../025-script-build/requirements.md)) and copied to
-  `/nvme/MPC Documents/Devices/mpc-bridge/`: after `systemctl restart acvs` the journal shows
-  `[mpc-bridge] hello world, script version 1` three seconds later. The checksum of that build was
+  `hello.ini.in`, built with `mpc-mate script build` ([025](../025-script-build/requirements.md)) and copied to
+  `/nvme/MPC Documents/Devices/mpc-mate/`: after `systemctl restart acvs` the journal shows
+  `[mpc-mate] hello world, script version 1` three seconds later. The checksum of that build was
   `55b57a13fd1c87df5ff263e5e8cb38e35f4caa6d88f9dade25a0e3c4c77a244d`. The file on the device equalled the build
   (SHA-256 compared). An earlier, minified build of the same script loaded as well (19:59).
 - (c) repeated for the valid script **(passed 2026-12-11)**: folder deleted, `systemctl restart acvs`, the app is

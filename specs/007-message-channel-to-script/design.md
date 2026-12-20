@@ -6,7 +6,7 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-12
 
 | File                               | Responsibility                                                                           |
 | ---------------------------------- | ---------------------------------------------------------------------------------------- |
-| `script/mpcbridge.lua`, `.ini.in`  | The script in the MPC app, and the template of its signed `.ini` (D2, D11, see below)    |
+| `script/mpcmate.lua`, `.ini.in`  | The script in the MPC app, and the template of its signed `.ini` (D2, D11, see below)    |
 | `src/channel.ts` (new)             | Runs on the laptop: holds the shell script it sends to the MPC, and reads the answer     |
 | `src/copy.ts`                      | Also the local copy taken by the script, with what it belongs to and when it was taken   |
 | `src/source.ts`                    | Decides which state is read (D3, D5, D6, D7, D9) and words the source line               |
@@ -17,10 +17,10 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-12
 
 ## Two programs on the MPC
 
-|        | Lua script (`script/mpcbridge.lua`)                                                    | Shell script (text in `src/channel.ts`)                           |
+|        | Lua script (`script/mpcmate.lua`)                                                    | Shell script (text in `src/channel.ts`)                           |
 | ------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | Runs   | inside the MPC app, all the time                                                       | in the Linux below it, once per call over SSH                     |
-| Does   | looks once a second for a command, answers `ping`, calls `Save` to `/nvme/mpc-bridge/` | writes the command file, sends the copy to the laptop, deletes it |
+| Does   | looks once a second for a command, answers `ping`, calls `Save` to `/nvme/mpc-mate/` | writes the command file, sends the copy to the laptop, deletes it |
 | Cannot | write or delete files                                                                  | make the app save                                                 |
 
 Neither can do the job alone. The shell script is used the same way as for discovery and deploy today. The `.ini` next
@@ -31,17 +31,17 @@ because the loader makes a global table of it.
 
 ### Script
 
-Looks once a second for `/tmp/mpc-bridge/command.lua`, read as in the trial script (text only, empty environment):
-`return { id = "…", cmd = "ping" | "save", protocol = 2 }`. `save` takes no name: the copy is always `/nvme/mpc-bridge/copy.xpj` (D8). A command that lies there at the start does not run.
+Looks once a second for `/tmp/mpc-mate/command.lua`, read as in the trial script (text only, empty environment):
+`return { id = "…", cmd = "ping" | "save", protocol = 2 }`. `save` takes no name: the copy is always `/nvme/mpc-mate/copy.xpj` (D8). A command that lies there at the start does not run.
 
 Lines in the journal:
 
 ```text
-[mpc-bridge] script 1 ready
-[mpc-bridge] taken <id>
-[mpc-bridge] answer <id> pong 1
-[mpc-bridge] answer <id> saved
-[mpc-bridge] answer <id> refused playing|recording|dialog|outdated|failed
+[mpc-mate] script 1 ready
+[mpc-mate] taken <id>
+[mpc-mate] answer <id> pong 1
+[mpc-mate] answer <id> saved
+[mpc-mate] answer <id> refused playing|recording|dialog|outdated|failed
 ```
 
 Anything that cannot be read before saving counts as `dialog`, so nothing is saved in doubt. `outdated` is answered when
@@ -52,9 +52,9 @@ too.
 
 One shell script on the MPC does everything, so that the lock, the deleting and the checks cannot come apart (D8, D12):
 
-1. No `Devices/mpc-bridge/mpcbridge.lua`: answer `notinstalled` at once (D6, no waiting).
-2. `flock` on `/tmp/mpc-bridge.lock`, outside the folder that is emptied. Held until the script ends.
-3. A `trap` on exit removes `/tmp/mpc-bridge` (command) and `/nvme/mpc-bridge` (copy), also after a lost connection (D8, D10).
+1. No `Devices/mpc-mate/mpcmate.lua`: answer `notinstalled` at once (D6, no waiting).
+2. `flock` on `/tmp/mpc-mate.lock`, outside the folder that is emptied. Held until the script ends.
+3. A `trap` on exit removes `/tmp/mpc-mate` (command) and `/nvme/mpc-mate` (copy), also after a lost connection (D8, D10).
 4. Empty both folders (leftovers of an earlier run, D8), note the time of `CurrentProject`, write the command next to it and rename it.
 5. Wait 10 s for `taken`, then 60 s for `answer` (D10).
 6. After `saved`: `CurrentProject` changed meanwhile → `switched`, treated as `saving failed` (D9).

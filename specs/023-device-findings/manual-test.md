@@ -5,7 +5,7 @@ saw and write a few words under "What happened" when something differs.
 
 ## Before you start
 
-1. The branch `spec/023-device-findings` is checked out in `mpc-bridge` (it is, from the build).
+1. The branch `spec/023-device-findings` is checked out in `mpc-mate` (it is, from the build).
 2. Restart the assistant app in `musik-os`, so it loads the new code.
 3. On the MPC, open `Berlin-34-t6`. Pad Perform is still on Hungarian Gypsy or Chromatic; leave it.
 

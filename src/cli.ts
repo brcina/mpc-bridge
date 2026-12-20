@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * mpc-bridge CLI. `mpc-bridge --help` lists the commands, `mpc-bridge <command> --help` their options.
+ * mpc-mate CLI. `mpc-mate --help` lists the commands, `mpc-mate <command> --help` their options.
  */
 import { readFileSync } from "node:fs";
 import { Command, CommanderError, InvalidArgumentError, Option } from "commander";
@@ -147,7 +147,7 @@ const RESTART_NOTE = "Restarting closes the open project, so save first:";
 
 /** The command tree; a new one per run, since commander keeps parse state. */
 function buildProgram(deps: Deps, io: Io): Command {
-  const program = new Command("mpc-bridge")
+  const program = new Command("mpc-mate")
     .description("Reads Akai MPC projects (.xpj) over SSH or from a file and describes their song content as text.")
     .addHelpText("after", SOURCE_HELP)
     .configureOutput({ writeOut: io.stdout, writeErr: io.stderr })
@@ -247,7 +247,7 @@ function buildProgram(deps: Deps, io: Io): Command {
 
   program
     .command("ping")
-    .description("ask the script of mpc-bridge on the MPC whether it answers")
+    .description("ask the script of mpc-mate on the MPC whether it answers")
     .action(async () => {
       const answer = await ping(deps.run, loadConfig(deps.env));
       if (answer.kind === "failed") throw new ScriptError(`No answer from the MPC: ${answer.reason}.`);
@@ -284,7 +284,7 @@ function buildProgram(deps: Deps, io: Io): Command {
       await deployScript(deps.run, config, built);
       if (!o.restart) {
         io.stdout(
-          `Copied ${built.name} to the MPC. It runs after the next start of the MPC app.\n${RESTART_NOTE} mpc-bridge script deploy ${/^[\w./-]+$/.test(file) ? file : shellQuote(file)} --restart\n`,
+          `Copied ${built.name} to the MPC. It runs after the next start of the MPC app.\n${RESTART_NOTE} mpc-mate script deploy ${/^[\w./-]+$/.test(file) ? file : shellQuote(file)} --restart\n`,
         );
         return;
       }
@@ -293,14 +293,14 @@ function buildProgram(deps: Deps, io: Io): Command {
     });
   script
     .command("remove")
-    .description("take the script of mpc-bridge off the MPC")
+    .description("take the script of mpc-mate off the MPC")
     .option("--restart", "restart the MPC app so that the script stops; closes the open project")
     .action(async (o: { restart?: boolean }) => {
       const config = loadConfig(deps.env);
       const name = await removeScript(deps.run, config);
       const removed =
         name === undefined
-          ? "There is no script of mpc-bridge on the MPC."
+          ? "There is no script of mpc-mate on the MPC."
           : `Removed ${name || "the script folder"} from the MPC.`;
       if (name === undefined && !o.restart) {
         io.stdout(`${removed}\n`);

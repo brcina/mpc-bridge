@@ -6,13 +6,13 @@
 ## Goal
 
 After a firmware update our scripts can be signed again without hand work. Today the salt is read with
-[`find_salt.py`](../005-script-signing/tools/find_salt.py) from 005 and put into `~/.config/mpc-bridge/salt` by hand.
+[`find_salt.py`](../005-script-signing/tools/find_salt.py) from 005 and put into `~/.config/mpc-mate/salt` by hand.
 Split off from [026](../026-script-deploy/requirements.md) on 2026-12-12 (user), so that copying and removing a script can
 be built first. Needed at the latest when a firmware changes the salt.
 
 ## Open questions
 
-- A command of its own (`mpc-bridge script salt`), or does `build` read the salt when it is missing?
+- A command of its own (`mpc-mate script salt`), or does `build` read the salt when it is missing?
 - Where the salt is cached and how `build` finds it: today one file, below one per build key.
 - How does the user notice that the salt no longer fits? The MPC skips the script without a message.
 
@@ -29,7 +29,7 @@ _Carried over from the draft of 026 (D2 there, settled with the user on 2026-12-
   of `/proc/<pid-of-MPC>/mem`, and accept the one 36-char ASCII window that reproduces the `checksum=` of every
   reference pair. The device step is strictly read-only: no file is written on the device and data is streamed out
   hex-encoded; the 134 MB binary is never copied off, only the small reference scripts and the ~14 MB of memory regions.
-  The salt is cached in the user's config folder (`~/.config/mpc-bridge/`, mode 0600) under the build key; a cached salt
+  The salt is cached in the user's config folder (`~/.config/mpc-mate/`, mode 0600) under the build key; a cached salt
   that no longer reproduces the Akai checksum is read anew. No matching window: error
   `salt not found for this MPC build`, nothing cached. The salt is never in the repo, a commit, the output or an error
   message (ADR 0005). — _because_ the salt is no longer at a static offset on 3.10.1.x (proven in 005, Q6), the running

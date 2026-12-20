@@ -6,4 +6,4 @@ local VERSION = "1"
 function hello.OnLoad()
 end
 
-print("[mpc-bridge] hello world, script version " .. VERSION)
+print("[mpc-mate] hello world, script version " .. VERSION)

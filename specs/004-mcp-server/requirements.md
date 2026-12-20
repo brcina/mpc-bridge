@@ -27,7 +27,7 @@ _Grill phase 2026-11-29, complete. Spec check before the build 2026-11-29: align
 - **D5** Offline, no open project (new and unsaved), unknown host key and every other failure to get the project:
   the tool result is only the message, flagged as an error, as in the CLI (003/D10: no offline mode). Messages name
   no CLI commands.
-- **D6** Started as `mpc-bridge mcp` in the same package; first runtime dependency is the official MCP TypeScript SDK
+- **D6** Started as `mpc-mate mcp` in the same package; first runtime dependency is the official MCP TypeScript SDK
   (package: see design).
 - **D7** Ideas come back as plain conversational text the user understands; no special notation, no MIDI export.
   Practice will show whether a shared notation helps (→ 014).
@@ -37,7 +37,7 @@ _Grill phase 2026-11-29, complete. Spec check before the build 2026-11-29: align
 - **D10** Clips are identified by content, not by name (012/D6); naming by content is 013.
 - **D11** These requirements fix the **content** of the tool results, not their layout. The layout is designed for the
   assistant; humans only need to follow it when debugging. CLI and MCP produce the **same text** for the same data,
-  so `mpc-bridge overview` shows exactly what the assistant sees.
+  so `mpc-mate overview` shows exactly what the assistant sees.
 - **D12** Only the project open on the MPC; no project parameter, no project list.
 - **D13** Three tools (D14 for defaults):
   - `get_overview()`: the song, always small, no notes.
@@ -104,7 +104,7 @@ Measured with the old `tracks` output (before 012); full output per sequence: 4 
 
 ## Acceptance criteria
 
-- [x] `claude mcp add mpc-bridge -- mpc-bridge mcp` sets it up; the README describes this.
+- [x] `claude mcp add mpc-mate -- mpc-mate mcp` sets it up; the README describes this.
 - [ ] ~~Claude Desktop connects with the setup from the README (absolute node path), D2.~~ postponed, "Follow-ups" in
       `ROADMAP.md`
 - [x] Asked "what is in the song right now?", the assistant calls `get_overview` and answers from it.
@@ -117,7 +117,7 @@ Measured with the old `tracks` output (before 012); full output per sequence: 4 
       the behaviour matches 003/D2.
 - [ ] ~~A conversation with several tool calls does not make the MPC's touchscreen lag (003/D18).~~ not settled by one
       test, "Under observation" in `ROADMAP.md`
-- [x] `mpc-bridge overview` prints the same text as `get_overview`.
+- [x] `mpc-mate overview` prints the same text as `get_overview`.
 
 ## Outcome
 

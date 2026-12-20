@@ -191,7 +191,7 @@ their WAVs)
   percussion one-shots. The octave of a sample is not known (`rootNote` is the default 60) and is not shown. Metadata
   is looked up by sample name in the program's `samples[]`, then in the project's `data.samples`. — _because_ tonal
   one-shots (808, stabs, chops) need the key most, and the assistant judges from the name better than a fixed rule.
-- **D8** No override of a sample's key in `mpc-bridge`. A lasting correction is made on the device in Sample Edit, in
+- **D8** No override of a sample's key in `mpc-mate`. A lasting correction is made on the device in Sample Edit, in
   the sample name or in [018 Song notes](../018-song-notes/). — _because_ the MPC can change it itself.
 - **D9** What 017 does not resolve is shown as unknown, not left out: a chop slice (`length unknown (slice 3)`), a
   trigger mode or `sliceIndex` value not seen before (`trigger mode 5 unknown`). Each is a follow-up in `ROADMAP.md`.

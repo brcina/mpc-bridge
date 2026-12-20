@@ -67,7 +67,7 @@ Search folders: `/media/*/Projects`, `/nvme/MPC Documents`, `extraProjectDirs`. 
 
 ## Local copy
 
-- Path `$XDG_CACHE_HOME/mpc-bridge/<drive>/<NAME>.xpj` (default `~/.cache/mpc-bridge/`), so the same name on two
+- Path `$XDG_CACHE_HOME/mpc-mate/<drive>/<NAME>.xpj` (default `~/.cache/mpc-mate/`), so the same name on two
   drives does not collide (D15). `<drive>` is the volume label, made filesystem-safe; for a drive without a label it
   is `drive-<8 hex>` from the SHA-256 of the mount folder name. It must not depend on the position (`drive N`
   changes when a drive is unplugged) and must not show the mount path (D17: `fetch` prints this path). The output

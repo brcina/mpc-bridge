@@ -2,10 +2,10 @@
 # Watches the sound and the processor time of the MPC app for a while. Reads only.
 #   ./measure.sh root@<MPC-IP> <seconds> <label>
 # Every second: the state of the sound card streams. At the start and the end: processor time of every thread.
-# The raw output goes to ~/.cache/mpc-bridge/research/007/<label>.txt.
+# The raw output goes to ~/.cache/mpc-mate/research/007/<label>.txt.
 set -euo pipefail
 [ $# -eq 3 ] || { sed -n '2,5p' "$0"; exit 2; }
-out=~/.cache/mpc-bridge/research/007/$3.txt
+out=~/.cache/mpc-mate/research/007/$3.txt
 [ ! -e "$out" ] || { echo "$out exists, take another label"; exit 2; }
 mkdir -p "$(dirname "$out")"
 

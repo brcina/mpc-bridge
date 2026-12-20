@@ -243,7 +243,7 @@ test("004/D6: stdio smoke test: initialize and tools/list, only protocol on stdo
     .map((l) => JSON.parse(l) as { jsonrpc: string; id?: number; result?: any; error?: unknown });
   assert.ok(messages.every((m) => m.jsonrpc === "2.0"));
   const init = messages.find((m) => m.id === 1)!.result;
-  assert.equal(init.serverInfo.name, "mpc-bridge");
+  assert.equal(init.serverInfo.name, "mpc-mate");
   assert.match(init.instructions, /Call get_overview first/);
   const tools = messages.find((m) => m.id === 2)!.result.tools as {
     name: string;
@@ -273,7 +273,7 @@ test("016/D9, D10: the tools take pads and material bars, with the descriptions 
   const bad = await h.get_sequence({ pads: ["A01"] });
   assert.equal(bad.isError, true);
   assert.match(text(bad), /^pads needs the drum kit in tracks\.$/);
-  assert.doesNotMatch(text(bad), /mpc-bridge|--/);
+  assert.doesNotMatch(text(bad), /mpc-mate|--/);
   const bars = await h.get_material({ scene: 1, bars: "1" });
   assert.match(text(bars), /· bar 1 ·/);
   // a call with tracks and pads gives the view's text behind the source line
