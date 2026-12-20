@@ -60,7 +60,7 @@ Output 1` and the `f_midi` names did not match (Live III, no other model tried).
 
 ## Requirements
 
-_Proposal, not approved yet._
+_Approved 2026-12-20 (in words), after the requirements review._
 
 **Decisions**
 
