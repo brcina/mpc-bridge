@@ -1,10 +1,10 @@
-/** What is in front of the user on the MPC right now, in words (009). */
+/** What is in front of the user on the MPC right now, in words. */
 import { sendState, CHANNEL_ROOTS, type ChannelRoots, type LiveAnswer, type LiveState } from "./channel.ts";
 import { loadConfig, type Config } from "./config.ts";
 import { FetchFailure } from "./errors.ts";
 import type { Deps } from "./source.ts";
 
-/** The most a reading may add to the overview; after that the overview comes without it (D6). */
+/** The most a reading may add to the overview; after that the overview comes without it. */
 export const LIVE_BUDGET_MS = 3000;
 
 /** The state for `get_live_state` and `mpc-mate state`; the answer is all the user asked for, so it waits its time. */
@@ -86,7 +86,12 @@ export function liveText(s: LiveState): string {
   const master = s.trackType !== undefined && MASTER_TYPES.has(s.trackType);
   const unread = [
     !s.slot && !master && "selected clip",
-    s.trackName === undefined && "selected track",
+    s.slot && s.slot.row > 0 && s.hasClip === undefined && "whether the slot holds a clip",
+    s.hasClip && s.clipName === undefined && "name of the clip",
+    s.trackName === undefined ? "selected track" : s.track === undefined && "number of the selected track",
+    s.trackName !== undefined && s.trackType === undefined && "type of the track",
+    // only a plugin track has a preset to read
+    s.trackType === "Plugin" && s.preset === undefined && "preset",
     s.mode === undefined && "screen",
     s.popup === undefined && "dialog",
     s.playing === undefined && "playback",

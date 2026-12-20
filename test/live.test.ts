@@ -1,12 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
 import { CHANNEL_MARK, parseState } from "../src/channel.ts";
 import { runCli } from "../src/cli.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { loadCurrentProject } from "../src/current.ts";
-import { liveForOverview, liveText } from "../src/live.ts";
+import { LIVE_BUDGET_MS, liveForOverview, liveText } from "../src/live.ts";
 import { INSTRUCTIONS, TOOL_TEXTS, toolHandlers } from "../src/mcp.ts";
 import type { Deps } from "../src/source.ts";
+import { spawnSsh } from "../src/ssh.ts";
 import {
   copyStream,
   fail,
@@ -65,6 +69,12 @@ test("009/D2: a master track has no slot, and a track that is not the one of the
 test("009/D3: what could not be read is named, never guessed", () => {
   const s = says({ clip: "?", mode: "?", playing: "?", record: "?", started: "?" });
   assert.match(s, /: track "Lead 2" .*\. Unknown: selected clip, screen, playback, recording, started clips\.$/);
+  assert.match(says({ hasclip: "?", clipname: "?" }), /: slot in scene 3 .* Unknown: whether the slot holds a clip\.$/);
+  assert.match(says({ clipname: "?" }), / Unknown: name of the clip\.$/);
+  assert.match(says({ track: "?" }), / Unknown: number of the selected track\.$/);
+  assert.match(says({ preset: "?" }), / Unknown: preset\.$/);
+  assert.match(says({ tracktype: "?" }), / Unknown: type of the track\.$/);
+  assert.doesNotMatch(says({ tracktype: "Drum", preset: "?" }), /Unknown/);
   assert.match(liveText({ at: NOW }), /: nothing could be read\. Unknown: selected clip, selected track, /);
 });
 
@@ -157,6 +167,7 @@ test("009/D4: calls at the same time: the overview has its line, the others do n
   const other = setup();
   const [, late] = await Promise.all([other.tools.get_sequence({}), other.tools.get_overview()]);
   assert.ok(textOf(late).startsWith(LIVE));
+  assert.deepEqual(other.commands, ["save", "state"], "one save, its copy is used again");
 });
 
 test("009/D7: a refused overview still says what is in front of the user", async () => {
@@ -190,6 +201,21 @@ test("009/D4: without a state the overview works and names the reason", async ()
 test("009/D6: a state that takes too long is cut off", async () => {
   const t = setup({ state: "hangs" });
   assert.deepEqual(await liveForOverview(t.deps, DEFAULT_CONFIG, 20), { kind: "none", reason: "no answer in time" });
+  assert.equal(LIVE_BUDGET_MS, 3000);
+  // and the real ssh ends with it
+  const bin = mkdtempSync(join(tmpdir(), "mpc-ssh-"));
+  writeFileSync(join(bin, "ssh"), "#!/bin/sh\nexec sleep 20\n");
+  chmodSync(join(bin, "ssh"), 0o755);
+  const path = process.env.PATH;
+  process.env.PATH = `${bin}${delimiter}${path}`;
+  try {
+    const before = Date.now();
+    const r = await liveForOverview({ ...t.deps, run: spawnSsh }, DEFAULT_CONFIG, 100);
+    assert.deepEqual(r, { kind: "none", reason: "no answer in time" });
+    assert.ok(Date.now() - before < 5000);
+  } finally {
+    process.env.PATH = path;
+  }
 });
 
 test("009/D4: `state` and get_live_state say it, or why not", async () => {

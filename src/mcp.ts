@@ -40,7 +40,7 @@ export const INSTRUCTIONS = [
     "prove it.",
   // How to answer
   'The first line of every result (after a READ-ONLY MODE notice or the "In front of you" line of the overview, if there is one) says where the data comes from and how old it is. If it is old, say so and suggest saving on the MPC. "copy of" is the state in the ' +
-    'MPC\'s memory at that time, unsaved changes included. If a name in the "In front of you" line differs from the copy, the line is right: it is newer. When there is no copy, the result is only the reason: ' +
+    'MPC\'s memory at that time, unsaved changes included. If a name in the "In front of you" line differs from the copy, the line is right: it is newer. When there is no copy, the result is only the reason, with the \"In front of you\" line if the script gave one: ' +
     "pass it on and name what would help (stop playback, close the dialog or menu) instead of asking to save; never " +
     "answer from memory about the song. If a result starts with READ-ONLY MODE, tell the user at the start of the " +
     "conversation that you see only what is saved, so unsaved changes are invisible and you cannot write clips. " +

@@ -2,7 +2,7 @@
 --   return { id = "1", cmd = "ping" | "save" | "write" | "takeback" | "reload" | "state", protocol = 3, ... }
 -- `write` makes a clip with notes in an empty slot. `reload` switches "Unverified Controller Scripts" off and on, so
 -- that the app loads the files of the script again (and those of every other unsigned script).
--- `state` says what is selected and what the MPC does; any command with `state = true` gets that line as well (009).
+-- `state` says what is selected and what the MPC does; any command with `state = true` gets that line as well.
 
 local VERSION = 3 -- of the protocol between this script and the tool
 local BUILD_ID = "dev" -- `script build` puts a short hash of this source here; `ready` names it (037/D7)
@@ -229,7 +229,7 @@ local function reload_now()
   if not pcall(function() mpc.engine.SetUserSetting(RELOAD_KEY, "1") end) then log("reload failed second") end
 end
 
--- What is in front of the user (009). It only reads, so it runs also while the MPC plays, records or shows a dialog.
+-- What is in front of the user. It only reads, so it runs also while the MPC plays, records or shows a dialog.
 
 -- The tracks of the master section, by the types the scripts of Akai test them for: they have no column in the matrix.
 local MASTER_TYPES = { Output = true, Send = true, Submix = true }
@@ -250,12 +250,18 @@ local function yes_no(v)
   return v and "yes" or "no"
 end
 
+-- More slots than this are not asked for: all of it runs in one go in the thread that also draws the screen of the MPC
+-- (256 slots took about 10 ms there).
+local MAX_SLOTS = 2048
+
 -- The clips that are started, as `column,row;column,row`; they stay started after the Stop key.
 local function started()
   local m = mpc.clipMatrix
   local found = {}
-  for column = 0, mpc.tracks.SizeNormalTracks() - 1 do
-    for row = 1, m.GetRows() - 1 do
+  local columns, rows = mpc.tracks.SizeNormalTracks(), m.GetRows()
+  if columns * (rows - 1) > MAX_SLOTS then return nil end
+  for column = 0, columns - 1 do
+    for row = 1, rows - 1 do
       if m.ClipIsPlaying(column, row) then found[#found + 1] = number(column) .. "," .. number(row) end
     end
   end
@@ -295,9 +301,12 @@ local function live_state()
 end
 
 -- What the script answers to a command.
-local function answer_to(request)
+local function answer_to(request, state_said)
   if request.cmd == "ping" then return "pong " .. VERSION end
-  if request.cmd == "state" then return request.protocol == VERSION and "state" or "refused outdated" end
+  if request.cmd == "state" then
+    if request.protocol ~= VERSION then return "refused outdated" end
+    return state_said and "state" or "refused failed"
+  end
   if request.cmd == "save" then return save_copy(request) end
   if request.cmd == "write" then return write_clip(request) end
   if request.cmd == "takeback" then return take_back(request) end
@@ -316,12 +325,14 @@ function mpcmate.HandleTimer()
   if not request or request.id == last_id then return end
   last_id = request.id -- set first: a command runs once, whatever it does
   log("taken " .. request.id)
+  local state_said = false
   -- before the command runs, as that may change what is selected, and before its answer, which the tool waits for
   if request.protocol == VERSION and (request.cmd == "state" or request.state == true) then
     local line = read(live_state)
+    state_said = line ~= nil
     if line then log("state " .. request.id .. " " .. line) end
   end
-  local ok, answer = pcall(answer_to, request)
+  local ok, answer = pcall(answer_to, request, state_said)
   -- an error nobody foresaw: what was changed is not known, so a write says "not rolled back"
   if not ok then answer = request.cmd == "write" and "refused failed not-rolled-back" or "refused failed" end
   log("answer " .. request.id .. " " .. answer)
