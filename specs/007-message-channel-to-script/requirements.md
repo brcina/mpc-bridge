@@ -232,10 +232,13 @@ build, tests 1 to 6) and on 2026-12-20 (after the rework of D6, D8 and D14, test
   call to output, and `/nvme/mpc-bridge` and `/tmp/mpc-bridge` were empty afterwards. How long `Save` alone takes there,
   and how the samples weigh on large projects, is not measured: [031](../031-load-test/requirements.md),
   [033](../033-copy-without-samples/requirements.md).
-- **Only by automated tests:** two reads within the age of D5 save once (test 2), a lost connection or Ctrl-C cleans up,
-  two calls at once, an outdated script, a project loaded between discovery and save. Tests 1, 4 and 5 were not
-  repeated after the rework. Whether the user saw `unsaved project` and the sample lengths of a drum kit (test 5) was
-  not confirmed.
+- **Tried by the user, not checked in the journal:** a second question within the age of D5 (test 2, 2026-12-13). The
+  journal of the MPC does not survive a restart of the app, so the single save cannot be shown any more.
+- **Test 5 (a project that was never saved):** the source line said `unsaved project` and the notes came (2026-12-20); the
+  local copy of that run holds 16 samples, all with their lengths and none unreadable. That the overview shows the
+  lengths of a drum kit was seen only in the automated tests, not on the screen.
+- **Only by automated tests:** a lost connection or Ctrl-C cleans up, two calls at once, an outdated script, a project
+  loaded between discovery and save. Tests 1 and 4 were not repeated after the rework.
 - **Protocol 2:** the first build saved to `/tmp`, so the protocol went from 1 to 2 with the SSD copy; a script of the first build answers `script is outdated`.
 - **Deviations from the first requirements:** D6 (no fallback to an older state), D7 (read-only mode for a project that was
   never saved), D8 (SSD instead of memory) and D14 (read-only mode) changed on 2026-12-20; D9 was extended on
