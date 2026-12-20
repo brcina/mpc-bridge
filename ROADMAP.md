@@ -38,7 +38,11 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 - [x] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Done (2026-12-20, PR #21); the check
       on the device (2026-12-12) showed that a script can read a command file; first command: save a copy for the
       assistant to read (006)
-- [ ] [008 Write notes into clips](specs/008-write-notes/) · Phase: Requirements (grill, decisions D1–D8; device checks open)
+- [ ] [008 Write notes into clips](specs/008-write-notes/) · Phase: Requirements (grill and device checks done 2026-12-20, D1–D16 written; review, then the user approves)
+- [ ] [009 Live state via Lua (v3)](specs/009-live-state/) · Phase: Idea; wish of the user (2026-12-12): read from the
+      script what it can tell (selected clip and track, transport, mixer), from the project file only what it cannot
+      (notes, pad settings), so that fewer questions need a copy; finding F6 (2026-12-20): the whole selection on the device, not only clip and track.
+      Right after 008 (user, 2026-12-20)
 - [ ] [031 Load test: our changes do not disturb the MPC](specs/031-load-test/) · Phase: Idea (2026-12-12): repeated after
       changes to our script and after firmware updates; first run after 008 (user: writing notes matters more for daily use)
 - [ ] [032 Read the signing salt from the MPC with a command](specs/032-read-salt/) · Phase: Idea (split off from 026,
@@ -48,10 +52,6 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 ## Later
 
 - [ ] Write settings from the assistant (track transposition `SetTrackTransposition`, audio tuning); split off from 008 (user, 2026-12-20), not tried on the device. Needs a spec of its own
-- [ ] [009 Live state via Lua (v3)](specs/009-live-state/) · Phase: Idea; wish of the user (2026-12-12): read from the
-      script what it can tell (selected clip and track, transport, mixer), from the project file only what it cannot
-      (notes, pad settings), so that fewer questions need a copy; finding F6 (2026-12-20): the whole selection on the device, not only clip and track.
-      After 008 (user, 2026-12-20)
 - [ ] [029 Read notes from the running app, without the project file](specs/029-read-notes-from-app/) · Phase: Idea,
       set aside by the user (2026-12-12): possible with the community addin MPC Clip Bridge; probably not needed,
       006 found a way to save a copy. The user sees the copy of 007 as a detour for lack of a better way (2026-12-12):
