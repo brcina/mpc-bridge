@@ -136,7 +136,7 @@ end
 
 local function count(text)
   local n = 0
-  for _, line in ipairs(lines) do if line == "[mpc-mate] " .. text then n = n + 1 end end
+  for _, line in ipairs(lines) do if line == "[mpc-mate] " .. text or line:find("^%[mpc%-mate%] " .. text .. " reason=") then n = n + 1 end end
   return n
 end
 local function check(name, ok) assert(ok, name .. "\n" .. table.concat(lines, "\n")); real_print("ok  " .. name) end
@@ -162,7 +162,7 @@ start(); mpc.sequencer = nil; send("d", "save")
 check("no save when the state cannot be read", #saved == 0 and said("d") == "answer d refused dialog")
 
 start(); save_result = false; send("e", "save")
-check("a Save that fails is said", said("e") == "answer e refused failed")
+check("a Save that fails is said, with what the MPC said", said("e") == "answer e refused failed reason=Save%20returned%20false")
 
 start(); send("f", "save", 3); send("g", "later"); send("h", "save", 1)
 check("another protocol and unknown commands are refused",
@@ -283,8 +283,10 @@ check("the target is checked before the source", answered("c7", "refused occupie
 
 start(); dev.fail.CreateNoteEvent = true; write("f1")
 check("a failure in the middle goes back to the state before", answered("f1", "refused failed rolled-back") and next(dev.clips) == nil and dev.selected[1] == 4)
+check("a failure in the middle carries the error of the MPC", said("f1"):find("fails%3A%20CreateNoteEvent", 1, true) ~= nil)
 start(); dev.fail.SetClipName = true; write("f2")
 check("a name that cannot be set is said and the clip stays", answered("f2", "written slot=3,2 notes=3 events=3 selection=restored name=failed") and dev.clips["3,2"] ~= nil)
+check("a name that cannot be set carries the error of the MPC", said("f2"):find("fails%3A%20SetClipName", 1, true) ~= nil)
 start(); write("f3", { name = false })
 check("without a name the answer says so", answered("f3", "written slot=3,2 notes=3 events=3 selection=restored name=none"))
 
@@ -358,11 +360,11 @@ start(); send("r2", "reload", 2); mpcmate.HandleTimer()
 check("reload of another protocol is refused", said("r2") == "answer r2 refused outdated" and #settings == 0)
 start(); setting_fails = 1; send("r3", "reload"); mpcmate.HandleTimer()
 check("a failing first write is logged and said, and the script stays", said("r3") == "answer r3 reloading" and count("reload failed first") == 1 and #settings == 1
-  and messages()[#messages()] == "reload failed first")
+  and messages()[#messages()]:find("^reload failed first reason=") ~= nil)
 send("r3b", "ping")
 check("after a failed first write the script still answers", said("r3b") == "answer r3b pong 4")
 start(); setting_fails = 2; send("r4", "reload"); mpcmate.HandleTimer()
-check("a failing second write is logged and said", count("reload failed second") == 1 and #settings == 2 and messages()[#messages()] == "reload failed second")
+check("a failing second write is logged and said", count("reload failed second") == 1 and #settings == 2 and messages()[#messages()]:find("^reload failed second reason=") ~= nil)
 start(); send("r6", "reload"); mpcmate.HandleTimer()
 check("nothing of mpc is touched after the second write", #settings == 2 and late == 0)
 start(); send("r5", "ping")

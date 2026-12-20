@@ -266,6 +266,13 @@ test("008/D17: a command without an answer, cut, or on a cable that went away is
   );
 });
 
+test("035: what the MPC said is taken from the end of an answer", () => {
+  const failed = parseCommandAnswer("refused failed rolled-back reason=fails%3A%20CreateNoteEvent");
+  assert.equal(failed.kind === "refused" && failed.detail, "fails: CreateNoteEvent");
+  const named = parseCommandAnswer("written slot=3,2 notes=3 events=3 selection=restored name=failed steps=1-4 reason=bad%20name");
+  assert.equal(named.kind === "written" && named.nameReason, "bad name");
+});
+
 test("035: the refusals of the script carry what the tool needs to say why", () => {
   assert.deepEqual(parseCommandAnswer("refused occupied free=1,3,4 ours=yes"), {
     kind: "refused",

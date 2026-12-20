@@ -45,6 +45,11 @@ local function text(v)
   return (v:gsub("[^%w%-_.~]", function(c) return string.format("%%%02X", c:byte()) end))
 end
 
+-- The reason of a failure as the MPC gave it (the error of a call), for the end of an answer: ` reason=<text>`.
+local function why(e)
+  return " reason=" .. text(tostring(e):sub(1, 160))
+end
+
 -- An id is made of letters, digits and hyphens only, so that it can be used in the journal without surprises.
 local function valid_id(id)
   return type(id) == "string" and id:match("^[%w-]+$") ~= nil
@@ -90,7 +95,7 @@ local function save_copy(request)
   if reason then return "refused " .. reason end
   local ok, result = pcall(function() return mpc.project.Save(COPY) end)
   if ok and result == true then return "saved" end
-  return "refused failed"
+  return "refused failed" .. why(ok and ("Save returned " .. tostring(result)) or result)
 end
 
 -- Writing a clip. Every call to the API goes through pcall: a script that fails must not take the app down.
@@ -236,17 +241,19 @@ local function write_clip(r)
   if not ok then
     local undone = roll_back(r, before)
     select_again(old_column, old_row)
-    return "refused failed " .. (undone and "rolled-back" or "not-rolled-back")
+    return "refused failed " .. (undone and "rolled-back" or "not-rolled-back") .. why(events)
   end
   if not whole(events) then events = -1 end
-  local named = "none"
+  local named, named_why = "none", ""
   if r.name then
-    named = pcall(function() mpc.clipMatrix.SetClipName(r.column, r.row, r.name) end) and "set" or "failed"
+    local named_ok, named_error = pcall(function() mpc.clipMatrix.SetClipName(r.column, r.row, r.name) end)
+    named = named_ok and "set" or "failed"
+    if not named_ok then named_why = why(named_error) end
   end
   record = { column = r.column, row = r.row, before = before, after = steps(), events = events }
   local back = select_again(old_column, old_row) and "restored" or "moved"
-  return string.format("written slot=%d,%d notes=%d events=%d selection=%s name=%s steps=%d-%s%s",
-    r.column, r.row, #r.notes, events, back, named, before, tostring(record.after), r.from and " length=unknown" or "")
+  return string.format("written slot=%d,%d notes=%d events=%d selection=%s name=%s steps=%d-%s%s%s",
+    r.column, r.row, #r.notes, events, back, named, before, tostring(record.after), r.from and " length=unknown" or "", named_why)
 end
 
 -- Takes the last write back, if the history shows that nothing else happened since.
@@ -260,16 +267,17 @@ local function take_back(r)
   local m = mpc.clipMatrix
   if has_clip(record.column, record.row) ~= true then return "refused history-changed" end
   local old_column, old_row = selection()
-  if not pcall(function() m.SelectClip(record.column, record.row) end) then return "refused failed" end
+  local selected, select_error = pcall(function() m.SelectClip(record.column, record.row) end)
+  if not selected then return "refused failed" .. why(select_error) end
   local size = read(function() return m.selectedClip.events.GetSize() end)
   if size ~= record.events then
     select_again(old_column, old_row)
     return "refused history-changed"
   end
   local slot = record.column .. "," .. record.row
-  pcall(function() mpc.commandManager.UndoToIndex(record.before) end)
+  local undone, undo_error = pcall(function() mpc.commandManager.UndoToIndex(record.before) end)
   select_again(old_column, old_row)
-  if has_clip(record.column, record.row) ~= false then return "refused failed" end
+  if has_clip(record.column, record.row) ~= false then return "refused failed" .. (undone and " reason=still-there" or why(undo_error)) end
   record = nil
   return "taken-back slot=" .. slot
 end
@@ -277,14 +285,16 @@ end
 -- Switches the setting off and on: the app unloads this script and loads the files again. Called after the answer is
 -- logged; nothing of `mpc` is used after the second write. A failure is logged, a script that is still here can say so.
 local function reload_now()
-  if not pcall(function() mpc.engine.SetUserSetting(RELOAD_KEY, "0") end) then
-    log("reload failed first")
-    send("reload failed first")
+  local off, off_error = pcall(function() mpc.engine.SetUserSetting(RELOAD_KEY, "0") end)
+  if not off then
+    log("reload failed first" .. why(off_error))
+    send("reload failed first" .. why(off_error))
     return
   end
-  if not pcall(function() mpc.engine.SetUserSetting(RELOAD_KEY, "1") end) then
-    log("reload failed second")
-    send("reload failed second")
+  local on, on_error = pcall(function() mpc.engine.SetUserSetting(RELOAD_KEY, "1") end)
+  if not on then
+    log("reload failed second" .. why(on_error))
+    send("reload failed second" .. why(on_error))
   end
 end
 

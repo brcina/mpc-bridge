@@ -12,8 +12,8 @@ export type WriteRefusal =
   | { code: "state"; reason: NoCopy }
   /** The command was taken but not answered in time: it may have run. */
   | { code: "late"; takeBack?: boolean }
-  | { code: "failed"; rolledBack: boolean }
-  | { code: "takeBack"; why: "nothing" | "history" | "failed" };
+  | { code: "failed"; rolledBack: boolean; detail?: string }
+  | { code: "takeBack"; why: "nothing" | "history" | "failed"; detail?: string };
 
 export type FetchError =
   | { kind: "refused"; refusal: WriteRefusal }

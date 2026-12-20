@@ -263,6 +263,12 @@ test("035/D4: a write is one request with the notes: no copy, no SSH call", asyn
   assert.equal(t.commands()[0]!.timeoutMs, 2000);
 });
 
+test("035: the name that the MPC refuses is said with the reason of the MPC", async () => {
+  const t = mpc({ answers: ["written slot=3,3 notes=2 events=2 selection=restored name=failed steps=1-4 reason=bad%20name"] });
+  const text = await writeClip(t.deps, input({ name: "X" }));
+  assert.match(text, /the MPC says: bad name/);
+});
+
 test("008/D14: the script's remarks are said: moved selection, a name that failed", async () => {
   const t = mpc({ answers: ["written slot=3,3 notes=2 events=2 selection=moved name=failed steps=1-4"] });
   const text = await writeClip(t.deps, input({ name: "X" }));

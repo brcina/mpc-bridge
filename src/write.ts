@@ -140,7 +140,10 @@ function conclude(plan: Plan, answer: CommandAnswer): string {
         ? "Selection put back."
         : "The selection could not be put back: it stands on the new clip.",
     );
-    if (answer.name === "failed") lines.push("The name could not be set; the clip has the name the MPC gave it.");
+    if (answer.name === "failed")
+      lines.push(
+        `The name could not be set${answer.nameReason ? ` (the MPC says: ${answer.nameReason})` : ""}; the clip has the name the MPC gave it.`,
+      );
     if (answer.lengthUnknown)
       lines.push("Its length is unknown to the tool: notes after the end of the copied clip are not heard.");
     return lines.join(" ");
@@ -187,7 +190,11 @@ function conclude(plan: Plan, answer: CommandAnswer): string {
       case "too-large":
         throw refuse({ code: "invalid", problem: "the answer of the script would be too large" });
       case "failed":
-        throw refuse({ code: "failed", rolledBack: answer.rolledBack === true });
+        throw refuse({
+          code: "failed",
+          rolledBack: answer.rolledBack === true,
+          ...(answer.detail !== undefined && { detail: answer.detail }),
+        });
     }
   }
   // anything else is a script that speaks another language
@@ -224,7 +231,8 @@ export async function takeBackClip(deps: Deps): Promise<string> {
     if (answer.reason === "outdated") throw refuse({ code: "state", reason: "script is outdated" });
     if (answer.reason === "nothing-to-take-back") throw refuse({ code: "takeBack", why: "nothing" });
     if (answer.reason === "history-changed") throw refuse({ code: "takeBack", why: "history" });
-    if (answer.reason === "failed") throw refuse({ code: "takeBack", why: "failed" });
+    if (answer.reason === "failed")
+      throw refuse({ code: "takeBack", why: "failed", ...(answer.detail !== undefined && { detail: answer.detail }) });
   }
   throw refuse({ code: "state", reason: "script is outdated" });
 }

@@ -304,6 +304,8 @@ export type CommandAnswer =
       events: number;
       selection: "restored" | "moved";
       name: "set" | "failed" | "none";
+      /** What the MPC said when the name was refused. */
+      nameReason?: string;
       stepsBefore: number;
       stepsAfter: number;
       /** A copy: the tool does not know how long the clip is. */
@@ -320,6 +322,8 @@ export type CommandAnswer =
       reason: string;
       ours: boolean;
       rolledBack?: boolean;
+      /** What the MPC said when the call failed. */
+      detail?: string;
       free?: number[];
       known?: string[];
       scenes?: number;
@@ -372,12 +376,20 @@ export function parseCommandAnswer(text: string): CommandAnswer {
       stepsBefore: Number(steps[1]),
       stepsAfter: Number(steps[2]),
       lengthUnknown: kv.get("length") === "unknown",
+      ...(kv.has("reason") && { nameReason: decodeName(kv.get("reason")!) }),
     };
   }
   if (word === "taken-back" && slot) return { kind: "takenBack", column: Number(slot[1]), row: Number(slot[2]) };
   if (word === "refused" && rest[0]) {
     const reason = rest[0];
-    if (reason === "failed") return { kind: "refused", reason, ours: false, rolledBack: rest[1] === "rolled-back" };
+    if (reason === "failed")
+      return {
+        kind: "refused",
+        reason,
+        ours: false,
+        rolledBack: rest[1] === "rolled-back",
+        ...(kv.has("reason") && { detail: decodeName(kv.get("reason")!) }),
+      };
     const names = (v: string | undefined) => (v ? v.split(",").map(decodeName) : []);
     const whole = (v: string | undefined) => (v !== undefined && /^\d+$/.test(v) ? Number(v) : undefined);
     const free = kv.get("free");
