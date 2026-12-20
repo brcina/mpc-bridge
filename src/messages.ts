@@ -1,6 +1,6 @@
 import type { NoCopy } from "./channel.ts";
 import { hostName } from "./config.ts";
-import type { FetchError } from "./errors.ts";
+import type { FetchError, WriteRefusal } from "./errors.ts";
 import { MAX_SIMILAR } from "./projects.ts";
 
 const WIFI_HINT = "Is the MPC on, on the same Wi-Fi (not the guest Wi-Fi), with developer mode enabled?";
@@ -34,6 +34,57 @@ const NO_COPY_HELP: Record<NoCopy, { cli: string; mcp: string }> = {
   "saving failed": { cli: "Ask again,", mcp: "Asking again may help." },
 };
 
+const list = (names: string[]) => names.join(", ");
+
+/** What a refused write or take-back says; `cli` and `mcp` differ only in the hint for a missing copy. */
+export function describeRefusal(r: WriteRefusal, target: "cli" | "mcp"): string {
+  switch (r.code) {
+    case "readOnly":
+      return `Not done: read-only mode is on ("readOnly": true in ${CONFIG_HINT}). Nothing on the MPC was changed.`;
+    case "invalid":
+      return `Not written: ${r.problem}. Nothing on the MPC was changed.`;
+    case "trackUnknown":
+      return `Not written: no track "${r.track}". Tracks: ${list(r.known)}.`;
+    case "sceneUnknown":
+      return `Not written: scene ${r.scene} does not exist (scenes 1 to ${r.scenes}; no scenes are added).`;
+    case "occupied": {
+      const free =
+        r.free.length > 0 ? `Free in ${r.track}: scenes ${list(r.free.map(String))}.` : `${r.track} has no free scene.`;
+      const ours = r.ours ? " It is the clip written last by this tool; take it back first if it should go." : "";
+      return `Not written: ${r.track}, scene ${r.scene} holds a clip.${ours} ${free}`;
+    }
+    case "trackType":
+      return `Not written: ${r.track} is not a plugin track; only plugin tracks (no drum machines) are written to so far.`;
+    case "timeSignature":
+      return "Not written: the time signature is not 4/4 (time signature unknown; only 4/4 was tried).";
+    case "sourceMissing":
+      return `Not written: there is no clip to copy in ${r.track}, scene ${r.scene}.`;
+    case "matrixChanged":
+      return r.what === "track"
+        ? "Not written: the tracks on the MPC changed while writing (the named track is not in that place any more). Ask again."
+        : "Not written: the number of scenes changed while writing. Ask again.";
+    case "state": {
+      const help = NO_COPY_HELP[r.reason];
+      return `Not done: ${r.reason}. ${target === "cli" ? help.cli.replace(/,$/, ".") : help.mcp} Nothing on the MPC was changed.`;
+    }
+    case "late":
+      if (r.takeBack)
+        return "No answer in time. The clip may have been taken back after all: look at the matrix on the MPC before asking again.";
+      return "No answer in time. The clip may have been written after all: look at the matrix on the MPC before asking again.";
+    case "failed":
+      return r.rolledBack
+        ? "Not written: the MPC did not do all steps; the clip was taken out again, the state is as before."
+        : "The MPC did not do all steps and the part could not be taken out again. Look at the matrix on the MPC and delete the clip by hand.";
+    case "takeBack":
+      return {
+        nothing: "Not taken back: there is nothing to take back (the script knows no write since the app started).",
+        history:
+          "Not taken back: the history changed since the write (Undo or another change), or the clip is not as written. Undo it on the MPC or delete the clip by hand.",
+        failed: "Not taken back: the MPC did not do it. Look at the matrix on the MPC.",
+      }[r.why];
+  }
+}
+
 interface Described {
   message: string;
   /** CLI exit code. */
@@ -44,6 +95,8 @@ interface Described {
 export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
   const cli = target === "cli";
   switch (e.kind) {
+    case "refused":
+      return { code: 1, message: describeRefusal(e.refusal, target) };
     case "config":
       return { code: 2, message: cli ? `${e.file}: ${e.problem}` : `Invalid config file ${e.file}: ${e.problem}` };
     case "notFound": {

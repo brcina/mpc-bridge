@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { playedSpan, type Clip, type Note, type PlayRange } from "./model.ts";
 
 /**
- * Hash of what a clip plays: the played range and the notes inside it at their absolute positions (019/D5), so a
+ * Hash of what a clip plays: the played range and the notes inside it at their absolute positions, so a
  * shifted copy or another loop differs. Independent of automation, name, colour and events outside the range.
  * "" without notes in the range.
  */

@@ -1,6 +1,25 @@
 import type { NoCopy } from "./channel.ts";
 
+/** Why a clip was not written or taken back. */
+export type WriteRefusal =
+  | { code: "readOnly" }
+  | { code: "invalid"; problem: string }
+  | { code: "trackUnknown"; track: string; known: string[] }
+  | { code: "sceneUnknown"; scene: number; scenes: number }
+  | { code: "occupied"; track: string; scene: number; free: number[]; ours: boolean }
+  | { code: "trackType"; track: string }
+  | { code: "timeSignature" }
+  | { code: "sourceMissing"; track: string; scene: number }
+  /** The script says the matrix is not as the copy showed, also after a second try. */
+  | { code: "matrixChanged"; what: "track" | "rows" }
+  | { code: "state"; reason: NoCopy }
+  /** The command was taken but not answered in time: it may have run. */
+  | { code: "late"; takeBack?: boolean }
+  | { code: "failed"; rolledBack: boolean }
+  | { code: "takeBack"; why: "nothing" | "history" | "failed" };
+
 export type FetchError =
+  | { kind: "refused"; refusal: WriteRefusal }
   | { kind: "config"; file: string; problem: string }
   | { kind: "notFound"; name: string; similar: string[] }
   /** The open project gives no content without a copy; `name` is missing for a project that was never saved. */

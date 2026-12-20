@@ -190,7 +190,7 @@ test("007/D11: ping says whether the script answers", async () => {
     const code = await runCli(["ping"], t.deps, { stdout: (s) => (out += s), stderr: (s) => (out += s) });
     return [code, out];
   };
-  assert.deepEqual(await ping("ANSWER pong 2\n"), [0, "The script on the MPC answers, script version 2.\n"]);
+  assert.deepEqual(await ping("ANSWER pong 3\n"), [0, "The script on the MPC answers, script version 3.\n"]);
   assert.deepEqual(await ping("NOTINSTALLED\n"), [1, "No answer from the MPC: script not installed.\n"]);
   assert.deepEqual(await ping("NOANSWER\n"), [1, "No answer from the MPC: script does not answer.\n"]);
   assert.deepEqual(await ping("ANSWER pong 1\n"), [1, "No fitting answer from the MPC: script is outdated.\n"]);

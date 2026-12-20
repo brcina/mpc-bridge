@@ -4,10 +4,11 @@ import { spawn, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
-import { parseCopy, ping, takeCopy, type ChannelRoots } from "../src/channel.ts";
+import { parseCopy, ping, sendCommand, takeCopy, type ChannelRoots } from "../src/channel.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import type { SshRunner } from "../src/ssh.ts";
 import { makeXpj, wavHeader } from "./helpers.ts";
+import { readFileSync } from "node:fs";
 
 /** The MPC runs BusyBox `sh`; it is used here too when it is installed. */
 const SHELL = spawnSync("busybox", ["true"]).status === 0 ? ["busybox", "sh", "-s"] : ["sh", "-s"];
@@ -82,8 +83,8 @@ const saved = (journal = `"$base/journal"`) =>
   `cp "$base/project.xpj" "$copy/copy.xpj"; mkdir "$copy/copy_[ProjectData]"; cp "$base/kick.wav" "$copy/copy_[ProjectData]/"; ${says("saved")} ${journal}`;
 
 test("007/D11: ping gets the version of the script", async () => {
-  const m = mpc(`${says("pong 2")} "$base/journal"`);
-  assert.deepEqual(await ping(m.run, DEFAULT_CONFIG, m.roots), { kind: "pong", version: 2 });
+  const m = mpc(`${says("pong 3")} "$base/journal"`);
+  assert.deepEqual(await ping(m.run, DEFAULT_CONFIG, m.roots), { kind: "pong", version: 3 });
   assert.equal(existsSync(m.roots.work), false);
   assert.equal(existsSync(m.roots.copy), false);
 });
@@ -178,4 +179,43 @@ test("007: a stream that is cut off counts as a failed save", () => {
   assert.deepEqual(parseCopy(Buffer.from("COPY 1 2 100\nshort")), failed);
   assert.deepEqual(parseCopy(Buffer.from("COPY 1 2 2\nabWAV\t10\tx.wav\n")), failed);
   assert.deepEqual(parseCopy(Buffer.from("")), failed);
+});
+
+test("008/D9, D17: a write command reaches the MPC as written, the answer comes back, nothing stays", async () => {
+  const m = mpc(
+    `cp "$work/command.lua" "$base/seen.lua"; ${says("written slot=3,2 notes=1 events=1 selection=restored name=set steps=1-3")} "$base/journal"`,
+  );
+  const answer = await sendCommand(
+    m.run,
+    DEFAULT_CONFIG,
+    "write",
+    { column: 3, row: 2, track: "Lead's", name: 'Say "hi"', notes: [[60, 0, 0.5, 240]], skipped: undefined },
+    m.roots,
+  );
+  assert.equal(answer.kind, "written");
+  const seen = readFileSync(`${m.base}/seen.lua`, "utf8");
+  assert.match(
+    seen,
+    /cmd = "write", protocol = 3, column = 3, row = 2, track = "Lead's", name = "Say \\"hi\\"", notes = \{ \{ 60, 0, 0\.5, 240 \} \}/,
+  );
+  assert.doesNotMatch(seen, /skipped/);
+  assert.equal(existsSync(m.roots.work), false);
+});
+
+test("008/D17: a command that was taken but not answered is late, not lost", async () => {
+  const m = mpc(`echo "[mpc-bridge] taken $id" >/dev/null`, { takeSeconds: 2, saveSeconds: 1 });
+  assert.deepEqual(await sendCommand(m.run, DEFAULT_CONFIG, "takeback", {}, m.roots), {
+    kind: "failed",
+    reason: "late",
+  });
+  const none = mpc(undefined, { takeSeconds: 1 });
+  assert.deepEqual(await sendCommand(none.run, DEFAULT_CONFIG, "takeback", {}, none.roots), {
+    kind: "failed",
+    reason: "script does not answer",
+  });
+  const bare = mpc(undefined, { script: "/does/not/exist" });
+  assert.deepEqual(await sendCommand(bare.run, DEFAULT_CONFIG, "write", { column: 1 }, bare.roots), {
+    kind: "failed",
+    reason: "script not installed",
+  });
 });

@@ -111,6 +111,24 @@ function trackDescription(t: Track): string {
   return names[t.kind] ?? t.kind;
 }
 
+/** What a track is made of (plugin and preset, program, kit), for the track block of the overview. */
+function trackDetails(t: Track): string {
+  if (t.kind === "keygroup") return t.programName ? `Keygroup "${t.programName}"` : "Keygroup";
+  if (t.kind === "drum") return `Drum kit${t.programName ? ` "${t.programName}"` : ""}, ${t.pads.length} pads`;
+  const base = trackDescription(t);
+  return isDrumTrack(t) ? `${base} · drum machine` : base;
+}
+
+/** Every track with music, also those without notes: the assistant needs the exact names. */
+function tracks(p: Project): string[] {
+  const music = musicalTracks(p);
+  if (music.length === 0) return [];
+  return [
+    "Tracks (all, also without notes):",
+    ...music.map((t) => `  ${t.name} · ${trackDetails(t)}${t.mute ? " · MUTED" : ""}`),
+  ];
+}
+
 function noteRange(notes: readonly Note[]): string {
   if (notes.length === 0) return "";
   const lo = Math.min(...notes.map((n) => n.note));
@@ -285,6 +303,8 @@ export function renderOverview(p: Project): string {
   }
 
   if (unread) out.push(unread);
+
+  out.push(...tracks(p));
 
   out.push("Sequences (building blocks of the song; order unknown, song mode not used):");
   if (p.sequences.length === 0) out.push("  none");
@@ -488,7 +508,7 @@ function spanText(start: number, end: number, sig: TimeSignature): string {
 
 const UNKNOWN_LINE = "Played part unknown: notes shown in full.";
 
-/** What a clip plays, for the clip line (019/D1, D2, D4a). */
+/** What a clip plays, for the clip line. */
 function clipRangeText(r: PlayRange, sig: TimeSignature): string {
   if (r.kind === "unknown") return `bars unknown (${r.reason})`;
   if (r.kind === "once") return `${spanText(r.start, r.end, sig)} once`;
@@ -502,7 +522,7 @@ function clipRangeText(r: PlayRange, sig: TimeSignature): string {
   return `${first} once, then ${spanText(r.loopStart, r.loopEnd, sig).replace(/^bars? /, "")} looped`;
 }
 
-/** " · sequence loop bars 1–4" when the sequence loop is on (019/D3), else "". */
+/** " · sequence loop bars 1–4" when the sequence loop is on, else "". */
 function sequenceLoopText(seq: Sequence, sig: TimeSignature): string {
   const { enabled, startPulses: start, endPulses: end } = seq.loop;
   // a loop over the whole sequence says nothing
@@ -629,7 +649,7 @@ export function renderMaterial(p: Project, scene: Scene, tracks?: readonly Track
       ? { fromBar: Math.max(w.fromBar, bars.startBar), toBar: Math.min(w.toBar, bars.endBar) }
       : w;
     const clipLine = `Clip "${e.clip.name}" · ${clipRangeText(range, sig)}`;
-    // with bars, the loop is named when later bars repeat it or when it starts before the first pass (019/D5a)
+    // with bars, the loop is named when later bars repeat it or when it starts before the first pass
     const loopLine =
       bars && range.kind === "looped" && (bars.endBar > w.toBar || range.start !== range.loopStart)
         ? `Clip loops ${spanText(range.loopStart, range.loopEnd, sig)}${bars.endBar > w.toBar ? "; later bars repeat them" : ""}.`

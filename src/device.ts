@@ -33,7 +33,7 @@ xpj() {
 v=$(sed -n 's/.*name="lastProjectPath"[[:space:]]*val="\([^"]*\)".*/\1/p' ${q(roots.currentProject)} 2>/dev/null | head -n 1)
 printf 'CURRENT\t%s\n' "$v"
 
-# state of the app (007): when that settings file was written, the clock of the MPC, whether our script is
+# state of the app: when that settings file was written, the clock of the MPC, whether our script is
 # installed, and which start of the app this is (the id changes with every start)
 written=$(stat -c %Y ${q(roots.currentProject)} 2>/dev/null)
 clock=$(date +%s)

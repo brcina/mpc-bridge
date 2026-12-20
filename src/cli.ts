@@ -2,11 +2,13 @@
 /**
  * mpc-bridge CLI. `mpc-bridge --help` lists the commands, `mpc-bridge <command> --help` their options.
  */
+import { readFileSync } from "node:fs";
 import { Command, CommanderError, InvalidArgumentError, Option } from "commander";
 import { hostName, loadConfig } from "./config.ts";
 import { deployScript, readBuiltScript, removeScript, restartWithoutScript, restartWithScript } from "./deploy.ts";
 import { FetchFailure, localError, type FetchError } from "./errors.ts";
 import { startMcpServer } from "./mcp.ts";
+import { takeBackClip, writeClip, type NoteInput } from "./write.ts";
 import { loadSourceProject } from "./current.ts";
 import { loadSampleFiles } from "./samples.ts";
 import { describeError } from "./messages.ts";
@@ -72,6 +74,41 @@ interface NoteViewFlags {
   track?: string;
   pad?: string;
   steps?: 16 | 32;
+}
+
+function wholeNumber(value: string): number {
+  if (!/^-?\d+$/.test(value.trim())) throw new InvalidArgumentError("Must be a whole number.");
+  return Number(value);
+}
+
+/** `Lead:2`: the track may hold colons, so the last one splits. */
+function parseCopyOf(value: string): { track: string; scene: number } {
+  const at = value.lastIndexOf(":");
+  const scene = Number(value.slice(at + 1));
+  if (at < 1 || !Number.isInteger(scene))
+    throw new Exit(2, 'The clip to copy is meant as "<track>:<scene>", for example Lead:2.');
+  return { track: value.slice(0, at), scene };
+}
+
+/** The notes of a `write`: a JSON list, or an object with the list as `notes`. */
+function readNotes(file: string): NoteInput[] {
+  let text: string;
+  try {
+    text = readFileSync(file === "-" ? 0 : file, "utf8");
+  } catch (err) {
+    const known = localError(err);
+    if (known) throw new FetchFailure(known);
+    throw err;
+  }
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Exit(2, `${file === "-" ? "Standard input" : file} is not valid JSON.`);
+  }
+  const notes = Array.isArray(data) ? data : (data as { notes?: unknown } | null)?.notes;
+  if (!Array.isArray(notes)) throw new Exit(2, "Expected a list of notes, or an object with a list `notes`.");
+  return notes as NoteInput[];
 }
 
 /** A blank name is almost always an empty variable in a script, not "the open project". */
@@ -279,6 +316,32 @@ function buildProgram(deps: Deps, io: Io): Command {
       io.stdout(`${removed} Restarting the MPC app ...\n`);
       await restartWithoutScript(deps.run, config);
       io.stdout("The MPC app is running again, without the script.\n");
+    });
+
+  program
+    .command("write")
+    .description("write a part as a NEW clip into an empty slot of the open project (changes the MPC)")
+    .argument("<notes.json>", 'JSON list of notes {note, start, length, velocity}; "-" reads standard input')
+    .requiredOption("--track <name>", "exact name of the track")
+    .requiredOption("--scene <n>", "scene as the MPC shows it, from 1", wholeNumber)
+    .option("--bars <n>", "length of a new clip in bars, 1 to 16", wholeNumber)
+    .option("--copy-of <track:scene>", "add the notes to a copy of this clip (it keeps that clip's length)")
+    .option("--name <text>", "name of the clip")
+    .action(
+      async (file: string, o: { track: string; scene: number; bars?: number; copyOf?: string; name?: string }) => {
+        if (loadConfig(deps.env).readOnly) throw new FetchFailure({ kind: "refused", refusal: { code: "readOnly" } });
+        const notes = readNotes(file);
+        const copyOf = o.copyOf === undefined ? undefined : parseCopyOf(o.copyOf);
+        io.stdout(
+          (await writeClip(deps, { track: o.track, scene: o.scene, bars: o.bars, name: o.name, copyOf, notes })) + "\n",
+        );
+      },
+    );
+  program
+    .command("take-back")
+    .description("take the clip that `write` made last back, if nothing else happened on the MPC since")
+    .action(async () => {
+      io.stdout((await takeBackClip(deps)) + "\n");
     });
 
   program
