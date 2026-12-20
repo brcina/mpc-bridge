@@ -26,7 +26,7 @@ from the program itself. Firmware 3.10.1.12 on an MPC Live III unless noted; the
 4. `OnLoad` runs when the MIDI device of the `.ini` connects (SDK: one of the ports), and also at the start for a script without `input=` line. A
    timer started there works without any MIDI device: `probe.timer.Start(1000)` calls `probe.HandleTimer()` every second
    (`probe` is the file name).
-5. To remove a script, delete the folder and restart the app (or switch the setting off and on: a deleted folder is not loaded again).
+5. To remove a script, delete the folder and restart the app. (Whether switching the setting off and on is enough to drop a deleted script was not tried.)
 
 `print` goes to the journal: `journalctl -u acvs` over SSH. The journal does not survive a restart of the MPC, so copy
 what is needed right away.

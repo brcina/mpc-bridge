@@ -17,7 +17,12 @@ composition, arrangement, harmony and groove with you. It connects through the o
 CLI, so it works with any MCP-capable assistant.
 
 **Status:** v1 works: reading the open project, locally and over SSH, as CLI and MCP server; writing new clips through a
-small script on the MPC. Progress: [ROADMAP.md](ROADMAP.md). Tested with an MPC Live III on MPC OS 3.10.1 (the script needs 3.11).
+small script on the MPC. Progress: [ROADMAP.md](ROADMAP.md). Reading projects was tested with an MPC Live III on MPC OS 3.10.1; the script on the MPC needs 3.11 (checked on 3.11.0.12).
+
+**The script (MPC 3.11):** switch on **Enable Enhancements** and **Unverified Controller Scripts** in Preferences. The script needs no
+signing key; its `.ini` names the DIN ports of the Live III (for another model change the port names). A new version of the script
+is loaded by `mpc-mate script deploy` without a restart, the open project stays open; the reload loads every unsigned script
+on the MPC again. MPC 3.10 only reads projects. Details: [docs/script.md](docs/script.md).
 
 ## Why this project exists
 

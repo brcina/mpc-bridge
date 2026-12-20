@@ -325,8 +325,8 @@ function waitForReady(id: string, roots: ChannelRoots): string {
   while :; do
     found=$(journalctl -u acvs --no-pager -o cat --since "@$since" | awk '
       index($0, "[mpc-mate] answer ${id} reloading") { seen = 1; next }
-      seen && /^\\[mpc-mate\\] script [0-9]+ ready / { print "READY " $0; exit }
-      seen && /^\\[mpc-mate\\] reload failed / { print "RELOADFAILED " $0; exit }')
+      seen && match($0, /\\[mpc-mate\\] script [0-9]+ ready [^ ]+/) { print "READY " substr($0, RSTART, RLENGTH); exit }
+      seen && match($0, /\\[mpc-mate\\] reload failed [a-z]+/) { print "RELOADFAILED " substr($0, RSTART, RLENGTH); exit }')
     [ -n "$found" ] && { echo "$found"; return 0; }
     [ "$(date +%s)" -lt $end ] || { echo NOREADY; return 0; }
     pause
@@ -350,5 +350,7 @@ export async function sendReload(run: SshRunner, config: Config, roots = CHANNEL
     return { kind: "refused", reason: REFUSED[rest[1]] ?? "script is outdated" };
   }
   if (word === "NOTINSTALLED") return { kind: "failed", reason: "script not installed" };
+  if (word === "TIMEOUT" || (word === "ANSWER" && rest[0] === "refused"))
+    return { kind: "failed", reason: "reload failed" };
   return { kind: "failed", reason: "script does not answer" };
 }

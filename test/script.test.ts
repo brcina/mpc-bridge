@@ -285,3 +285,13 @@ test("025/Q2: cli: a missing syntax compiler warns on stderr and still builds", 
   assert.equal(r.code, 0);
   assert.match(r.stderr, /syntax was not checked/);
 });
+
+test("037/D7: build: a source that is not UTF-8 is copied byte for byte, with the identifier in place", () => {
+  const bytes = Buffer.concat([Buffer.from('local BUILD_ID = "dev"\n-- '), Buffer.from([0xff, 0xe9, 0x0a])]);
+  const { source, out } = folder();
+  writeFileSync(source, bytes);
+  const r = buildScript({ source, outDir: out, syntaxCheck: ok });
+  const written = readFileSync(r.luaPath);
+  assert.deepEqual(written.subarray(written.length - 3), Buffer.from([0xff, 0xe9, 0x0a]));
+  assert.match(written.toString("latin1"), new RegExp(`^local BUILD_ID = "${r.buildId}"`));
+});

@@ -171,4 +171,9 @@ Built and tried on the MPC Live III, firmware 3.11.0.12 (2026-12-20), manual tes
   `deploy` against a fake journal is covered by the channel tests (`sendReload`) and not by `deploy.test.ts`.
 - **Left out:** the regeneration of `reference.md` with the names of 3.11 (`api.json` comes from the 3.10 binary);
   ROADMAP follow-up.
+- **More deviations (review):** the texts of D4/D5/D6/D8 stand in `deploy.ts` and `cli.ts`, not in `messages.ts`; `deploy`
+  prints `Copied <name> to the MPC.` and not the file names of the example. `deploy` exits 1 when the reload failed
+  (`no ready`, `reload failed`, no answer) because the script may be gone then; exit 0 for a busy MPC, a first install and
+  a script that is not running, where the files are in place and nothing is lost. The BUILD_ID line is replaced byte for
+  byte (latin1), so a source that is no UTF-8 is not changed.
 - **Time of a reload:** about 1 s from command to `ready`; with the 10 s wait for an answer a missing script costs about 13 s in `deploy`.
