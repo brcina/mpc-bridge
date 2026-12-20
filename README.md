@@ -91,8 +91,7 @@ In the configuration of Claude Desktop (and other MCP clients) the same as JSON:
 }
 ```
 
-The assistant gets three read-only tools for the project **open on the MPC**; each call checks the MPC (one short SSH
-call, a transfer only if the file changed) and starts with the source line. In the [read-only mode](#read-only-mode) it
+The assistant gets three read-only tools for the project **open on the MPC**; each call asks the MPC (one short SSH call; for the open project the script saves a copy, which shows a short modal on the MPC and blocks its screen for about a second; for other projects a transfer only if the file changed) and starts with the source line. In the [read-only mode](#read-only-mode) it
 starts with a notice before that, and the assistant sees only what is saved:
 
 - `get_overview`: tempo, key (Pad Perform), sequences with locators and tracks, material scenes; no notes.
@@ -129,8 +128,7 @@ Everything the assistant is told (server instructions, tool descriptions, parame
 - Seven Pad Perform scales the MPC does not save (see [Key and scales](#key-and-scales)).
 - Mixer, effects, routing and automation (automation events are only counted).
 - Song mode and audio tracks.
-- Anything not saved, unless the [script](#the-script-on-the-mpc) is installed: without it the tools read the project
-  file as last saved on the MPC.
+- Anything not saved, unless the [script](#the-script-on-the-mpc) is installed: without it the open project gives no song, unless the [read-only mode](#read-only-mode) is on, which reads the file as last saved.
 
 Details: [file format, not evaluated yet](docs/xpj-format.md#8-not-evaluated-yet); known gaps with a plan:
 [Follow-ups](ROADMAP.md#follow-ups).
@@ -201,8 +199,7 @@ again or the app has started again, older copies are not used.
 ### Read-only mode
 
 Without the script, or if you want to read while the MPC plays, set `"readOnly": true` in the configuration. The open
-project is then read from its saved file or the AutoSave, whichever is newer, and no copy is asked for. Every result
-starts with `READ-ONLY MODE: unsaved changes are not visible and no clips can be written`. The configuration is read on
+project is then read from its saved file or the AutoSave, whichever is newer, and no copy is asked for. Every result for the open project starts with `READ-ONLY MODE: unsaved changes are not visible and no clips can be written`. The configuration is read on
 every call, so no restart is needed to switch. `list`, other projects and local files are the same in both modes. A
 project that was never saved cannot be read in this mode.
 
@@ -303,7 +300,7 @@ Optional configuration in `~/.config/mpc-bridge/config.json`; every key has a de
 
 Projects are searched in `Projects/` on every mounted drive and in `/nvme/MPC Documents`. The tool reads
 only when a command runs (no polling). It writes with `script deploy` and `script remove`, and reading the open
-project has the script save a copy to `/nvme/mpc-bridge` and a command file to `/tmp`, both deleted right after.
+project has the script save a copy to `/nvme/mpc-bridge`; the computer writes a command file to `/tmp/mpc-bridge`. Both are deleted right after; only the empty lock file `/tmp/mpc-bridge.lock` stays (memory, gone with a restart).
 
 ### Preparing the MPC (developer mode)
 

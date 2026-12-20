@@ -29,7 +29,7 @@ function online(current = song.path, bytes = makeXpj(songData())) {
 const handlers = (deps: Deps) => toolHandlers(() => loadCurrentProject(deps));
 const text = (r: { content: { text: string }[] }) => r.content[0]!.text;
 
-test("004/D11: every result starts with the source line", async () => {
+test("004/D11, 007/D14: every result starts with the source line, after the read-only notice", async () => {
   const { deps } = online();
   const h = handlers(deps);
   for (const r of [await h.get_overview(), await h.get_sequence({}), await h.get_material({ scene: 1 })]) {

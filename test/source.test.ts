@@ -86,7 +86,7 @@ test("003/D11: a saved file without AutoSave has no suffix", async () => {
   );
 });
 
-test("003/D3, 007/D7: without a path and without a copy it is an error, not a guess", async () => {
+test("003/D3, 007/D14: in read-only mode a project without a path is an error, not a guess", async () => {
   const { deps } = setup("", [saved]);
   assert.deepEqual(await errorOf(resolveSource(undefined, deps, "song")), {
     kind: "noCurrentProject",
@@ -236,4 +236,17 @@ test("017/D4: a local file's samples are looked up next to it", async () => {
   writeFileSync(file, xpj);
   const { deps } = setup("", []);
   assert.deepEqual((await resolveSource(file, deps, "song")).samples, { kind: "local", xpjPath: file });
+});
+
+test("007/D3: in the default mode another project is read from its file, with no call to the script and no notice", async () => {
+  const other = { path: `${A}/Berlin-34.xpj`, mtime: local(2026, 11, 27, 9, 0) };
+  const { mpc, deps } = setup(saved.path, [saved, other], {}, null);
+  const s = await resolveSource("berlin-34", deps, "song");
+  assert.equal(s.line, "Source: MPC · Berlin-34 · saved 2026-11-27 09:00 (3 days ago) · drive 1");
+  assert.equal(
+    mpc.calls.some((c) => c.input?.startsWith("# mpc-bridge channel")),
+    false,
+  );
+  // the open project in the same mode gives no content without the script
+  await assert.rejects(resolveSource(undefined, deps, "song"), (e: unknown) => e instanceof FetchFailure);
 });

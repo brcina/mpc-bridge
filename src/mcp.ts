@@ -32,7 +32,7 @@ export const INSTRUCTIONS = [
     "A preset name hints at a track's role (bass, pad, lead) but does not " +
     "prove it.",
   // How to answer
-  'The first line of every result says where the data comes from and how old it is. "copy of" is the state in the ' +
+  'The first line of every result (after a READ-ONLY MODE notice, if there is one) says where the data comes from and how old it is. If it is old, say so and suggest saving on the MPC. "copy of" is the state in the ' +
     "MPC's memory at that time, unsaved changes included. When there is no copy, the result is only the reason: " +
     "pass it on and name what would help (stop playback, close the dialog or menu) instead of asking to save; never " +
     "answer from memory about the song. If a result starts with READ-ONLY MODE, tell the user at the start of the " +

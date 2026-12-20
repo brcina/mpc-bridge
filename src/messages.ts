@@ -20,7 +20,7 @@ const NO_COPY_HELP: Record<NoCopy, { cli: string; mcp: string }> = {
     mcp: "The dialog or menu on the MPC must be closed first.",
   },
   "script not installed": {
-    cli: "Install the script (mpc-bridge script deploy),",
+    cli: 'Install the script (README, "The script on the MPC"),',
     mcp: "The script must be installed on the MPC first.",
   },
   "script does not answer": {
@@ -28,7 +28,7 @@ const NO_COPY_HELP: Record<NoCopy, { cli: string; mcp: string }> = {
     mcp: "The MPC app must run with the script loaded (it is loaded when the app starts).",
   },
   "script is outdated": {
-    cli: "Install the current script (mpc-bridge script deploy),",
+    cli: 'Install the current script (README, "The script on the MPC"),',
     mcp: "The script on the MPC must be replaced by the current one.",
   },
   "saving failed": { cli: "Ask again,", mcp: "Asking again may help." },
@@ -56,9 +56,15 @@ export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
       return { code: 1, message: `Project "${e.name}" not found.${hint}` };
     }
     case "noCopy": {
-      if (e.name === undefined) return { code: 1, message: `No copy of the unsaved project: ${e.reason}.` };
-      const what = `No copy of the open project ${e.name}: ${e.reason}.`;
       const help = NO_COPY_HELP[e.reason];
+      if (e.name === undefined)
+        return {
+          code: 1,
+          message: cli
+            ? `No copy of the unsaved project: ${e.reason}.`
+            : `No copy of the unsaved project: ${e.reason}. Tell the user the reason. ${help.mcp}`,
+        };
+      const what = `No copy of the open project ${e.name}: ${e.reason}.`;
       return cli
         ? { code: 1, message: `${what}\n${help.cli} or read the saved file: set "readOnly": true in ${CONFIG_HINT}.` }
         : {

@@ -82,8 +82,8 @@ const saved = (journal = `"$base/journal"`) =>
   `cp "$base/project.xpj" "$copy/copy.xpj"; mkdir "$copy/copy_[ProjectData]"; cp "$base/kick.wav" "$copy/copy_[ProjectData]/"; ${says("saved")} ${journal}`;
 
 test("007/D11: ping gets the version of the script", async () => {
-  const m = mpc(`${says("pong 1")} "$base/journal"`);
-  assert.deepEqual(await ping(m.run, DEFAULT_CONFIG, m.roots), { kind: "pong", version: 1 });
+  const m = mpc(`${says("pong 2")} "$base/journal"`);
+  assert.deepEqual(await ping(m.run, DEFAULT_CONFIG, m.roots), { kind: "pong", version: 2 });
   assert.equal(existsSync(m.roots.work), false);
   assert.equal(existsSync(m.roots.copy), false);
 });
