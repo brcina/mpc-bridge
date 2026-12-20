@@ -210,10 +210,36 @@ _Input for the design, not binding._
   in an unsaved project shows its sample lengths.
 - D9: after discarding changes by loading the project again, the discarded state is not shown, also while playing.
 - D10: a command that was given up does not run later.
-- D11: an outdated script gives `no copy: script is outdated`; the README describes build and deploy.
+- D11: an outdated script gives the reason `script is outdated`; the README describes build and deploy.
 - D12: two calls at the same time are both answered.
 - D13: the instructions of the MCP server hold what D13 says.
 - D14: with `readOnly` the open project is read from the file, every result starts with the notice, switching back needs
   no restart, and `list` and other projects are as without it.
 - `mpc-bridge ping` reaches the script and gets its version.
 - `npm test`, `npm run typecheck` and `npm run format:check` pass.
+
+## Outcome
+
+_Built on `spec/007-message-channel-to-script`; tried on the MPC Live III, firmware 3.10.1.12, on 2026-12-13 (first
+build, tests 1 to 6) and on 2026-12-20 (after the rework of D6, D8 and D14, tests 3, 6 and 7)._
+
+- **Shown on the device:** a question shows unsaved notes and leaves no copy and no change on the MPC (test 1); discarded
+  changes and a restart of the app drop the copy (test 4, D9); no copy while the MPC plays, only the reason, and the
+  user heard no dropout (test 3); without the script the answer is the reason `script not installed` in 0.5 s (test 6);
+  the read-only mode reads the saved file with the notice first, other projects are the same in both modes, and
+  switching back needs no restart (test 7).
+- **The copy on the SSD** (`/nvme/mpc-bridge`) works: a question for a project that was never saved took 3.3 s from
+  call to output, and `/nvme/mpc-bridge` and `/tmp/mpc-bridge` were empty afterwards. How long `Save` alone takes there,
+  and how the samples weigh on large projects, is not measured: [031](../031-load-test/requirements.md),
+  [033](../033-copy-without-samples/requirements.md).
+- **Only by automated tests:** two reads within the age of D5 save once (test 2), a lost connection or Ctrl-C cleans up,
+  two calls at once, an outdated script, a project loaded between discovery and save. Tests 1, 4 and 5 were not
+  repeated after the rework. Whether the user saw `unsaved project` and the sample lengths of a drum kit (test 5) was
+  not confirmed.
+- **Deviations from the first requirements:** D6 (no fallback to an older state), D7 (read-only mode for a project that was
+  never saved), D8 (SSD instead of memory) and D14 (read-only mode) changed on 2026-12-20; D9 was extended on
+  2026-12-13 with the start of the app (systemd `InvocationID` of `acvs`), because after a restart the MPC loads the
+  last project without writing `CurrentProject`.
+- **Seen on the device:** `Save` shows a short modal on the MPC and blocks its screen, about 1 s for 47 MB. The undo
+  history and the unsaved mark stay. Follow-ups are in the ROADMAP (selected clip in the overview, lock wait without
+  limit, a script that is installed but not loaded costs 10 s, two processes writing the same local copy).
