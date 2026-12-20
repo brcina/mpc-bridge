@@ -24,7 +24,7 @@ import { loadSampleFiles } from "./samples.ts";
 import { describeError } from "./messages.ts";
 import { ping, PROTOCOL, withPort } from "./channel.ts";
 import { buildScript, ScriptError } from "./script.ts";
-import { REAL_MIDI_ENV, openPort } from "./midi.ts";
+import { REAL_MIDI_ENV, findCard, openPort } from "./midi.ts";
 import { shellQuote, spawnSsh } from "./ssh.ts";
 import { materialText, overviewText, sequenceText, type ViewResult } from "./views.ts";
 import { formatTime, listProjects, resolveSource, type Deps, type ProjectList } from "./source.ts";
@@ -298,10 +298,16 @@ function buildProgram(deps: Deps, io: Io): Command {
       const config = loadConfig(deps.env);
       const quoted = /^[\w./-]+$/.test(file) ? file : shellQuote(file);
       if (o.restart) {
-        await copyScript(deps.run, config, built);
-        io.stdout(`Copied ${built.name} to the MPC. Restarting the MPC app ...\n`);
-        const loaded = await restartWithScript(deps, config);
-        io.stdout(`Loaded: [mpc-mate] script ${loaded.version} ready ${loaded.buildId}\n`);
+        // the port first: without the cable nothing on the MPC is changed, and the missing cable is named at once
+        const port = await deps.midi((config.saveSeconds + 10) * 1000);
+        try {
+          await copyScript(deps.run, config, built);
+          io.stdout(`Copied ${built.name} to the MPC. Restarting the MPC app ...\n`);
+          const loaded = await restartWithScript(deps, config, built, port);
+          io.stdout(`Loaded: [mpc-mate] script ${loaded.version} ready ${loaded.buildId}\n`);
+        } finally {
+          port.close();
+        }
         return;
       }
       const out = await deployScript(deps, config, built, { reload: o.reload });
@@ -445,6 +451,7 @@ if (import.meta.main) {
   const deps: Deps = {
     run: spawnSsh,
     midi: (waitMs) => openPort(REAL_MIDI_ENV, waitMs),
+    cable: () => findCard(REAL_MIDI_ENV.proc) !== undefined,
     now: () => new Date(),
     env: process.env,
   };

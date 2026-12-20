@@ -1,8 +1,8 @@
 /** Talking to the MPC: runs `ssh`, tells its problems apart, quotes for the shell on the MPC. */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { lstatSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
 import type { Config } from "./config.ts";
 import { FetchFailure, type FetchError } from "./errors.ts";
 
@@ -16,20 +16,51 @@ export type SshRunner = (
   options: { input?: string | Buffer; signal?: AbortSignal },
 ) => Promise<SshResult>;
 
-export const spawnSsh: SshRunner = (args, { input, signal }) =>
-  new Promise((resolve) => {
-    const child = spawn("ssh", args, { stdio: ["pipe", "pipe", "pipe"], signal });
-    const out: Buffer[] = [];
-    const err: Buffer[] = [];
-    child.stdout.on("data", (c: Buffer) => out.push(c));
-    child.stderr.on("data", (c: Buffer) => err.push(c));
-    child.on("error", (e) => resolve({ stdout: Buffer.alloc(0), stderr: `ssh: ${e.message}`, code: 127 }));
-    child.on("close", (code) =>
-      resolve({ stdout: Buffer.concat(out), stderr: Buffer.concat(err).toString("utf8"), code: code ?? 255 }),
-    );
-    child.stdin.on("error", () => {});
-    child.stdin.end(input);
-  });
+/** After `ssh` has exited, its pipes get this long to run dry; a connection kept open in the background may hold them. */
+const PIPE_GRACE_MS = 200;
+
+/** `spawnSsh` with the starting of the process swapped out, so that a test can use a fake child. */
+export function makeSpawnSsh(start: typeof spawn): SshRunner {
+  return (args, { input, signal }) =>
+    new Promise((resolve) => {
+      const child = start("ssh", args, { stdio: ["pipe", "pipe", "pipe"] });
+      const out: Buffer[] = [];
+      const err: Buffer[] = [];
+      let finished = false;
+      let grace: NodeJS.Timeout | undefined;
+      const finish = (code: number, extra = "") => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(grace);
+        signal?.removeEventListener("abort", abort);
+        // a grandchild (the connection kept for the next call) may hold the pipes: let go of them
+        child.stdout?.destroy();
+        child.stderr?.destroy();
+        resolve({
+          stdout: Buffer.concat(out),
+          stderr: Buffer.concat(err).toString("utf8") + extra,
+          code,
+        });
+      };
+      const abort = () => {
+        child.kill();
+        finish(255, "ssh: ended after the time limit");
+      };
+      child.stdout?.on("data", (c: Buffer) => out.push(c));
+      child.stderr?.on("data", (c: Buffer) => err.push(c));
+      child.on("error", (e) => finish(127, `ssh: ${e.message}`));
+      child.on("close", (code) => finish(code ?? 255));
+      child.on("exit", (code) => {
+        grace = setTimeout(() => finish(code ?? 255), PIPE_GRACE_MS);
+      });
+      child.stdin?.on("error", () => {});
+      child.stdin?.end(input);
+      if (signal?.aborted) abort();
+      else signal?.addEventListener("abort", abort, { once: true });
+    });
+}
+
+export const spawnSsh: SshRunner = makeSpawnSsh(spawn);
 
 /** ssh's texts for an unreachable MPC; other ssh failures are shown as printed. */
 const UNREACHABLE =
@@ -52,23 +83,31 @@ export function classify(result: SshResult, host: string): FetchError | undefine
 const ALIVE_INTERVAL_SECONDS = 3;
 const ALIVE_COUNT = 2;
 
-/** A socket path may have 104 bytes on some systems, and ssh adds a suffix of 17 while it sets the socket up. */
-const MAX_CONTROL_PATH = 80;
-
-/** The socket of the shared connection: in the cache folder when that is short enough, else in /tmp. */
+/** The socket of the shared connection in `dir`: the name is hex only, so ssh finds no `%` or space in the path. */
 export function controlPath(dir: string, host: string): string {
-  const name = `s-${createHash("sha256").update(host).digest("hex").slice(0, 10)}`;
-  const inCache = join(dir, name);
-  if (Buffer.byteLength(inCache) <= MAX_CONTROL_PATH) return inCache;
-  return `/tmp/mpc-mate-${process.getuid?.() ?? 0}-${name}`;
+  return join(dir, `mpc-mate-${createHash("sha256").update(host).digest("hex").slice(0, 10)}`);
+}
+
+/** Makes the folder of the socket if it is not there, and refuses one that is not ours alone. */
+function ensurePrivate(dir: string): void {
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const st = lstatSync(dir);
+  const uid = process.getuid?.();
+  if (!st.isDirectory() || (uid !== undefined && st.uid !== uid) || (st.mode & 0o077) !== 0) {
+    throw new FetchFailure({
+      kind: "local",
+      path: dir,
+      problem: "the folder of the SSH socket must be a folder that only you can use (mode 700)",
+    });
+  }
 }
 
 /** The options that keep one connection open for the next call (035/D7); none when it is switched off. */
 export function sharingOptions(config: Config): string[] {
   if (config.controlDir === undefined) return [];
   if (config.sshKeepSeconds === 0) return ["-o", "ControlPath=none"];
+  ensurePrivate(config.controlDir);
   const path = controlPath(config.controlDir, config.host);
-  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   return ["-o", "ControlMaster=auto", "-o", `ControlPersist=${config.sshKeepSeconds}`, "-o", `ControlPath=${path}`];
 }
 

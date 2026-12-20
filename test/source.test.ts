@@ -254,3 +254,20 @@ test("007/D3: in the default mode another project is read from its file, with no
   // the open project in the same mode gives no content without the script
   await assert.rejects(resolveSource(undefined, deps, "song"), (e: unknown) => e instanceof FetchFailure);
 });
+
+test("035: the open project names a missing cable before the first SSH call, so a cold connection costs nothing", async () => {
+  const { mpc, deps } = setup("", [], {}, null);
+  const started = Date.now();
+  assert.deepEqual(await errorOf(resolveSource(undefined, { ...deps, cable: () => false }, "fetch")), {
+    kind: "noCable",
+  });
+  assert.deepEqual(mpc.calls, [], "no SSH call");
+  assert.ok(Date.now() - started < 1000);
+  // a named project that is not the open one needs no cable; read-only mode needs none either
+  const named = setup(`${A}/Berlin-35.xpj`, [saved], {}, null);
+  await resolveSource("Berlin-35", { ...named.deps, cable: () => false }, "fetch").catch(() => {});
+  assert.ok(named.mpc.calls.length > 0, "a named project goes to the MPC");
+  const readOnly = setup(`${A}/Berlin-35.xpj`, [saved]);
+  await resolveSource(undefined, { ...readOnly.deps, cable: () => false }, "fetch");
+  assert.ok(readOnly.mpc.calls.length > 0);
+});

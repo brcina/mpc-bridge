@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FetchFailure, type FetchError } from "../src/errors.ts";
+import { describeError } from "../src/messages.ts";
 import {
   encodeRequest,
   fileDevice,
@@ -326,4 +327,51 @@ test("035/D12: commands of one program take turns, though the owner check cannot
   holder.close();
   const after = await openPort(env, 100);
   after.close();
+});
+
+test("035: a device that does not take the request until the deadline is a send timeout, not a missing cable", async () => {
+  const { env, device } = setup();
+  const port = await openPort(env, 100);
+  device.write = () => 0; // the buffer of the device stays full
+  const started = Date.now();
+  assert.deepEqual(await port.request("x", `id = "x"`, 80), { kind: "none" });
+  assert.ok(Date.now() - started >= 70);
+  // only the codes of a device that went are a missing cable
+  device.write = () => {
+    throw Object.assign(new Error("gone"), { code: "ENODEV" });
+  };
+  assert.deepEqual(await failure(port.request("y", `id = "y"`, 80)), { kind: "noCable" });
+});
+
+test("035: a status byte inside a SysEx marks it as cut; a whole answer after it clears that", async () => {
+  const r = new SysexReader();
+  assert.equal(r.cut, false);
+  r.push(Buffer.from([0xf0, 1, 2, 0x90, 60, 100, 0xf7]));
+  assert.equal(r.cut, true, "a note on in the middle of a SysEx");
+  r.cut = false;
+  r.push(Buffer.from([0x90, 60, 100, 0xf8, 0xf0, 1, 0xf7]));
+  assert.equal(r.cut, false, "a status byte outside a SysEx and real-time bytes cut nothing");
+  r.push(Buffer.from([0xf0, 1, 0xf0, 2, 0xf7]));
+  assert.equal(r.cut, true, "a new message before the old one ended");
+
+  const { env, device } = setup();
+  const port = await openPort(env, 100);
+  // the answer is broken off by a status byte, and never arrives whole: `cut`, not `none`
+  device.reply = (m) => [Buffer.from([0xf0, 0x7d, 0x61, 1, 1, ...Buffer.from(`answer ${idOf(m)} pong`), 0x90, 1, 2, 0xf7])];
+  assert.deepEqual(await port.request("a", `id = "a"`, 100), { kind: "cut" });
+  // the next one is whole: it counts, and the broken one is forgotten
+  device.reply = (m) => answer(`answer ${idOf(m)} pong 4`);
+  assert.equal((await port.request("b", `id = "b"`, 500)).kind, "answer");
+  device.reply = () => [];
+  assert.deepEqual(await port.request("c", `id = "c"`, 80), { kind: "none" });
+});
+
+test("035: the message of a busy port also names our own earlier command", () => {
+  for (const target of ["cli", "mcp"] as const) {
+    assert.equal(
+      describeError({ kind: "portBusy", pid: 777 }, target).message,
+      "Another program, or another command of mpc-mate, is still using the USB MIDI port of the MPC (pid 777).",
+    );
+  }
+  assert.match(describeError({ kind: "portBusy" }, "cli").message, /^Another program, or another command of mpc-mate, is still using the USB MIDI port of the MPC\.$/);
 });

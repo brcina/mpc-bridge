@@ -88,9 +88,9 @@ async function exchange(
   return { kind: "answer", words, ...(state !== undefined && { state }) };
 }
 
-/** The reason for an exchange that brought no answer. */
-const silent = (e: Exchange & { kind: "none" | "cut" }): NoCopy =>
-  e.kind === "cut" ? "answer cut" : "script does not answer";
+/** The reason for an exchange that brought no answer; `ifNone` is what a missing answer means for this command. */
+const silent = <T extends string>(e: Exchange & { kind: "none" | "cut" }, ifNone: T): T | "answer cut" =>
+  e.kind === "cut" ? "answer cut" : ifNone;
 
 /** What is in front of the user. A field that is missing could not be read; an empty name is an empty name. */
 export interface CurrentState {
@@ -176,7 +176,7 @@ export function parseState(at: number, line: string): CurrentState {
 export async function sendState(port: Port, config: Config, now: () => Date = () => new Date()): Promise<StateAnswer> {
   const got = await exchange(port, config, "state");
   const at = Math.floor(now().getTime() / 1000);
-  if (got.kind !== "answer") return { kind: "none", reason: silent(got) };
+  if (got.kind !== "answer") return { kind: "none", reason: silent(got, "no answer in time") };
   if (got.state === undefined) return { kind: "none", reason: "script is outdated" };
   if (got.state === "failed") return { kind: "none", reason: "the script could not read it" };
   return { kind: "state", state: parseState(at, got.state) };
@@ -186,7 +186,7 @@ export type PingResult = { kind: "pong"; version: number } | { kind: "failed"; r
 
 export async function ping(port: Port, config: Config): Promise<PingResult> {
   const got = await exchange(port, config, "ping");
-  if (got.kind !== "answer") return { kind: "failed", reason: silent(got) };
+  if (got.kind !== "answer") return { kind: "failed", reason: silent(got, "script does not answer") };
   const [word, version] = got.words.split(" ");
   return word === "pong"
     ? { kind: "pong", version: Number(version) }
@@ -239,12 +239,13 @@ export async function takeCopy(
   return withPort(deps.midi, config, async (port) => {
     const answer = state ? await sendState(port, config, deps.now) : undefined;
     // the script did not answer at all: that is the reason, and it says nothing about its age
-    if (answer?.kind === "none" && (answer.reason === "script does not answer" || answer.reason === "answer cut"))
-      return { kind: "failed", reason: answer.reason };
+    if (answer?.kind === "none" && (answer.reason === "no answer in time" || answer.reason === "answer cut"))
+      return { kind: "failed", reason: answer.reason === "answer cut" ? "answer cut" : "script does not answer" };
     const sentAt = Date.now();
     const got = await exchange(port, config, "save", {}, config.saveSeconds);
     const withState = (r: CopyResult): CopyResult => ({ ...r, ...(answer && { state: answer }) });
-    if (got.kind !== "answer") return withState({ kind: "failed", reason: silent(got) });
+    // a save that is not answered in time is a failed save, as it was before the script answered over MIDI
+    if (got.kind !== "answer") return withState({ kind: "failed", reason: silent(got, "saving failed") });
     if (got.words !== "saved") {
       const [word, why = ""] = got.words.split(" ");
       return withState({

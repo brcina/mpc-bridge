@@ -108,8 +108,9 @@ echo "REMOVED $name"`);
  */
 export function restartScript(waitFor: "script" | "app"): string {
   if (waitFor === "script") {
+    // the id of the start it caused, so that a later look can tell this start from another one
     return whole(String.raw`systemctl restart acvs || { echo DOWN; return 0; }
-echo RESTARTED`);
+echo "RESTARTED $(systemctl show acvs -p InvocationID --value)"`);
   }
   return whole(String.raw`systemctl restart acvs || { echo DOWN; return 0; }
 i=0
@@ -119,6 +120,19 @@ while [ $i -lt ${WAIT_SECONDS} ]; do
   [ $i -ge ${SETTLE_SECONDS} ] && systemctl is-active --quiet acvs && { echo UP; return 0; }
 done
 echo DOWN`);
+}
+
+/**
+ * After `ready`: a script can also take the app down a little later (026). Waits, then says `STILLUP` if the app runs
+ * and is still the start that was asked for (`id`), else `CRASHED`.
+ */
+export function stillRunning(id: string): string {
+  return whole(String.raw`sleep ${SETTLE_SECONDS}
+if systemctl is-active --quiet acvs && [ "$(systemctl show acvs -p InvocationID --value)" = ${shellQuote(id)} ]; then
+  echo STILLUP
+else
+  echo CRASHED
+fi`);
 }
 
 /** After a restart that brought no `ready`: whether the app is up at all. */
@@ -134,7 +148,7 @@ async function ask(run: SshRunner, config: Config, script: string): Promise<{ wo
 }
 
 /** Answer words of the scripts above that mean a failure. */
-type Failure = "NOFOLDER" | "BADSUM" | "NOTWRITTEN" | "SILENT" | "DOWN";
+type Failure = "NOFOLDER" | "BADSUM" | "NOTWRITTEN" | "SILENT" | "CRASHED" | "DOWN";
 
 export const PROBLEMS: Record<Failure, string> = {
   NOFOLDER: `No "MPC Documents" folder on the internal drive of the MPC.`,
@@ -142,6 +156,7 @@ export const PROBLEMS: Record<Failure, string> = {
   NOTWRITTEN: "The script could not be written to the drive of the MPC. No script is installed now.",
   SILENT:
     "The MPC app runs, but the script did not say ready over USB MIDI. Check that the USB cable is plugged in, that Enable Enhancements and Unverified Controller Scripts are on in Preferences, that input= and output= of the .ini name USB MIDI Port 1, and the journal (journalctl -u acvs).",
+  CRASHED: "The MPC app stopped again after the restart, probably because of the script.",
   DOWN: `The MPC app did not come back within ${WAIT_SECONDS} seconds.`,
 };
 
@@ -255,29 +270,40 @@ export async function removeScript(run: SshRunner, config: Config): Promise<stri
   return rest;
 }
 
-const isReady = (text: string) => /^ready \d+ \S+\s*$/.test(text);
+/** The `ready` of the script that was built: one with another build id is from before, or from another script. */
+const readyOf = (buildId: string) => (text: string) => {
+  const m = /^ready \d+ (\S+)\s*$/.exec(text);
+  return m !== null && m[1] === buildId;
+};
 
 /**
  * Restarts the app, which closes the open project, and returns what the new script says about itself (`ready`). The
- * port is opened first, so that a missing cable stops everything before the restart; if it goes away while the app
- * restarts, it is opened again.
+ * caller has opened `port` before it copied the files, so that a missing cable stops everything before anything on the
+ * MPC is changed; this function closes it. If the port goes away while the app restarts, it is opened again. Only a
+ * `ready` with the build id of `built` counts; others are waited through. After `ready` the app must still be the same
+ * start a few seconds later (026).
  */
 export async function restartWithScript(
   deps: ChannelDeps,
   config: Config,
+  built: BuiltScript,
+  first: Port,
 ): Promise<{ version: number; buildId: string }> {
-  const wait = (config.saveSeconds + 10) * 1000;
-  let port: Port = await deps.midi(wait);
+  let port: Port = first;
   try {
-    const { word } = await ask(deps.run, config, restartScript("script"));
+    // what lies in the port is from before the restart
+    port.drain();
+    const { word, rest: startId } = await ask(deps.run, config, restartScript("script"));
     if (word !== "RESTARTED") throw restartProblem(word);
     const deadline = Date.now() + config.reloadSeconds * 1000;
     while (Date.now() < deadline) {
       try {
-        const message = await port.waitFor(isReady, deadline - Date.now());
+        const message = await port.waitFor(readyOf(built.buildId), deadline - Date.now());
         const m = message === undefined ? null : /^ready (\d+) (\S+)/.exec(message);
-        if (m) return { version: Number(m[1]), buildId: m[2]! };
-        break;
+        if (!m) break;
+        const after = (await ask(deps.run, config, stillRunning(startId.trim()))).word;
+        if (after !== "STILLUP") throw restartProblem(after);
+        return { version: Number(m[1]), buildId: m[2]! };
       } catch (err) {
         if (!(err instanceof FetchFailure && err.error.kind === "noCable")) throw err;
         // the device file went away with the restart: open it again as soon as it is back
@@ -305,7 +331,7 @@ async function reopen(deps: ChannelDeps, deadline: number): Promise<Port> {
 
 function restartProblem(word: string): ScriptError {
   const e = problem(word);
-  return word === "DOWN"
+  return word === "DOWN" || word === "CRASHED"
     ? new ScriptError(`${e.message}\nTake the script off again: mpc-mate script remove --restart`)
     : e;
 }

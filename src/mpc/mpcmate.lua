@@ -410,7 +410,11 @@ function mpcmate.HandleTimer()
 end
 
 function mpcmate.OnLoad()
-  if not pcall(function() mpcmate.mappings.script.SetHandleSysex(true) end) then log("no SysEx") end
+  -- without SysEx nothing reaches the script: saying `ready` would be a lie, the tool must see silence
+  if not pcall(function() mpcmate.mappings.script.SetHandleSysex(true) end) then
+    log("no SysEx, not ready")
+    return
+  end
   log("script " .. VERSION .. " ready " .. BUILD_ID)
   send("ready " .. VERSION .. " " .. BUILD_ID)
 end

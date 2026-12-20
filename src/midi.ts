@@ -70,6 +70,8 @@ export interface Port {
   request(id: string, text: string, timeoutMs: number): Promise<Reply>;
   /** Waits for a message that was not asked for (`ready`) and that `match` accepts. */
   waitFor(match: (text: string) => boolean, timeoutMs: number): Promise<string | undefined>;
+  /** Throws away what lies in the port: a message from before is not an answer to what comes next. */
+  drain(): void;
   close(): void;
 }
 
@@ -99,17 +101,23 @@ export function requestMessage(text: string): Buffer {
 /** Cuts the SysEx messages (without `F0` and `F7`) out of the bytes of a port; real-time bytes are dropped. */
 export class SysexReader {
   private current: number[] | undefined;
+  /** A SysEx message was broken off by a status byte; the port reads this and clears it. */
+  cut = false;
   push(bytes: Uint8Array): Buffer[] {
     const messages: Buffer[] = [];
     for (const b of bytes) {
       if (b >= 0xf8) continue; // clock and the like may come between any two bytes
-      if (b === 0xf0) this.current = [];
-      else if (b === 0xf7) {
+      if (b === 0xf0) {
+        if (this.current) this.cut = true; // a new message before the old one ended
+        this.current = [];
+      } else if (b === 0xf7) {
         if (this.current) messages.push(Buffer.from(this.current));
         this.current = undefined;
-      } else if (b >= 0x80)
-        this.current = undefined; // another message starts: this one is broken
-      else this.current?.push(b);
+      } else if (b >= 0x80) {
+        // another message starts: this one is broken
+        if (this.current) this.cut = true;
+        this.current = undefined;
+      } else this.current?.push(b);
     }
     return messages;
   }
@@ -146,6 +154,7 @@ class Assembler {
     const text = this.parts.join("");
     this.parts = [];
     this.total = 0;
+    this.cut = false; // a whole answer is there: what was broken before does not matter now
     return text;
   }
 
@@ -206,19 +215,25 @@ class MidiPort implements Port {
       const text = this.assembler.push(message);
       if (text !== undefined) this.inbox.push(text);
     }
+    if (this.reader.cut) {
+      this.reader.cut = false;
+      this.assembler.cut = true;
+    }
     return true;
   }
 
-  private async send(message: Buffer, deadline: number): Promise<void> {
+  /** False when the device did not take the whole message before the deadline: a send timeout, not a missing cable. */
+  private async send(message: Buffer, deadline: number): Promise<boolean> {
     let sent = 0;
     while (sent < message.length) {
       const n = this.guard(() => this.device.write(message.subarray(sent)));
       sent += n;
       if (n === 0) {
-        if (Date.now() > deadline) throw noCable();
+        if (Date.now() > deadline) return false;
         await sleep(1);
       }
     }
+    return true;
   }
 
   async request(id: string, text: string, timeoutMs: number): Promise<Reply> {
@@ -226,7 +241,8 @@ class MidiPort implements Port {
     // what is lying there is from before: another program's answer, or one that came too late
     this.drain();
     const deadline = Date.now() + timeoutMs;
-    await this.send(message, deadline);
+    // a message that did not go out is as good as no answer; part of it may have gone, so the caller says "late"
+    if (!(await this.send(message, deadline))) return { kind: "none" };
     for (;;) {
       this.poll();
       const index = this.inbox.findIndex((t) => isAnswerTo(t, id));

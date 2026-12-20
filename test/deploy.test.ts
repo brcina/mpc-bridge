@@ -16,6 +16,7 @@ import {
   readBuiltScript,
   reloadProblem,
   restartScript,
+  stillRunning,
   uninstallScript,
 } from "../src/deploy.ts";
 import type { SshRunner } from "../src/ssh.ts";
@@ -47,6 +48,8 @@ interface FakeDevice {
 function device(
   o: {
     active?: boolean;
+    /** The app starts again by itself after the restart. */
+    crashed?: boolean;
     breakAt?: number;
     cutFile?: string;
     noCopy?: boolean;
@@ -71,7 +74,9 @@ function device(
     "systemctl",
     `case "$1" in
 restart) echo x >> '${root}/restarts' ;;
-show) echo id-$(wc -l < '${root}/restarts' | tr -d ' ') ;;
+show) echo x >> '${root}/shows'
+  # a start that is another one at the second look: the app stopped and came up again
+  echo id-$(wc -l < '${root}/restarts' | tr -d ' ')$([ ${o.crashed ? 1 : 0} = 1 ] && [ "$(wc -l < '${root}/shows' | tr -d ' ')" -gt 1 ] && echo -again) ;;
 is-active) exit ${o.active === false ? 3 : 0} ;;
 esac`,
   );
@@ -137,9 +142,10 @@ test("026: every answer word of the scripts is a success or has a message", () =
     restartScript("script"),
     restartScript("app"),
     appIsUp(),
+    stillRunning("id-1"),
   ];
   const words = new Set(texts.flatMap((t) => [...t.matchAll(/echo "?([A-Z]+)/g)].map((m) => m[1] ?? "")));
-  const successes = ["OK", "NONE", "REMOVED", "RESTARTED", "UP"];
+  const successes = ["OK", "NONE", "REMOVED", "RESTARTED", "STILLUP", "UP"];
   assert.deepEqual([...words].sort(), [...successes, ...Object.keys(PROBLEMS)].sort());
 });
 
@@ -257,18 +263,48 @@ test("035: --restart reads no journal: the calls to the MPC are the copy and the
   assert.equal(mpc.midi.requests.length, 0, "the ready comes on its own, nothing is asked");
 });
 
-test("035/D1: deploy --restart without the cable does not restart the app", async () => {
+test("035/D1: deploy --restart without the cable changes nothing on the MPC and says so at once", async () => {
   const mpc = device({ openError: { kind: "noCable" } });
   const r = await cli(mpc, "deploy", built(), "--restart");
   assert.equal(r.code, 3);
   assert.match(r.stderr, /No USB MIDI connection to the MPC/);
-  assert.match(r.stdout, /^Copied hello/, "the files are there, the app is not restarted");
+  assert.equal(r.stdout, "", "nothing was copied");
+  assert.deepEqual(mpc.calls, [], "not one call to the MPC, before the port is open");
+  assert.equal(ls(mpc, OURS), undefined);
   assert.equal(mpc.restarts(), 0);
+});
+
+test("035: --restart drains the port right before the restart", async () => {
+  const mpc = device({ ready: ["ready 4 b1d2c3e4"] });
+  await cli(mpc, "deploy", built(), "--restart");
+  assert.equal(mpc.midi.state.drained, 1);
+});
+
+test("035: only the `ready` of the script that was built counts; others are waited through", async () => {
+  const mpc = device({ ready: ["ready 4 someone-else", "ready 4 b1d2c3e4"] });
+  const r = await cli(mpc, "deploy", built(), "--restart");
+  assert.equal(r.code, 0);
+  assert.equal(r.stdout.split("\n")[1], "Loaded: [mpc-mate] script 4 ready b1d2c3e4");
+  const other = await cli(device({ ready: ["ready 4 someone-else"] }), "deploy", built(), "--restart");
+  assert.equal(other.code, 1, "the wrong script said ready, the right one never did");
+  assert.match(other.stderr, /did not say ready over USB MIDI/);
+});
+
+test("026, 035: after `ready` the app must still be the same start; else it stopped again", async () => {
+  const stable = device({ ready: ["ready 4 b1d2c3e4"] });
+  assert.equal((await cli(stable, "deploy", built(), "--restart")).code, 0);
+  assert.deepEqual(stable.calls.slice(-1), ["sh"], "one more look after ready");
+  const crashed = device({ ready: ["ready 4 b1d2c3e4"], crashed: true });
+  const r = await cli(crashed, "deploy", built(), "--restart");
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /stopped again after the restart.*\nTake the script off again/);
+  const down = device({ ready: ["ready 4 b1d2c3e4"], active: false });
+  assert.match((await cli(down, "deploy", built(), "--restart")).stderr, /stopped again after the restart/);
 });
 
 test("026/D4: a script that does not load is an error", async () => {
   const r = await cli(
-    device({ ready: ["ready 4 someone-else-first-line"].slice(0, 0) }),
+    device({ ready: [] }),
     "deploy",
     built(),
     "--restart",
