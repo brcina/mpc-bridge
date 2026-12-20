@@ -51,6 +51,9 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 
 ## Later
 
+- [ ] A second way to the script over MIDI (user, 2026-12-20, only an idea, nothing checked): a command and its answer as SysEx
+      over the MPC's USB MIDI ports instead of SSH and the journal; it could make `state` take milliseconds. Open: does the
+      laptop see the ports, does the script receive reliably, and is a second access next to SSH worth keeping up.
 - [ ] Write settings from the assistant (track transposition `SetTrackTransposition`, audio tuning); split off from 008 (user, 2026-12-20), not tried on the device. Needs a spec of its own
 - [ ] [034 Write sequences](specs/034-write-sequences/) · Phase: Idea (2026-12-20, user): the script writes into sequences (the arrangement) and changes what is there, after 008; hard part: notes of the user cannot be read or changed by string
 - [ ] [038 End-to-end tests on the device](specs/038-e2e-on-device/) · Phase: Idea (2026-12-20, user), not today: the AI runs tests against the real MPC over SSH (install, write, read the copy, assert, take back); the desktop software only if device scripts load there at all (unconfirmed)

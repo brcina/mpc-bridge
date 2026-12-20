@@ -49,15 +49,14 @@ Probe `tools/probe/probelive.lua` on the branch `research/009-live-state` (raw o
 
 ## Open questions
 
-- **Q1 Time of `state` for the overview.** Settled by P1 once the user decides; measured in the build.
-- **Q2 Tempo.** Is `project.BPM` the tempo of the selected sequence? One reading of `GetBPM` of `currentSequence` and
+- **Q1 Tempo.** Is `project.BPM` the tempo of the selected sequence? One reading of `GetBPM` of `currentSequence` and
   `sequencer` on a project whose sequences differ in tempo answers it; until then D2 says "project tempo".
 
 ## Requirements
 
-_Requirements review done (2026-12-20, 18 findings); P1–P3 wait for the user, then approval._
+_Requirements review done (2026-12-20, 18 findings, worked in); D6 and D7 agreed with the user; approval is open._
 
-**Decisions** (all agreed with the user, 2026-12-20)
+**Decisions** (agreed with the user, 2026-12-20)
 
 - **D1 A command `state`, on request only.** The script answers one line with what it reads at that moment; it sends
   nothing by itself. Protocol stays 3: an old script answers `refused outdated`, which the tool reports as an outdated
@@ -75,7 +74,7 @@ _Requirements review done (2026-12-20, 18 findings); P1–P3 wait for the user, 
   answer (`playing`, `popup`). — _because_ reading changes nothing, and the moments in which a copy is refused are the
   interesting ones. A value that cannot be read is named `unknown`, never guessed.
 - **D4 Where the assistant sees it.** A line at the head of the overview ("in front of you: …") and a tool
-  `get_live_state` with a CLI `mpc-mate state`. **Proposal, not yet agreed (P1–P3 below).** Names come from the script
+  `get_live_state` with a CLI `mpc-mate state`. Names come from the script
   (track, clip). The line carries the time of the answer (the time of its journal line; the script has no clock) and,
   next to it, the time of the copy the overview rests on. If the live line and the copy disagree (a clip renamed since
   the copy), the live line is right, and the instructions say so. If the script does not answer or is outdated, the
@@ -85,20 +84,19 @@ _Requirements review done (2026-12-20, 18 findings); P1–P3 wait for the user, 
   plays it says it does not know and asks to stop. A guess from tempo or length is not made. Column and row do not
   depend on the sequence (see the facts), so a clip is found without it; the selected sequence only matters for row 0.
 
-**Proposals for the user** (from the review, not agreed)
-
-- **P1 Time.** `state` runs in the same call as the copy (as [035](../035-faster-commands/requirements.md) plans for
-  commands), so the line costs at most 3 s more than the overview does today; if it is later, the line is left out.
-  The alternative is no line in the overview and only `get_live_state`.
-- **P2 Overview refused.** When the copy is refused (play, record, dialog; [007](../007-message-channel-to-script/requirements.md) D6),
+- **D6 Time.** The line costs the overview at most 3 s more than it takes today; if `state` is later than that, the
+  line is left out. The way (one call with the copy, or a path of its own for `state`) is left to the design. — _because_
+  the overview must not become slow for a line; the 3 s are a first number to be measured in the build.
+- **D7 Overview refused.** When the copy is refused (play, record, dialog; [007](../007-message-channel-to-script/requirements.md) D6),
   the answer is the refusal plus the live line, because these are the moments `state` is for. Without the script
   (read-only mode, 007 D14) there is no line, and the hint comes first.
-- **P3 Pad bank.** Left out: nobody named a use for it, and its value (2) is unexplained. It comes back with a question.
+- **D8 No pad bank.** It was never part of the scope (the user named Q-Links, mixer and pad bank as left out); the
+  value read in the probe (2) is unexplained.
 
 **Non-goals**
 
 - The position of the playhead (it is a position inside the selected sequence, useless without the sequence; revisit when
-  the sequence is known), Q-Links, the mixer, the selected pad, the pad bank as a setting to change.
+  the sequence is known), Q-Links, the mixer, the selected pad, the pad bank.
 - Changing anything on the device: `state` only reads.
 - Listeners and pushing changes to the laptop.
 - Finding the sequence from tempo or length (ambiguous for equal sequences).
@@ -116,7 +114,7 @@ Checked by tests (script and tool):
       produce a second answer
 - [ ] an old script answers as outdated and the tool names that; no answer leaves the line out with the reason
 - [ ] `get_live_state` and `mpc-mate state` show it in plain words with the time of the answer
-- [ ] the overview shows the line when the script answers and also when the copy is refused (P2); the overview still
+- [ ] the overview shows the line when the script answers and also when the copy is refused (D7); the overview still
       works without it
 - [ ] the tool descriptions and the instructions say when to call `get_live_state` and that the sequence is not known
       live (D5)
@@ -126,7 +124,7 @@ Checked on the device (hand test):
 - [ ] the screens `Clip Matrix`, `Clip Editor`, `Track Edit`, `Grid View`, `Arrange`, `Main Mode`
 - [ ] while the MPC plays, records and with the `Save` dialog open
 - [ ] with a master or sub track selected, and with no project open
-- [ ] the extra time of the overview is at most 3 s (P1)
+- [ ] the extra time of the overview is at most 3 s (D6)
 
 ## Outcome
 
