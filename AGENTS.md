@@ -44,6 +44,8 @@ What to do depends on the phase:
 
 ## Working with the user
 
+- Before the user pushes `main` with more than a few unpushed commits, squash them by topic ("Conventions" in
+  `CONTRIBUTING.md`) and say so; do not wait to be asked.
 - Commits carry only the human author, without co-author or "Generated with" lines.
 - Agree on any command that writes on the device with the user first.
 - The user takes in documentation better as a picture than as text. Show a process, the architecture or a phase as a
