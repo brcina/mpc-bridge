@@ -254,7 +254,7 @@ end
 -- (256 slots took about 10 ms there).
 local MAX_SLOTS = 2048
 
--- The clips that are started, as `column,row;column,row`; they stay started after the Stop key.
+-- The clips that are started, as `column,row,track;column,row,track`; they stay started after the Stop key.
 local function started()
   local m = mpc.clipMatrix
   local found = {}
@@ -262,7 +262,10 @@ local function started()
   if columns * (rows - 1) > MAX_SLOTS then return nil end
   for column = 0, columns - 1 do
     for row = 1, rows - 1 do
-      if m.ClipIsPlaying(column, row) then found[#found + 1] = number(column) .. "," .. number(row) end
+      if m.ClipIsPlaying(column, row) then
+        local name = read(function() return m.GetTrackName(column + TRACK_NAME_BASE) end)
+        found[#found + 1] = table.concat({ number(column), number(row), text(name) }, ",")
+      end
     end
   end
   return table.concat(found, ";")

@@ -27,7 +27,7 @@ import {
 
 const NOW = local(2026, 11, 30, 14, 2);
 const LIVE =
-  'In front of you (read 14:02:00): clip "Lead 2" in scene 3 of track "Lead 2" (Plugin, preset "Confused Chord"); the MPC stands still; screen Clip Matrix; project tempo 130.5; started clips (silent while the MPC stands still): track number 3 scene 3, track number 5 scene 8.';
+  'In front of you (read 14:02:00): clip "Lead 2" in scene 3 of track "Lead 2" (Plugin, preset "Confused Chord"); the MPC stands still; screen Clip Matrix; project tempo 130.5; started clips (silent while the MPC stands still): "Bass" scene 3, "Lead 2" scene 8.';
 
 /** The line for `LIVE_FIELDS` with some fields changed. */
 const says = (over: Record<string, string> = {}) =>
@@ -47,6 +47,7 @@ test("009/D2: the state in words", () => {
   assert.match(says({ hasclip: "no", clipname: "" }), /: empty slot in scene 3 of track "Lead 2"/);
   assert.match(says({ clip: "4,0", hasclip: "no", clipname: "" }), /: arrangement of track "Lead 2"/);
   assert.match(says({ started: "" }), /; no clip started\.$/);
+  assert.match(says({ started: "2,3,?" }), /: track number 3 scene 3\.$/);
   assert.match(says({ popup: "Save" }), /; open dialog or menu: Save;/);
   assert.match(says({ record: "1" }), /; recording is armed;/);
   assert.match(says({ record: "2" }), /; the MPC records;/);
@@ -80,7 +81,7 @@ test("009/D3: what could not be read is named, never guessed", () => {
 
 test("009/D5: while the MPC plays the sequence is not known", () => {
   const s = says({ playing: "yes" });
-  assert.match(s, /the MPC plays; .*started clips: track number 3 .* Which sequence is selected is not known while/);
+  assert.match(s, /the MPC plays; .*started clips: "Bass" scene 3.* Which sequence is selected is not known while/);
   assert.doesNotMatch(says(), /sequence/);
 });
 

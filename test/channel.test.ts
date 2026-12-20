@@ -304,8 +304,8 @@ test("009/D1, D2: the state comes with the time of its journal line", async () =
       record: "off",
       tempo: 130.5,
       started: [
-        { column: 2, row: 3 },
-        { column: 4, row: 8 },
+        { column: 2, row: 3, trackName: "Bass" },
+        { column: 4, row: 8, trackName: "Lead 2" },
       ],
     },
   });
@@ -369,4 +369,8 @@ test("009/D1, D3: names come through as typed, what was not read is missing", ()
     preset: "?",
   });
   assert.deepEqual(parseState(1, "started=").started, []);
+  assert.deepEqual(parseState(1, "started=0,1,a%2Cb%3B;2,3,?").started, [
+    { column: 0, row: 1, trackName: "a,b;" },
+    { column: 2, row: 3, trackName: undefined },
+  ]);
 });
