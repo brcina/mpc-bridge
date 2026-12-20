@@ -56,6 +56,20 @@ mpc-mate/
 └─ samples/        your own .xpj files for testing (not in git)
 ```
 
+## Checking the controller script
+
+inMusic ships a static checker with the SDK: `features/code/midi-controller-scripts/skills/write-mpc-controller-script/check_controller_script.py`.
+It checks the `.ini` and the Lua file (syntax, all seven callbacks, a stopped timer, API names against the SDK
+reference). It does not run the script and writes nothing. It needs the whole SDK folder, as it reads the API reference
+next to it:
+
+```sh
+git clone https://github.com/inmusic-software/mpc-sdk
+python3 -I mpc-sdk/features/code/midi-controller-scripts/skills/write-mpc-controller-script/check_controller_script.py build/mpcmate.ini
+```
+
+The warning about `loadfile` is expected: the script reads its commands from a file on purpose.
+
 ## Sources and credits
 
 What the file format and the Lua API notes are based on, and where to look further:

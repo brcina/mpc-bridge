@@ -178,6 +178,11 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
       reverse; program types 7 Send and 10 Input; song items; MIDI automation ids; modifier names). The SDK has **no
       function that reads events**; a request went to inMusic (see 029). Open from the comparison are the entries below
       marked "SDK".
+- [ ] SDK as a git submodule (decided 2026-12-20: not before it is needed): add `inmusic-software/mpc-sdk` (3.4 MB, MIT)
+      with the first test that reads it, e.g. every `mpc.` call of our script must exist in the SDK's
+      `api-reference.md`, so that a firmware update turns it red when inMusic renames something. Then also: the
+      checker of [Checking the controller script](docs/development.md#checking-the-controller-script) in CI, and
+      `submodules: true` in the workflow. Command: `git submodule add --depth 1 <url> vendor/mpc-sdk`.
 - [ ] SDK: a clip carries its own `timeSignatureList` (clip version 3); we read only the sequence's time signature.
       Check on the projects whether a clip has its own and whether the bar numbers are then wrong.
 - [ ] SDK: show MIDI automation (ids 0 to 127 are CC numbers, 128 pitch bend, 129 channel pressure, 130 program change,
