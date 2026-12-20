@@ -17,11 +17,11 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-12
 
 ## Two programs on the MPC
 
-|        | Lua script (`script/mpcbridge.lua`)                                       | Shell script (text in `src/channel.ts`)                           |
-| ------ | ------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Runs   | inside the MPC app, all the time                                          | in the Linux below it, once per call over SSH                     |
-| Does   | looks once a second for a command, answers `ping`, calls `Save` to `/tmp` | writes the command file, sends the copy to the laptop, deletes it |
-| Cannot | write or delete files                                                     | make the app save                                                 |
+|        | Lua script (`script/mpcbridge.lua`)                                                    | Shell script (text in `src/channel.ts`)                           |
+| ------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Runs   | inside the MPC app, all the time                                                       | in the Linux below it, once per call over SSH                     |
+| Does   | looks once a second for a command, answers `ping`, calls `Save` to `/nvme/mpc-bridge/` | writes the command file, sends the copy to the laptop, deletes it |
+| Cannot | write or delete files                                                                  | make the app save                                                 |
 
 Neither can do the job alone. The shell script is used the same way as for discovery and deploy today. The `.ini` next
 to the Lua script carries the signature; without it the MPC does not load the script. The file name has no hyphen,
@@ -32,8 +32,7 @@ because the loader makes a global table of it.
 ### Script
 
 Looks once a second for `/tmp/mpc-bridge/command.lua`, read as in the trial script (text only, empty environment):
-`return { id = "…", cmd = "ping" | "save", protocol = 1 }`. `save` takes no name: the copy is always
-`/tmp/mpc-bridge/copy.xpj`. A command that lies there at the start does not run.
+`return { id = "…", cmd = "ping" | "save", protocol = 1 }`. `save` takes no name: the copy is always `/nvme/mpc-bridge/copy.xpj` (D8). A command that lies there at the start does not run.
 
 Lines in the journal:
 
@@ -55,8 +54,8 @@ One shell script on the MPC does everything, so that the lock, the deleting and 
 
 1. No `Devices/mpc-bridge/mpcbridge.lua`: answer `notinstalled` at once (D6, no waiting).
 2. `flock` on `/tmp/mpc-bridge.lock`, outside the folder that is emptied. Held until the script ends.
-3. A `trap` on exit removes `/tmp/mpc-bridge` (command and copy), also after a lost connection (D8, D10).
-4. Empty the folder, note the time of `CurrentProject`, write the command next to it and rename it.
+3. A `trap` on exit removes `/tmp/mpc-bridge` (command) and `/nvme/mpc-bridge` (copy), also after a lost connection (D8, D10).
+4. Empty both folders (leftovers of an earlier run, D8), note the time of `CurrentProject`, write the command next to it and rename it.
 5. Wait 10 s for `taken`, then 60 s for `answer` (D10).
 6. After `saved`: `CurrentProject` changed meanwhile → `switched`, treated as `saving failed` (D9).
 7. Print the `.xpj` and the sample headers (`sampleHeadersScript`), each announced with its length.

@@ -23,7 +23,7 @@ You should see:
 
 The assistant checks:
 
-- no copy is left in `/tmp` on the MPC, and the project file is unchanged.
+- no copy is left in `/nvme/mpc-bridge` on the MPC, and the project file is unchanged.
 
 ## Test 2: a second question right away
 

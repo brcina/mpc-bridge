@@ -25,7 +25,7 @@ it, a script can look once a second for a command file that the laptop writes ov
 **Room for the copy.** `/tmp` lies in memory (3.9 GB, empty; 5.8 GB of memory available with the app running) and is
 emptied by a restart of the MPC. The sample folders of the largest projects on the device have 470 MB, most have under
 100 MB. The project search looks into `Projects/` on the drives, `/nvme/MPC Documents` and configured folders (003/D4), so
-a copy in `/tmp` does not show up there.
+a copy in `/tmp` does not show up there. The internal SSD `/nvme` (ext4) has 70 GB free, and only `/nvme/MPC Documents` of it is searched, so a folder `/nvme/mpc-bridge` does not show up either.
 
 **What can be measured on the MPC** (seen with the app running, real-time kernel `6.18.44-rt6`, 8 cores). The sound is made
 in threads of its own (`Audio Processin…`, `AudioWorker0` to `3`) with real-time priority 20; the main thread and the
@@ -90,7 +90,7 @@ Settled by 006: never on a schedule, not while the MPC plays or records, not whi
 
 ## Requirements
 
-_Approved by the user 2026-12-12; D6, D7 and D14 changed 2026-12-20 (after the manual test), waiting for approval._
+_Approved by the user 2026-12-12; D6, D7, D8 and D14 changed 2026-12-20 (after the manual test), waiting for approval._
 
 **Decisions**
 
@@ -126,10 +126,13 @@ _Approved by the user 2026-12-12; D6, D7 and D14 changed 2026-12-20 (after the m
   `unsaved project`. Every call takes a new copy (D5 does not apply). In the read-only mode (D14) there is no file to
   read, and the message of 003/D3 applies. — _because_ help is wanted while an idea starts, and two unsaved projects
   cannot be told apart, so an older copy may belong to another one.
-- **D8 No copy stays on the MPC** (user, 2026-12-12). Project and samples are deleted as soon as the laptop has the
-  project file and what it reads from the samples (their lengths, 017). Leftovers of an interrupted run go before the
-  next save or with a restart. The reuse of D5 is of the copy on the laptop. — _because_ `/tmp`
-  lies in memory, which the app needs; a copy holds all samples of the project (up to 470 MB on this device), which the app already holds in memory for a large project; a way around that is [033](../033-copy-without-samples/requirements.md), later (user, 2026-12-20).
+- **D8 The copy lies on the internal SSD, not in memory, and none stays** (user, 2026-12-12 and 2026-12-20). The copy goes
+  to `/nvme/mpc-bridge/`, a folder outside every project search. Project and samples are deleted as soon as the laptop
+  has the project file and what it reads from the samples (their lengths, 017). Leftovers of an interrupted run go at the
+  start of the next one. Only the command file stays in `/tmp`, it is tiny. The reuse of D5 is of the copy on the
+  laptop. — _because_ the app already holds the samples of a project in memory, and a second set in `/tmp` costs memory
+  exactly when a project is large (up to 470 MB on this device); `/tmp` cleans itself with a restart, the SSD does not,
+  so the next call cleans up. Writing the samples only once is [033](../033-copy-without-samples/requirements.md), later.
 - **D9 A copy is dropped once the MPC has written `CurrentProject` after it was taken, or the MPC app has started again**
   (the second part: user, 2026-12-13, from the manual test). It is not reused (D5), and a copy during which the file was written is not used. — _because_ the MPC writes that file when a project is
   loaded, but not when the same project is opened again after a start of the app: a copy from before may then hold
@@ -203,7 +206,7 @@ _Input for the design, not binding._
 - D6: while the MPC plays or records, with a dialog open and without the script, the open project gives no content, the
   message names the reason and the switch, and the exit code is 1; other projects are read as before.
 - D7: a project that was never saved is read and named `unsaved project`; without a copy the message of "What the user sees" and exit 1; in the read-only mode the message of 003/D3.
-- D8: after a question, and after one interrupted with Ctrl-C and then repeated, no copy is left on the MPC; a drum kit
+- D8: the copy is written to `/nvme/mpc-bridge/`, nothing to `/tmp` but the command; after a question, and after one interrupted with Ctrl-C and then repeated, no copy is left on the MPC; a leftover of an earlier run is gone after the next question; a drum kit
   in an unsaved project shows its sample lengths.
 - D9: after discarding changes by loading the project again, the discarded state is not shown, also while playing.
 - D10: a command that was given up does not run later.

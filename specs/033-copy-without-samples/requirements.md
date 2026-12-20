@@ -45,6 +45,11 @@ during the manual test of 007 (2026-12-13, 2026-12-20): the system should not be
   the buttons is untested. What a `.mid` or `.mpcpattern` keeps (probability, ratchet, modifiers, pad mapping) is not
   documented, and a forum report says a `.mid` from a Live 3 on 3.7 came out empty. Result: no known way to start it
   from outside, so no own spec for now; it needs a device test with a clip that has probability, ratchet, pitch bend and CC.
+- Can the undo history tell that nothing changed, so that a question needs no new copy (user, 2026-12-20)?
+  `commandManager.NumCommands()` counts the steps; `Save` leaves it alone. To measure: whether every edit (mixer,
+  program, sample load) is a step, whether the history has a limit at which the count stays the same, and whether undo
+  followed by a new edit gives the same count as before. With `CanRedo` it can only save copies, never prove that
+  nothing changed; the API gives no name or content of a step.
 - A first save at the start of the app, so that the samples are there before the first question (user, 2026-12-20, later).
 
 ## Requirements
@@ -56,7 +61,7 @@ _Open: research first (CONTRIBUTING.md, "Research"). The following is set alread
 - **D1 The copy does not lie in memory** (user, 2026-12-20). It goes to a drive, not to `/tmp`; the internal SSD is the
   first choice, the external drive is left alone, and it does not matter if the copy takes room there, it is only a
   copy. — _because_ the app already holds the samples of the project in memory, and a second set in `/tmp` costs memory
-  exactly when a project is large. 007 keeps `/tmp` until this is built (007/D8).
+  exactly when a project is large. 007 takes it over for its short-lived copy (007/D8: `/nvme/mpc-bridge/`, deleted after each question); here the copy is the one that stays, without the samples written again.
 - **D2 The first save may copy all samples** (user, 2026-12-20); a save at the start of the app comes later.
 
 ## Acceptance criteria
