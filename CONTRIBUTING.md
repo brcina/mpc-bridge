@@ -334,8 +334,8 @@ requirement. How it is built (modules, algorithms, commands on the device, cache
 - **Language:** everything in the repo is English: code, comments, docs, file names, commit messages. The CLI's text
   output is English since spec 012 (004/D3).
 - **Commits are squashed before the push.** Unpushed commits on `main` (spec and docs work) are squashed by topic when
-  there are more than a few: one commit per topic, in the original order, the message names the topic. Check that
-  the result has the same file tree as before (`git diff` against a backup branch is empty), then delete the backup.
+  there are more than a few: one commit per topic, in the original order, the message names the topic. No backup branch:
+  note the old `HEAD` hash first and check that `git diff <old hash> HEAD` is empty (the reflog keeps the old commits).
   Commits on a build branch stay separate (build, review fixes), see [Review](#review).
 - **TypeScript** with erasable syntax only (`erasableSyntaxOnly`, [ADR 0002](docs/adr/0002-typescript-node-no-build.md)):
   no `enum`, no parameter properties, imports with a `.ts` extension.
