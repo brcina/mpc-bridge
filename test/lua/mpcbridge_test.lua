@@ -28,7 +28,7 @@ local function start(before)
 end
 
 local function send(id, cmd, protocol)
-  file = string.format('return { id = "%s", cmd = "%s", protocol = %d }', id, cmd, protocol or 1)
+  file = string.format('return { id = "%s", cmd = "%s", protocol = %d }', id, cmd, protocol or 2)
   mpcbridge.HandleTimer()
   mpcbridge.HandleTimer()
 end
@@ -41,11 +41,11 @@ end
 local function check(name, ok) assert(ok, name .. "\n" .. table.concat(lines, "\n")); real_print("ok  " .. name) end
 
 start()
-check("says that it is ready", count("script 1 ready") == 1)
+check("says that it is ready", count("script 2 ready") == 1)
 mpcbridge.HandleTimer()
 check("without a command nothing is printed", #lines == 1)
 send("a", "ping")
-check("ping is taken and answered once, though the file stays", count("taken a") == 1 and count("answer a pong 1") == 1)
+check("ping is taken and answered once, though the file stays", count("taken a") == 1 and count("answer a pong 2") == 1)
 
 send("b", "save")
 check("save goes to the one place", count("answer b saved") == 1 and #saved == 1 and saved[1] == "/nvme/mpc-bridge/copy.xpj")
@@ -64,11 +64,12 @@ check("no save when the state cannot be read", #saved == 0 and count("answer d r
 start(); save_result = false; send("e", "save")
 check("a Save that fails is said", count("answer e refused failed") == 1)
 
-start(); send("f", "save", 2); send("g", "later")
+start(); send("f", "save", 3); send("g", "later"); send("h", "save", 1)
 check("another protocol and unknown commands are refused",
-  #saved == 0 and count("answer f refused outdated") == 1 and count("answer g refused outdated") == 1)
+  #saved == 0 and count("answer f refused outdated") == 1 and count("answer g refused outdated") == 1
+  and count("answer h refused outdated") == 1) -- protocol 1 saved to /tmp, the first build
 
-start(function() file = 'return { id = "old", cmd = "save", protocol = 1 }' end)
+start(function() file = 'return { id = "old", cmd = "save", protocol = 2 }' end)
 mpcbridge.HandleTimer()
 check("a command from before the start does not run", #saved == 0)
 

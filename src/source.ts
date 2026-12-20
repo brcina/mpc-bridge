@@ -168,8 +168,12 @@ async function openSource(
 
   // one from before the last write of `CurrentProject` or start of the app may hold discarded or lost changes
   const kept = unsaved ? undefined : readScriptCopy(path);
-  const old = kept && kept.currentMtime === listing.currentMtime && kept.app === listing.app ? kept : undefined;
-  if (old && now.getTime() / 1000 - old.takenAt < config.copyMaxAgeSeconds) return copySource(old);
+  // what discovery could not read (empty, 0) proves nothing, and a clock that went back makes no copy young
+  const known = listing.app !== "" && listing.currentMtime > 0;
+  const old =
+    known && kept && kept.currentMtime === listing.currentMtime && kept.app === listing.app ? kept : undefined;
+  const age = old ? now.getTime() / 1000 - old.takenAt : -1;
+  if (old && age >= 0 && age < config.copyMaxAgeSeconds) return copySource(old);
 
   let reason: NoCopy = "script not installed";
   if (listing.script) {

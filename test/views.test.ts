@@ -129,11 +129,10 @@ test("004/D5: MCP messages name no CLI commands and no cache", () => {
     { kind: "invalidFile", path: "a.xpj", problem: "bad gzip" },
     { kind: "local", path: "/home/u/.cache/mpc-bridge/x.xpj", problem: "disk full" },
   ];
-  for (const e of errors)
-    assert.doesNotMatch(describeError(e, "mcp").message, /mpc-bridge (script|overview|list|ping)|Cached|cache/, e.kind);
+  for (const e of errors) assert.doesNotMatch(describeError(e, "mcp").message, /mpc-bridge [a-z]|Cached|cache/, e.kind);
   assert.equal(
     describeError({ kind: "noCopy", reason: "MPC is playing" }, "mcp").message,
-    "No copy of the unsaved project: MPC is playing.",
+    "No copy of the unsaved project: MPC is playing. Tell the user the reason. Playback must stop first.",
   );
   assert.equal(
     describeError({ kind: "offline", host: "root@mpc.example" }, "mcp").message,

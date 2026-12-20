@@ -190,10 +190,10 @@ test("007/D11: ping says whether the script answers", async () => {
     const code = await runCli(["ping"], t.deps, { stdout: (s) => (out += s), stderr: (s) => (out += s) });
     return [code, out];
   };
-  assert.deepEqual(await ping("ANSWER pong 1\n"), [0, "The script on the MPC answers, script version 1.\n"]);
+  assert.deepEqual(await ping("ANSWER pong 2\n"), [0, "The script on the MPC answers, script version 2.\n"]);
   assert.deepEqual(await ping("NOTINSTALLED\n"), [1, "No answer from the MPC: script not installed.\n"]);
   assert.deepEqual(await ping("NOANSWER\n"), [1, "No answer from the MPC: script does not answer.\n"]);
-  assert.deepEqual(await ping("ANSWER pong 2\n"), [1, "No fitting answer from the MPC: script is outdated.\n"]);
+  assert.deepEqual(await ping("ANSWER pong 1\n"), [1, "No fitting answer from the MPC: script is outdated.\n"]);
 });
 
 test("007/D14: with readOnly the open project is read from its file, with the notice first and no call to the script", async () => {
@@ -232,4 +232,17 @@ test("007/D6, D14: the message names the reason, what helps and the switch, for 
     describeError({ kind: "noCopy", reason: "MPC is playing", name: "Berlin-35" }, "mcp").message,
     /^No copy of the open project Berlin-35: MPC is playing\. .*"readOnly": true/,
   );
+});
+
+test("007/D9: what discovery could not read, and a clock that went back, make no copy young", async () => {
+  const blind = setup({ app: "" });
+  await blind.line();
+  await blind.line();
+  assert.equal(blind.saves.length, 2);
+
+  const back = setup();
+  await back.line();
+  back.world.now -= 60;
+  await back.line();
+  assert.equal(back.saves.length, 2);
 });

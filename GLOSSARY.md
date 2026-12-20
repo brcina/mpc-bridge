@@ -62,17 +62,17 @@ One term = one meaning, in conversations, specs and code. Code names in `backtic
 
 ## Device and scripts
 
-| Term                  | Meaning                                                                                                   |
-| --------------------- | --------------------------------------------------------------------------------------------------------- |
-| **MPC**               | The Akai MPC being worked on; tested with a Live III, firmware 3.10.1.12.                                 |
-| **Developer mode**    | MPC setting that opens root SSH without a password (spec 001).                                            |
-| **Controller script** | Lua script (`.ini` + `.lua`) in `MPC Documents/Devices`, runs inside MPC. Only with a valid checksum.     |
-| **Checksum / salt**   | `sha256(lua ‖ salt)`; the salt stays on the device (ADR 0005).                                            |
-| **Copy**              | The open project as the script saves it to `/nvme/mpc-bridge` on the MPC, unsaved changes included (007). |
-| **Read-only mode**    | `readOnly` in the config: the open project is read from its file, no copy, notice in every result.        |
-| **Local copy**        | The one `.xpj` per project kept on the computer, fetched from the saved file or the AutoSave.             |
-| **Command file**      | File the computer writes on the MPC and the script reads once a second (spec 007).                        |
-| **Unsaved project**   | Open project that was never saved: no name and no file on the drives, read from a copy only.              |
+| Term                  | Meaning                                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **MPC**               | The Akai MPC being worked on; tested with a Live III, firmware 3.10.1.12.                                               |
+| **Developer mode**    | MPC setting that opens root SSH without a password (spec 001).                                                          |
+| **Controller script** | Lua script (`.ini` + `.lua`) in `MPC Documents/Devices`, runs inside MPC. Only with a valid checksum.                   |
+| **Checksum / salt**   | `sha256(lua ‖ salt)`; the salt stays on the device (ADR 0005).                                                          |
+| **Copy**              | The open project as the script saves it to `/nvme/mpc-bridge` on the MPC, unsaved changes included (007).               |
+| **Read-only mode**    | `readOnly` in the config: the open project is read from its file, no copy, notice in every result for the open project. |
+| **Local copy**        | The one `.xpj` per project kept on the computer, fetched from the saved file or the AutoSave.                           |
+| **Command file**      | File the computer writes on the MPC and the script reads once a second (spec 007).                                      |
+| **Unsaved project**   | Open project that was never saved: no name and no file on the drives, read from a copy only.                            |
 
 ## Workflow
 

@@ -6,7 +6,7 @@ import { ssh, shellQuote, type SshRunner } from "./ssh.ts";
 import type { WavInfo } from "./wav.ts";
 
 /** Of the protocol between the script and this tool. */
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 /** First line of every script below, so that it can be told apart from the other calls. */
 export const CHANNEL_MARK = "# mpc-bridge channel";
 

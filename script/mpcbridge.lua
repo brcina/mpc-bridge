@@ -1,7 +1,7 @@
 -- mpc-bridge: looks for a command the laptop wrote over SSH, runs it once and answers in the journal.
---   return { id = "1", cmd = "ping" | "save", protocol = 1 }
+--   return { id = "1", cmd = "ping" | "save", protocol = 2 }
 
-local VERSION = 1 -- of the protocol between this script and the tool
+local VERSION = 2 -- of the protocol between this script and the tool
 local FOLDER = "/tmp/mpc-bridge/"
 local COMMAND = FOLDER .. "command.lua"
 local COPY = "/nvme/mpc-bridge/copy.xpj" -- the only file the script ever writes, by way of Save; on the SSD, not in memory
