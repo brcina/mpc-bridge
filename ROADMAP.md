@@ -178,6 +178,14 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
       reverse; program types 7 Send and 10 Input; song items; MIDI automation ids; modifier names). The SDK has **no
       function that reads events**; a request went to inMusic (see 029). Open from the comparison are the entries below
       marked "SDK".
+- [ ] Launchers (SDK `features/code/launchers`, beta, MPC 3.11; ideas of 2026-12-20, nothing built). A launcher is a
+      folder with `launcher.json` and a shell script that runs as root from a tile in the mode menu; it has no Lua API,
+      no screen and gets no result back. Ideas: (1) install the script from a USB stick with a tap, for users without
+      SSH (the main gain for other users); (2) tiles as buttons for our script by writing the command file it reads
+      (`reload`, save a copy), useful at the MPC without a laptop, see vision 036; (3) a tile that copies journal and crash
+      reports to a stick for bug reports. Test first, on the device: a "hello" launcher writes a line to
+      `/tmp/mpc-mate/command.lua`; does the script see it (the launcher runs in its own systemd unit, `/tmp` may differ)?
+      Security: a launcher runs as root without a prompt, say so in the README before offering one.
 - [ ] SDK as a git submodule (decided 2026-12-20: not before it is needed): add `inmusic-software/mpc-sdk` (3.4 MB, MIT)
       with the first test that reads it, e.g. every `mpc.` call of our script must exist in the SDK's
       `api-reference.md`, so that a firmware update turns it red when inMusic renames something. Then also: the

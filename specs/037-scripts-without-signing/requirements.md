@@ -69,8 +69,8 @@ _Proposal, not approved yet._
 
 - Switching other enhancements or settings from the script or the tool.
 - Support of 3.10 for the script (Q1), other models than the Live III (Q3).
-- A launcher tile for the reload: a launcher is a shell script without access to the Lua interface, and the command line
-  does the job.
+- A launcher tile for the reload: the command line does the job for now. A launcher has no Lua interface, but it might
+  write the command file the script reads; see the ROADMAP follow-up "Launchers" (not tested).
 - Lowering the scan to a fresh reading of files: the app does that itself on the rescan.
 
 User-visible behaviour:
