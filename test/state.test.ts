@@ -105,7 +105,7 @@ function setup(
     script: true,
     ...over,
   };
-  const midi = fakeMidi((r) => (r.cmd === "state" ? world.state : world.save));
+  const midi = fakeMidi((r) => (r.cmd === "state" ? world.state : r.cmd === "ping" ? "pong 4" : world.save));
   const deps: Deps = {
     env: tempEnv({}, config),
     midi: midi.midi,
@@ -148,7 +148,7 @@ test("009/D4: only the overview of the open project asks for the state", async (
   const t = setup();
   assert.ok((await t.cli("sequence")).out.startsWith("Source:"));
   assert.ok(textOf(await t.tools.get_material({ scene: 1 })).startsWith("Source:"));
-  assert.deepEqual(t.commands(), ["save"]);
+  assert.deepEqual(t.commands(), ["ping", "save"], "no state, so a ping first");
   const readOnly = setup({}, { readOnly: true });
   assert.ok((await readOnly.cli("overview")).out.startsWith("READ-ONLY MODE"));
   assert.deepEqual(readOnly.commands(), []);
@@ -163,14 +163,14 @@ test("009/D4: calls at the same time: the overview has its line, the others do n
   const other = setup();
   const [, late] = await Promise.all([other.tools.get_sequence({}), other.tools.get_overview()]);
   assert.ok(textOf(late).startsWith(STATE));
-  assert.deepEqual(other.commands(), ["save", "state"], "one save, its copy is used again");
+  assert.deepEqual(other.commands(), ["ping", "save", "state"], "one save, its copy is used again");
 });
 
 test("009/D7: the overview waits for another read: refused, it still asks for the state; offline, it fails once", async () => {
   const t = setup({ save: "refused playing" });
   const [, overview] = await Promise.all([t.tools.get_sequence({}), t.tools.get_overview()]);
   assert.ok(textOf(overview).endsWith(`\n${STATE}`), textOf(overview));
-  assert.deepEqual(t.commands(), ["save", "state", "save"]);
+  assert.deepEqual(t.commands(), ["ping", "save", "state", "save"]);
 
   let calls = 0;
   const offline: Deps = { ...t.deps, run: async () => (calls++, fail(255, "Connection reset")) };
@@ -221,6 +221,30 @@ test("035/D1: the overview needs the cable, with a young copy as well, and names
     assert.equal(await run(), 3);
     assert.match(err, /^No USB MIDI connection to the MPC: plug in the USB cable \(MPC Live III MIDI 1 not found\)\./);
   }
+});
+
+test("035: without the cable a young copy still serves what asks for no state", async () => {
+  const t = setup();
+  await t.cli("sequence"); // makes the copy
+  const before = t.commands().length;
+  const gone = { ...t.deps, cable: () => false, midi: fakeMidi(() => "x", { openError: { kind: "noCable" } }).midi };
+  let out = "";
+  assert.equal(await runCli(["sequence"], gone, { stdout: (s) => (out += s), stderr: () => {} }), 0);
+  assert.match(out, /^Source: MPC/);
+  assert.equal(t.commands().length, before, "nothing was asked over MIDI");
+  const tools = toolHandlers((options) => loadCurrentProject(gone, options), gone);
+  assert.ok(textOf(await tools.get_sequence({})).startsWith("Source:"));
+  // the overview asks for the state, which needs the cable
+  assert.equal(await runCli(["overview"], gone, { stdout: () => {}, stderr: () => {} }), 3);
+});
+
+test("035: a state that does not come says what may be wrong, not only to ask again", async () => {
+  const t = setup({ state: { reply: "none" } });
+  await t.cli("sequence");
+  const r = await t.cli("state");
+  assert.equal(r.code, 1);
+  assert.match(r.err, /no answer in time\. If the script does not answer at all .*script deploy --restart/);
+  assert.doesNotMatch(r.err, /Asking again may help/);
 });
 
 test("009/D4: `state` and get_current_state say it, or why not", async () => {
