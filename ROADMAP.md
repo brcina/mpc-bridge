@@ -150,6 +150,17 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 
 ### Unsorted
 
+- [ ] 008: preset category of plugin tracks. The project holds only `programNumber` and `presetName`; the category
+      (Bass, Lead, Pad …) is part of the file name of a factory preset, `NNN-Group-Folder-Name.xpl` under
+      `/usr/share/Akai/Content/Synths/<Maker - MPC - Plugin>/Presets/` (SDK `host-behaviour.md`). For the AIR plugins the
+      number and that folder give it; for the Native Instruments plugins (Homage, Feel It) there is no folder on the
+      device, category unknown. Decide whether the track block of the overview should carry it, and how (read the file
+      names over SSH, or only the preset name as now). Found in the manual test of 008, user (2026-12-20).
+- [ ] The official SDK ([refs/mpc-sdk](../refs/mpc-sdk), MPC 3.11, created 2026-11-24) documents the Lua API
+      (`features/code/midi-controller-scripts/docs/api-reference.md`) and the project format (`features/formats/projects`,
+      `programs`). Compare with [docs/lua-api](docs/lua-api/reference.md) and [docs/xpj-format.md](docs/xpj-format.md):
+      what is new, what disagrees, what we marked "seen, program" that the SDK confirms; note that our device runs
+      3.10.1.12. The Akai release notes page gives no text to a fetch; the user can paste it.
 - [ ] 007: every device error of the channel becomes `saving failed / ask again`, also lasting ones (`mkdir /nvme/mpc-bridge`
       fails, the SSD is full, `stat` fails). Add the `stderr` to the message or a reason of its own. (AI review of 007,
       2026-12-20)
