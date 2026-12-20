@@ -7,7 +7,7 @@ How [requirements.md](requirements.md) is built. **Status:** approved 2026-12-20
 | File                                         | Responsibility                                                                                                                                                              |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/mpc/mpcmate.lua`                        | New command `reload` with the guard (D3, D3a); `BUILD_ID` constant and the new `ready` line (D7); protocol stays 3 (Q5)                                                     |
-| `src/mpc/mpcmate.ini.in` (becomes `.ini.in`) | No `checksum` line; `input=` and `output=` with the two DIN ports of the Live III (D2)                                                                                      |
+| `src/mpc/mpcmate.ini.in` (name stays)        | No `checksum` line; `input=` and `output=` with the two DIN ports of the Live III (D2)                                                                                      |
 | `src/script.ts`                              | `buildScript` without salt: copies the `.lua` with `BUILD_ID` filled in, checks the `.ini` by the new rules (D2); `readSalt`, `saltFile`, the hash of the signature go (D1) |
 | `src/deploy.ts`                              | `reloadScript` (new) and the new flow of `deployScript` (D5); texts of the failures lose the salt (D4); `removeScript` unchanged (D6)                                       |
 | `src/channel.ts`                             | `sendReload`: the channel script waits, after the answer `reloading`, for a `script … ready <id>` line that is younger than the command (D7); `PROTOCOL` stays 3            |
@@ -59,8 +59,8 @@ the line number), prints `READY N ID` and ends. The lock and the trap stay as fo
 the new script is up, so no other command from this tool runs in between. No `ready` in time prints `NOREADY`.
 
 Result type: `{ kind: "reloaded", version, buildId } | { kind: "failed", reason }`, the reasons being the cases of D4:
-`not installed`, `no answer`, `busy <why>`, `outdated` (the old script's `refused outdated`), `no ready` (`NOREADY`
-or the journal line `reload failed first|second`, told apart in the text).
+`not installed`, `no answer`, `busy <why>`, `outdated` (the old script's `refused outdated`), `no ready` (`NOREADY`: look at the journal, the key may have been renamed) and `reload failed` (the journal line
+`reload failed first|second`): two messages.
 
 `deployScript` (D5):
 
@@ -84,6 +84,9 @@ answers (D6).
 `PROBLEMS.SILENT` (`deploy.ts`) becomes: "The script did not print its first line. Check that Enable Enhancements and
 Unverified Controller Scripts are on, that the ports in the .ini name your MIDI ports, and the journal." The salt
 question goes.
+
+A second `reload` or a `deploy` meanwhile waits for the lock of the channel (as every command). `reload` needs no open
+project; it works the same without one.
 
 ## Tests
 
