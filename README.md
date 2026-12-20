@@ -92,7 +92,8 @@ In the configuration of Claude Desktop (and other MCP clients) the same as JSON:
 ```
 
 The assistant gets three read-only tools for the project **open on the MPC**; each call checks the MPC (one short SSH
-call, a transfer only if the file changed) and starts with the source line:
+call, a transfer only if the file changed) and starts with the source line. In the [read-only mode](#read-only-mode) it
+starts with a notice before that, and the assistant sees only what is saved:
 
 - `get_overview`: tempo, key (Pad Perform), sequences with locators and tracks, material scenes; no notes.
 - `get_sequence`: the notes of a sequence, narrowed by `locator` or `bars`, `tracks` and, for one drum kit, `pads`; a
