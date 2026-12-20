@@ -100,16 +100,23 @@ only given without `from`; the length of a copy is the one of its source):
 
 1. `busy()` (exists). Any reason: `refused <reason>`.
 2. Request valid: integers, `pulses` between 3840 and 61440, at most `MAX_NOTES` notes (set after measuring, see Open
-   points), every note with the types of the table. Else `refused failed` (the tool has checked all this; a fail here
-   means a script and tool that disagree).
+   points), every note with the types of the table, and with `from` a `from.track` that is a string. Else
+   `refused invalid` (the tool has checked all this; it means a script and tool that disagree; nothing was changed, so
+   this is no `failed`).
 3. The column holds the track named: `clipMatrix.GetTrackName(column)` equals `track`; the row is from 1 and below
    `GetRows()`. Else `refused track-changed` or `rows`. **Whether `GetTrackName` counts columns from 0 is not measured**:
    the first task of the build measures it.
-4. Target empty: `HasClip(column, row) == false`, else `refused occupied`. With `from`: `HasClip` of the source is
-   true, else `refused source-missing`.
-5. Remember: the selection (`GetSelectedClipColumn/Row`) and `NumCommands()` as `before`.
+4. Target empty: `HasClip(column, row) == false`, else `refused occupied`; `ours=yes` only if the slot is the one of the
+   record **and** `CanRedo()` is false and `NumCommands()` equals the record's `after` (the check of `takeback`, without
+   the notes). With `from`: `HasClip` of the source is true, else `refused source-missing`, and `GetTrackName` of its
+   column equals `from.track`, else `refused track-changed`.
+5. Remember: the selection (`GetSelectedClipColumn/Row`), `NumCommands()` as `before` and whether `CanRedo()` is true.
+   If the list cannot be read: `refused invalid`.
 6. Make the clip: without `from`, `SelectClip` on the target, `CreateClip`, then `SetClipEnd` and `SetClipLoopEnd` with
-   `pulses`; with `from`, `CopyClip`, then `SelectClip` on the target.
+   `pulses`; with `from`, `CopyClip`, then `SelectClip` on the target. **Right after the first step** (`CreateClip` or
+   `CopyClip`, one step each) `before` is corrected if `CanRedo()` was true at step 5: the list counts undone steps too
+   and a new step cuts them off, so the position before the write is `NumCommands() - 1`; the correction is taken only
+   if `CanRedo()` is false now, else the write is rolled back. Without a pending Redo `before` stays as measured.
 7. Notes: `selectedClip.events.CreateNoteEvent(note, start, velocity, length, 100)` for each; a result that is not a
    string is a failure.
 8. Name: `SetClipName(column, row, name)` in its own `pcall`; failure sets `name=failed` and goes on.
@@ -119,6 +126,9 @@ only given without `from`; the length of a copy is the one of its source):
 10. Record `{ column, row, before, after = NumCommands(), events = GetSize() }`, replacing the old one.
 11. Put the selection back: `SelectClip(old column, old row)`, also row 0; compare with `GetSelectedClip…` and say
     `restored` or `moved`.
+
+Any error that nobody foresaw is caught around the whole command: a write then answers `refused failed not-rolled-back`,
+a take back `refused failed`.
 
 `takeback()`: `busy()`; no record: `refused nothing-to-take-back`; `CanRedo()` is true or `NumCommands()` differs from
 `after`: `refused history-changed`; `HasClip` of the slot is false or `GetSize()` there differs from `events` (needs
@@ -145,6 +155,9 @@ result (`isError`), as the missing copy is today.
 
 - Failures before anything is sent (readOnly, for `write` and `take-back` alike, invalid notes, unknown track and so on): `FetchFailure`-like error with a
   new kind `refused` carrying the reason and the free scenes; no SSH call after the copy.
+- A connection that breaks while the command is out (ssh says broken pipe, disconnect, reset) is `late`: the command may
+  have reached the script. Before giving up on a command that was not taken, the shell script removes the command file,
+  waits two seconds and looks once more for `taken`, so that a command does not run after "nothing was changed".
 - Failures of the channel (offline, host key, script missing, no answer) use the existing kinds and texts; the copy
   that was taken for a refused write is deleted on the MPC as always (the shell script removes it).
 - A line that is not understood is `script is outdated`. A timeout while the script was taken: `script does not answer`; a
@@ -155,7 +168,8 @@ result (`isError`), as the missing copy is today.
   `track-changed` or `rows` only when the copy, taken seconds before, no longer fits. Then the tool goes back to step 3
   once: a fresh copy, the whole plan again, and sends again if the plan still says yes (a track that moved or was
   renamed is found at its new place; rows that came are there). If the plan now says no, the refusal of the plan is the
-  answer, with the free scenes as they are now. A second script refusal of these four ends it as it is. No other reason
+  answer, with the free scenes as they are now; **an occupied slot is still sent** so that the script can say
+  `ours=yes` (D21), and the answer lists the free scenes without the one asked for. A second script refusal of these four ends it as it is. No other reason
   is retried: playing, recording and a dialog need the user, and `failed` may have written something. Never a retry
   that picks another slot (D4).
 - Apart from that, writing is never repeated by the tool on its own.
