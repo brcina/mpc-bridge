@@ -4,7 +4,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
-import { parseCopy, ping, sendCommand, takeCopy, type ChannelRoots } from "../src/channel.ts";
+import { parseCopy, ping, sendCommand, sendReload, takeCopy, type ChannelRoots } from "../src/channel.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import type { SshRunner } from "../src/ssh.ts";
 import { makeXpj, wavHeader } from "./helpers.ts";
@@ -33,6 +33,7 @@ function mpc(answer: string | undefined, over: Partial<ChannelRoots> = {}, hangU
     lock: join(base, "lock"),
     takeSeconds: 3,
     saveSeconds: 3,
+    reloadSeconds: 2,
     ...over,
   };
   if (!over.script) writeFileSync(roots.script, "");
@@ -217,5 +218,53 @@ test("008/D17: a command that was taken but not answered is late, not lost", asy
   assert.deepEqual(await sendCommand(bare.run, DEFAULT_CONFIG, "write", { column: 1 }, bare.roots), {
     kind: "failed",
     reason: "script not installed",
+  });
+});
+
+const BASE_READY = "[mpc-mate] script 3 ready";
+
+test("037/D3, D7: reload: after the answer the new ready line with its identifier is the result", async () => {
+  const m = mpc(`${says("reloading")} "$base/journal"; echo "${BASE_READY} abc12345" >> "$base/journal"`);
+  assert.deepEqual(await sendReload(m.run, DEFAULT_CONFIG, m.roots), {
+    kind: "reloaded",
+    version: 3,
+    buildId: "abc12345",
+  });
+  assert.equal(existsSync(m.roots.work), false);
+});
+
+test("037/D7: reload: a ready line from before the command does not count", async () => {
+  const m = mpc(`${says("reloading")} "$base/journal"`);
+  writeFileSync(m.journal, `${BASE_READY} old00000\n`);
+  assert.deepEqual(await sendReload(m.run, DEFAULT_CONFIG, m.roots), { kind: "failed", reason: "no ready" });
+});
+
+test("037/D4: reload: the words of the script become the reasons", async () => {
+  for (const [why, reason] of [
+    ["playing", "MPC is playing"],
+    ["recording", "MPC is recording"],
+    ["dialog", "a dialog or menu is open on the MPC"],
+    ["outdated", "script is outdated"],
+  ] as const) {
+    const m = mpc(`${says(`refused ${why}`)} "$base/journal"`);
+    assert.deepEqual(await sendReload(m.run, DEFAULT_CONFIG, m.roots), { kind: "refused", reason }, why);
+  }
+});
+
+test("037/D4: reload: a failed write of the script is its own result", async () => {
+  const m = mpc(`${says("reloading")} "$base/journal"; echo "[mpc-mate] reload failed first" >> "$base/journal"`);
+  assert.deepEqual(await sendReload(m.run, DEFAULT_CONFIG, m.roots), { kind: "failed", reason: "reload failed" });
+});
+
+test("037/D4: reload: no script file, and a script that is silent", async () => {
+  const none = mpc(undefined, { script: "/nowhere/mpcmate.lua", takeSeconds: 60 });
+  assert.deepEqual(await sendReload(none.run, DEFAULT_CONFIG, none.roots), {
+    kind: "failed",
+    reason: "script not installed",
+  });
+  const silent = mpc(undefined, { takeSeconds: 1 });
+  assert.deepEqual(await sendReload(silent.run, DEFAULT_CONFIG, silent.roots), {
+    kind: "failed",
+    reason: "script does not answer",
   });
 });

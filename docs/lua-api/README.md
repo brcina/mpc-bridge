@@ -1,15 +1,7 @@
 # Lua scripts on the MPC: what is known
 
-> [!NOTE]
-> This page was written for MPC 3.10.1.12. Since MPC 3.11 the official
-> [SDK](https://github.com/inmusic-software/mpc-sdk) documents the interface. Out of date here: that Akai does not
-> document it, the checksum in the `.ini` (not needed with "Unverified Controller Scripts"), and that scripts are read
-> only at the start of the app (switching the setting off and on reloads them, if the `.ini` lists ports). Checked on
-> 3.11.0.12 and written down in [spec 037](../../specs/037-scripts-without-signing/requirements.md); this page is
-> updated when that spec is built.
-
-MPC 3.10 runs Lua scripts that are meant for MIDI controllers. Akai does not document the interface. This folder
-collects what is known about it:
+MPC 3.11 runs Lua scripts that are meant for MIDI controllers. The official [SDK](https://github.com/inmusic-software/mpc-sdk)
+documents the interface; this folder collects what was measured on a device and what the SDK leaves out:
 
 - [reference.md](reference.md): every function and property, with arguments, a short description and where the knowledge
   comes from. Generated.
@@ -17,20 +9,24 @@ collects what is known about it:
 
 The basis is the work of [open-mpc/mpc-controllers](https://github.com/open-mpc/mpc-controllers) (documentation under CC
 BY 4.0), whose list of names and test results are credited in the reference. New here are the arguments and types, read
-from the program itself. Firmware 3.10.1.12 on an MPC Live III unless noted.
+from the program itself. Firmware 3.10.1.12 on an MPC Live III unless noted; the loading rules above were checked on 3.11.0.12.
 
 ## From file to running script
 
-1. A script is a folder in `MPC Documents/Devices/` with `<name>.lua` and `<name>.ini`. The `.ini` holds a checksum over
-   the Lua file; without the right one the script is skipped without a message. `mpc-mate script build` writes both
-   files ([README](../script.md)).
-2. Scripts are read **only when the app starts**. A restart of the app closes the open project, so save first.
+1. A script is a folder in `MPC Documents/Devices/` with `<name>.lua` and `<name>.ini`. Since 3.11 no checksum is needed
+   when **Enable Enhancements** and **Unverified Controller Scripts** are on in Preferences. The `.ini` should list the
+   MIDI ports (`input=`, `output=`, real names such as `MPC LIVE III DIN-A`): without ports the script loads at the start
+   of the app but not on a rescan. `mpc-mate script build` writes both files ([README](../script.md)).
+2. Scripts are read at the start of the app and again when **Unverified Controller Scripts** is switched off and on
+   (`mpc.engine.SetUserSetting("Enhancements.UnverifiedControllerScripts", "0")`, then `"1"`, does the same from a
+   script). A reload takes every unsigned script along and keeps the open project; a restart of the app closes it, so
+   save first. Opening another project restarts the app.
 3. The loader creates a global table named after the file. Functions such as `OnLoad` are added to it by the script. If
    `OnLoad` is missing, the journal shows a harmless error at every start.
-4. `OnLoad` runs when the MIDI device of the `.ini` connects (community), and also for a script without `input=` line. A
+4. `OnLoad` runs when the MIDI device of the `.ini` connects (SDK: one of the ports), and also at the start for a script without `input=` line. A
    timer started there works without any MIDI device: `probe.timer.Start(1000)` calls `probe.HandleTimer()` every second
    (`probe` is the file name).
-5. To remove a script, delete the folder and restart the app.
+5. To remove a script, delete the folder and restart the app (or switch the setting off and on: a deleted folder is not loaded again).
 
 `print` goes to the journal: `journalctl -u acvs` over SSH. The journal does not survive a restart of the MPC, so copy
 what is needed right away.
@@ -109,7 +105,7 @@ Functions are called with a dot: `mpc.project.Save(path)`.
 The app restarts by itself and leaves a minidump in `/data/sentry/.sentry-db/pending/`. It tells the cause better than
 another try:
 
-1. Copy the `.dmp` file. It contains memory of the app, possibly with project names and the signing salt, so it must not
+1. Copy the `.dmp` file. It contains memory of the app, possibly with project names, so it must not
    be shared.
 2. The exception record names the signal and the address, and the thread context holds the registers.
 3. Address minus the start of the module `MPC` is the place in `/usr/bin/MPC`. The function there shows which argument
@@ -199,4 +195,4 @@ anyway and lists all skipped notes at once. `npm test` fails until they are remo
 
 Descriptions and test results belong in `notes.json`, in own words (`short` is the entry in the table of contents): the texts of Akai are written to
 `registrations.json` next to the program file and stay local, like the program itself
-([ADR 0005](../adr/0005-signing-salt-stays-local.md)).
+(Akai binaries are never committed).

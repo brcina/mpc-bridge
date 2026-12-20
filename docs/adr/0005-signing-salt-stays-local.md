@@ -1,6 +1,6 @@
 # 0005 The script-signing salt stays on the user's own device
 
-**Status:** Accepted · **Date:** 2026-11-28 · **Spec:** 005
+**Status:** Superseded by [0011](0011-scripts-without-signature-reload-by-setting.md) · **Date:** 2026-11-28 · **Spec:** 005
 
 ## Context
 

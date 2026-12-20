@@ -5,7 +5,7 @@ the script saves a copy to `/nvme/mpc-mate` on the internal SSD of the MPC (not 
 project of the user is not changed, undo history and the question about unsaved changes stay. The source line then says
 `copy of 14:02 (just now)`. Also a project that was never saved can be read this way (`unsaved project`).
 
-Install it once (salt and restart as described below):
+Needs MPC 3.11 or later with **Enable Enhancements** and **Unverified Controller Scripts** switched on in Preferences (MPC 3.10 is not supported for the script; reading `.xpj` files works there as before). Install it once:
 
 ```sh
 node src/cli.ts script build src/mpc/mpcmate.lua
@@ -22,19 +22,28 @@ again or the app has started again, older copies are not used.
 The script looks once a second for a command from the computer. What this and saving large projects cost the MPC is not
 measured yet ([031](../specs/031-load-test/requirements.md)).
 
-`script build` is the one command that does not touch the MPC. It signs a Lua script, so the MPC app
-accepts it as a device script: `<name>.lua` and a template `<name>.ini.in` (with `checksum=PLACEHOLDER`) go in,
-`build/<name>.lua` (a copy of the source) and `build/<name>.ini` come out. The signature needs the script-signing salt of your own MPC, read
-from `--salt-file`, else the environment variable `MPC_SALT`, else the file `~/.config/mpc-mate/salt` (mode 0600).
-The salt belongs to Akai and is never printed or committed ([ADR 0005](adr/0005-signing-salt-stays-local.md)).
-The build refuses what the loader would skip silently (a wrong `scriptVersion`, a missing `[info]` line) and checks the
-syntax with `luac` when it is installed.
+`script build` is the one command that does not touch the MPC. `<name>.lua` and a template `<name>.ini.in` go in,
+`build/<name>.lua` and `build/<name>.ini` come out. No signature: the script needs no key. The source holds the line
+`local BUILD_ID = "dev"`; the build puts a short hash of the source there, and the script says it in its first journal
+line (`script 3 ready <id>`), so the tool can tell which text runs. The `.ini` names the DIN ports of the MPC Live III
+(`input=` and `output=`), because without ports a script is not loaded again on a reload; for another model the names
+are changed in the `.ini` (`/proc/asound/seq/clients` on the MPC shows them). A `checksum=` line is refused. The build refuses what the loader would skip silently (a wrong
+`scriptVersion`, a missing `[info]` line) and checks the syntax with `luac` when it is installed.
 
 `script deploy` copies the two built files to the internal drive of the MPC, into `MPC Documents/Devices/mpc-mate/`.
-That folder holds one script: whatever was in it before is deleted first. `script remove` deletes the folder. No other
-folder on the MPC is written. The MPC app reads scripts only when it starts, and a restart closes the open project, so
-neither command restarts it on its own: save the project, then add `--restart`. `deploy --restart` waits up to 30 seconds
-for the first line of the script and shows it; a script that stays silent is an error (exit 1).
+That folder holds one script: whatever was in it before is deleted first. It pings the running script first, copies, and
+then has the script **reload**: the app loads the files again, the open project stays open, and the command prints
+`Script reloaded: [mpc-mate] script 3 ready <id>`. `--no-reload` only copies. `script reload` does just the reload.
+No reload happens while the MPC plays or records or a dialog is open (the files stay copied; run `script reload`
+later), and the first install of a script (nothing running yet) needs one start: save the project, then add `--restart`
+(`deploy --restart` waits up to 30 seconds for the first line of the script and shows it), or switch **Unverified
+Controller Scripts** off and on in Preferences.
 
-**After a firmware update** the app may skip the script, because the salt can change. Read the salt again
-([find_salt.py](../specs/005-script-signing/tools/README.md)), then `script build` and `script deploy --restart`.
+A reload switches that one setting off and on, so it loads **every** unsigned script on the MPC again, not only this one.
+`script remove` deletes the folder; the script keeps running until the app starts again but no longer answers. No other
+folder on the MPC is written.
+
+If the script does not answer or load: check that both switches are on, that `input=` and `output=` of the `.ini` name
+your MIDI ports, and the journal (`journalctl -u acvs`). If a reload stopped after switching off, switch **Unverified
+Controller Scripts** on again in Preferences. A script of an older version (before 037) cannot reload: switch the
+setting off and on once by hand, after that `deploy` reloads by itself.

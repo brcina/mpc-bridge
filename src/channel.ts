@@ -21,6 +21,8 @@ export interface ChannelRoots {
   lock: string;
   takeSeconds: number;
   saveSeconds: number;
+  /** How long a reload may take until the new script says `ready`. */
+  reloadSeconds: number;
 }
 export const CHANNEL_ROOTS: ChannelRoots = {
   script: "/nvme/MPC Documents/Devices/mpc-mate/mpcmate.lua",
@@ -30,6 +32,7 @@ export const CHANNEL_ROOTS: ChannelRoots = {
   lock: "/tmp/mpc-mate.lock",
   takeSeconds: 10,
   saveSeconds: 60,
+  reloadSeconds: 30,
 };
 
 /** Why there is no new copy, as the source line says it. */
@@ -301,4 +304,51 @@ export async function sendCommand(
   if (word === "ANSWER") return parseCommandAnswer(out.slice(eol + 1));
   if (word === "TIMEOUT") return { kind: "failed", reason: "late" };
   return { kind: "failed", reason: NO_ANSWER[word] ?? "script does not answer" };
+}
+
+/** What a `reload` came to (037/D4). `refused` is a state of the MPC or an old script, as the source line says it. */
+export type ReloadResult =
+  | { kind: "reloaded"; version: number; buildId: string }
+  | { kind: "refused"; reason: NoCopy }
+  | { kind: "failed"; reason: "script not installed" | "script does not answer" | "no ready" | "reload failed" };
+
+/**
+ * The shell part after the answer `reloading`: waits for the line of the new script. Only a line after the answer line
+ * counts, so a `ready` of the script that was there before does not (037/D7).
+ */
+function waitForReady(id: string, roots: ChannelRoots): string {
+  return `  case "$answer" in
+    reloading) ;;
+    *) echo "ANSWER $answer"; return 0 ;;
+  esac
+  end=$(($(date +%s) + ${roots.reloadSeconds}))
+  while :; do
+    found=$(journalctl -u acvs --no-pager -o cat --since "@$since" | awk '
+      index($0, "[mpc-mate] answer ${id} reloading") { seen = 1; next }
+      seen && /^\\[mpc-mate\\] script [0-9]+ ready / { print "READY " $0; exit }
+      seen && /^\\[mpc-mate\\] reload failed / { print "RELOADFAILED " $0; exit }')
+    [ -n "$found" ] && { echo "$found"; return 0; }
+    [ "$(date +%s)" -lt $end ] || { echo NOREADY; return 0; }
+    pause
+  done`;
+}
+
+/** Makes the script switch the enhancement off and on and waits for the new script. Changes what runs on the MPC. */
+export async function sendReload(run: SshRunner, config: Config, roots = CHANNEL_ROOTS): Promise<ReloadResult> {
+  const id = randomUUID();
+  const out = (await ssh(run, config, ["sh", "-s"], channelScript("reload", id, roots, waitForReady(id, roots))))
+    .toString("utf8")
+    .trim();
+  const [word = "", ...rest] = out.split(/\s+/);
+  if (word === "READY") {
+    const m = /^\[mpc-mate\] script (\d+) ready (\S+)$/.exec(rest.join(" "));
+    if (m) return { kind: "reloaded", version: Number(m[1]), buildId: m[2] ?? "" };
+  }
+  if (word === "NOREADY") return { kind: "failed", reason: "no ready" };
+  if (word === "RELOADFAILED") return { kind: "failed", reason: "reload failed" };
+  if (word === "ANSWER" && rest[0] === "refused" && rest[1]) {
+    return { kind: "refused", reason: REFUSED[rest[1]] ?? "script is outdated" };
+  }
+  if (word === "NOTINSTALLED") return { kind: "failed", reason: "script not installed" };
+  return { kind: "failed", reason: "script does not answer" };
 }

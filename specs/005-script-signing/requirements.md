@@ -45,7 +45,7 @@ Akai documents none of this; sources are the community notes in `../refs/mpc-con
   `systemctl restart acvs`, the journal shows no trace of the script (no print line, no error). Confirmed silent.
 - (c) The folder removed, `systemctl restart acvs` again: the app comes back active, only the usual boot noise
   (Sentry, an unreachable IPv6 address, a USB gadget setup message), nothing tied to the change.
-- (a) **Passed 2026-12-11.** The minimal script [`tools/hello/hello.lua`](tools/hello/hello.lua) with its template
+- (a) **Passed 2026-12-11.** The minimal script `tools/hello/hello.lua` (removed with 037) with its template
   `hello.ini.in`, built with `mpc-mate script build` ([025](../025-script-build/requirements.md)) and copied to
   `/nvme/MPC Documents/Devices/mpc-mate/`: after `systemctl restart acvs` the journal shows
   `[mpc-mate] hello world, script version 1` three seconds later. The checksum of that build was
@@ -69,7 +69,7 @@ Akai documents none of this; sources are the community notes in `../refs/mpc-con
   it from the **running MPC's process memory**, where it lives as a plain Lua string; the check
   sha256(lua ‖ salt) against Akai's own `checksum=` pins the exact value with no offset table and no XOR key. Proven
   on the 3.10.1.12 unit: verified against both Akai pairs (`mpkMiniMkIV`, `mpkMiniPlusII`). Tool:
-  [`tools/find_salt.py`](tools/README.md), strictly read-only on the device.
+  `tools/find_salt.py` (removed with 037), strictly read-only on the device.
 
 ## Requirements
 
