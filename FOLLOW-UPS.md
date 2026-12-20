@@ -1,0 +1,377 @@
+# Follow-ups
+
+Everything that has no spec of its own: ideas, small fixes, untested cases, open device questions. Each entry names where it came from. The order and the titles are in [ROADMAP.md](ROADMAP.md); the text is here.
+
+A follow-up that grows gets a spec (`npm run new-spec`) and moves out of here.
+
+## Ideas, not started
+
+### Second way to the script over MIDI (now 039)
+
+A second way to the script over MIDI (user, 2026-12-20, only an idea, nothing checked): a command and its answer as SysEx
+over the MPC's USB MIDI ports instead of SSH and the journal; it could make `state` take milliseconds. Open: does the
+laptop see the ports, does the script receive reliably, and is a second access next to SSH worth keeping up.
+
+### Raspberry Pi next to the MPC
+
+Research: a small computer next to the MPC, e.g. a Raspberry Pi (user, 2026-12-20, only an idea, nothing checked): it
+runs `mpc-mate` and an assistant (e.g. Claude), is connected to the MPC by USB and talks to the script over USB MIDI
+(039), without the laptop. Open: which side is the USB device (the MPC has a USB MIDI gadget, `f_midi`, so the
+Pi may be the host and need not register as one); what still needs SSH (the copy of the project, so the notes);
+does the assistant run on the Pi with the model in the cloud; how does the user talk to it (phone, tablet, voice);
+which model of the Pi is enough. Try with the laptop and a USB cable before buying anything.
+
+### Write settings from the assistant
+
+Write settings from the assistant (track transposition `SetTrackTransposition`, audio tuning); split off from 008 (user, 2026-12-20), not tried on the device. Needs a spec of its own
+
+### History of project states
+
+History of project states ("what changed since yesterday?"), maybe offline work on a project with the
+assistant. No spec yet; removed from 003 as out of scope for v1 (003/D8, D10, 2026-11-30).
+
+### Claude Desktop with the README config
+
+Claude Desktop with the README config (absolute node path): connection and one question not tested yet.
+Moved out of v1.1 by the user (2026-12-11). (Device test of #3, 2026-11-30)
+
+## Gaps found in daily use
+
+### Lua reference still lists the names of 3.10
+
+`docs/lua-api/reference.md` still lists the names of 3.10 (`api.json` from the 3.10 binary): regenerate with the names of 3.11
+(`mpc.filesystem` is new; the official SDK lists them; spec 030 is related). Left out of 037.
+
+### Script installed but not loaded costs every read 10 s
+
+A script that is installed but not loaded (not yet started, or the enhancement is off) costs every read 10 s; remembering that for a
+while would help (007 review)
+
+### Two processes writing the same copy
+
+Two processes writing the same local copy at once can leave the `.xpj` of one beside the metadata of the other
+(007 review)
+
+### Lock wait for a copy has no limit
+
+Waiting for the lock of a copy has no limit: after the Wi-Fi drops while a large copy is being sent, the next read
+can hang until the old connection times out (007 review)
+
+### Selected clip and track in the overview
+
+The overview names the selected clip and track, and they can be asked for directly (daily use, 2026-12-12: "what
+is in the clip I have selected?" could not be answered). The project file has `currentTrackIndex` and
+`currentClipRow`, meaning not checked
+
+### State id in the source line
+
+State id in the source line (`state 3f9a1c`), only when daily use asks for it; moved from the Follow-ups
+(2026-12-11). Two saves within one minute look the same to the assistant; with an id a tool could answer
+"unchanged" (like an HTTP ETag). (Device test of #3, 2026-11-30)
+
+### Preset categories
+
+Preset categories ("Bass Warm"), moved from the Follow-ups (2026-12-11): not in the project file. On the MPC
+they are in the file names of `/synths/Synths/<plugin>/Presets/` (`0089-Bass Warm-Analog Thump Sub.xpl`), found
+for 8 of 19 presets of the samples. Open: the other places (Jura, DrumSynth, Bassline, Native Instruments,
+some OPx-4), duplicate names, whether `presetEdited` can be relied on. (Device test of #3, 2026-11-30)
+Update 2026-12-20 (manual test of 008, user): the overview now names the preset of each track; the category is wanted
+there. The SDK (`refs/mpc-sdk`, `features/code/plugins/docs/host-behaviour.md`) gives the scheme
+`NNN-Group-Folder-Name.xpl` and the file `programNumber` is the index; on the device the AIR plugins have their
+folders under `/usr/share/Akai/Content/Synths/<Maker - MPC - Plugin>/Presets/`, Homage and Feel It (Native
+Instruments) have none: category unknown there.
+
+### Automation
+
+Automation, moved from the Follow-ups (2026-12-11): the overview only counts automation events (`parameter`
+numbers unknown). Which parameters are automated, and does it change how a pad sounds? (Spec 017, 2026-12-06)
+
+## B · Assistant interface
+
+### Show all scene and clip names in the overview
+
+Show all scene and clip names in `overview`, nothing filtered: the user refers to parts by name, and the
+assistant sees name and notes side by side and can judge a misleading name better than a rule in the code.
+The note that names may be defaults or copy leftovers goes into the `get_overview` tool description (always
+sent, unlike the server `instructions`); wording still open, it must be general, not drawn from one project.
+Changes the names decision in 012; touches 004. (Device test of #2, 2026-11-29)
+
+### Chord name looks like a note
+
+The chord name after a chord looks like a note: `[C#2 G#2] C#5` means a power chord on C#, but C#5 is also a
+note name, so an assistant can read it as a third note. Mark it, e.g. `[C#2 G#2] (chord C#5)`. Changes the note
+format of 012. (Device test of #3, 2026-11-30)
+
+### Transpose split in the track header
+
+Transpose split: the track header shows only the sum (`transpose +24`); with a sequence transpose the assistant
+took it for a change on every track. Show `transpose +24 (track +12, sequence +12)`? (Manual test 015,
+2026-12-11)
+
+## C · Device questions: still open
+
+### 16 Levels
+
+16 Levels: Tune stores 0.5 for the original pad and 1/240 more per pad (−3 to +12 seen); that a step is one
+semitone is assumed. Velocity not recorded yet; the other types not tried. Then a spec to read the values (pitch
+for keygroup notes, length for tuned drum hits). (Device session 022, 2026-12-11)
+
+### Chop slices on the device (pointer)
+
+Chop slices on the device: see "Unsorted" (021, test 6 of 022 postponed).
+
+### Scale bug reported to Akai
+
+(SDK 2026-12-20: the WAV key chunk `atem` cannot store the same seven scales either and writes `Chromatic`; so it
+looks like a limit of the MPC, not a random fault. Not said for the project's Pad Perform.) The scale bug reported to Akai by the user (text in the conversation of 2026-12-11); a fixed firmware would make
+"Chromatic" in the file mean Chromatic again.
+
+## Unsorted
+
+### Is project.BPM the tempo of the selected sequence
+
+Current state: is `project.BPM` the tempo of the selected sequence? Read `GetBPM` of `currentSequence` and `sequencer` in a
+project whose sequences differ in tempo; until then the line says "project tempo" (009, Q1)
+
+### Current state lost when a save takes longer than 60 s
+
+Current state: lost when a save takes longer than its 60 s, though the journal has the line already (009 review, 2026-12-20)
+
+### Overview and current state wait for each other
+
+Current state: an overview on a young copy and `get_current_state` at the same time wait for each other, close to the 3 s
+of the overview line; share one reading if T5 of the hand test shows it (009 review, 2026-12-20)
+
+### Take back with DeleteClip
+
+008: take back with `DeleteClip` instead of, or after, the undo. Now `take_back_clip` goes back in the history to the
+position before the write and refuses after any other change (Undo, a change by the user, a restart of the app);
+the clip then stays, though the user still wants it gone. The clip is ours, so deleting it by `DeleteClip` (one
+undo step) would work when the history changed, if the slot still holds the clip that was written (record of
+column, row, number of events). Risk: the user has edited that clip meanwhile. Decide when to delete and when to
+refuse; try on the device. User (2026-12-20), not tried now.
+
+### Split src/source.ts
+
+`src/source.ts` holds more than its name says: `resolveSource` (where the project comes from: a local file, a
+saved project on the MPC, a copy of the open one), the types `Deps` and `ResolvedSource`, `formatTime` and
+`formatAge`, `listProjects`. A split (`resolve-source.ts`, time formatting apart) would make the names fit. Found in
+the difit review of 008, user (2026-12-20); twelve files import it.
+
+### Gather the texts of the tool in one place
+
+The texts of the tool are spread: `messages.ts` holds the refusals, but `write.ts` throws its own wording for
+invalid input (`invalid("...")`), `render.ts` and others have theirs. Gather them in one place (for the texts with
+parameters a module of functions, as `messages.ts`, keeps the types checked; a `.json` or `.properties` file would
+only pay if a second language comes). Found in the difit review of 008, user (2026-12-20).
+
+### Launchers
+
+Launchers (SDK `features/code/launchers`, beta, MPC 3.11; ideas of 2026-12-20, nothing built). A launcher is a
+folder with `launcher.json` and a shell script that runs as root from a tile in the mode menu; it has no Lua API,
+no screen and gets no result back. Ideas: (1) install the script from a USB stick with a tap, for users without
+SSH (the main gain for other users); (2) tiles as buttons for our script by writing the command file it reads
+(`reload`, save a copy), useful at the MPC without a laptop, see vision 036; (3) a tile that copies journal and crash
+reports to a stick for bug reports. Test first, on the device: a "hello" launcher writes a line to
+`/tmp/mpc-mate/command.lua`; does the script see it (the launcher runs in its own systemd unit, `/tmp` may differ)?
+Security: a launcher runs as root without a prompt, say so in the README before offering one.
+
+### SDK as a git submodule
+
+SDK as a git submodule (decided 2026-12-20: not before it is needed): add `inmusic-software/mpc-sdk` (3.4 MB, MIT)
+with the first test that reads it, e.g. every `mpc.` call of our script must exist in the SDK's
+`api-reference.md`, so that a firmware update turns it red when inMusic renames something. Then also: the
+checker of [Checking the controller script](docs/development.md#checking-the-controller-script) in CI, and
+`submodules: true` in the workflow. Command: `git submodule add --depth 1 <url> vendor/mpc-sdk`.
+
+### SDK: a clip with its own time signature
+
+SDK: a clip carries its own `timeSignatureList` (clip version 3); we read only the sequence's time signature.
+Check on the projects whether a clip has its own and whether the bar numbers are then wrong.
+
+### SDK: show MIDI automation
+
+SDK: show MIDI automation (ids 0 to 127 are CC numbers, 128 pitch bend, 129 channel pressure, 130 program change,
+131 poly aftertouch) instead of only counting it; the other ids stay unknown.
+
+### SDK: hidden backup folder while the MPC saves
+
+SDK: while the MPC saves, the old project is moved to a hidden `.MPC_tmp_backups` next to it; `find` in
+`src/device.ts` descends into it and could list that copy as a project. Check what `list` shows during a save.
+
+### SDK: sliceInfo End is exclusive
+
+SDK: `sliceInfo.End` is "exclusive" there, we count the last frame (`End` − `Start` + 1, spec 017, measured on a
+WAV). One frame of difference at most; look when a length is checked to the sample.
+
+### SDK: does project.Load take .mpcpattern or .mid
+
+SDK: the Lua `project.Load` takes a file path; whether it takes a `.mpcpattern`, `.mid` or `.xtk` like the file
+browser does is not documented (see "Write a part as a file"). Device check after the update to 3.11.
+
+### 007: every device error becomes saving failed
+
+007: every device error of the channel becomes `saving failed / ask again`, also lasting ones (`mkdir /nvme/mpc-mate`
+fails, the SSD is full, `stat` fails). Add the `stderr` to the message or a reason of its own. (AI review of 007,
+2026-12-20)
+
+### 007: no check of free room on /nvme
+
+007: no check of free room on `/nvme` before the copy (up to 470 MB there, next to the user's MPC Documents).
+`df` in the shell script, refuse when it is too little; or 033. (AI review of 007, 2026-12-20)
+
+### 007: connection lost without a FIN
+
+007: a connection lost without a FIN (Wi-Fi gone) lets the shell on the MPC run on for up to 70 s, then `cat`
+blocks until TCP gives up; lock and copy stay meanwhile and other calls wait. Belongs to "lock wait without
+limit"; only read from the code. (AI review of 007, 2026-12-20)
+
+### Write a part as a file instead of note by note
+
+Write a part as a file instead of note by note: `LoadTrack` and `LoadSequence` of the Lua API load `.xtk` and `.sxq`
+files, and the app also knows `.mid` and `.mpcpattern`. Could take one undo step, or change notes that are already
+there. Nothing tried. Look at it when 007 and 008 run, as an improvement. (User, 2026-12-12)
+Update 2026-12-20 (SDK): `.mpcpattern` is documented (JSON, notes with probability, ratchet, modifiers, CC, pitch bend,
+960 pulses per quarter, loading replaces all events of the current clip in one undo step), and 3.11 adds
+`mpc.filesystem.Write`, so the script could write the file itself. Open: does `project.Load` take it.
+
+### Two tracks with the same name
+
+Two tracks with the same name: which one do the functions of `mpc.tracks` reach, which want a name? Unknown.
+Device check the next time a script is installed anyway: two tracks of one name, read and set the colour by name.
+(User review of 028, 2026-12-12)
+
+### Assistant takes the estimate as the song's key
+
+The assistant takes the estimate D# minor as the song's key and calls a scene with an unread tag by the scale
+in its name (024 conversation tests, before and after). Ideas: an overview line for an unread scene tag, and a
+stronger "Chromatic: one of seven scales" wording. (2026-12-11)
+
+### Key tag with a flat root names notes in sharps
+
+A key tag with a flat root names the scale's notes in sharps (024/D7):
+`key Eb Major (sequence name: D# F G G# A# C D)`. Spell the notes as the root is written, or add `= D#`. (AI
+review of 024, 2026-12-11)
+
+### hoistLegends finds grids by their line text
+
+`hoistLegends` (024/D4) finds grids and note lists by their line text; let `renderEntry` say what it rendered.
+(AI review of 024, 2026-12-11)
+
+### Changed host key hint with an SSH alias or port
+
+Changed host key hint (020/D4) names `ssh-keygen -R <host name>`. With an SSH config alias or a port other than
+22, `known_hosts` holds the real host name or `[host]:port`, so the hint removes nothing. Resolve the target with
+`ssh -G <host>` or mention the cases. (Code review of 020, 2026-12-11)
+
+### Chop slice with End not after Start
+
+A Chop slice with `End` not after `Start` in the WAV's `atem` chunk ends the slice list (021): valid slices
+after it are then reported as "not in the sample file". Length stays unknown either way, only the reason is
+wrong. Keep holes instead (`slices[i]` undefined). Not seen in any Bible WAV. (Code review of 021, 2026-12-11)
+
+### Chop slices on the device: manual test 3 of 021
+
+Chop slices on the device: manual test 3 of 021 postponed. Chop a loop non-destructively into 4 slices on the
+MPC, save, and check the lengths the tool gives against Chop Mode and by ear. (Manual test of 021, 2026-12-11)
+
+### notes fit puts one scale first
+
+"notes fit" groups scales with the same notes (`B Major = G# Natural Minor = C# Dorian …`) and puts first the one
+whose root the bass plays most (by length): the bass often marks the root, not a rule. Today the five places
+fill up with names of the same notes. (Build of 023, 2026-12-11)
+
+### Note Off pad cut at the loop end
+
+A Note Off pad whose note is cut at the loop end: whether the MPC starts it at the loop end; shown as unknown
+(023/D1). Device check: Note Off pad, note over the loop end of a looped clip. (Requirements review of 023)
+
+### Notes past the end of a clip with loop off
+
+Notes past the end of a clip with loop off, of an Arrange clip and of a sequence loop: cut or not? Only a looped
+scene clip was checked (023/D3). (Spec 023)
+
+### Ratchets on a note cut at the loop end
+
+Ratchets on a note cut at the loop end: written or played length divided? (023, non-goal)
+
+### Scales not saved one by one in 022
+
+Scales not saved one by one in 022 (Major, Pentatonic Major and Minor, Lydian, Mixolydian, Locrian) and the
+notes of Blues as the MPC plays it. (Device session 022)
+
+### Minify for Lua device scripts
+
+Minify for Lua device scripts: 025/D3 copies the source as it is. Only if measuring shows that comments or size
+cost something on the MPC: an optional step with an existing tool in front of the build (LuaSrcDiet runs with
+`lua5.4`, no JavaScript needed). (Review of 025, 2026-12-11)
+
+### Test of the default build folder
+
+Test of the default `build/` folder of `script build` (needs a `chdir` in the test). (Review of 025, 2026-12-11)
+
+### script deploy restart: what it does not notice
+
+`script deploy --restart` does not notice an app that stops more than 5 seconds after the script loaded, and
+`remove --restart` none that restarts again and again. That the app loads neither a `.lua` without its `.ini` nor an
+incomplete file is assumed, not tried. (Reviews of 026, 2026-12-12)
+
+## Under observation
+
+### Touchscreen lag
+
+during tool calls (003/D18). Known: polling `find` caused it once (2026-11-29); no lag noticed
+during `list` and `overview` since, no `libinput … lagging` line in the journal of the boot of 2026-11-30. Not
+known: several MCP tool calls in a row while the screen is in use; without touches the message cannot appear, so
+an empty log proves nothing. Check: swipe for 20 s during repeated tool calls, then
+`journalctl -b | grep -i lagging`. (Device test of #3)
+
+### Clip ranges shown as unknown
+
+(019/D4a): loop start at or after loop end, start at or after loop end with
+loop on, start at or after the clip end with loop off, an Arrange clip that starts after bar 1. Known: none
+occurs in the sample projects. Check: when one shows up, compare on the device what plays. (Spec 019)
+
+### list with a second external drive
+
+: drive names and numbering with two drives. Known: the two code gaps
+are fixed in the cleanup PR (Follow-ups A). Not known: real behaviour with two drives. Check: plug in a
+second drive, run `list`. (Device test of #2)
+
+## Settled
+
+### Notes across a range boundary
+
+Notes across a range boundary: a note is cut at the loop end; a note that starts before the clip start does not
+sound.
+
+### Scales the MPC does not save
+
+Scales: the notes of all seven missing scales are known. The MPC loses Blues, Flamenco, Gypsy, Hungarian Gypsy,
+Persian, Major Bebop and Whole Tone on save: the file holds "Chromatic" and the project reloads with Chromatic.
+Aeolian is saved.
+
+### Note Off with Pad Loop
+
+Note Off with Pad Loop: plays once after release, no loop.
+
+### Polyphony 1
+
+~~Polyphony 1: does one voice cut like mono?~~ Not a real case: the pad has one field, Mono, Poly or 2–32 voices
+(UG pp. 215–216). In 88 Bible, sample and cached projects, Mono is stored as `polyphony` 1 with `monophonic`
+true, Poly as 0, 2–4 as such; `polyphony` 1 with `monophonic` false does not occur. (Build review of 017,
+2026-12-11)
+
+### Official SDK compared with our docs
+
+The official SDK ([inmusic-software/mpc-sdk](https://github.com/inmusic-software/mpc-sdk), MPC 3.11; a local copy lies in `refs/mpc-sdk` next to the repo) compared with [docs/lua-api](docs/lua-api/reference.md) and
+[docs/xpj-format.md](docs/xpj-format.md) (2026-12-20): the Lua API agrees (new there: `mpc.filesystem` with
+`Write`, `Read`, `Delete`, `FileSizeMB`, and `mpc.tui.Open`); `xpj-format.md` corrected (`LoopMode` 2 is ping-pong, 3
+reverse; program types 7 Send and 10 Input; song items; MIDI automation ids; modifier names). The SDK has **no
+function that reads events**; a request went to inMusic (see 029). Open from the comparison are the entries below
+marked "SDK".
+
+### After the update to 3.11
+
+After the update to 3.11: unsigned scripts load, switching the enhancement off and on reloads them; built in 037.
+`~/.config/mpc-mate/salt` on the machine of the user is no longer read and can be deleted.

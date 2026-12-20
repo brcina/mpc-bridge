@@ -152,6 +152,7 @@ gitGraph
 | Question                                   | File                                                                                            |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
 | Which phase is a spec in? What comes next? | [ROADMAP.md](../ROADMAP.md)                                                                     |
+| What is this about, in plain words?        | `specs/NNN-title/intent.md`                                                                     |
 | What do we build, and why?                 | `specs/NNN-title/requirements.md`                                                               |
 | How is it built?                           | `specs/NNN-title/design.md`                                                                     |
 | What do I have to try out?                 | `specs/NNN-title/manual-test.md`                                                                |

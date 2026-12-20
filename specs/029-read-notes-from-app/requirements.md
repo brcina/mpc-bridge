@@ -61,3 +61,8 @@ _Input for the design, not binding._
 **Non-goals**
 
 - An own native library in the MPC app.
+
+## Note (moved from the roadmap, 2026-12-12)
+
+Set aside by the user: possible with the community addin MPC Clip Bridge, probably not needed, as 006 found a way to
+save a copy. The user sees the copy of 007 as a detour for lack of a better way: look again when one turns up.

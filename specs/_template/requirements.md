@@ -14,9 +14,7 @@ What should work afterwards, and why does it matter?
 
 _Outcome of the grill phase. What and why, no implementation._
 
-**Decisions**
-
-- **D1** … — _because_ …
+Decisions, with reasons: [decisions.md](decisions.md).
 
 **Non-goals**
 

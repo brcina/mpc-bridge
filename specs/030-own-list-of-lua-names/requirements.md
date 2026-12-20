@@ -58,3 +58,8 @@ _Input for the design, not binding. Two steps, the first is useful without the s
 
 - Calling functions to find out what they do (006).
 - Offering our list to the community; that is 028/D6 and needs the user's approval.
+
+## Note (moved from the roadmap, 2026-12-20)
+
+Probably obsolete: the official SDK lists the names of 3.11. Earlier idea (2026-12-12): `extract.py` (028) reads a names
+file instead of the community page, and a script of ours can make that file on the MPC; worth it with the next firmware.

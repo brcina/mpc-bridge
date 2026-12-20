@@ -8,7 +8,7 @@ applies as well, if present; for anything about this repo, this file and `CONTRI
 ## Starting a task
 
 1. [ROADMAP.md](ROADMAP.md): which spec, which phase.
-2. `specs/NNN-title/requirements.md`: goal, decisions, acceptance criteria. Binding; a chat history is not.
+2. `specs/NNN-title/intent.md` (plain words, for the user) and `specs/NNN-title/requirements.md`: goal, decisions, acceptance criteria. Binding; a chat history is not.
 3. `specs/NNN-title/design.md` if it exists: modules, tasks.
 4. ADRs in [docs/adr/](docs/adr/README.md) for architecture, [docs/xpj-format.md](docs/xpj-format.md) for the file format.
 
