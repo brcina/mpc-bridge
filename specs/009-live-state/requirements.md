@@ -32,15 +32,13 @@ Probe `tools/probe/probelive.lua` on the branch `research/009-live-state` (raw o
   user, 2026-12-20), not of the tracks of the matrix; `mpc.currentSequence.BPM` is not a property (error);
   `mpc.masterClipMatrix` selection stayed -1,-1.
 - **Cost:** one snapshot of about 20 reads plus `ClipIsPlaying` for 16 × 16 slots took 9 to 13 ms.
-- `ClipIsPlaying(column, row)` was true for a clip that was started and **stayed true after the transport stopped**
-  (clips 2,3 and 5,3 in the output); the meaning is open (Q1).
+- `ClipIsPlaying(column, row)` means **launched**: it stayed true after the Stop key of the transport and went false only when
+  the clip was stopped itself, here by starting an empty slot in the same track (clip 5,3 at 15:27:40; clip 2,3 stayed in
+  the list after Stop; user, 2026-12-20). `Playing` is the transport and says whether something sounds.
 
 ## Open questions
 
-- **Q1 What does `ClipIsPlaying` say after Stop?** The probe showed the clip as playing while `Playing` was false. Either
-  the clip stays armed until it is stopped by its own pad, or the check does not see the stop. One more device check:
-  start a clip, stop with the transport Stop, read; then stop the clip itself, read.
-- **Q2 Time of `state` for an overview.** A command costs 3 to 5 s today ([035](../035-faster-commands/requirements.md));
+- **Q1 Time of `state` for an overview.** A command costs 3 to 5 s today ([035](../035-faster-commands/requirements.md));
   whether the overview may wait for it, or shows the line only when the script answers fast, is decided with a
   measurement in the build.
 
@@ -54,7 +52,7 @@ _Open: requirements review, then approval by the user._
   nothing by itself and keeps no listeners. Protocol stays 3 (an old script answers `refused outdated`). — _because_ the
   selected clip has no listener and a poll in the UI thread costs the MPC for nothing; one reading costs about 12 ms.
 - **D2 Content.** The selected clip (column, row, whether a clip is there, its name), the selected track (index, name, type,
-  preset), the screen and the open popup, transport (plays, records, tempo), the clips that play (list of slots), the pad
+  preset), the screen and the open popup, transport (plays, records, tempo), the clips that are started (list of slots; they stay started after the Stop key until stopped themselves, so "started" is not "sounds now", `playing` says that), the pad
   bank. Not in it: position of the playhead, Q-Links, mixer, selected pad, selected sequence (see the non-goals).
 - **D3 No guard.** `state` is answered while the MPC plays or records and while a dialog is open, and says so in the
   answer (`playing`, `popup`). — _because_ reading changes nothing, and the moments with a copy refused are the
@@ -62,7 +60,7 @@ _Open: requirements review, then approval by the user._
 - **D4 Where the assistant sees it.** A line at the head of the overview ("in front of you: …", with the time of the
   reading) and a tool `get_live_state` with a CLI `mpc-mate state`. Names come from the script (track, clip); the scene is
   the row. If the script does not answer or is outdated, the line is left out and the reason is named; the overview is
-  never held up by it (Q2).
+  never held up by it (Q1).
 - **D5 The sequence stays with the copy.** The assistant says which sequence is selected only from a copy; while the MPC
   plays it says it does not know and asks to stop. A guess from tempo or length is not made.
 
@@ -82,7 +80,7 @@ _Open: requirements review, then approval by the user._
 - [ ] `get_live_state` and `mpc-mate state` show it in plain words; the overview shows the line when the script answers
 - [ ] an old script or no answer leaves the line out and names the reason; the overview still works
 - [ ] the tool and the instructions say that the sequence is not known live (D5)
-- [ ] Q1 settled by a device check; Q2 settled by a measurement
+- [ ] Q1 settled by a measurement
 
 ## Outcome
 
