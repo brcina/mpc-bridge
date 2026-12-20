@@ -124,7 +124,7 @@ const stateLine = (
 `;
 
 /** What is in front of the user. A field that is missing could not be read; an empty name is an empty name. */
-export interface LiveState {
+export interface CurrentState {
   /** Clock of the MPC when the script read it. */
   at: number;
   /** Column from 0 and row as the MPC counts them: row 0 is the arrangement, row n scene n. */
@@ -146,14 +146,14 @@ export interface LiveState {
 }
 
 /** Why there is no state. */
-export type NoLive = NoCopy | "no answer in time" | "the script could not read it";
+export type NoState = NoCopy | "no answer in time" | "the script could not read it";
 
-export type LiveAnswer = { kind: "state"; state: LiveState } | { kind: "none"; reason: NoLive };
+export type StateAnswer = { kind: "state"; state: CurrentState } | { kind: "none"; reason: NoState };
 
 const RECORD = { "0": "off", "1": "waiting", "2": "running" } as const;
 
 /** The `key=value` pairs of a state line. Unknown keys are ignored; what is double or does not decode counts as not read. */
-export function parseState(at: number, line: string): LiveState {
+export function parseState(at: number, line: string): CurrentState {
   const values = new Map<string, string | undefined>();
   for (const pair of line.trim().split(/\s+/)) {
     const eq = pair.indexOf("=");
@@ -204,13 +204,13 @@ export function parseState(at: number, line: string): LiveState {
 }
 
 /** Takes the `STATE` line off the front of what the channel printed. Without one the script does not know `state`. */
-function splitState(out: Buffer): { live: LiveAnswer; rest: Buffer } {
+function splitState(out: Buffer): { state: StateAnswer; rest: Buffer } {
   const eol = out.indexOf(10);
   const m = /^STATE (\d+) (.*)$/.exec(out.subarray(0, eol < 0 ? 0 : eol).toString("utf8"));
-  if (!m) return { live: { kind: "none", reason: "script is outdated" }, rest: out };
+  if (!m) return { state: { kind: "none", reason: "script is outdated" }, rest: out };
   if (m[2] === "failed")
-    return { live: { kind: "none", reason: "the script could not read it" }, rest: out.subarray(eol + 1) };
-  return { live: { kind: "state", state: parseState(Number(m[1]), m[2]!) }, rest: out.subarray(eol + 1) };
+    return { state: { kind: "none", reason: "the script could not read it" }, rest: out.subarray(eol + 1) };
+  return { state: { kind: "state", state: parseState(Number(m[1]), m[2]!) }, rest: out.subarray(eol + 1) };
 }
 
 /** Asks the script for the state alone. It only reads, so the MPC may play, record or show a dialog. */
@@ -219,11 +219,11 @@ export async function sendState(
   config: Config,
   roots = CHANNEL_ROOTS,
   signal?: AbortSignal,
-): Promise<LiveAnswer> {
+): Promise<StateAnswer> {
   const script = channelScript("state", randomUUID(), roots, `  echo "ANSWER $answer"`, { state: true });
-  const { live, rest } = splitState(await ssh(run, config, ["sh", "-s"], script, signal));
+  const { state, rest } = splitState(await ssh(run, config, ["sh", "-s"], script, signal));
   const word = rest.toString("utf8").trim().split(" ")[0]!;
-  if (word === "ANSWER") return live;
+  if (word === "ANSWER") return state;
   // nothing is saved here, so a late answer is no failed save
   const reason = word === "TIMEOUT" ? undefined : NO_ANSWER[word];
   return { kind: "none", reason: reason ?? "script does not answer" };
@@ -257,8 +257,8 @@ export interface Copy {
   samples: Record<string, WavInfo | "unreadable"> | null;
 }
 
-/** `live` only when it was asked for and the script answered at all. */
-export type CopyResult = ({ kind: "copy"; copy: Copy } | { kind: "failed"; reason: NoCopy }) & { live?: LiveAnswer };
+/** `state` only when it was asked for and the script answered at all. */
+export type CopyResult = ({ kind: "copy"; copy: Copy } | { kind: "failed"; reason: NoCopy }) & { state?: StateAnswer };
 
 /** A project saved by the script, fetched with its sample headers and deleted on the MPC again. */
 export async function takeCopy(
@@ -290,10 +290,10 @@ ${sampleHeadersScript(`${roots.copy}/copy_[ProjectData]`)}
   );
   const out = await ssh(run, config, ["sh", "-s"], script);
   if (!state) return parseCopy(out);
-  const { live, rest } = splitState(out);
+  const { state: answer, rest } = splitState(out);
   // the script did not answer at all: that is the reason, and it says nothing about its age
   if (/^(NOTINSTALLED|NOANSWER|TIMEOUT)\b/.test(rest.subarray(0, 20).toString("utf8"))) return parseCopy(rest);
-  return { ...parseCopy(rest), live };
+  return { ...parseCopy(rest), state: answer };
 }
 
 /** The first line says what follows; a stream that is cut off counts as a failed save. */

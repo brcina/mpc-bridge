@@ -166,7 +166,7 @@ test("007/D7: a project that was never saved is read, and never from an old copy
   // this made-up MPC runs a script from before 009: it refuses the copy, but says nothing about the state
   assert.deepEqual(
     [code, err],
-    [1, "No copy of the unsaved project: MPC is recording.\nLive state not available: script is outdated.\n"],
+    [1, "No copy of the unsaved project: MPC is recording.\nCurrent state not available: script is outdated.\n"],
   );
 });
 
@@ -230,7 +230,7 @@ test("007/D6, D14: the message names the reason, what helps and the switch, for 
   assert.equal(code, 1);
   assert.equal(
     err,
-    'No copy of the open project Berlin-35: MPC is playing.\nStop playback and ask again, or read the saved file: set "readOnly": true in ~/.config/mpc-mate/config.json.\nLive state not available: script is outdated.\n',
+    'No copy of the open project Berlin-35: MPC is playing.\nStop playback and ask again, or read the saved file: set "readOnly": true in ~/.config/mpc-mate/config.json.\nCurrent state not available: script is outdated.\n',
   );
   assert.match(
     describeError({ kind: "noCopy", reason: "MPC is playing", name: "Berlin-35" }, "mcp").message,

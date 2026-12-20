@@ -24,7 +24,7 @@ measured yet ([031](../specs/031-load-test/requirements.md)).
 
 The command `state` says what is in front of the user: selected clip and track, screen, open dialog, playback, recording,
 project tempo, started clips. It only reads, so it is answered also while the MPC plays, records or shows a dialog. The
-tool asks for it with `mpc-mate state` and `get_live_state`, and together with the copy for the first line of the
+tool asks for it with `mpc-mate state` and `get_current_state`, and together with the copy for the first line of the
 overview; without it the overview works and names the reason. The script logs it as `[mpc-mate] state <id> key=value …`:
 text is percent-encoded, `?` is what could not be read, `started` lists `column,row,track`. The position of the playhead
 and the selected sequence are not in it ([009](../specs/009-live-state/requirements.md)).

@@ -271,7 +271,7 @@ local function started()
   return table.concat(found, ";")
 end
 
-local function live_state()
+local function current_state()
   local track = read(function() return mpc.tracks.currentTrack end) or {}
   local function of_track(name) return read(function() return track[name].value end) end
   local track_type = of_track("Type")
@@ -327,7 +327,7 @@ function mpcmate.HandleTimer()
   log("taken " .. request.id)
   -- before the command runs, as that may change what is selected, and before its answer, which the tool waits for
   if request.protocol == VERSION and (request.cmd == "state" or request.state == true) then
-    local line = read(live_state)
+    local line = read(current_state)
     log("state " .. request.id .. " " .. (line or "failed"))
   end
   local ok, answer = pcall(answer_to, request)

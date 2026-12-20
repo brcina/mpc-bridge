@@ -8,7 +8,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod";
 import { loadCurrentProject, type CurrentProject } from "./current.ts";
 import { FetchFailure, localError } from "./errors.ts";
-import { liveLine, readLiveState } from "./live.ts";
+import { stateText, readCurrentState } from "./state.ts";
 import { describeError } from "./messages.ts";
 import { takeBackClip, writeClip, MAX_BARS, MAX_NOTES } from "./write.ts";
 import type { Project } from "./model.ts";
@@ -24,7 +24,7 @@ export const INSTRUCTIONS = [
     "changed it or opened another project. After that first overview any of the tools will do, as each asks the MPC: " +
     "call the one you need. If the project in the source line changed, or its save time or AutoSave time, call " +
     "get_overview again and reload what you still rely on. A new copy time or the age in brackets alone is no reason to. " +
-    'When the user says "this clip", "here" or "what I have open", call get_live_state: it says which clip and track are ' +
+    'When the user says "this clip", "here" or "what I have open", call get_current_state: it says which clip and track are ' +
     "selected right now. It also answers while the MPC plays, records or shows a dialog, so call it too when the overview was refused. " +
     "Which sequence is selected is not part of it: that is known only from a copy, so while the MPC plays say that you do " +
     "not know it and ask the user to stop.",
@@ -64,18 +64,18 @@ export interface ToolResult {
   isError?: boolean;
 }
 
-type Loader = (options?: { live?: boolean }) => Promise<CurrentProject>;
+type Loader = (options?: { state?: boolean }) => Promise<CurrentProject>;
 
 const result = (text: string, isError = false): ToolResult => ({
   content: [{ type: "text", text }],
   ...(isError && { isError }),
 });
 
-async function run(load: Loader, view: (project: Project) => ViewResult, live = false): Promise<ToolResult> {
+async function run(load: Loader, view: (project: Project) => ViewResult, withState = false): Promise<ToolResult> {
   try {
-    const { project, line: source, live: state } = await load({ live });
+    const { project, line: source, state } = await load({ state: withState });
     // another call at the same time may have asked for the state; only the overview shows it
-    const line = live && state ? `${liveLine(state)}\n${source}` : source;
+    const line = withState && state ? `${stateText(state)}\n${source}` : source;
     const r = view(project);
     if ("invalid" in r) return result(r.invalid, true);
     return result(`${line}\n${"text" in r ? r.text : r.notFound}`);
@@ -106,7 +106,7 @@ export const TOOL_TEXTS = {
       "The song open on the MPC: tempo, key (Pad Perform), all tracks with what is loaded (empty ones too), sequences with locators, material scenes. No notes. Call this first. For a general question about the song the overview is enough; do not load all notes.",
     schema: z.strictObject({}),
   },
-  get_live_state: {
+  get_current_state: {
     title: "What is selected right now",
     description:
       'What the user has in front of them on the MPC at this moment: the selected clip (scene and track) or empty slot, the selected track with its preset, the screen, an open dialog, whether the MPC plays or records, the project tempo and the started clips. Call it when the user says "this clip", "here" or "what I have open", and when the overview was refused: it only reads and also answers while the MPC plays, records or shows a dialog. A started clip stays started after Stop, so it need not sound, and one reading can miss a started clip. Not in it: the notes, and which sequence is selected (known only from a copy, so not while the MPC plays).',
@@ -211,8 +211,8 @@ export function toolHandlers(load: Loader, deps?: Deps) {
     take_back_clip: () =>
       act(() => (deps ? takeBackClip(deps) : Promise.reject(new Error("no connection to the MPC")))),
     get_overview: () => run(load, overviewText, true),
-    get_live_state: () =>
-      act(() => (deps ? readLiveState(deps) : Promise.reject(new Error("no connection to the MPC")))),
+    get_current_state: () =>
+      act(() => (deps ? readCurrentState(deps) : Promise.reject(new Error("no connection to the MPC")))),
     get_sequence: (args: z.infer<typeof TOOL_TEXTS.get_sequence.schema>) => run(load, (p) => sequenceText(p, args)),
     get_material: (args: z.infer<typeof TOOL_TEXTS.get_material.schema>) => run(load, (p) => materialText(p, args)),
   };
@@ -226,7 +226,7 @@ function createServer(load: Loader, deps?: Deps): McpServer {
   // the tools that change the MPC are not read-only, so that a client can ask the user first
   const writing = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
 
-  const { get_overview, get_live_state, get_sequence, get_material } = TOOL_TEXTS;
+  const { get_overview, get_current_state, get_sequence, get_material } = TOOL_TEXTS;
   const meta = (t: { title: string; description: string }) => ({
     title: t.title,
     description: t.description,
@@ -235,8 +235,8 @@ function createServer(load: Loader, deps?: Deps): McpServer {
   server.registerTool("get_overview", { ...meta(get_overview), inputSchema: get_overview.schema }, () =>
     handlers.get_overview(),
   );
-  server.registerTool("get_live_state", { ...meta(get_live_state), inputSchema: get_live_state.schema }, () =>
-    handlers.get_live_state(),
+  server.registerTool("get_current_state", { ...meta(get_current_state), inputSchema: get_current_state.schema }, () =>
+    handlers.get_current_state(),
   );
   server.registerTool("get_sequence", { ...meta(get_sequence), inputSchema: get_sequence.schema }, (args) =>
     handlers.get_sequence(args),

@@ -1,11 +1,11 @@
 import { statSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import { decodeXpj } from "./xpj.ts";
-import { takeCopy, type LiveAnswer, type NoCopy } from "./channel.ts";
+import { takeCopy, type StateAnswer, type NoCopy } from "./channel.ts";
 import { cacheDir, loadConfig, type Config } from "./config.ts";
 import { discover, transfer } from "./device.ts";
 import { FetchFailure, localError } from "./errors.ts";
-import { liveForOverview } from "./live.ts";
+import { stateForOverview } from "./state.ts";
 import {
   copyIsCurrent,
   copyPath,
@@ -47,7 +47,7 @@ export interface ResolvedSource {
   /** Where the sample files (WAV headers) are looked up. */
   samples: SamplesSource;
   /** What is in front of the user, when it was asked for and the script is in use. */
-  live?: LiveAnswer;
+  state?: StateAnswer;
 }
 
 export type SamplesSource =
@@ -116,7 +116,7 @@ export async function resolveSource(
   /** Replaces `copyMaxAgeSeconds` for this call: 0 takes a new copy of the open project. */
   options: {
     maxAgeSeconds?: number;
-    /** Also read what is in front of the user, for the open project. */ live?: boolean;
+    /** Also read what is in front of the user, for the open project. */ state?: boolean;
   } = {},
 ): Promise<ResolvedSource> {
   if (mode === "song" && arg !== undefined) {
@@ -133,7 +133,7 @@ export async function resolveSource(
   if (arg === undefined || arg.toLowerCase() === openName?.toLowerCase())
     return openSource(deps, config, listing, open, openNotFound, {
       maxAgeSeconds: options.maxAgeSeconds ?? config.copyMaxAgeSeconds,
-      live: options.live ?? false,
+      state: options.state ?? false,
     });
 
   const match = chooseByName(projects, arg);
@@ -150,7 +150,7 @@ async function openSource(
   listing: Listing,
   open: DeviceProject | undefined,
   openNotFound: string | undefined,
-  { maxAgeSeconds, live: wantsLive }: { maxAgeSeconds: number; live: boolean },
+  { maxAgeSeconds, state: wantsState }: { maxAgeSeconds: number; state: boolean },
 ): Promise<ResolvedSource> {
   const unsaved = listing.current === "";
 
@@ -187,19 +187,19 @@ async function openSource(
   const age = old ? now.getTime() / 1000 - old.takenAt : -1;
   if (old && age >= 0 && age < maxAgeSeconds) {
     const source = copySource(old);
-    if (!wantsLive) return source;
-    const live: LiveAnswer = listing.script
-      ? await liveForOverview(deps, config)
+    if (!wantsState) return source;
+    const state: StateAnswer = listing.script
+      ? await stateForOverview(deps, config)
       : { kind: "none", reason: "script not installed" };
-    return { ...source, live };
+    return { ...source, state };
   }
 
-  let live: LiveAnswer | undefined;
+  let state: StateAnswer | undefined;
   let reason: NoCopy = "script not installed";
   if (listing.script) {
     try {
-      const result = await takeCopy(deps.run, config, undefined, { state: wantsLive });
-      live = result.live;
+      const result = await takeCopy(deps.run, config, undefined, { state: wantsState });
+      state = result.state;
       // the project can also be loaded between discovery and the save
       if (result.kind === "copy" && result.copy.currentMtime !== listing.currentMtime) reason = "saving failed";
       else if (result.kind === "copy") {
@@ -207,7 +207,7 @@ async function openSource(
         const meta = { ...taken, app: listing.app };
         decodeXpj(xpj);
         writeScriptCopy(path, xpj, meta);
-        return { ...copySource(meta), ...(live && { live }) };
+        return { ...copySource(meta), ...(state && { state }) };
       } else reason = result.reason;
     } catch (err) {
       // a command that fails on the MPC, or a copy that cannot be read, is a failed save
@@ -218,7 +218,7 @@ async function openSource(
   }
 
   // an older state is never given as the current one (D6)
-  throw new FetchFailure({ kind: "noCopy", reason, ...(unsaved ? {} : { name }), ...(live && { live }) });
+  throw new FetchFailure({ kind: "noCopy", reason, ...(unsaved ? {} : { name }), ...(state && { state }) });
 }
 
 /** The newer of the saved file and its AutoSave. */
