@@ -110,25 +110,51 @@ _Requirements review done (2026-12-20, 18 findings, worked in); D6 and D7 agreed
 
 Checked by tests (script and tool):
 
-- [ ] `state` answers with the fields of D2, with a clip, with an empty slot and with row 0 selected
-- [ ] `state` changes nothing on the device (no selection, no transport, no write)
-- [ ] a value that cannot be read is `unknown`, an empty name is empty; a failing read does not stop the answer
-- [ ] names with spaces, quotes, semicolons or a line break come through unchanged or are shown as cut, and never
+- [x] `state` answers with the fields of D2, with a clip, with an empty slot and with row 0 selected
+- [x] `state` changes nothing on the device (no selection, no transport, no write)
+- [x] a value that cannot be read is `unknown`, an empty name is empty; a failing read does not stop the answer
+- [x] names with spaces, quotes, semicolons or a line break come through unchanged or are shown as cut, and never
       produce a second answer
-- [ ] an old script answers as outdated and the tool names that; no answer leaves the line out with the reason
-- [ ] `get_current_state` and `mpc-mate state` show it in plain words with the time of the answer
-- [ ] the overview shows the line when the script answers and also when the copy is refused (D7); the overview still
+- [x] an old script answers as outdated and the tool names that; no answer leaves the line out with the reason
+- [x] `get_current_state` and `mpc-mate state` show it in plain words with the time of the answer
+- [x] the overview shows the line when the script answers and also when the copy is refused (D7); the overview still
       works without it
-- [ ] the tool descriptions and the instructions say when to call `get_current_state` and that the sequence is not known
+- [x] the tool descriptions and the instructions say when to call `get_current_state` and that the sequence is not known
       live (D5)
 
 Checked on the device (hand test):
 
-- [ ] the screens `Clip Matrix`, `Clip Editor`, `Track Edit`, `Grid View`, `Arrange`, `Main Mode`
-- [ ] while the MPC plays, records and with the `Save` dialog open
-- [ ] with a master or sub track selected, and with no project open
-- [ ] the extra time of the overview is at most 3 s (D6)
+- [x] the screens `Clip Matrix`, `Clip Editor`, `Track Edit`, `Grid View`, `Arrange`, `Main Mode`
+- [x] while the MPC plays, records and with the `Save` dialog open
+- [x] with a master or sub track selected, and with no project open
+- [x] the extra time of the overview is at most 3 s (D6)
 
 ## Outcome
 
-_After the build: findings, deviations._
+Built and tested by hand on 2026-12-20 (MPC Live III, firmware 3.11.0.12, script `df7eb6e5`), together with the user.
+
+- **T1, T2:** clips on two tracks, an empty slot and the arrangement row were read as selected; `Clip Editor`, `Main Mode`,
+  `Track Edit`, `Grid View`, `Arrange` and `Clip Matrix` by name, the selected clip stayed. Other screens give their name as
+  well (`Track Mixer`, `Pad Mixer`, `Browser`).
+- **T3:** answered while playing, in the count-in ("recording is armed"), while recording and with dialogs open (`Save`,
+  `Track Select`, `Track Settings`, `Mode Select`, `Progress`). A started clip stays in the list after Stop and goes when an
+  empty slot of its track is started. In the count-in and just after Play the list is empty for a moment.
+- **T4:** `Submix` and `Output` tracks are told as such, without a slot; a `Send` was not tried. With the new-project
+  dialog open and no project the script answers: a track without a name, the selected clip unknown.
+- **T5:** stopped, the line adds about 0.7 s to an overview with a new copy (3.1 and 3.7 s without, 3.6 and 4.6 s with it) and
+  about 1.4 s to one on a young copy (0.6 and 1.0 s, 2.1 and 2.4 s); two runs each over Wi-Fi. `state` alone took 1.0 to
+  1.9 s. While playing and in the save dialog the overview was refused with the line (1.9 to 3.3 s in all).
+- **T6:** with the script from before this spec the overview works and says "script is outdated". Renamed tracks and clips
+  showed up at once. Names with `;`, quotes or umlauts could not be typed on the MPC and are covered by tests only.
+
+Changed after the first round of the hand test (user): started clips are told by the name of their track; the number
+alone meant counting, as the overview shows no track numbers.
+
+Seen on the way: a project opened from the browser did not restart the app (same process), a new project did. The MPC was
+off the Wi-Fi for 26 minutes during the test; the app ran on and its journal shows no error, the cause is unknown.
+
+Open: Q1 (tempo of the sequence) and two small points of the review are in the Follow-ups of the
+[ROADMAP](../../ROADMAP.md). The limit of 2048 slots is an estimate from 256 slots, not measured on a large project.
+
+Reviews: requirements review 18 findings; spec check 14 (8 real); code review 10 (7 fixed, 2 deferred, 1 dropped); short
+review of the fixes 4 (all real, small).
