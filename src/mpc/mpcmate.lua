@@ -301,12 +301,9 @@ local function live_state()
 end
 
 -- What the script answers to a command.
-local function answer_to(request, state_said)
+local function answer_to(request)
   if request.cmd == "ping" then return "pong " .. VERSION end
-  if request.cmd == "state" then
-    if request.protocol ~= VERSION then return "refused outdated" end
-    return state_said and "state" or "refused failed"
-  end
+  if request.cmd == "state" then return request.protocol == VERSION and "state" or "refused outdated" end
   if request.cmd == "save" then return save_copy(request) end
   if request.cmd == "write" then return write_clip(request) end
   if request.cmd == "takeback" then return take_back(request) end
@@ -325,14 +322,12 @@ function mpcmate.HandleTimer()
   if not request or request.id == last_id then return end
   last_id = request.id -- set first: a command runs once, whatever it does
   log("taken " .. request.id)
-  local state_said = false
   -- before the command runs, as that may change what is selected, and before its answer, which the tool waits for
   if request.protocol == VERSION and (request.cmd == "state" or request.state == true) then
     local line = read(live_state)
-    state_said = line ~= nil
-    if line then log("state " .. request.id .. " " .. line) end
+    log("state " .. request.id .. " " .. (line or "failed"))
   end
-  local ok, answer = pcall(answer_to, request, state_said)
+  local ok, answer = pcall(answer_to, request)
   -- an error nobody foresaw: what was changed is not known, so a write says "not rolled back"
   if not ok then answer = request.cmd == "write" and "refused failed not-rolled-back" or "refused failed" end
   log("answer " .. request.id .. " " .. answer)

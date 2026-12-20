@@ -356,6 +356,13 @@ check("without a project the script answers", field("s8", "clip") == "?" and fie
 start(); live(LEAD); mpc.tracks.SizeNormalTracks = function() return 400 end; send("s13", "state")
 check("a huge matrix is not asked slot by slot", field("s13", "started") == "?" and dev.asked == 0)
 
+start(); live(LEAD)
+local real_concat = table.concat
+table.concat = function(...) table.concat = real_concat; error("fails") end
+send("s14", "state")
+table.concat = real_concat
+check("a reading that fails as a whole is said", count("state s14 failed") == 1 and count("answer s14 state") == 1)
+
 start(); live(LEAD); command("s9", { cmd = "save", state = true })
 check("a save brings the state, read before it", #saved == 1 and count("answer s9 saved") == 1 and lines[state_line("s9").at + 1] == "[mpc-mate] answer s9 saved")
 start(); live(LEAD); state.playing = true; command("s10", { cmd = "save", state = true })

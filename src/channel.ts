@@ -202,6 +202,8 @@ function splitState(out: Buffer): { live: LiveAnswer; rest: Buffer } {
   const eol = out.indexOf(10);
   const m = /^STATE (\d+) (.*)$/.exec(out.subarray(0, eol < 0 ? 0 : eol).toString("utf8"));
   if (!m) return { live: { kind: "none", reason: "script is outdated" }, rest: out };
+  if (m[2] === "failed")
+    return { live: { kind: "none", reason: "the script could not read it" }, rest: out.subarray(eol + 1) };
   return { live: { kind: "state", state: parseState(Number(m[1]), m[2]!) }, rest: out.subarray(eol + 1) };
 }
 
@@ -215,8 +217,6 @@ export async function sendState(
   const script = channelScript("state", randomUUID(), roots, `  echo "ANSWER $answer"`, { state: true });
   const { live, rest } = splitState(await ssh(run, config, ["sh", "-s"], script, signal));
   const word = rest.toString("utf8").trim().split(" ")[0]!;
-  if (rest.toString("utf8").startsWith("ANSWER refused failed"))
-    return { kind: "none", reason: "the script could not read it" };
   if (word === "ANSWER") return live;
   // nothing is saved here, so a late answer is no failed save
   const reason = word === "TIMEOUT" ? undefined : NO_ANSWER[word];

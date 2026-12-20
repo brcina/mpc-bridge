@@ -320,7 +320,7 @@ test("009/D1: an old script, none, or a silent one is the reason", async () => {
     kind: "none",
     reason: "script not installed",
   });
-  const broken = mpc(`${says("refused failed")} "$base/journal"`);
+  const broken = mpc(`${logsState("failed")}; ${says("state")} "$base/journal"`);
   assert.deepEqual(await sendState(broken.run, DEFAULT_CONFIG, broken.roots), {
     kind: "none",
     reason: "the script could not read it",
