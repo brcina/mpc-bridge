@@ -27,6 +27,28 @@ was never saved, on a plugin track with a piano, nothing playing.
   select the slot first with `clipMatrix.SelectClip(column, row)`, which community scripts use (not tried by us). Then the
   selection on the MPC moves as well.
 
+## Device checks (2026-12-20, firmware 3.10.1.12)
+
+Trial script [`tools/probe`](tools/README.md) (on the research branch `research/008-write-notes`), new project that was never
+saved, plugin tracks "Lead" (column 3) and "Lead 2" (column 4), nothing playing. The user watched the device; a saved
+copy was read after each group.
+
+| Question                                                   | Result                                                                                                                                                                                                               |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SelectClip` on a slot of another track, then `CreateClip` | works. The selection jumps to that slot with **every** step (create, write, copy, delete); the screen stays as it was. `CreateClip` is one undo step                                                                 |
+| Length of a new clip                                       | 4 bars here, the manual (MPC Bible) says 2: it is a project setting "Default Length" that the API cannot read. So the length is always set explicitly                                                                |
+| Set the length before the notes                            | `SetClipEnd` and `SetClipLoopEnd` both work, 2 undo steps; the file holds `endPulses` and `loopEndPulses` 7680 (2 bars)                                                                                              |
+| Write notes into the empty selected clip                   | works, one undo step per note; the file holds 5 events (4 notes and one more, not yet identified)                                                                                                                    |
+| `CopyClip` to another track                                | works (plugin track to plugin track); notes, length, loop and **name** are copied, so the name of the original stays ("Lead 1" in the track "Lead 2"). Other track types not tried                                   |
+| `DeleteClip`                                               | works, one undo step; Undo brings the clip back                                                                                                                                                                      |
+| Take back many steps at once                               | `commandManager.UndoToIndex(n)` took back create, length, notes, copy and delete in one call; matrix and track empty as before                                                                                       |
+| `NumCommands`                                              | counts the whole list including steps that were undone: 17 after `UndoToIndex(8)`, 9 after the next new step cut the undone tail off; **pressing Undo does not lower it**. It does not tell where the history stands |
+| "Launch selected clip during playback"                     | `true` in this project (`launchSelectedClipDuringPlayback` in the file): `SelectClip` while playing may start a clip, hence D8                                                                                       |
+
+Not tried: restoring a selection that was a track without a clip (column 4, row 0; `SelectClip` takes rows from 1), a
+drum, keygroup or audio track as target, writing while playing, `CanRedo` as a test of the position in the history,
+notes outside the range of the sound.
+
 ## Open questions
 
 - To try on the device: `SelectClip` on a slot of another track, then `CreateClip` and notes. Is the selection there at once,
