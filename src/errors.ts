@@ -7,11 +7,8 @@ export type WriteRefusal =
   | { code: "trackUnknown"; track: string; known: string[] }
   | { code: "sceneUnknown"; scene: number; scenes: number }
   | { code: "occupied"; track: string; scene: number; free: number[]; ours: boolean }
-  | { code: "trackType"; track: string }
-  | { code: "timeSignature" }
+  | { code: "trackType"; track: string; type?: string }
   | { code: "sourceMissing"; track: string; scene: number }
-  /** The script says the matrix is not as the copy showed, also after a second try. */
-  | { code: "matrixChanged"; what: "track" | "rows" }
   | { code: "state"; reason: NoCopy }
   /** The command was taken but not answered in time: it may have run. */
   | { code: "late"; takeBack?: boolean }

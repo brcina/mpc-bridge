@@ -7,6 +7,8 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import type { SshResult, SshRunner } from "../src/ssh.ts";
 import type { Deps } from "../src/source.ts";
+import { FetchFailure, type FetchError } from "../src/errors.ts";
+import type { OpenPort, Port, Reply } from "../src/midi.ts";
 
 export function makeXpj(data: unknown = { masterTempo: 120, tracks: [], sequences: [] }): Buffer {
   const header = ["ACVS", "3.10.1.12", "SerialisableProjectData", "json", "Linux"].join("\n");
@@ -52,18 +54,136 @@ export const isSamplesCall = (input?: string) => input?.startsWith("d='") ?? fal
 export const stateLine = (currentMtime: number, now: number, script = true, app = "start-1") =>
   `STATE\t${currentMtime}\t${now}\t${script ? 1 : 0}\t${app}\n`;
 
-/** The line the channel script prints first when the state was asked for (009), as the script logs it. */
+/** The line of the script before its answer when the state was asked for (009), as the script sends it. */
 export const STATE_FIELDS =
   "clip=4,3 hasclip=yes clipname=Lead%202 track=4 trackname=Lead%202 tracktype=Plugin preset=Confused%20Chord mode=Clip%20Matrix popup=No%20Popup playing=no record=0 tempo=130.5 started=2,3,Bass;4,8,Lead%202";
-export const stateStream = (at: number, fields = STATE_FIELDS) => Buffer.from(`STATE ${at} ${fields}\n`);
 
-/** What the channel script prints after a save. */
+/** What the SSH call after `saved` prints. */
 export const copyStream = (
   xpj: Buffer,
   takenAt: number,
   currentMtime: number,
   samples: Buffer = Buffer.from("NODIR\n"),
 ) => Buffer.concat([Buffer.from(`COPY ${takenAt} ${currentMtime} ${xpj.length}\n`), xpj, samples]);
+
+/** A request as the tool sends it, read back: the Lua table text as data. */
+export interface ScriptRequest {
+  id: string;
+  cmd: string;
+  protocol: number;
+  fields: Record<string, unknown>;
+  text: string;
+  timeoutMs: number;
+}
+
+/** Reads a Lua table of numbers, strings, booleans and tables, as `luaValue` writes it. */
+export function parseLua(text: string): unknown {
+  let i = 0;
+  const ws = () => {
+    while (/\s/.test(text[i] ?? "")) i++;
+  };
+  const value = (): unknown => {
+    ws();
+    const c = text[i]!;
+    if (c === "{") {
+      i++;
+      const list: unknown[] = [];
+      const map: Record<string, unknown> = {};
+      for (;;) {
+        ws();
+        if (text[i] === "}") {
+          i++;
+          break;
+        }
+        const key = /^([A-Za-z_]\w*)\s*=(?!=)/.exec(text.slice(i));
+        if (key) {
+          i += key[0].length;
+          map[key[1]!] = value();
+        } else list.push(value());
+        ws();
+        if (text[i] === ",") i++;
+      }
+      return Object.keys(map).length > 0 ? map : list;
+    }
+    if (c === '"') {
+      i++;
+      const bytes: number[] = [];
+      while (text[i] !== '"') {
+        if (text[i] === "\\") {
+          const digits = /^\\(\d{3})/.exec(text.slice(i));
+          if (digits) {
+            bytes.push(Number(digits[1]));
+            i += 4;
+          } else {
+            bytes.push(text.charCodeAt(i + 1));
+            i += 2;
+          }
+        } else bytes.push(text.charCodeAt(i++));
+      }
+      i++;
+      return Buffer.from(bytes).toString("utf8");
+    }
+    const word = /^[^\s,}]+/.exec(text.slice(i))![0];
+    i += word.length;
+    if (word === "true" || word === "false") return word === "true";
+    return Number(word);
+  };
+  return value();
+}
+
+export type ScriptReply =
+  /** The words after `answer <id>`. */
+  string | { words: string; state?: string } | { reply: "none" | "cut" } | { throws: FetchError };
+
+/**
+ * A made-up port with a made-up script behind it: `script` sees every request and says what comes back. Nothing
+ * touches a real device. `ready` are the messages the script sends on its own (`waitFor`).
+ */
+export function fakeMidi(
+  script: (request: ScriptRequest) => ScriptReply = () => ({ reply: "none" }),
+  options: { ready?: string[]; openError?: FetchError } = {},
+) {
+  const requests: ScriptRequest[] = [];
+  const state = { opened: [] as number[], closed: 0, ready: [...(options.ready ?? [])], waited: [] as number[] };
+  const port: Port = {
+    async request(id, text, timeoutMs): Promise<Reply> {
+      const fields = parseLua(text.replace(/^return /, "")) as Record<string, unknown>;
+      const request: ScriptRequest = {
+        id,
+        cmd: String(fields.cmd),
+        protocol: Number(fields.protocol),
+        fields,
+        text,
+        timeoutMs,
+      };
+      requests.push(request);
+      const reply = script(request);
+      if (typeof reply === "object" && "throws" in reply) throw new FetchFailure(reply.throws);
+      if (typeof reply === "object" && "reply" in reply) return { kind: reply.reply };
+      const { words, state: line } = typeof reply === "string" ? { words: reply, state: undefined } : reply;
+      return { kind: "answer", text: `${line === undefined ? "" : `state ${id} ${line}\n`}answer ${id} ${words}` };
+    },
+    async waitFor(match, timeoutMs) {
+      state.waited.push(timeoutMs);
+      const index = state.ready.findIndex(match);
+      return index < 0 ? undefined : state.ready.splice(index, 1)[0];
+    },
+    close() {
+      state.closed++;
+    },
+  };
+  const midi: OpenPort = async (waitMs) => {
+    if (options.openError) throw new FetchFailure(options.openError);
+    state.opened.push(waitMs);
+    return port;
+  };
+  return { midi, requests, state };
+}
+
+/** For tests that must not reach the MPC over USB MIDI at all. */
+export const noMidi: OpenPort = async () => {
+  throw new Error("this test must not open the USB MIDI port");
+};
 
 /** Fake `ssh`: discovery (`sh -s`) returns `discovery`, `cat '<path>'` returns `files[path]`, the sample header script returns `samples` (default: no folder). */
 export function fakeMpc(

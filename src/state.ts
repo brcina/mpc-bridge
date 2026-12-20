@@ -1,30 +1,22 @@
 /** What is in front of the user on the MPC right now, in words. */
-import { sendState, CHANNEL_ROOTS, type ChannelRoots, type StateAnswer, type CurrentState } from "./channel.ts";
+import { sendState, withPort, type StateAnswer, type CurrentState } from "./channel.ts";
 import { loadConfig, type Config } from "./config.ts";
 import { FetchFailure } from "./errors.ts";
 import type { Deps } from "./source.ts";
 
-/** The most a reading may add to the overview; after that the overview comes without it. */
-export const STATE_BUDGET_MS = 3000;
-
-/** The state for `get_current_state` and `mpc-mate state`; the answer is all the user asked for, so it waits its time. */
-export async function readCurrentState(deps: Deps, roots: ChannelRoots = CHANNEL_ROOTS): Promise<string> {
+/** The state for `get_current_state` and `mpc-mate state`. */
+export async function readCurrentState(deps: Deps): Promise<string> {
   const config = loadConfig(deps.env);
   // read-only mode works without the script (007/D14)
   if (config.readOnly) throw new FetchFailure({ kind: "noState", reason: "read-only mode is on" });
-  const answer = await sendState(deps.run, config, roots);
+  const answer = await withPort(deps.midi, config, (port) => sendState(port, config, deps.now));
   if (answer.kind === "none") throw new FetchFailure({ kind: "noState", reason: answer.reason });
   return stateText(answer);
 }
 
-/** The state for an overview that rests on an earlier copy: it never fails and never takes longer than the budget. */
-export async function stateForOverview(deps: Deps, config: Config, budgetMs = STATE_BUDGET_MS): Promise<StateAnswer> {
-  const signal = AbortSignal.timeout(budgetMs);
-  try {
-    return await sendState(deps.run, config, CHANNEL_ROOTS, signal);
-  } catch {
-    return { kind: "none", reason: signal.aborted ? "no answer in time" : "script does not answer" };
-  }
+/** The state for an overview that rests on an earlier copy. No cable is an error, as for any command of the overview. */
+export async function stateForOverview(deps: Deps, config: Config): Promise<StateAnswer> {
+  return withPort(deps.midi, config, (port) => sendState(port, config, deps.now));
 }
 
 /** One line for the head of the overview: the state, or why there is none. */
