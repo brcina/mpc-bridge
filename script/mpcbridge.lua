@@ -1,13 +1,18 @@
 -- mpc-bridge: looks for a command the laptop wrote over SSH, runs it once and answers in the journal.
---   return { id = "1", cmd = "ping" | "save", protocol = 2 }
+--   return { id = "1", cmd = "ping" | "save" | "write" | "takeback", protocol = 3, ... }
+-- `write` makes a clip with notes in an empty slot.
 
-local VERSION = 2 -- of the protocol between this script and the tool
+local VERSION = 3 -- of the protocol between this script and the tool
 local FOLDER = "/tmp/mpc-bridge/"
 local COMMAND = FOLDER .. "command.lua"
 local COPY = "/nvme/mpc-bridge/copy.xpj" -- the only file the script ever writes, by way of Save; on the SSD, not in memory
 local TAG = "[mpc-bridge] "
 
+local MAX_NOTES = 256 -- a guess until the time of a write is measured on the device (008, open points)
+local TRACK_NAME_BASE = 0 -- what GetTrackName takes for the first column: not yet measured (008, open points)
+
 local last_id = nil
+local record = nil -- the last write, for taking it back: { column, row, before, after, events }
 
 -- One line in the journal of the MPC (`journalctl -u acvs`). The journal stamps every line with its time itself, and a
 -- script has no `os`, so there is no clock to read here.
@@ -57,10 +62,163 @@ local function save_copy(request)
   return "refused failed"
 end
 
+-- Writing a clip. Every call to the API goes through pcall: a script that fails must not take the app down.
+
+local function whole(v) return math.type(v) == "integer" end
+
+-- Whether the request has the shape the tool promises; nothing about the matrix yet.
+local function well_formed(r)
+  if not (whole(r.column) and r.column >= 0 and whole(r.row) and r.row >= 1) then return false end
+  if type(r.track) ~= "string" or (r.name ~= nil and type(r.name) ~= "string") then return false end
+  if r.from ~= nil then
+    if type(r.from) ~= "table" or type(r.from.track) ~= "string" or not (whole(r.from.column) and r.from.column >= 0 and whole(r.from.row) and r.from.row >= 1) then
+      return false
+    end
+  elseif not (whole(r.pulses) and r.pulses >= 3840 and r.pulses <= 61440) then
+    return false
+  end
+  if type(r.notes) ~= "table" or #r.notes < 1 or #r.notes > MAX_NOTES then return false end
+  for _, n in ipairs(r.notes) do
+    if type(n) ~= "table" or not (whole(n[1]) and n[1] >= 0 and n[1] <= 127) then return false end
+    if not (whole(n[2]) and n[2] >= 0) then return false end
+    if not (type(n[3]) == "number" and n[3] > 0 and n[3] <= 1) then return false end
+    if not (whole(n[4]) and n[4] >= 1) then return false end
+  end
+  return true
+end
+
+local function selection()
+  local m = mpc.clipMatrix
+  return read(function() return m.GetSelectedClipColumn() end), read(function() return m.GetSelectedClipRow() end)
+end
+
+-- Selects a slot again, also row 0 (a track without a clip); true if the MPC says it is selected.
+local function select_again(column, row)
+  if not whole(column) or not whole(row) then return false end
+  pcall(function() mpc.clipMatrix.SelectClip(column, row) end)
+  local c, r = selection()
+  return c == column and r == row
+end
+
+local function steps() return read(function() return mpc.commandManager.NumCommands() end) end
+local function has_clip(column, row) return read(function() return mpc.clipMatrix.HasClip(column, row) end) end
+
+-- Clip, length and notes. Raises an error at the first call that does not do what it should.
+local function make_clip(r, state)
+  local m = mpc.clipMatrix
+  local c, row = r.column, r.row
+  if r.from then
+    m.CopyClip(r.from.column, r.from.row, c, row)
+  else
+    m.SelectClip(c, row)
+    m.CreateClip(c, row)
+  end
+  -- The list of steps counts undone steps too and a new step cuts them off: after the first step of ours the list ends
+  -- with it, so the position before the write is one less, also when the user had pressed Undo before.
+  local first = steps()
+  if state.had_redo then
+    -- only then the position before the write differs from the length of the list; trust it if the tail is really gone
+    if not first or read(function() return mpc.commandManager.CanRedo() end) ~= false then error("history not cut") end
+    state.before = first - 1
+  end -- without a pending Redo the position measured before the write is always right
+  if not r.from then
+    m.SetClipEnd(c, row, r.pulses)
+    m.SetClipLoopEnd(c, row, r.pulses)
+  end
+  m.SelectClip(c, row)
+  local sc, sr = selection()
+  if m.HasClip(c, row) ~= true or sc ~= c or sr ~= row then error("no clip in the slot") end
+  local events = m.selectedClip.events
+  for _, n in ipairs(r.notes) do
+    local event = events.CreateNoteEvent(n[1], n[2], n[3], n[4], 100)
+    if type(event) ~= "string" then error("note not written") end
+  end
+  return events.GetSize()
+end
+
+-- Back to the state before a write that went wrong; true if the slot is empty again.
+local function roll_back(r, before)
+  local now = steps()
+  if before and now and now > before then pcall(function() mpc.commandManager.UndoToIndex(before) end) end
+  if has_clip(r.column, r.row) == true then pcall(function() mpc.clipMatrix.DeleteClip(r.column, r.row) end) end
+  return has_clip(r.column, r.row) == false
+end
+
+local function write_clip(r)
+  if r.protocol ~= VERSION then return "refused outdated" end
+  local reason = busy()
+  if reason then return "refused " .. reason end
+  if not well_formed(r) then return "refused invalid" end -- nothing was changed
+  local m = mpc.clipMatrix
+  local rows = read(function() return m.GetRows() end)
+  if not whole(rows) or r.row >= rows then return "refused rows" end
+  if read(function() return m.GetTrackName(r.column + TRACK_NAME_BASE) end) ~= r.track then return "refused track-changed" end
+  if has_clip(r.column, r.row) ~= false then
+    local ours = record and record.column == r.column and record.row == r.row and record.after ~= nil
+      and read(function() return mpc.commandManager.CanRedo() end) == false and steps() == record.after
+    return "refused occupied" .. (ours and " ours=yes" or "")
+  end
+  if r.from then
+    if has_clip(r.from.column, r.from.row) ~= true then return "refused source-missing" end
+    if read(function() return m.GetTrackName(r.from.column + TRACK_NAME_BASE) end) ~= r.from.track then
+      return "refused track-changed"
+    end
+  end
+
+  local old_column, old_row = selection()
+  local before = steps()
+  if not before then return "refused invalid" end -- the history cannot be read: nothing was changed
+  log("writing " .. r.column .. "," .. r.row)
+  local state = { before = before, had_redo = read(function() return mpc.commandManager.CanRedo() end) ~= false }
+  local ok, events = pcall(make_clip, r, state)
+  before = state.before
+  if not ok then
+    local undone = roll_back(r, before)
+    select_again(old_column, old_row)
+    return "refused failed " .. (undone and "rolled-back" or "not-rolled-back")
+  end
+  if not whole(events) then events = -1 end
+  local named = "none"
+  if r.name then
+    named = pcall(function() mpc.clipMatrix.SetClipName(r.column, r.row, r.name) end) and "set" or "failed"
+  end
+  record = { column = r.column, row = r.row, before = before, after = steps(), events = events }
+  local back = select_again(old_column, old_row) and "restored" or "moved"
+  return string.format("written slot=%d,%d notes=%d events=%d selection=%s name=%s steps=%d-%s",
+    r.column, r.row, #r.notes, events, back, named, before, tostring(record.after))
+end
+
+-- Takes the last write back, if the history shows that nothing else happened since.
+local function take_back(r)
+  if r.protocol ~= VERSION then return "refused outdated" end
+  local reason = busy()
+  if reason then return "refused " .. reason end
+  if not record then return "refused nothing-to-take-back" end
+  local can_redo = read(function() return mpc.commandManager.CanRedo() end)
+  if can_redo ~= false or steps() ~= record.after then return "refused history-changed" end
+  local m = mpc.clipMatrix
+  if has_clip(record.column, record.row) ~= true then return "refused history-changed" end
+  local old_column, old_row = selection()
+  if not pcall(function() m.SelectClip(record.column, record.row) end) then return "refused failed" end
+  local size = read(function() return m.selectedClip.events.GetSize() end)
+  if size ~= record.events then
+    select_again(old_column, old_row)
+    return "refused history-changed"
+  end
+  local slot = record.column .. "," .. record.row
+  pcall(function() mpc.commandManager.UndoToIndex(record.before) end)
+  select_again(old_column, old_row)
+  if has_clip(record.column, record.row) ~= false then return "refused failed" end
+  record = nil
+  return "taken-back slot=" .. slot
+end
+
 -- What the script answers to a command.
 local function answer_to(request)
   if request.cmd == "ping" then return "pong " .. VERSION end
   if request.cmd == "save" then return save_copy(request) end
+  if request.cmd == "write" then return write_clip(request) end
+  if request.cmd == "takeback" then return take_back(request) end
   return "refused outdated" -- a command of a later tool
 end
 
@@ -69,7 +227,10 @@ function mpcbridge.HandleTimer()
   if not request or request.id == last_id then return end
   last_id = request.id -- set first: a command runs once, whatever it does
   log("taken " .. request.id)
-  log("answer " .. request.id .. " " .. answer_to(request))
+  local ok, answer = pcall(answer_to, request)
+  -- an error nobody foresaw: what was changed is not known, so a write says "not rolled back"
+  if not ok then answer = request.cmd == "write" and "refused failed not-rolled-back" or "refused failed" end
+  log("answer " .. request.id .. " " .. answer)
 end
 
 function mpcbridge.OnLoad()
