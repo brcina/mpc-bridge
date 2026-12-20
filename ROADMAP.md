@@ -39,7 +39,7 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       on the device (2026-12-12) showed that a script can read a command file; first command: save a copy for the
       assistant to read (006)
 - [x] [008 Write notes into clips](specs/008-write-notes/) · Phase: Done (2026-12-20, branch `spec/008-write-notes`, PR to come); the assistant writes a new clip or a copy with notes into an empty slot of a plugin track and takes the last write back; [Outcome](specs/008-write-notes/requirements.md)
-- [ ] [009 Live state via Lua (v3)](specs/009-live-state/) · Phase: Build (since 2026-12-20); wish of the user (2026-12-12): read from the
+- [ ] [009 Live state via Lua (v3)](specs/009-live-state/) · Phase: Review (hand test done 2026-12-20); wish of the user (2026-12-12): read from the
       script what it can tell (selected clip and track, transport, mixer), from the project file only what it cannot
       (notes, pad settings), so that fewer questions need a copy; finding F6 (2026-12-20): the whole selection on the device, not only clip and track.
       Right after 008 (user, 2026-12-20)
@@ -163,6 +163,8 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 
 ### Unsorted
 
+- [ ] Live state: is `project.BPM` the tempo of the selected sequence? Read `GetBPM` of `currentSequence` and `sequencer` in a
+      project whose sequences differ in tempo; until then the line says "project tempo" (009, Q1)
 - [ ] Live state: lost when a save takes longer than its 60 s, though the journal has the line already (009 review, 2026-12-20)
 - [ ] Live state: an overview on a young copy and `get_live_state` at the same time wait for each other, close to the 3 s
       of the overview line; share one reading if T5 of the hand test shows it (009 review, 2026-12-20)
