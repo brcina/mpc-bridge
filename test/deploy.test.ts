@@ -303,12 +303,7 @@ test("026, 035: after `ready` the app must still be the same start; else it stop
 });
 
 test("026/D4: a script that does not load is an error", async () => {
-  const r = await cli(
-    device({ ready: [] }),
-    "deploy",
-    built(),
-    "--restart",
-  );
+  const r = await cli(device({ ready: [] }), "deploy", built(), "--restart");
   assert.equal(r.code, 1);
   assert.match(r.stdout, /^Copied hello/);
   assert.match(r.stderr, /did not say ready over USB MIDI.*Enable Enhancements/);

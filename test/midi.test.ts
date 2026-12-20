@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FetchFailure, type FetchError } from "../src/errors.ts";
@@ -308,7 +308,7 @@ test("035: the device file of the real default reads and writes without blocking
   assert.throws(() => fileDevice(join(dir, "missing")), { code: "ENOENT" });
 });
 
-test("035/D12: commands of one program take turns, though the owner check cannot tell them apart", async () => {
+test("035: commands of one program take turns, though the owner check cannot tell them apart", async () => {
   const { env, device } = setup();
   const first = await openPort(env, 100);
   const second = openPort(env, 3000);
@@ -374,4 +374,41 @@ test("035: the message of a busy port also names our own earlier command", () =>
     );
   }
   assert.match(describeError({ kind: "portBusy" }, "cli").message, /^Another program, or another command of mpc-mate, is still using the USB MIDI port of the MPC\.$/);
+});
+
+test("035: closing twice closes the device once", async () => {
+  const { env, device } = setup();
+  let closes = 0;
+  device.close = () => void closes++;
+  const port = await openPort(env, 100);
+  port.close();
+  port.close();
+  assert.equal(closes, 1, "the number of a closed device may be another file's by the second time");
+});
+
+test("035: if the first drain fails the device is closed again and the failure is passed on", async () => {
+  const { env, device } = setup();
+  device.readFails = "EIO";
+  assert.deepEqual(await failure(openPort(env, 100)), { kind: "noCable" });
+  assert.equal(device.closed, true);
+  // the turn is given back: the next open is not left waiting
+  device.readFails = undefined;
+  device.closed = false;
+  (await openPort(env, 100)).close();
+});
+
+test("035: a /proc file that cannot be read fails at once with its own cause, and the device is closed", async () => {
+  const { env, device } = setup();
+  const file = join(env.proc, "card3", "midi0");
+  const open = env.openDevice;
+  env.openDevice = (path) => {
+    rmSync(file);
+    mkdirSync(file); // reading a folder: EISDIR
+    return open(path);
+  };
+  const started = Date.now();
+  assert.deepEqual(await failure(openPort(env, 5000)), { kind: "portUnreadable", path: file, problem: "EISDIR" });
+  assert.ok(Date.now() - started < 1000, "not after the whole wait");
+  assert.equal(device.closed, true);
+  assert.match(describeError({ kind: "portUnreadable", path: file, problem: "EISDIR" }, "cli").message, /Cannot read .*EISDIR/);
 });

@@ -469,4 +469,18 @@ check("without SysEx the script does not say ready, and says why in the journal"
 start(); mpcmate.midiOut = nil; send("m1", "ping")
 check("a port that is not there does not stop the script", count("answer m1 pong 4") == 1)
 
+-- the contract with the tool: a request as the real encoder of the tool wrote it into a file (test/mpcmate.test.ts) ------
+-- The name has a quote, a backslash, both line breaks, a percent sign, a double quote and an umlaut, as in the test of the tool.
+local contract_file = arg and arg[1]
+if contract_file then
+  local name = "a'b\\c\n\r%\"\xC3\xBC"
+  local file = assert(io.open(contract_file, "rb"))
+  local body = file:read("a")
+  file:close()
+  start(); dev.names[3] = name; dev.tracks[3].Name.value = name
+  mpcmate.HandleMIDISysex("\x7D\x71" .. body)
+  check("a request from the real encoder of the tool is read: odd name, 256 notes", answered("contract1", "written slot=3,2 notes=256 events=256"))
+  check("track and clip name arrive byte for byte", dev.clips["3,2"] ~= nil and dev.clips["3,2"].name == name and #dev.clips["3,2"].events == 256)
+end
+
 real_print("all ok")
