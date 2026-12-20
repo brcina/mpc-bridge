@@ -74,16 +74,18 @@ export function describeRefusal(r: WriteRefusal, target: "cli" | "mcp"): string 
       if (r.takeBack)
         return `No answer in time. The clip may have been taken back after all: look at the matrix on the MPC before asking again. ${NO_ANSWER_CAUSES}`;
       return `No answer in time. The clip may have been written after all: look at the matrix on the MPC before asking again. ${NO_ANSWER_CAUSES}`;
-    case "failed":
+    case "failed": {
+      const said = r.detail ? ` The MPC says: ${r.detail}` : "";
       return r.rolledBack
-        ? "Not written: the MPC did not do all steps; the clip was taken out again, the state is as before."
-        : "The MPC did not do all steps and the part could not be taken out again. Look at the matrix on the MPC and delete the clip by hand.";
+        ? `Not written: the MPC did not do all steps; the clip was taken out again, the state is as before.${said}`
+        : `The MPC did not do all steps and the part could not be taken out again. Look at the matrix on the MPC and delete the clip by hand.${said}`;
+    }
     case "takeBack":
       return {
         nothing: "Not taken back: there is nothing to take back (the script knows no write since the app started).",
         history:
           "Not taken back: the history changed since the write (Undo or another change), or the clip is not as written. Undo it on the MPC or delete the clip by hand.",
-        failed: "Not taken back: the MPC did not do it. Look at the matrix on the MPC.",
+        failed: `Not taken back: the MPC did not do it. Look at the matrix on the MPC.${r.detail ? ` The MPC says: ${r.detail}` : ""}`,
       }[r.why];
   }
 }
