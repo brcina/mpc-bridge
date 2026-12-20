@@ -86,6 +86,11 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       they are in the file names of `/synths/Synths/<plugin>/Presets/` (`0089-Bass Warm-Analog Thump Sub.xpl`), found
       for 8 of 19 presets of the samples. Open: the other places (Jura, DrumSynth, Bassline, Native Instruments,
       some OPx-4), duplicate names, whether `presetEdited` can be relied on. (Device test of #3, 2026-11-30)
+      Update 2026-12-20 (manual test of 008, user): the overview now names the preset of each track; the category is wanted
+      there. The SDK (`refs/mpc-sdk`, `features/code/plugins/docs/host-behaviour.md`) gives the scheme
+      `NNN-Group-Folder-Name.xpl` and the file `programNumber` is the index; on the device the AIR plugins have their
+      folders under `/usr/share/Akai/Content/Synths/<Maker - MPC - Plugin>/Presets/`, Homage and Feel It (Native
+      Instruments) have none: category unknown there.
 - [ ] Automation, moved from the Follow-ups (2026-12-11): the overview only counts automation events (`parameter`
       numbers unknown). Which parameters are automated, and does it change how a pad sounds? (Spec 017, 2026-12-06)
 
@@ -150,12 +155,6 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 
 ### Unsorted
 
-- [ ] 008: preset category of plugin tracks. The project holds only `programNumber` and `presetName`; the category
-      (Bass, Lead, Pad …) is part of the file name of a factory preset, `NNN-Group-Folder-Name.xpl` under
-      `/usr/share/Akai/Content/Synths/<Maker - MPC - Plugin>/Presets/` (SDK `host-behaviour.md`). For the AIR plugins the
-      number and that folder give it; for the Native Instruments plugins (Homage, Feel It) there is no folder on the
-      device, category unknown. Decide whether the track block of the overview should carry it, and how (read the file
-      names over SSH, or only the preset name as now). Found in the manual test of 008, user (2026-12-20).
 - [ ] The official SDK ([refs/mpc-sdk](../refs/mpc-sdk), MPC 3.11, created 2026-11-24) documents the Lua API
       (`features/code/midi-controller-scripts/docs/api-reference.md`) and the project format (`features/formats/projects`,
       `programs`). Compare with [docs/lua-api](docs/lua-api/reference.md) and [docs/xpj-format.md](docs/xpj-format.md):
