@@ -11,6 +11,18 @@ export interface Config {
   copyMaxAgeSeconds: number;
   /** The open project is read from its saved file, and no copy is asked for. */
   readOnly: boolean;
+  /** The answer of the script to `ping`, `state`, `write`, `takeback` and `reload`. */
+  answerSeconds: number;
+  /** The answer of the script to `save`. */
+  saveSeconds: number;
+  /** `ready` of the new script after `reload` and `deploy --restart`. */
+  reloadSeconds: number;
+  /** Every SSH call as a whole. */
+  sshSeconds: number;
+  /** How long one SSH connection stays open for the next call; 0 opens a new one every time. */
+  sshKeepSeconds: number;
+  /** Where the shared SSH connection keeps its socket; set from the environment, no key of the config file. */
+  controlDir?: string;
 }
 
 export const DEFAULT_CONFIG: Config = {
@@ -19,6 +31,11 @@ export const DEFAULT_CONFIG: Config = {
   connectTimeoutSeconds: 5,
   copyMaxAgeSeconds: 30,
   readOnly: false,
+  answerSeconds: 2,
+  saveSeconds: 60,
+  reloadSeconds: 30,
+  sshSeconds: 30,
+  sshKeepSeconds: 60,
 };
 
 type Env = Record<string, string | undefined>;
@@ -87,12 +104,27 @@ export function loadConfig(env: Env): Config {
       }
       config.copyMaxAgeSeconds = age as number;
     }
+    for (const [key, min] of [
+      ["answerSeconds", 1],
+      ["saveSeconds", 1],
+      ["reloadSeconds", 1],
+      ["sshSeconds", 1],
+      ["sshKeepSeconds", 0],
+    ] as const) {
+      const value = obj[key];
+      if (value === undefined) continue;
+      if (typeof value !== "number" || !Number.isInteger(value) || value < min) {
+        bad(min === 0 ? `"${key}" must be an integer from 0` : `"${key}" must be a positive integer`);
+      }
+      config[key] = value as number;
+    }
     if (obj.readOnly !== undefined) {
       if (typeof obj.readOnly !== "boolean") bad(`"readOnly" must be true or false`);
       config.readOnly = obj.readOnly as boolean;
     }
   }
 
+  config.controlDir = cacheDir(env);
   const envHost = env.MPC_HOST?.trim();
   if (envHost) config.host = envHost;
   return config;

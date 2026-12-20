@@ -1,5 +1,8 @@
 /** Talking to the MPC: runs `ssh`, tells its problems apart, quotes for the shell on the MPC. */
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { Config } from "./config.ts";
 import { FetchFailure, type FetchError } from "./errors.ts";
 
@@ -49,6 +52,26 @@ export function classify(result: SshResult, host: string): FetchError | undefine
 const ALIVE_INTERVAL_SECONDS = 3;
 const ALIVE_COUNT = 2;
 
+/** A socket path may have 104 bytes on some systems, and ssh adds a suffix of 17 while it sets the socket up. */
+const MAX_CONTROL_PATH = 80;
+
+/** The socket of the shared connection: in the cache folder when that is short enough, else in /tmp. */
+export function controlPath(dir: string, host: string): string {
+  const name = `s-${createHash("sha256").update(host).digest("hex").slice(0, 10)}`;
+  const inCache = join(dir, name);
+  if (Buffer.byteLength(inCache) <= MAX_CONTROL_PATH) return inCache;
+  return `/tmp/mpc-mate-${process.getuid?.() ?? 0}-${name}`;
+}
+
+/** The options that keep one connection open for the next call (035/D7); none when it is switched off. */
+export function sharingOptions(config: Config): string[] {
+  if (config.controlDir === undefined) return [];
+  if (config.sshKeepSeconds === 0) return ["-o", "ControlPath=none"];
+  const path = controlPath(config.controlDir, config.host);
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  return ["-o", "ControlMaster=auto", "-o", `ControlPersist=${config.sshKeepSeconds}`, "-o", `ControlPath=${path}`];
+}
+
 export async function ssh(
   run: SshRunner,
   config: Config,
@@ -66,10 +89,17 @@ export async function ssh(
     `ServerAliveInterval=${ALIVE_INTERVAL_SECONDS}`,
     "-o",
     `ServerAliveCountMax=${ALIVE_COUNT}`,
+    ...sharingOptions(config),
     config.host,
     ...remote,
   ];
-  const result = await run(args, { ...(input !== undefined && { input }), ...(signal && { signal }) });
+  // the call as a whole has a limit, not only its connect (035): a longer one is ended like a broken connection
+  const limit = AbortSignal.timeout(config.sshSeconds * 1000);
+  const result = await run(args, {
+    ...(input !== undefined && { input }),
+    signal: signal ? AbortSignal.any([signal, limit]) : limit,
+  });
+  if (limit.aborted && !signal?.aborted) throw new FetchFailure({ kind: "offline", host: config.host });
   const error = classify(result, config.host);
   if (error) throw new FetchFailure(error);
   return result.stdout;

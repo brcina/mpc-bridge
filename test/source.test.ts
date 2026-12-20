@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { formatAge, formatTime, listProjects, resolveSource, type Deps } from "../src/source.ts";
@@ -171,7 +171,11 @@ test("003/D7: an invalid transferred file is reported and not saved", async () =
   const deps: Deps = { run: mpc.run, now: () => now, env: tempEnv() };
   const e = await errorOf(resolveSource(undefined, deps, "fetch"));
   assert.equal(e.kind, "invalidFile");
-  assert.equal(existsSync(cacheDir(deps.env)), false);
+  const files = existsSync(cacheDir(deps.env)) ? readdirSync(cacheDir(deps.env), { recursive: true }) : [];
+  assert.deepEqual(
+    files.filter((f) => String(f).endsWith(".xpj")),
+    [],
+  );
 });
 
 test("003/D15: listProjects returns structured data, the open project and no mount paths", async () => {
