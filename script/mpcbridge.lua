@@ -9,7 +9,9 @@ local TAG = "[mpc-bridge] "
 
 local last_id = nil
 
-local function say(text)
+-- One line in the journal of the MPC (`journalctl -u acvs`). The journal stamps every line with its time itself, and a
+-- script has no `os`, so there is no clock to read here.
+local function log(text)
   print(TAG .. text)
 end
 
@@ -19,13 +21,19 @@ local function read(get)
   return nil
 end
 
--- Text only and no names to call: the file can hold data, nothing else.
-local function command()
+-- An id is made of letters, digits and hyphens only, so that it can be used in the journal without surprises.
+local function valid_id(id)
+  return type(id) == "string" and id:match("^[%w-]+$") ~= nil
+end
+
+-- The command the laptop wrote, or nil. Text only and no names to call: the file can hold data, nothing else.
+local function read_request()
   local chunk = loadfile(COMMAND, "t", {})
   if not chunk then return nil end
-  local ok, c = pcall(chunk)
-  if ok and type(c) == "table" and type(c.id) == "string" and c.id:match("^[%w-]+$") then return c end
-  return nil
+  local ok, request = pcall(chunk)
+  if not ok or type(request) ~= "table" then return nil end
+  if not valid_id(request.id) then return nil end
+  return request
 end
 
 -- Why nothing may be saved now, or nil. What cannot be read counts as a dialog, so nothing is saved in doubt.
@@ -39,8 +47,9 @@ local function busy()
   return nil
 end
 
-local function save(c)
-  if c.protocol ~= VERSION then return "refused outdated" end
+-- Saves a copy of the open project, unless the MPC is busy or the tool speaks another protocol.
+local function save_copy(request)
+  if request.protocol ~= VERSION then return "refused outdated" end
   local reason = busy()
   if reason then return "refused " .. reason end
   local ok, result = pcall(function() return mpc.project.Save(COPY) end)
@@ -48,25 +57,26 @@ local function save(c)
   return "refused failed"
 end
 
-local function answer(c)
-  if c.cmd == "ping" then return "pong " .. VERSION end
-  if c.cmd == "save" then return save(c) end
+-- What the script answers to a command.
+local function answer_to(request)
+  if request.cmd == "ping" then return "pong " .. VERSION end
+  if request.cmd == "save" then return save_copy(request) end
   return "refused outdated" -- a command of a later tool
 end
 
 function mpcbridge.HandleTimer()
-  local c = command()
-  if not c or c.id == last_id then return end
-  last_id = c.id -- set first: a command runs once, whatever it does
-  say("taken " .. c.id)
-  say("answer " .. c.id .. " " .. answer(c))
+  local request = read_request()
+  if not request or request.id == last_id then return end
+  last_id = request.id -- set first: a command runs once, whatever it does
+  log("taken " .. request.id)
+  log("answer " .. request.id .. " " .. answer_to(request))
 end
 
 function mpcbridge.OnLoad()
-  local old = command() -- a command left from before the start must not run
-  last_id = old and old.id
+  local left_over = read_request() -- a command left from before the start must not run
+  last_id = left_over and left_over.id
   mpcbridge.timer.Start(1000)
-  say("script " .. VERSION .. " ready")
+  log("script " .. VERSION .. " ready")
 end
 
 function mpcbridge.OnUnload() end
