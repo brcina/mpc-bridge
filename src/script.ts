@@ -27,7 +27,7 @@ export interface BuildResult {
 
 const INI_KEYS = new Set(["device", "manufacturer", "script", "scriptVersion", "input", "output"]);
 /** The line of the script that `script build` fills with the identifier of the source (037/D7). */
-const BUILD_ID_LINE = /^local BUILD_ID = "[^"\n]*"$/m;
+const BUILD_ID_LINE = /^local BUILD_ID = "[^"\n]*"/m;
 /** Only versions seen to load on a device; the loader skips others without a word. */
 const SCRIPT_VERSIONS = ["1.0"];
 

@@ -46,7 +46,7 @@ export function readBuiltScript(luaPath: string): BuiltScript {
   const { problems } = checkIni(ini, iniPath, `${name}.lua`);
   if (problems.length) throw new ScriptError(problems.join("\n"));
   const lua = readable(luaPath, () => readFileSync(luaPath));
-  const buildId = /^local BUILD_ID = "([^"\n]*)"$/m.exec(lua.toString("utf8"))?.[1];
+  const buildId = /^local BUILD_ID = "([^"\n]*)"/m.exec(lua.toString("utf8"))?.[1];
   return { name, lua, ini: Buffer.from(ini, "utf8"), buildId };
 }
 
