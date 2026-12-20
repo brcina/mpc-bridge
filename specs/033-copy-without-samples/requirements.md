@@ -49,7 +49,15 @@ during the manual test of 007 (2026-12-13, 2026-12-20): the system should not be
 
 ## Requirements
 
-_Open: research first (CONTRIBUTING.md, "Research")._
+_Open: research first (CONTRIBUTING.md, "Research"). The following is set already._
+
+**Decisions**
+
+- **D1 The copy does not lie in memory** (user, 2026-12-20). It goes to a drive, not to `/tmp`; the internal SSD is the
+  first choice, the external drive is left alone, and it does not matter if the copy takes room there, it is only a
+  copy. — _because_ the app already holds the samples of the project in memory, and a second set in `/tmp` costs memory
+  exactly when a project is large. 007 keeps `/tmp` until this is built (007/D8).
+- **D2 The first save may copy all samples** (user, 2026-12-20); a save at the start of the app comes later.
 
 ## Acceptance criteria
 
