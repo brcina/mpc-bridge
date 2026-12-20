@@ -24,6 +24,6 @@ plays. SSH remains the only way to move files.
 
 - Commands take well under a second; a write needs no copy first.
 - macOS and Windows can read saved projects only, until another way to reach the port exists.
-- The owner-check format of `/proc/asound` is based on ALSA and needs a check on the device.
+- The owner check reads `/proc/asound` of the kernel of this computer, not of the MPC; its format is based on ALSA and was tried on one laptop only.
 - Two MPCs on one computer are not supported.
 - A copy has an unknown length to the tool (the script cannot read it), so notes after its end are not heard.
