@@ -142,7 +142,7 @@ export interface LiveState {
   record?: "off" | "waiting" | "running";
   tempo?: number;
   /** Clips that are started; they stay so after the Stop key, and one reading can miss one. */
-  started?: { column: number; row: number }[];
+  started?: { column: number; row: number; trackName?: string }[];
 }
 
 /** Why there is no state. */
@@ -159,8 +159,7 @@ export function parseState(at: number, line: string): LiveState {
     const eq = pair.indexOf("=");
     if (eq > 0) values.set(pair.slice(0, eq), values.has(pair.slice(0, eq)) ? undefined : pair.slice(eq + 1));
   }
-  const text = (key: string) => {
-    const v = values.get(key);
+  const text = (v: string | undefined) => {
     if (v === undefined || !/^(?:[\w.~-]|%[0-9A-F]{2})*$/.test(v)) return undefined;
     try {
       return decodeURIComponent(v);
@@ -178,18 +177,25 @@ export function parseState(at: number, line: string): LiveState {
     return m ? { column: Number(m[1]), row: Number(m[2]) } : undefined;
   };
   const list = values.get("started");
-  const started = list === "" ? [] : list?.split(";").map(slot);
+  const started =
+    list === ""
+      ? []
+      : list?.split(";").map((item) => {
+          const [column, row, name] = item.split(",");
+          const at = slot(`${column},${row}`);
+          return at && { ...at, trackName: text(name) };
+        });
   return {
     at,
     slot: slot(values.get("clip")),
     hasClip: flag("hasclip"),
-    clipName: text("clipname"),
+    clipName: text(values.get("clipname")),
     track: number("track"),
-    trackName: text("trackname"),
-    trackType: text("tracktype"),
-    preset: text("preset"),
-    mode: text("mode"),
-    popup: text("popup"),
+    trackName: text(values.get("trackname")),
+    trackType: text(values.get("tracktype")),
+    preset: text(values.get("preset")),
+    mode: text(values.get("mode")),
+    popup: text(values.get("popup")),
     playing: flag("playing"),
     record: RECORD[(values.get("record") ?? "") as keyof typeof RECORD],
     tempo: number("tempo"),

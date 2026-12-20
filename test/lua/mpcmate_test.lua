@@ -322,7 +322,7 @@ local LEAD = { index = 4, name = "Lead 2", type = "Plugin", preset = "Confused C
 start(); live(LEAD, { ["2,3"] = true, ["4,8"] = true }); dev.clips["4,3"] = { events = {}, name = "Lead 2" }; dev.selected = { 4, 3 }
 send("s1", "state")
 check("state says what is in front of the user", state_line("s1").text ==
-  "clip=4,3 hasclip=yes clipname=Lead%202 track=4 trackname=Lead%202 tracktype=Plugin preset=Confused%20Chord mode=Clip%20Matrix popup=No%20Popup playing=no record=0 tempo=130.5 started=2,3;4,8")
+  "clip=4,3 hasclip=yes clipname=Lead%202 track=4 trackname=Lead%202 tracktype=Plugin preset=Confused%20Chord mode=Clip%20Matrix popup=No%20Popup playing=no record=0 tempo=130.5 started=2,3,Bass;4,8,Lead%202")
 check("state is answered once, after its line", count("answer s1 state") == 1 and lines[state_line("s1").at + 1] == "[mpc-mate] answer s1 state")
 check("every slot of the matrix is asked once", dev.asked == 40)
 check("state changes nothing", #dev.calls == 0 and #saved == 0 and #settings == 0 and #dev.steps == 0)

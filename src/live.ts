@@ -81,7 +81,9 @@ export function liveText(s: LiveState): string {
       (s.started.length === 0
         ? "no clip started"
         : `started clips${s.playing === false ? " (silent while the MPC stands still)" : ""}: ` +
-          s.started.map((c) => `track number ${c.column + 1} scene ${c.row}`).join(", ")),
+          s.started
+            .map((c) => `${c.trackName ? quoted(c.trackName) : `track number ${c.column + 1}`} scene ${c.row}`)
+            .join(", ")),
   ].filter(Boolean);
   const master = s.trackType !== undefined && MASTER_TYPES.has(s.trackType);
   const unread = [
