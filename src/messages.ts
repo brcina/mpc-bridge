@@ -25,17 +25,25 @@ const NO_COPY_HELP: Record<NoCopy, { cli: string; mcp: string }> = {
     mcp: "The script must be installed on the MPC first.",
   },
   "script does not answer": {
-    cli: "Check that the MPC app runs with the script loaded (restart the app after installing),",
-    mcp: "The MPC app must run with the script loaded (it is loaded when the app starts).",
+    cli: "The script on the MPC does not answer over USB MIDI. Is the MPC app running, are Enable Enhancements and Unverified Controller Scripts on, and is the script version 4? Install it with: mpc-mate script deploy <file> --restart,",
+    mcp: "The script on the MPC does not answer over USB MIDI: the MPC app must run with Enable Enhancements and Unverified Controller Scripts on and the script of version 4 (the user installs it with: mpc-mate script deploy --restart).",
+  },
+  "answer cut": {
+    cli: "Part of the answer of the script was lost on the way. Ask again,",
+    mcp: "Part of the answer of the script was lost. Asking again may help.",
   },
   "script is outdated": {
-    cli: 'Install the current script (README, "The script on the MPC"),',
-    mcp: "The script on the MPC must be replaced by the current one.",
+    cli: "Install the current script with: mpc-mate script deploy <file> --restart,",
+    mcp: "The script on the MPC must be replaced by the current one (the user runs: mpc-mate script deploy --restart).",
   },
   "saving failed": { cli: "Ask again,", mcp: "Asking again may help." },
 };
 
 const list = (names: string[]) => names.join(", ");
+
+/** What else a silent script may mean, for a command that may have run (008/D17) and for one that never reached it. */
+const NO_ANSWER_CAUSES =
+  "If the script does not answer at all (MPC app not running, script not loaded, or older than version 4), install it with: mpc-mate script deploy --restart";
 
 /** What a refused write or take-back says; `cli` and `mcp` differ only in the hint for a missing copy. */
 export function describeRefusal(r: WriteRefusal, target: "cli" | "mcp"): string {
@@ -55,23 +63,17 @@ export function describeRefusal(r: WriteRefusal, target: "cli" | "mcp"): string 
       return `Not written: ${r.track}, scene ${r.scene} holds a clip.${ours} ${free}`;
     }
     case "trackType":
-      return `Not written: ${r.track} is not a plugin track; only plugin tracks (no drum machines) are written to so far.`;
-    case "timeSignature":
-      return "Not written: the time signature is not 4/4 (time signature unknown; only 4/4 was tried).";
+      return `Not written: ${r.track} is not a plugin track${r.type ? ` (it is a ${r.type} track)` : ""}; only plugin tracks are written to so far.`;
     case "sourceMissing":
       return `Not written: there is no clip to copy in ${r.track}, scene ${r.scene}.`;
-    case "matrixChanged":
-      return r.what === "track"
-        ? "Not written: the tracks on the MPC changed while writing (the named track is not in that place any more). Ask again."
-        : "Not written: the number of scenes changed while writing. Ask again.";
     case "state": {
       const help = NO_COPY_HELP[r.reason];
       return `Not done: ${r.reason}. ${target === "cli" ? help.cli.replace(/,$/, ".") : help.mcp} Nothing on the MPC was changed.`;
     }
     case "late":
       if (r.takeBack)
-        return "No answer in time. The clip may have been taken back after all: look at the matrix on the MPC before asking again.";
-      return "No answer in time. The clip may have been written after all: look at the matrix on the MPC before asking again.";
+        return `No answer in time. The clip may have been taken back after all: look at the matrix on the MPC before asking again. ${NO_ANSWER_CAUSES}`;
+      return `No answer in time. The clip may have been written after all: look at the matrix on the MPC before asking again. ${NO_ANSWER_CAUSES}`;
     case "failed":
       return r.rolledBack
         ? "Not written: the MPC did not do all steps; the clip was taken out again, the state is as before."
@@ -109,11 +111,7 @@ function describe(e: FetchError, target: "cli" | "mcp"): Described {
       return { code: 2, message: cli ? `${e.file}: ${e.problem}` : `Invalid config file ${e.file}: ${e.problem}` };
     case "notFound": {
       const hint =
-        e.similar.length > 0
-          ? ` Similar: ${similarList(e.similar)}`
-          : cli
-            ? " mpc-mate list shows all projects."
-            : "";
+        e.similar.length > 0 ? ` Similar: ${similarList(e.similar)}` : cli ? " mpc-mate list shows all projects." : "";
       return { code: 1, message: `Project "${e.name}" not found.${hint}` };
     }
     case "noCopy": {

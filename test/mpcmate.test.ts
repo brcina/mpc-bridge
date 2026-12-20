@@ -14,3 +14,16 @@ test("008: the protocol number of the script and of the tool are the same", () =
   const text = readFileSync(new URL("../src/mpc/mpcmate.lua", import.meta.url), "utf8");
   assert.equal(Number(/^local VERSION = (\d+)/m.exec(text)?.[1]), PROTOCOL);
 });
+
+test("035/D1: the .ini names USB MIDI Port 1, in and out, and no DIN port", () => {
+  const ini = readFileSync(new URL("../src/mpc/mpcmate.ini.in", import.meta.url), "utf8");
+  assert.match(ini, /^input=USB MIDI Port 1$/m);
+  assert.match(ini, /^output=USB MIDI Port 1$/m);
+  assert.doesNotMatch(ini, /DIN/);
+});
+
+test("035: the script has no command file and no timer that looks for one", () => {
+  const text = readFileSync(new URL("../src/mpc/mpcmate.lua", import.meta.url), "utf8");
+  assert.doesNotMatch(text, /loadfile|command\.lua|\/tmp\/mpc-mate/);
+  assert.doesNotMatch(text, /timer\.Start\(1000\)/);
+});

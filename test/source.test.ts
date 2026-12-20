@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { formatAge, formatTime, listProjects, resolveSource, type Deps } from "../src/source.ts";
 import { cacheDir } from "../src/config.ts";
 import { FetchFailure, type FetchError } from "../src/errors.ts";
-import { fail, fakeMpc, listingText, local, makeXpj, ok, tempEnv } from "./helpers.ts";
+import { fail, fakeMpc, listingText, local, makeXpj, noMidi, ok, tempEnv } from "./helpers.ts";
 
 const A = "/media/disk-a/Projects";
 const B = "/media/disk-b/Projects";
@@ -26,7 +26,7 @@ function setup(
   // the listed size is the real one, as on the MPC, so the transfer check (D8) sees an unchanged file
   const listed = files.map((f) => ({ size: xpj.length, ...f }));
   const mpc = fakeMpc(ok(listingText(current, mounts, listed)), Object.fromEntries(files.map((f) => [f.path, xpj])));
-  const deps: Deps = { run: mpc.run, now: () => now, env: tempEnv(extra, config) };
+  const deps: Deps = { run: mpc.run, midi: noMidi, now: () => now, env: tempEnv(extra, config) };
   return { mpc, deps };
 }
 
@@ -168,7 +168,7 @@ test("003/D16: an unknown host key is reported as such", async () => {
 
 test("003/D7: an invalid transferred file is reported and not saved", async () => {
   const mpc = fakeMpc(ok(listingText(saved.path, mounts, [saved])), { [saved.path]: Buffer.from("junk") });
-  const deps: Deps = { run: mpc.run, now: () => now, env: tempEnv() };
+  const deps: Deps = { run: mpc.run, midi: noMidi, now: () => now, env: tempEnv() };
   const e = await errorOf(resolveSource(undefined, deps, "fetch"));
   assert.equal(e.kind, "invalidFile");
   const files = existsSync(cacheDir(deps.env)) ? readdirSync(cacheDir(deps.env), { recursive: true }) : [];

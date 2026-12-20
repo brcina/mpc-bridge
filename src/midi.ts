@@ -175,9 +175,18 @@ class MidiPort implements Port {
   private readonly chunk = Buffer.alloc(4096);
 
   private readonly device: Device;
+  private readonly release: () => void;
 
-  constructor(device: Device) {
+  constructor(device: Device, release: () => void) {
     this.device = device;
+    this.release = release;
+  }
+
+  /** Throws away what lies in the port: it is from before this program opened it. */
+  drain(): void {
+    for (let i = 0; i < 100 && this.poll(); i++);
+    this.inbox = [];
+    this.assembler.reset();
   }
 
   private guard<T>(call: () => T): T {
@@ -215,10 +224,7 @@ class MidiPort implements Port {
   async request(id: string, text: string, timeoutMs: number): Promise<Reply> {
     const message = requestMessage(text);
     // what is lying there is from before: another program's answer, or one that came too late
-    this.inbox = [];
-    for (let i = 0; i < 100 && this.poll(); i++);
-    this.inbox = [];
-    this.assembler.reset();
+    this.drain();
     const deadline = Date.now() + timeoutMs;
     await this.send(message, deadline);
     for (;;) {
@@ -249,6 +255,8 @@ class MidiPort implements Port {
       this.device.close();
     } catch {
       // closing a device that is gone is no problem
+    } finally {
+      this.release();
     }
   }
 }
@@ -308,16 +316,48 @@ const openFailure = (err: unknown): FetchFailure | "busy" | undefined => {
   }
 };
 
+/** Commands of this one program take turns: the owner check below cannot tell two of them apart. */
+const turns = new WeakMap<MidiEnv, Promise<void>>();
+
+/** Waits for the turn; the returned function gives it up. Undefined when it did not come within `waitMs`. */
+async function takeTurn(env: MidiEnv, waitMs: number): Promise<(() => void) | undefined> {
+  const before = turns.get(env) ?? Promise.resolve();
+  let release!: () => void;
+  const mine = new Promise<void>((resolve) => (release = resolve));
+  turns.set(
+    env,
+    before.then(() => mine),
+  );
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<false>((resolve) => (timer = setTimeout(() => resolve(false), waitMs)));
+  const got = await Promise.race([before.then(() => true as const), late]);
+  clearTimeout(timer);
+  if (got) return release;
+  release();
+  return undefined;
+}
+
 /**
  * Opens the first port of the MPC. The kernel hands out the first free of the three ports, and the script listens on
  * the first: the port is ours when the first one is held by this process; else it is closed and tried again every
- * 100 ms. That is also the lock between programs, for `waitMs`.
+ * 100 ms. That is also the lock between programs, for `waitMs`; inside this program the commands take turns.
  */
 export async function openPort(env: MidiEnv, waitMs: number): Promise<Port> {
   const card = findCard(env.proc);
   if (card === undefined) throw noCable();
+  const started = Date.now();
+  const release = await takeTurn(env, waitMs);
+  if (!release) throw new FetchFailure({ kind: "portBusy" });
+  try {
+    return await openFirst(env, card, started + waitMs, release);
+  } catch (err) {
+    release();
+    throw err;
+  }
+}
+
+async function openFirst(env: MidiEnv, card: number, deadline: number, release: () => void): Promise<Port> {
   const path = `${env.dev}/midiC${card}D0`;
-  const deadline = Date.now() + waitMs;
   let holder: number | undefined;
   for (;;) {
     let device: Device | undefined;
@@ -334,7 +374,11 @@ export async function openPort(env: MidiEnv, waitMs: number): Promise<Port> {
     } catch {
       // not readable: the port is not ours as far as can be told
     }
-    if (device && owners.output === env.pid && owners.input === env.pid) return new MidiPort(device);
+    if (device && owners.output === env.pid && owners.input === env.pid) {
+      const port = new MidiPort(device, release);
+      port.drain();
+      return port;
+    }
     device?.close();
     holder = [owners.output, owners.input].find((p) => p !== undefined && p !== env.pid) ?? holder;
     if (Date.now() >= deadline)

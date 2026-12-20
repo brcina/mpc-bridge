@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { cachedSampleFiles, loadSampleFiles, localSampleFiles, wantedFiles, type SampleCache } from "../src/samples.ts";
 import type { ResolvedSource } from "../src/source.ts";
-import { fail, fakeMpc, makeKit, makePad, ok, sampleStream, tempEnv, wavHeader } from "./helpers.ts";
+import { fail, fakeMpc, makeKit, makePad, ok, sampleStream, tempEnv, wavHeader, noMidi } from "./helpers.ts";
 
 const tmp = () => mkdtempSync(join(tmpdir(), "mpc-mate-samples-"));
 
@@ -87,7 +87,12 @@ function deviceSource(env: ReturnType<typeof tempEnv>, xpj = { mtime: 100, size:
 }
 const project = { tracks: [makeKit([makePad(0, 36, ["Kick"])])] };
 const stream = sampleStream([{ name: "Kick.wav", bytes: wavHeader({ rate: 48000, frames: 100 }) }]);
-const deps = (run: ReturnType<typeof fakeMpc>["run"], env = tempEnv()) => ({ run, now: () => new Date(), env });
+const deps = (run: ReturnType<typeof fakeMpc>["run"], env = tempEnv()) => ({
+  run,
+  midi: noMidi,
+  now: () => new Date(),
+  env,
+});
 
 test("017/D4: on the MPC the headers are read once per project file, then served from the cache file", async () => {
   const mpc = fakeMpc(ok(""), {}, ok(stream));

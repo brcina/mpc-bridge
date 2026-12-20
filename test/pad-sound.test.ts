@@ -9,7 +9,7 @@ import { materialText, sequenceText } from "../src/views.ts";
 import type { Project } from "../src/model.ts";
 import type { Deps } from "../src/source.ts";
 import { fixture } from "./fixture.ts";
-import { fakeMpc, listingText, ok, sampleFilesOf, sampleStream, tempEnv, wavHeader } from "./helpers.ts";
+import { fakeMpc, listingText, ok, sampleFilesOf, sampleStream, tempEnv, wavHeader, noMidi } from "./helpers.ts";
 
 const text = (r: object) => ("text" in r ? (r.text as string) : assert.fail(JSON.stringify(r)));
 
@@ -108,7 +108,7 @@ test("017/D4: through the MCP tools, the headers are read once with the project 
       ]),
     ),
   );
-  const deps: Deps = { run: mpc.run, now: () => new Date(1_700_000_600_000), env: tempEnv() };
+  const deps: Deps = { run: mpc.run, midi: noMidi, now: () => new Date(1_700_000_600_000), env: tempEnv() };
   const h = toolHandlers(() => loadCurrentProject(deps));
   const first = await h.get_sequence({ tracks: ["TrapSoul"], pads: ["A16"], bars: "8" });
   assert.ok(first.content[0]!.text.endsWith(`Pad sound:\n${KEYS}`), first.content[0]!.text);

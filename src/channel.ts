@@ -1,38 +1,31 @@
-/** Commands to the script on the MPC: one SSH call runs a shell script there, which talks to it through a file. */
+/** Commands and queries to the script on the MPC: requests over USB MIDI, the copy of the project over SSH. */
 import { randomUUID } from "node:crypto";
 import type { Config } from "./config.ts";
 import { parseSampleHeaders, sampleHeadersScript } from "./device.ts";
+import { FetchFailure } from "./errors.ts";
+import type { OpenPort, Port } from "./midi.ts";
 import { ssh, shellQuote, type SshRunner } from "./ssh.ts";
 import type { WavInfo } from "./wav.ts";
 
 /** Of the protocol between the script and this tool. */
-export const PROTOCOL = 3;
-/** First line of every script below, so that it can be told apart from the other calls. */
-export const CHANNEL_MARK = "# mpc-mate channel";
+export const PROTOCOL = 4;
 
+/** What a command needs from the outside: the SSH call for files, the USB MIDI port, the clock. */
+export interface ChannelDeps {
+  run: SshRunner;
+  midi: OpenPort;
+  now: () => Date;
+}
+
+/** Where the copy lies on the MPC, and the file that says which project is open. */
 export interface ChannelRoots {
-  script: string;
   currentProject: string;
-  /** The command; emptied before and after every command. */
-  work: string;
-  /** Where the script saves the copy, on the SSD and not in memory; emptied like `work`. */
+  /** Where the script saves the copy, on the SSD and not in memory; the folder is made by `script deploy`. */
   copy: string;
-  /** Outside `work`, so that emptying it does not take the lock away. */
-  lock: string;
-  takeSeconds: number;
-  saveSeconds: number;
-  /** How long a reload may take until the new script says `ready`. */
-  reloadSeconds: number;
 }
 export const CHANNEL_ROOTS: ChannelRoots = {
-  script: "/nvme/MPC Documents/Devices/mpc-mate/mpcmate.lua",
   currentProject: "/data/Settings/MPC/CurrentProject",
-  work: "/tmp/mpc-mate",
   copy: "/nvme/mpc-mate",
-  lock: "/tmp/mpc-mate.lock",
-  takeSeconds: 10,
-  saveSeconds: 60,
-  reloadSeconds: 30,
 };
 
 /** Why there is no new copy, as the source line says it. */
@@ -43,6 +36,7 @@ export type NoCopy =
   | "script not installed"
   | "script does not answer"
   | "script is outdated"
+  | "answer cut"
   | "saving failed";
 
 const REFUSED: Record<string, NoCopy> = {
@@ -53,75 +47,50 @@ const REFUSED: Record<string, NoCopy> = {
   failed: "saving failed",
 };
 
-/**
- * The whole exchange in one shell script, so that lock, deleting and checks cannot come apart. It is a function, so
- * that a script cut off on its way does nothing. `after` runs once the script has answered.
- * A lost connection sends no signal; the line written to stderr on every pause turns it into SIGPIPE, which is trapped,
- * since the shell of the MPC would otherwise die without the EXIT trap.
- */
-function channelScript(
-  cmd: string,
-  id: string,
-  roots: ChannelRoots,
-  after: string,
-  { fields = "", state = false } = {},
-): string {
-  const q = shellQuote;
-  return `${CHANNEL_MARK}
-main() {
-  work=${q(roots.work)}
-  copy=${q(roots.copy)}
-  [ -f ${q(roots.script)} ] || { echo NOTINSTALLED; return 0; }
-  trap 'exit 1' HUP INT TERM PIPE
-  pause() { echo >&2; sleep 0.5 2>/dev/null || sleep 1; }
-
-  # one call at a time: the lock lies outside the folders that are emptied
-  exec 9>${q(roots.lock)} || return 1
-  until flock -n 9; do pause; done
-  trap 'rm -rf "$work" "$copy"' EXIT
-  rm -rf "$work" "$copy" && mkdir "$work" "$copy" || return 1
-
-  # the command, renamed into place so that the script never reads half of it
-  before=$(stat -c %Y ${q(roots.currentProject)} 2>/dev/null)
-  since=$(date +%s)
-  request=${q(`return { id = "${id}", cmd = "${cmd}", protocol = ${PROTOCOL}${fields} }`)}
-  printf '%s\n' "$request" > "$work/command.new" && mv "$work/command.new" "$work/command.lua" || return 1
-
-  # the last journal line of the script about this command ($1: taken or answer)
-  said() {
-    journalctl -u acvs --no-pager -o cat --since "@$since" | grep -F "[mpc-mate] $1 ${id}" | tail -n 1
+/** The port, opened for as long as `use` takes; waits for another program that holds it (`saveSeconds` plus 10). */
+export async function withPort<T>(open: OpenPort, config: Config, use: (port: Port) => Promise<T>): Promise<T> {
+  const port = await open((config.saveSeconds + 10) * 1000);
+  try {
+    return await use(port);
+  } finally {
+    port.close();
   }
-  end=$(($(date +%s) + ${roots.takeSeconds}))
-  until [ -n "$(said taken)" ] || [ -n "$(said answer)" ]; do
-    if [ "$(date +%s)" -ge $end ]; then
-      # give up: take the command away first, then look once more, so that it never runs after "nothing was changed"
-      rm -f "$work/command.lua"
-      sleep 2 # the script may have read it just before; its line reaches the journal a moment later
-      [ -n "$(said taken)" ] || [ -n "$(said answer)" ] || { echo NOANSWER; return 0; }
-      break
-    fi
-    pause
-  done
-  end=$(($(date +%s) + ${roots.saveSeconds}))
-  line=
-  until line=$(said answer); [ -n "$line" ]; do
-    [ "$(date +%s)" -lt $end ] || { echo TIMEOUT; return 0; }
-    pause
-  done
-  rm -f "$work/command.lua"
-  answer=\${line#*"answer ${id} "}
-${state ? stateLine(id) : ""}${after}
-}
-main
-`;
 }
 
-/** Prints the state the script logged before its answer, with the time the journal stamped on it. */
-const stateLine = (
-  id: string,
-) => `  seen=$(journalctl -u acvs --no-pager -o short-unix --since "@$since" | grep -F "[mpc-mate] state ${id} " | tail -n 1)
-  [ -z "$seen" ] || printf 'STATE %s %s\\n' "\${seen%%.*}" "\${seen#*"state ${id} "}"
-`;
+/** The answer of the script to one request: the words after `answer <id>`, and the state line before it, if any. */
+type Exchange = { kind: "answer"; words: string; state?: string } | { kind: "none" } | { kind: "cut" };
+
+/** A request as the Lua table text the script reads; `fields` are added to it. */
+async function exchange(
+  port: Port,
+  config: Config,
+  cmd: string,
+  fields: Record<string, unknown> = {},
+  seconds: number = config.answerSeconds,
+): Promise<Exchange> {
+  const id = randomUUID();
+  const extra = Object.entries(fields)
+    .filter(([, x]) => x !== undefined)
+    .map(([k, x]) => `, ${k} = ${luaValue(x)}`)
+    .join("");
+  const reply = await port.request(
+    id,
+    `return { id = "${id}", cmd = "${cmd}", protocol = ${PROTOCOL}${extra} }`,
+    seconds * 1000,
+  );
+  if (reply.kind !== "answer") return reply;
+  let words = "";
+  let state: string | undefined;
+  for (const line of reply.text.split("\n")) {
+    if (line.startsWith(`answer ${id} `)) words = line.slice(`answer ${id} `.length);
+    else if (line.startsWith(`state ${id} `)) state = line.slice(`state ${id} `.length);
+  }
+  return { kind: "answer", words, ...(state !== undefined && { state }) };
+}
+
+/** The reason for an exchange that brought no answer. */
+const silent = (e: Exchange & { kind: "none" | "cut" }): NoCopy =>
+  e.kind === "cut" ? "answer cut" : "script does not answer";
 
 /** What is in front of the user. A field that is missing could not be read; an empty name is an empty name. */
 export interface CurrentState {
@@ -203,49 +172,25 @@ export function parseState(at: number, line: string): CurrentState {
   };
 }
 
-/** Takes the `STATE` line off the front of what the channel printed. Without one the script does not know `state`. */
-function splitState(out: Buffer): { state: StateAnswer; rest: Buffer } {
-  const eol = out.indexOf(10);
-  const m = /^STATE (\d+) (.*)$/.exec(out.subarray(0, eol < 0 ? 0 : eol).toString("utf8"));
-  if (!m) return { state: { kind: "none", reason: "script is outdated" }, rest: out };
-  if (m[2] === "failed")
-    return { state: { kind: "none", reason: "the script could not read it" }, rest: out.subarray(eol + 1) };
-  return { state: { kind: "state", state: parseState(Number(m[1]), m[2]!) }, rest: out.subarray(eol + 1) };
-}
-
 /** Asks the script for the state alone. It only reads, so the MPC may play, record or show a dialog. */
-export async function sendState(
-  run: SshRunner,
-  config: Config,
-  roots = CHANNEL_ROOTS,
-  signal?: AbortSignal,
-): Promise<StateAnswer> {
-  const script = channelScript("state", randomUUID(), roots, `  echo "ANSWER $answer"`, { state: true });
-  const { state, rest } = splitState(await ssh(run, config, ["sh", "-s"], script, signal));
-  const word = rest.toString("utf8").trim().split(" ")[0]!;
-  if (word === "ANSWER") return state;
-  // nothing is saved here, so a late answer is no failed save
-  const reason = word === "TIMEOUT" ? undefined : NO_ANSWER[word];
-  return { kind: "none", reason: reason ?? "script does not answer" };
+export async function sendState(port: Port, config: Config, now: () => Date = () => new Date()): Promise<StateAnswer> {
+  const got = await exchange(port, config, "state");
+  const at = Math.floor(now().getTime() / 1000);
+  if (got.kind !== "answer") return { kind: "none", reason: silent(got) };
+  if (got.state === undefined) return { kind: "none", reason: "script is outdated" };
+  if (got.state === "failed") return { kind: "none", reason: "the script could not read it" };
+  return { kind: "state", state: parseState(at, got.state) };
 }
 
 export type PingResult = { kind: "pong"; version: number } | { kind: "failed"; reason: NoCopy };
 
-const NO_ANSWER: Record<string, NoCopy> = {
-  NOTINSTALLED: "script not installed",
-  NOANSWER: "script does not answer",
-  TIMEOUT: "saving failed",
-  SWITCHED: "saving failed",
-};
-
-export async function ping(run: SshRunner, config: Config, roots = CHANNEL_ROOTS): Promise<PingResult> {
-  const script = channelScript("ping", randomUUID(), roots, `  echo "ANSWER $answer"`);
-  const out = (await ssh(run, config, ["sh", "-s"], script)).toString("utf8").trim();
-  const [word = "", a, b] = out.split(" ");
-  if (word === "ANSWER" && a === "pong") return { kind: "pong", version: Number(b) };
-  // nothing is saved by a ping, so a late answer is no failed save
-  const reason = word === "TIMEOUT" ? undefined : NO_ANSWER[word];
-  return { kind: "failed", reason: reason ?? "script does not answer" };
+export async function ping(port: Port, config: Config): Promise<PingResult> {
+  const got = await exchange(port, config, "ping");
+  if (got.kind !== "answer") return { kind: "failed", reason: silent(got) };
+  const [word, version] = got.words.split(" ");
+  return word === "pong"
+    ? { kind: "pong", version: Number(version) }
+    : { kind: "failed", reason: "script is outdated" };
 }
 
 export interface Copy {
@@ -260,55 +205,75 @@ export interface Copy {
 /** `state` only when it was asked for and the script answered at all. */
 export type CopyResult = ({ kind: "copy"; copy: Copy } | { kind: "failed"; reason: NoCopy }) & { state?: StateAnswer };
 
-/** A project saved by the script, fetched with its sample headers and deleted on the MPC again. */
-export async function takeCopy(
-  run: SshRunner,
-  config: Config,
-  roots = CHANNEL_ROOTS,
-  /** Also what is in front of the user, read by the same command just before it saves. */
-  { state = false } = {},
-): Promise<CopyResult> {
+/**
+ * The one SSH call after `saved`: the clock of the MPC, when `CurrentProject` was written, the copy and its sample
+ * headers, and then the copy is deleted again. The folder stays: the script saves into it.
+ */
+export function fetchScript(roots: ChannelRoots): string {
+  const q = shellQuote;
   const xpj = `${roots.copy}/copy.xpj`;
-  const script = channelScript(
-    "save",
-    randomUUID(),
-    roots,
-    `  [ "$answer" = saved ] || { echo "ANSWER $answer"; return 0; }
-
-  # a project loaded while the script saved: the copy is of another project
-  after=$(stat -c %Y ${shellQuote(roots.currentProject)} 2>/dev/null)
-  [ "$before" = "$after" ] || { echo SWITCHED; return 0; }
-
-  # what follows: the first line says what comes (size of the project file), then the file, then the sample headers
-  size=$(stat -c %s ${shellQuote(xpj)}) || return 1
-  echo "COPY $(date +%s) \${after:-0} $size"
-  cat ${shellQuote(xpj)} || return 1
+  return `# mpc-mate fetch
+main() {
+  now=$(date +%s)
+  written=$(stat -c %Y ${q(roots.currentProject)} 2>/dev/null)
+  trap 'rm -rf ${q(xpj)} ${q(`${roots.copy}/copy_[ProjectData]`)}' EXIT
+  size=$(stat -c %s ${q(xpj)}) || return 1
+  echo "COPY $now \${written:-0} $size"
+  cat ${q(xpj)} || return 1
   (
 ${sampleHeadersScript(`${roots.copy}/copy_[ProjectData]`)}
-  )`,
-    { state, ...(state && { fields: ", state = true" }) },
-  );
-  const out = await ssh(run, config, ["sh", "-s"], script);
-  if (!state) return parseCopy(out);
-  const { state: answer, rest } = splitState(out);
-  // the script did not answer at all: that is the reason, and it says nothing about its age
-  if (/^(NOTINSTALLED|NOANSWER|TIMEOUT)\b/.test(rest.subarray(0, 20).toString("utf8"))) return parseCopy(rest);
-  return { ...parseCopy(rest), state: answer };
+  )
+}
+main
+`;
 }
 
-/** The first line says what follows; a stream that is cut off counts as a failed save. */
-export function parseCopy(out: Buffer): CopyResult {
+/** A project saved by the script, fetched with its sample headers and deleted on the MPC again. */
+export async function takeCopy(
+  deps: ChannelDeps,
+  config: Config,
+  roots = CHANNEL_ROOTS,
+  /** Also what is in front of the user, read just before it saves, with the port kept for both. */
+  { state = false } = {},
+): Promise<CopyResult> {
+  return withPort(deps.midi, config, async (port) => {
+    const answer = state ? await sendState(port, config, deps.now) : undefined;
+    // the script did not answer at all: that is the reason, and it says nothing about its age
+    if (answer?.kind === "none" && (answer.reason === "script does not answer" || answer.reason === "answer cut"))
+      return { kind: "failed", reason: answer.reason };
+    const sentAt = Date.now();
+    const got = await exchange(port, config, "save", {}, config.saveSeconds);
+    const withState = (r: CopyResult): CopyResult => ({ ...r, ...(answer && { state: answer }) });
+    if (got.kind !== "answer") return withState({ kind: "failed", reason: silent(got) });
+    if (got.words !== "saved") {
+      const [word, why = ""] = got.words.split(" ");
+      return withState({
+        kind: "failed",
+        reason: word === "refused" ? (REFUSED[why] ?? "saving failed") : "saving failed",
+      });
+    }
+    const out = await ssh(deps.run, config, ["sh", "-s"], fetchScript(roots));
+    return withState(parseCopy(out, (Date.now() - sentAt) / 1000));
+  });
+}
+
+/**
+ * The first line says what follows; a stream that is cut off counts as a failed save. A `CurrentProject` written
+ * after the save was sent (the clock of the MPC, minus the seconds since, with one second of margin) means that
+ * another project may have been loaded meanwhile (007/D9).
+ */
+export function parseCopy(out: Buffer, secondsSinceSave: number): CopyResult {
   const failed = (reason: NoCopy): CopyResult => ({ kind: "failed", reason });
   const eol = out.indexOf(10);
   const [word = "", a, b, c] = out
     .subarray(0, eol < 0 ? out.length : eol)
     .toString("utf8")
     .split(" ");
-  if (word === "ANSWER") return failed(a === "refused" ? (REFUSED[b ?? ""] ?? "saving failed") : "saving failed");
-  if (word !== "COPY") return failed(NO_ANSWER[word] ?? "saving failed");
+  if (word !== "COPY") return failed("saving failed");
   const size = Number(c);
   const start = eol + 1;
   if (!Number.isInteger(size) || out.length < start + size) return failed("saving failed");
+  if (Number(b) >= Number(a) - Math.ceil(secondsSinceSave) - 1) return failed("saving failed");
   try {
     const samples = parseSampleHeaders(out.subarray(start + size)) ?? null;
     return {
@@ -332,10 +297,27 @@ export type CommandAnswer =
       name: "set" | "failed" | "none";
       stepsBefore: number;
       stepsAfter: number;
+      /** A copy: the tool does not know how long the clip is. */
+      lengthUnknown: boolean;
     }
   | { kind: "takenBack"; column: number; row: number }
-  /** The script did not do it: `reason` is its word (`occupied`, `playing`, …); `ours` when the slot is the one of its last write. */
-  | { kind: "refused"; reason: string; ours: boolean; rolledBack?: boolean }
+  /**
+   * The script did not do it: `reason` is its word (`occupied`, `playing`, …); `ours` when the slot is the one of its
+   * last write. What else it says: `free` scenes, `known` track names, `scenes`, the `type` of a track, the `track` and
+   * `scene` it means.
+   */
+  | {
+      kind: "refused";
+      reason: string;
+      ours: boolean;
+      rolledBack?: boolean;
+      free?: number[];
+      known?: string[];
+      scenes?: number;
+      type?: string;
+      track?: string;
+      scene?: number;
+    }
   /** The command did not get through; `late` when the script took it but did not answer in time (it may have run). */
   | { kind: "failed"; reason: NoCopy | "late" };
 
@@ -349,7 +331,16 @@ function pairs(words: string[]): Map<string, string> {
   );
 }
 
-/** The answer line of the script, after `ANSWER `. An answer that is not understood is an outdated script. */
+/** A name as the script sends it, percent-encoded; one that does not decode is kept as it is. */
+function decodeName(v: string): string {
+  try {
+    return decodeURIComponent(v);
+  } catch {
+    return v;
+  }
+}
+
+/** The answer line of the script, after `answer <id> `. An answer that is not understood is an outdated script. */
 export function parseCommandAnswer(text: string): CommandAnswer {
   const [word = "", ...rest] = text.trim().split(/\s+/);
   const kv = pairs(rest);
@@ -371,18 +362,35 @@ export function parseCommandAnswer(text: string): CommandAnswer {
       name,
       stepsBefore: Number(steps[1]),
       stepsAfter: Number(steps[2]),
+      lengthUnknown: kv.get("length") === "unknown",
     };
   }
   if (word === "taken-back" && slot) return { kind: "takenBack", column: Number(slot[1]), row: Number(slot[2]) };
   if (word === "refused" && rest[0]) {
     const reason = rest[0];
     if (reason === "failed") return { kind: "refused", reason, ours: false, rolledBack: rest[1] === "rolled-back" };
-    return { kind: "refused", reason, ours: kv.get("ours") === "yes" };
+    const names = (v: string | undefined) => (v ? v.split(",").map(decodeName) : []);
+    const whole = (v: string | undefined) => (v !== undefined && /^\d+$/.test(v) ? Number(v) : undefined);
+    const free = kv.get("free");
+    const scenes = whole(kv.get("rows"));
+    const scene = whole(kv.get("scene"));
+    const track = kv.get("track");
+    return {
+      kind: "refused",
+      reason,
+      ours: kv.get("ours") === "yes",
+      ...(free !== undefined && { free: free === "" ? [] : free.split(",").map(Number) }),
+      ...(kv.has("known") && { known: names(kv.get("known")) }),
+      ...(scenes !== undefined && { scenes }),
+      ...(scene !== undefined && { scene }),
+      ...(kv.has("type") && { type: decodeName(kv.get("type")!) }),
+      ...(track !== undefined && { track: decodeName(track) }),
+    };
   }
   return outdated;
 }
 
-/** Turns data into Lua text that a command file can hold: numbers, strings, lists and tables, nothing to call. */
+/** Turns data into Lua text that a request can hold: numbers, strings, lists and tables, nothing to call. */
 export function luaValue(v: unknown): string {
   if (typeof v === "number") {
     if (!Number.isFinite(v)) throw new Error("not a finite number");
@@ -414,27 +422,24 @@ export function luaValue(v: unknown): string {
 }
 
 /**
- * Sends a command that changes the MPC and waits for the answer. `fields` are added to the command table. Nothing is
- * repeated here: a command that was taken may have run, whatever the answer.
+ * Sends a command that changes the MPC and waits for the answer. `fields` are added to the request. Nothing is repeated
+ * here: a command that was sent may have run, whatever came back, so no answer in time is `late`.
  */
 export async function sendCommand(
-  run: SshRunner,
+  port: Port,
   config: Config,
   cmd: "write" | "takeback",
   fields: Record<string, unknown>,
-  roots = CHANNEL_ROOTS,
 ): Promise<CommandAnswer> {
-  const extra = Object.entries(fields)
-    .filter(([, x]) => x !== undefined)
-    .map(([k, x]) => `, ${k} = ${luaValue(x)}`)
-    .join("");
-  const script = channelScript(cmd, randomUUID(), roots, `  echo "ANSWER $answer"`, { fields: extra });
-  const out = (await ssh(run, config, ["sh", "-s"], script)).toString("utf8").trim();
-  const eol = out.indexOf(" ");
-  const word = eol < 0 ? out : out.slice(0, eol);
-  if (word === "ANSWER") return parseCommandAnswer(out.slice(eol + 1));
-  if (word === "TIMEOUT") return { kind: "failed", reason: "late" };
-  return { kind: "failed", reason: NO_ANSWER[word] ?? "script does not answer" };
+  let got: Exchange;
+  try {
+    got = await exchange(port, config, cmd, fields);
+  } catch (err) {
+    // the cable went while the request was on its way: the script may have got it
+    if (err instanceof FetchFailure && err.error.kind === "noCable") return { kind: "failed", reason: "late" };
+    throw err;
+  }
+  return got.kind === "answer" ? parseCommandAnswer(got.words) : { kind: "failed", reason: "late" };
 }
 
 /** What a `reload` came to (037/D4). `refused` is a state of the MPC or an old script, as the source line says it. */
@@ -443,45 +448,20 @@ export type ReloadResult =
   | { kind: "refused"; reason: NoCopy }
   | { kind: "failed"; reason: "script not installed" | "script does not answer" | "no ready" | "reload failed" };
 
-/**
- * The shell part after the answer `reloading`: waits for the line of the new script. Only a line after the answer line
- * counts, so a `ready` of the script that was there before does not (037/D7).
- */
-function waitForReady(id: string, roots: ChannelRoots): string {
-  return `  case "$answer" in
-    reloading) ;;
-    *) echo "ANSWER $answer"; return 0 ;;
-  esac
-  end=$(($(date +%s) + ${roots.reloadSeconds}))
-  while :; do
-    found=$(journalctl -u acvs --no-pager -o cat --since "@$since" | awk '
-      index($0, "[mpc-mate] answer ${id} reloading") { seen = 1; next }
-      seen && match($0, /\\[mpc-mate\\] script [0-9]+ ready [^ ]+/) { print "READY " substr($0, RSTART, RLENGTH); exit }
-      seen && match($0, /\\[mpc-mate\\] reload failed [a-z]+/) { print "RELOADFAILED " substr($0, RSTART, RLENGTH); exit }')
-    [ -n "$found" ] && { echo "$found"; return 0; }
-    [ "$(date +%s)" -lt $end ] || { echo NOREADY; return 0; }
-    pause
-  done`;
-}
-
-/** Makes the script switch the enhancement off and on and waits for the new script. Changes what runs on the MPC. */
-export async function sendReload(run: SshRunner, config: Config, roots = CHANNEL_ROOTS): Promise<ReloadResult> {
-  const id = randomUUID();
-  const out = (await ssh(run, config, ["sh", "-s"], channelScript("reload", id, roots, waitForReady(id, roots))))
-    .toString("utf8")
-    .trim();
-  const [word = "", ...rest] = out.split(/\s+/);
-  if (word === "READY") {
-    const m = /^\[mpc-mate\] script (\d+) ready (\S+)$/.exec(rest.join(" "));
-    if (m) return { kind: "reloaded", version: Number(m[1]), buildId: m[2] ?? "" };
-  }
-  if (word === "NOREADY") return { kind: "failed", reason: "no ready" };
-  if (word === "RELOADFAILED") return { kind: "failed", reason: "reload failed" };
-  if (word === "ANSWER" && rest[0] === "refused" && rest[1]) {
-    return { kind: "refused", reason: REFUSED[rest[1]] ?? "script is outdated" };
-  }
-  if (word === "NOTINSTALLED") return { kind: "failed", reason: "script not installed" };
-  if (word === "TIMEOUT" || (word === "ANSWER" && rest[0] === "refused"))
-    return { kind: "failed", reason: "reload failed" };
-  return { kind: "failed", reason: "script does not answer" };
+/** Makes the script switch the enhancement off and on and waits for the `ready` of the new one. Changes what runs on the MPC. */
+export async function sendReload(port: Port, config: Config): Promise<ReloadResult> {
+  const got = await exchange(port, config, "reload");
+  if (got.kind !== "answer") return { kind: "failed", reason: "script does not answer" };
+  const [word = "", why = ""] = got.words.split(" ");
+  if (word === "refused") return { kind: "refused", reason: REFUSED[why] ?? "script is outdated" };
+  if (word !== "reloading") return { kind: "failed", reason: "script does not answer" };
+  const message = await port.waitFor(
+    (t) => /^(ready \d+ \S+|reload failed \w+)\s*$/.test(t),
+    config.reloadSeconds * 1000,
+  );
+  if (message === undefined) return { kind: "failed", reason: "no ready" };
+  const ready = /^ready (\d+) (\S+)/.exec(message);
+  return ready
+    ? { kind: "reloaded", version: Number(ready[1]), buildId: ready[2]! }
+    : { kind: "failed", reason: "reload failed" };
 }

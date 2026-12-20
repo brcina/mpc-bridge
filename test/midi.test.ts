@@ -248,6 +248,13 @@ test("035: what is lying in the port from before is not taken for an answer", as
   assert.equal(await port.waitFor((t) => t.startsWith("ready"), 100), undefined);
 });
 
+test("035: what lay in the port before it was opened is not taken for a `ready`", async () => {
+  const { env, device } = setup();
+  device.incoming.push(...answer("ready 4 old")[0]!);
+  const port = await openPort(env, 100);
+  assert.equal(await port.waitFor((t) => t.startsWith("ready"), 100), undefined);
+});
+
 test("035: a message that was not asked for (`ready`) is found by waitFor, also when it came with the answer", async () => {
   const { env, device } = setup();
   const port = await openPort(env, 100);
@@ -298,4 +305,25 @@ test("035: the device file of the real default reads and writes without blocking
   device.close();
   assert.deepEqual([...readFileSync(file)], [1, 2, 3]);
   assert.throws(() => fileDevice(join(dir, "missing")), { code: "ENOENT" });
+});
+
+test("035/D12: commands of one program take turns, though the owner check cannot tell them apart", async () => {
+  const { env, device } = setup();
+  const first = await openPort(env, 100);
+  const second = openPort(env, 3000);
+  let got = false;
+  void second.then(() => (got = true));
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.equal(got, false, "the second waits while the first holds the port");
+  first.close();
+  const port = await second;
+  assert.equal(got, true);
+  port.close();
+  assert.equal(device.closed, true);
+  // one that waits too long is told that the port is busy
+  const holder = await openPort(env, 100);
+  assert.deepEqual(await failure(openPort(env, 150)), { kind: "portBusy" });
+  holder.close();
+  const after = await openPort(env, 100);
+  after.close();
 });

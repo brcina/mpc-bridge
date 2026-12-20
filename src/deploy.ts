@@ -3,23 +3,29 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import type { Config } from "./config.ts";
-import { CHANNEL_ROOTS, ping, sendReload, type ReloadResult } from "./channel.ts";
+import { CHANNEL_ROOTS, ping, sendReload, withPort, type ChannelDeps, type ReloadResult } from "./channel.ts";
+import { FetchFailure } from "./errors.ts";
+import type { Port } from "./midi.ts";
 import { checkIni, readable, readUtf8, ScriptError } from "./script.ts";
 import { shellQuote, ssh, type SshRunner } from "./ssh.ts";
 
-/** What every script of ours prints first when it loads. */
-export const LOAD_MARK = "[mpc-mate]";
-const WAIT_SECONDS = 30;
-/** After this long the app has read its scripts and would have gone down again if it could not start. */
+/** After this long the app is taken for started again (a restart without a script to wait for). */
 const SETTLE_SECONDS = 5;
+const WAIT_SECONDS = 30;
 
 export interface ScriptRoots {
   /** Holds `Devices`, where the app looks for scripts. */
   documents: string;
   /** The new files on their way; the app does not look here. */
   staging: string;
+  /** Where the script saves its copy of the project; made on install. */
+  copy: string;
 }
-const SCRIPT_ROOTS: ScriptRoots = { documents: "/nvme/MPC Documents", staging: "/tmp/mpc-mate-deploy" };
+const SCRIPT_ROOTS: ScriptRoots = {
+  documents: "/nvme/MPC Documents",
+  staging: "/tmp/mpc-mate-deploy",
+  copy: CHANNEL_ROOTS.copy,
+};
 
 const target = (roots: ScriptRoots) => shellQuote(`${roots.documents}/Devices/mpc-mate`);
 const sha256 = (data: Buffer) => createHash("sha256").update(data).digest("hex");
@@ -57,7 +63,11 @@ export function prepareScript(roots: ScriptRoots = SCRIPT_ROOTS): string {
   return whole(String.raw`new=${shellQuote(roots.staging)}
 [ -d ${shellQuote(roots.documents)} ] || { echo NOFOLDER; return 0; }
 rm -rf "$new" && mkdir "$new" || return 1
-echo OK`);
+installed=0
+for f in ${target(roots)}/*.lua; do
+  [ -f "$f" ] && installed=1
+done
+echo "OK $installed"`);
 }
 
 /** Nothing installed is touched before both files have arrived whole. The .ini comes last: without it nothing loads. */
@@ -72,6 +82,8 @@ arrived "$new" || { echo BADSUM; return 0; }
 rm -rf "$to" || return 1
 if mkdir -p "$to" && cp "$new/$lua" "$to/$lua" && cp "$new/$ini" "$to/$ini" && sync && arrived "$to"; then
   rm -rf "$new"
+  # where the script saves its copy; the script cannot make the folder itself
+  mkdir -p ${shellQuote(roots.copy)}
   echo OK
 else
   rm -rf "$to"
@@ -90,35 +102,28 @@ rm -rf "$to" && sync || return 1
 echo "REMOVED $name"`);
 }
 
-/** Looks only at the journal of the start it caused, so a line from before does not count. */
+/**
+ * Restarts the app. `script`: that is all, the new script says `ready` over MIDI. `app`: waits until the app has been up
+ * for a while, for a restart without a script to wait for.
+ */
 export function restartScript(waitFor: "script" | "app"): string {
-  const done =
-    waitFor === "script"
-      ? String.raw`id=$(systemctl show acvs -p InvocationID --value)
-  # another start than the one asked for: the app has stopped, whether or not the script got to print
-  [ "$id" = "$first" ] || { echo CRASHED; return 0; }
-  line=
-  [ -n "$id" ] && line=$(journalctl --no-pager -o cat "_SYSTEMD_INVOCATION_ID=$id" | grep -m 1 -F ${shellQuote(LOAD_MARK)})
-  if [ -n "$line" ]; then
-    # a script can also take the app down: the same start must still run a little later
-    sleep ${SETTLE_SECONDS}
-    if systemctl is-active --quiet acvs && [ "$(systemctl show acvs -p InvocationID --value)" = "$id" ]; then
-      echo "LOADED $line"
-    else
-      echo CRASHED
-    fi
-    return 0
-  fi`
-      : String.raw`[ $i -ge ${SETTLE_SECONDS} ] && systemctl is-active --quiet acvs && { echo UP; return 0; }`;
+  if (waitFor === "script") {
+    return whole(String.raw`systemctl restart acvs || { echo DOWN; return 0; }
+echo RESTARTED`);
+  }
   return whole(String.raw`systemctl restart acvs || { echo DOWN; return 0; }
-first=$(systemctl show acvs -p InvocationID --value)
 i=0
 while [ $i -lt ${WAIT_SECONDS} ]; do
   sleep 1
   i=$((i + 1))
-  ${done}
+  [ $i -ge ${SETTLE_SECONDS} ] && systemctl is-active --quiet acvs && { echo UP; return 0; }
 done
-if systemctl is-active --quiet acvs; then echo SILENT; else echo DOWN; fi`);
+echo DOWN`);
+}
+
+/** After a restart that brought no `ready`: whether the app is up at all. */
+export function appIsUp(): string {
+  return whole(String.raw`if systemctl is-active --quiet acvs; then echo SILENT; else echo DOWN; fi`);
 }
 
 /** Runs a script on the MPC and returns its answer, the last line, as word and rest. */
@@ -129,15 +134,14 @@ async function ask(run: SshRunner, config: Config, script: string): Promise<{ wo
 }
 
 /** Answer words of the scripts above that mean a failure. */
-type Failure = "NOFOLDER" | "BADSUM" | "NOTWRITTEN" | "SILENT" | "CRASHED" | "DOWN";
+type Failure = "NOFOLDER" | "BADSUM" | "NOTWRITTEN" | "SILENT" | "DOWN";
 
 export const PROBLEMS: Record<Failure, string> = {
   NOFOLDER: `No "MPC Documents" folder on the internal drive of the MPC.`,
   BADSUM: "The copy on the MPC is damaged, nothing was changed. Try again.",
   NOTWRITTEN: "The script could not be written to the drive of the MPC. No script is installed now.",
   SILENT:
-    "The MPC app runs, but the script did not print its first line. Check that Enable Enhancements and Unverified Controller Scripts are on in Preferences, that input= and output= of the .ini name MIDI ports of your MPC, and the journal (journalctl -u acvs).",
-  CRASHED: "The MPC app stopped again after the restart, probably because of the script.",
+    "The MPC app runs, but the script did not say ready over USB MIDI. Check that the USB cable is plugged in, that Enable Enhancements and Unverified Controller Scripts are on in Preferences, that input= and output= of the .ini name USB MIDI Port 1, and the journal (journalctl -u acvs).",
   DOWN: `The MPC app did not come back within ${WAIT_SECONDS} seconds.`,
 };
 
@@ -145,8 +149,12 @@ const isFailure = (word: string): word is Failure => word in PROBLEMS;
 const problem = (word: string) =>
   new ScriptError(isFailure(word) ? PROBLEMS[word] : `Unexpected answer from the MPC: "${word}".`);
 
-/** Replaces whatever script of ours is installed, without telling the app. */
-export async function copyScript(run: SshRunner, config: Config, script: BuiltScript): Promise<void> {
+/** Replaces whatever script of ours is installed, without telling the app; says whether there was one. */
+export async function copyScript(
+  run: SshRunner,
+  config: Config,
+  script: BuiltScript,
+): Promise<{ installedBefore: boolean }> {
   const ready = await ask(run, config, prepareScript());
   if (ready.word !== "OK") throw problem(ready.word);
   for (const [file, data] of [
@@ -157,6 +165,7 @@ export async function copyScript(run: SshRunner, config: Config, script: BuiltSc
   }
   const done = await ask(run, config, installScript(script));
   if (done.word !== "OK") throw problem(done.word);
+  return { installedBefore: ready.rest.trim() === "1" };
 }
 
 /** How many other folders in `Devices`: their unsigned scripts are reloaded with ours (037/D3). */
@@ -180,44 +189,46 @@ export type DeployOutcome =
   | { kind: "copied"; why: "reload"; result: Exclude<ReloadResult, { kind: "reloaded" }> };
 
 /**
- * Copies the script and has the running one reload it. The script is pinged before the copy: none installed means
- * nothing to reload and no waiting. Whatever the reload comes to, the files stay copied.
+ * Copies the script and has the running one reload it. The script is pinged before the copy: no answer means nothing
+ * to reload and no waiting. Whatever the reload comes to, the files stay copied.
  */
 export async function deployScript(
-  run: SshRunner,
+  deps: ChannelDeps,
   config: Config,
   script: BuiltScript,
   options: { reload?: boolean } = {},
 ): Promise<DeployOutcome> {
-  const reload = options.reload ?? true;
-  const before = reload ? await ping(run, config) : undefined;
-  await copyScript(run, config, script);
-  if (!before) return { kind: "copied", why: "no-reload" };
-  if (before.kind === "failed") {
-    return { kind: "copied", why: before.reason === "script not installed" ? "not-installed" : "not-running" };
+  if (!(options.reload ?? true)) {
+    await copyScript(deps.run, config, script);
+    return { kind: "copied", why: "no-reload" };
   }
-  const result = await sendReload(run, config);
-  if (result.kind !== "reloaded") return { kind: "copied", why: "reload", result };
-  if (result.buildId !== script.buildId) {
-    throw new ScriptError(
-      `The script that runs (${result.buildId}) is not the one that was copied (${script.buildId}). Look at the journal: journalctl -u acvs`,
-    );
-  }
-  return { ...result, others: await otherScripts(run, config) };
+  return withPort(deps.midi, config, async (port) => {
+    const before = await ping(port, config);
+    const { installedBefore } = await copyScript(deps.run, config, script);
+    if (before.kind === "failed") return { kind: "copied", why: installedBefore ? "not-running" : "not-installed" };
+    const result = await sendReload(port, config);
+    if (result.kind !== "reloaded") return { kind: "copied", why: "reload", result };
+    if (result.buildId !== script.buildId) {
+      throw new ScriptError(
+        `The script that runs (${result.buildId}) is not the one that was copied (${script.buildId}). Look at the journal: journalctl -u acvs`,
+      );
+    }
+    return { ...result, others: await otherScripts(deps.run, config) };
+  });
 }
 
 /** `script reload`: the same wait and the same words as `deploy`, without a copy. */
 export async function reloadScript(
-  run: SshRunner,
+  deps: ChannelDeps,
   config: Config,
 ): Promise<{ version: number; buildId: string; others: number }> {
-  const result = await sendReload(run, config);
-  if (result.kind !== "reloaded") throw new ScriptError(reloadProblem(result));
-  return { version: result.version, buildId: result.buildId, others: await otherScripts(run, config) };
+  const result = await withPort(deps.midi, config, (port) => sendReload(port, config));
+  if (result.kind !== "reloaded") throw new ScriptError(reloadProblem(result, config));
+  return { version: result.version, buildId: result.buildId, others: await otherScripts(deps.run, config) };
 }
 
 /** What to do after a reload that did not happen, one text for each case of 037/D4. */
-export function reloadProblem(result: Exclude<ReloadResult, { kind: "reloaded" }>): string {
+export function reloadProblem(result: Exclude<ReloadResult, { kind: "reloaded" }>, config: Config): string {
   if (result.kind === "refused") {
     if (result.reason === "script is outdated") {
       return "The script on the MPC is of an older version and does not know reload. Switch Unverified Controller Scripts off and on once in Preferences, or use --restart. After that the script reloads by itself.";
@@ -228,11 +239,11 @@ export function reloadProblem(result: Exclude<ReloadResult, { kind: "reloaded" }
     case "script not installed":
       return "There is no script of mpc-mate on the MPC. Install it once with: mpc-mate script deploy <file> --restart";
     case "script does not answer":
-      return "The script does not answer: the app has not loaded it. Check that Enable Enhancements and Unverified Controller Scripts are on, then switch Unverified Controller Scripts off and on once in Preferences, or use --restart.";
+      return "The script does not answer over USB MIDI: the app has not loaded it, or it is older than version 4. Check that the USB cable is plugged in and that Enable Enhancements and Unverified Controller Scripts are on, then switch Unverified Controller Scripts off and on once in Preferences, or use --restart.";
     case "no ready":
-      return `The script said it reloads but the new one did not report within ${CHANNEL_ROOTS.reloadSeconds} seconds. Look at the journal (journalctl -u acvs). The setting key may have been renamed by a firmware update. Check that Enable Enhancements and Unverified Controller Scripts are on, and that input= and output= of the .ini name your MIDI ports.`;
+      return `The script said it reloads but the new one did not report within ${config.reloadSeconds} seconds. Look at the journal (journalctl -u acvs). The setting key may have been renamed by a firmware update. Check that Enable Enhancements and Unverified Controller Scripts are on, and that input= and output= of the .ini name USB MIDI Port 1.`;
     case "reload failed":
-      return "The script could not switch the setting (journal: reload failed). If Unverified Controller Scripts is off now, switch it on in Preferences.";
+      return "The script could not switch the setting (reload failed). If Unverified Controller Scripts is off now, switch it on in Preferences.";
   }
 }
 
@@ -244,12 +255,57 @@ export async function removeScript(run: SshRunner, config: Config): Promise<stri
   return rest;
 }
 
-/** Restarts the app, which closes the open project, and returns the first line of the script. */
-export async function restartWithScript(run: SshRunner, config: Config): Promise<string> {
-  const { word, rest } = await ask(run, config, restartScript("script"));
-  if (word === "LOADED") return rest;
+const isReady = (text: string) => /^ready \d+ \S+\s*$/.test(text);
+
+/**
+ * Restarts the app, which closes the open project, and returns what the new script says about itself (`ready`). The
+ * port is opened first, so that a missing cable stops everything before the restart; if it goes away while the app
+ * restarts, it is opened again.
+ */
+export async function restartWithScript(
+  deps: ChannelDeps,
+  config: Config,
+): Promise<{ version: number; buildId: string }> {
+  const wait = (config.saveSeconds + 10) * 1000;
+  let port: Port = await deps.midi(wait);
+  try {
+    const { word } = await ask(deps.run, config, restartScript("script"));
+    if (word !== "RESTARTED") throw restartProblem(word);
+    const deadline = Date.now() + config.reloadSeconds * 1000;
+    while (Date.now() < deadline) {
+      try {
+        const message = await port.waitFor(isReady, deadline - Date.now());
+        const m = message === undefined ? null : /^ready (\d+) (\S+)/.exec(message);
+        if (m) return { version: Number(m[1]), buildId: m[2]! };
+        break;
+      } catch (err) {
+        if (!(err instanceof FetchFailure && err.error.kind === "noCable")) throw err;
+        // the device file went away with the restart: open it again as soon as it is back
+        port.close();
+        port = await reopen(deps, deadline);
+      }
+    }
+    throw restartProblem((await ask(deps.run, config, appIsUp())).word);
+  } finally {
+    port.close();
+  }
+}
+
+async function reopen(deps: ChannelDeps, deadline: number): Promise<Port> {
+  for (;;) {
+    try {
+      return await deps.midi(1000);
+    } catch (err) {
+      const gone = err instanceof FetchFailure && err.error.kind === "noCable";
+      if (!gone || Date.now() >= deadline) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }
+}
+
+function restartProblem(word: string): ScriptError {
   const e = problem(word);
-  throw word === "DOWN" || word === "CRASHED"
+  return word === "DOWN"
     ? new ScriptError(`${e.message}\nTake the script off again: mpc-mate script remove --restart`)
     : e;
 }
