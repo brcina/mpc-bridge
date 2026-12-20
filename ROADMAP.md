@@ -53,6 +53,7 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 
 - [ ] Write settings from the assistant (track transposition `SetTrackTransposition`, audio tuning); split off from 008 (user, 2026-12-20), not tried on the device. Needs a spec of its own
 - [ ] [034 Write sequences](specs/034-write-sequences/) · Phase: Idea (2026-12-20, user): the script writes into sequences (the arrangement) and changes what is there, after 008; hard part: notes of the user cannot be read or changed by string
+- [ ] [035 Faster commands](specs/035-faster-commands/) · Phase: Idea (2026-12-20, user): the 3 to 5 s per command disturb; writing the clip takes 0.07 to 0.25 s, the rest is copy, timer and answer; measure first
 - [ ] [029 Read notes from the running app, without the project file](specs/029-read-notes-from-app/) · Phase: Idea,
       set aside by the user (2026-12-12): possible with the community addin MPC Clip Bridge; probably not needed,
       006 found a way to save a copy. The user sees the copy of 007 as a detour for lack of a better way (2026-12-12):
