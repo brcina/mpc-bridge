@@ -46,6 +46,21 @@ ideas).
 - Where do the results live, so that a run can be compared with the last one?
 - Does a dropout really show as a new `trigger_time`? Concluded, not seen. A test that cannot fail proves nothing.
 
+- How long does saving a copy take with the largest project on the device, and does the screen or the sound suffer?
+  Moved here from 007 (user, 2026-12-12), which saves a copy on every question (007/D3).
+- Does saving while the MPC plays do any harm? If not, 007 need not fall back to an older state during playback
+  (007/D6).
+
+- How much memory does a copy of the largest project need, and does 007 have to check before saving that it fits? Left
+  out of 007 (user, 2026-12-12): the largest project has 470 MB, 5.8 GB of memory were free.
+
+- Research: where does a large project come from? The user has none, so the own songs do not show what a large one
+  costs (user, 2026-12-12). Look for better test data: a project from elsewhere (its licence decides whether it may go
+  into the public repo), or one made for the test, e.g. with long audio recordings.
+
+- `Save` shows a modal on the MPC that blocks the screen while it lasts, without asking anything (seen by the user in the manual test of
+  007, 2026-12-12). How long for a large project? A dropout of the sound while saving was not listened for.
+
 ## Requirements
 
 _Open: outcome of the grill phase._

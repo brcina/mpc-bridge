@@ -23,6 +23,13 @@ save first. Asked for in daily use (2026-12-04, see [009](../009-live-state/requ
   - It works only with app builds it knows, otherwise it does nothing. 3.10.1.12 is supported; on a Live III reading was
     reported to work, but with a build from source, not with the released archive.
 
+## Direction (user, 2026-12-20)
+
+A mix of sources: the copy of 007 (with 033), the Lua script for what it can tell, and the Clip Bridge as an optional
+source for live notes and the change counter. The risk of a crash is not seen as dramatic by the user, and a later
+support by Akai is hoped for. Kept: the bridge is never required, because the repository is public and others lose
+unsaved work if the app falls (assistant's reservation).
+
 ## Open questions
 
 - Is it still needed? Probably not: `project.Save(path)` writes the current state to a second file (006, 2026-12-12), and

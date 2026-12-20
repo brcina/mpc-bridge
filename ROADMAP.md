@@ -35,7 +35,7 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       without a build (2026-12-12), replaced by 028 (028/D11)
 - [x] [026 Deploy and remove a Lua script](specs/026-script-deploy/) · Phase: Done (2026-12-12, PR #20): `script deploy` and
       `script remove`, tried on the device; copying and removing only, the salt is 032
-- [ ] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Idea, after 026; the check
+- [ ] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Pull request (2026-12-20), built, tried on the device, reviewed; the user merges; the check
       on the device (2026-12-12) showed that a script can read a command file; first command: save a copy for the
       assistant to read (006)
 - [ ] [008 Write notes into clips](specs/008-write-notes/) · Phase: Idea
@@ -43,13 +43,17 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       changes to our script and after firmware updates; first run after 008 (user: writing notes matters more for daily use)
 - [ ] [032 Read the signing salt from the MPC with a command](specs/032-read-salt/) · Phase: Idea (split off from 026,
       2026-12-12): needed at the latest when a firmware changes the salt
+- [ ] [033 Copy without samples](specs/033-copy-without-samples/) · Phase: Idea (2026-12-20): the copy of 007 holds all samples, which costs time and memory for large projects; research on a folder that stays or a link to the originals, after 007
 
 ## Later
 
-- [ ] [009 Live state via Lua (v3)](specs/009-live-state/) · Phase: Idea
+- [ ] [009 Live state via Lua (v3)](specs/009-live-state/) · Phase: Idea; wish of the user (2026-12-12): read from the
+      script what it can tell (selected clip and track, transport, mixer), from the project file only what it cannot
+      (notes, pad settings), so that fewer questions need a copy
 - [ ] [029 Read notes from the running app, without the project file](specs/029-read-notes-from-app/) · Phase: Idea,
       set aside by the user (2026-12-12): possible with the community addin MPC Clip Bridge; probably not needed,
-      006 found a way to save a copy
+      006 found a way to save a copy. The user sees the copy of 007 as a detour for lack of a better way (2026-12-12):
+      look again when one turns up
 - [ ] [030 Own list of Lua names, as an exchangeable input of the extraction](specs/030-own-list-of-lua-names/) · Phase:
       Idea, some day (2026-12-12): `extract.py` (028) reads a names file instead of the community page, and a script of
       ours can make that file on the MPC; worth it with the next firmware
@@ -62,6 +66,15 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       assistant. No spec yet; removed from 003 as out of scope for v1 (003/D8, D10, 2026-11-30).
 - [ ] Claude Desktop with the README config (absolute node path): connection and one question not tested yet.
       Moved out of v1.1 by the user (2026-12-11). (Device test of #3, 2026-11-30)
+- [ ] A script that is installed but not loaded (changed salt, no restart) costs every read 10 s; remembering that for a
+      while would help (007 review)
+- [ ] Two processes writing the same local copy at once can leave the `.xpj` of one beside the metadata of the other
+      (007 review)
+- [ ] Waiting for the lock of a copy has no limit: after the Wi-Fi drops while a large copy is being sent, the next read
+      can hang until the old connection times out (007 review)
+- [ ] The overview names the selected clip and track, and they can be asked for directly (daily use, 2026-12-12: "what
+      is in the clip I have selected?" could not be answered). The project file has `currentTrackIndex` and
+      `currentClipRow`, meaning not checked
 - [ ] State id in the source line (`state 3f9a1c`), only when daily use asks for it; moved from the Follow-ups
       (2026-12-11). Two saves within one minute look the same to the assistant; with an id a tool could answer
       "unchanged" (like an HTTP ETag). (Device test of #3, 2026-11-30)
@@ -133,6 +146,14 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 
 ### Unsorted
 
+- [ ] 007: every device error of the channel becomes `saving failed / ask again`, also lasting ones (`mkdir /nvme/mpc-bridge`
+      fails, the SSD is full, `stat` fails). Add the `stderr` to the message or a reason of its own. (AI review of 007,
+      2026-12-20)
+- [ ] 007: no check of free room on `/nvme` before the copy (up to 470 MB there, next to the user's MPC Documents).
+      `df` in the shell script, refuse when it is too little; or 033. (AI review of 007, 2026-12-20)
+- [ ] 007: a connection lost without a FIN (Wi-Fi gone) lets the shell on the MPC run on for up to 70 s, then `cat`
+      blocks until TCP gives up; lock and copy stay meanwhile and other calls wait. Belongs to "lock wait without
+      limit"; only read from the code. (AI review of 007, 2026-12-20)
 - [ ] Write a part as a file instead of note by note: `LoadTrack` and `LoadSequence` of the Lua API load `.xtk` and `.sxq`
       files, and the app also knows `.mid` and `.mpcpattern`. Could take one undo step, or change notes that are already
       there. Nothing tried. Look at it when 007 and 008 run, as an improvement. (User, 2026-12-12)
