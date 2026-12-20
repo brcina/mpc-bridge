@@ -39,7 +39,7 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
       on the device (2026-12-12) showed that a script can read a command file; first command: save a copy for the
       assistant to read (006)
 - [x] [008 Write notes into clips](specs/008-write-notes/) · Phase: Done (2026-12-20, branch `spec/008-write-notes`, PR to come); the assistant writes a new clip or a copy with notes into an empty slot of a plugin track and takes the last write back; [Outcome](specs/008-write-notes/requirements.md)
-- [ ] [009 Live state via Lua (v3)](specs/009-live-state/) · Phase: Idea; wish of the user (2026-12-12): read from the
+- [ ] [009 Current state via Lua (v3)](specs/009-live-state/) · Phase: Review (hand test done 2026-12-20); wish of the user (2026-12-12): read from the
       script what it can tell (selected clip and track, transport, mixer), from the project file only what it cannot
       (notes, pad settings), so that fewer questions need a copy; finding F6 (2026-12-20): the whole selection on the device, not only clip and track.
       Right after 008 (user, 2026-12-20)
@@ -51,6 +51,9 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 
 ## Later
 
+- [ ] A second way to the script over MIDI (user, 2026-12-20, only an idea, nothing checked): a command and its answer as SysEx
+      over the MPC's USB MIDI ports instead of SSH and the journal; it could make `state` take milliseconds. Open: does the
+      laptop see the ports, does the script receive reliably, and is a second access next to SSH worth keeping up.
 - [ ] Write settings from the assistant (track transposition `SetTrackTransposition`, audio tuning); split off from 008 (user, 2026-12-20), not tried on the device. Needs a spec of its own
 - [ ] [034 Write sequences](specs/034-write-sequences/) · Phase: Idea (2026-12-20, user): the script writes into sequences (the arrangement) and changes what is there, after 008; hard part: notes of the user cannot be read or changed by string
 - [ ] [038 End-to-end tests on the device](specs/038-e2e-on-device/) · Phase: Idea (2026-12-20, user), not today: the AI runs tests against the real MPC over SSH (install, write, read the copy, assert, take back); the desktop software only if device scripts load there at all (unconfirmed)
@@ -160,6 +163,11 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 
 ### Unsorted
 
+- [ ] Current state: is `project.BPM` the tempo of the selected sequence? Read `GetBPM` of `currentSequence` and `sequencer` in a
+      project whose sequences differ in tempo; until then the line says "project tempo" (009, Q1)
+- [ ] Current state: lost when a save takes longer than its 60 s, though the journal has the line already (009 review, 2026-12-20)
+- [ ] Current state: an overview on a young copy and `get_current_state` at the same time wait for each other, close to the 3 s
+      of the overview line; share one reading if T5 of the hand test shows it (009 review, 2026-12-20)
 - [ ] 008: take back with `DeleteClip` instead of, or after, the undo. Now `take_back_clip` goes back in the history to the
       position before the write and refuses after any other change (Undo, a change by the user, a restart of the app);
       the clip then stays, though the user still wants it gone. The clip is ours, so deleting it by `DeleteClip` (one
@@ -264,13 +272,6 @@ not, and how to check. An entry leaves the list with a finding (→ Follow-ups o
       known: several MCP tool calls in a row while the screen is in use; without touches the message cannot appear, so
       an empty log proves nothing. Check: swipe for 20 s during repeated tool calls, then
       `journalctl -b | grep -i lagging`. (Device test of #3)
-- [ ] **"Volume was not properly unmounted"** for the internal storage and the SSD, in the boot log of 2026-11-30,
-      although the MPC was shut down normally. Known: the tool only reads. Not known: the cause. exFAT can keep the
-      mark from an earlier event until a file system check, so it may be old; it is no proof of a crash or of data
-      loss. The journal holds only the current boot. Check: note how the MPC was shut down, then after the next start
-      `dmesg | grep -i exfat`, once with and once without tool calls before the shutdown. Run 1 (2026-11-30, shut down
-      with the switch and the menu, tool calls before): the message again for both drives. Run 2, without any SSH
-      access between start and shutdown: open. (Device test of #3)
 - [ ] **Clip ranges shown as unknown** (019/D4a): loop start at or after loop end, start at or after loop end with
       loop on, start at or after the clip end with loop off, an Arrange clip that starts after bar 1. Known: none
       occurs in the sample projects. Check: when one shows up, compare on the device what plays. (Spec 019)
