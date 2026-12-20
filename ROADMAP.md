@@ -54,6 +54,12 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 - [ ] A second way to the script over MIDI (user, 2026-12-20, only an idea, nothing checked): a command and its answer as SysEx
       over the MPC's USB MIDI ports instead of SSH and the journal; it could make `state` take milliseconds. Open: does the
       laptop see the ports, does the script receive reliably, and is a second access next to SSH worth keeping up.
+- [ ] Research: a small computer next to the MPC, e.g. a Raspberry Pi (user, 2026-12-20, only an idea, nothing checked): it
+      runs `mpc-mate` and an assistant (e.g. Claude), is connected to the MPC by USB and talks to the script over USB MIDI
+      (the line above), without the laptop. Open: which side is the USB device (the MPC has a USB MIDI gadget, `f_midi`, so the
+      Pi may be the host and need not register as one); what still needs SSH (the copy of the project, so the notes);
+      does the assistant run on the Pi with the model in the cloud; how does the user talk to it (phone, tablet, voice);
+      which model of the Pi is enough. Try with the laptop and a USB cable before buying anything.
 - [ ] Write settings from the assistant (track transposition `SetTrackTransposition`, audio tuning); split off from 008 (user, 2026-12-20), not tried on the device. Needs a spec of its own
 - [ ] [034 Write sequences](specs/034-write-sequences/) · Phase: Idea (2026-12-20, user): the script writes into sequences (the arrangement) and changes what is there, after 008; hard part: notes of the user cannot be read or changed by string
 - [ ] [038 End-to-end tests on the device](specs/038-e2e-on-device/) · Phase: Idea (2026-12-20, user), not today: the AI runs tests against the real MPC over SSH (install, write, read the copy, assert, take back); the desktop software only if device scripts load there at all (unconfirmed)
