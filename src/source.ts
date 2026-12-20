@@ -110,6 +110,8 @@ export async function resolveSource(
   arg: string | undefined,
   deps: Deps,
   mode: "song" | "fetch",
+  /** Replaces `copyMaxAgeSeconds` for this call: 0 takes a new copy of the open project. */
+  options: { maxAgeSeconds?: number } = {},
 ): Promise<ResolvedSource> {
   if (mode === "song" && arg !== undefined) {
     const local = localFile(arg, deps.now());
@@ -123,7 +125,7 @@ export async function resolveSource(
   // the open project is read by way of a copy, whether it is named or not
   const openName = open?.name ?? openNotFound;
   if (arg === undefined || arg.toLowerCase() === openName?.toLowerCase())
-    return openSource(deps, config, listing, open, openNotFound);
+    return openSource(deps, config, listing, open, openNotFound, options.maxAgeSeconds ?? config.copyMaxAgeSeconds);
 
   const match = chooseByName(projects, arg);
   if (match.kind === "notFound") throw new FetchFailure({ kind: "notFound", name: arg, similar: match.similar });
@@ -139,6 +141,7 @@ async function openSource(
   listing: Listing,
   open: DeviceProject | undefined,
   openNotFound: string | undefined,
+  maxAgeSeconds: number,
 ): Promise<ResolvedSource> {
   const unsaved = listing.current === "";
 
@@ -173,7 +176,7 @@ async function openSource(
   const old =
     known && kept && kept.currentMtime === listing.currentMtime && kept.app === listing.app ? kept : undefined;
   const age = old ? now.getTime() / 1000 - old.takenAt : -1;
-  if (old && age >= 0 && age < config.copyMaxAgeSeconds) return copySource(old);
+  if (old && age >= 0 && age < maxAgeSeconds) return copySource(old);
 
   let reason: NoCopy = "script not installed";
   if (listing.script) {

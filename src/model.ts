@@ -227,7 +227,7 @@ export type PlayRange =
   /** No decision covers the stored values; `reason` is shown, e.g. "start bar 3 not before loop end bar 2". */
   | { kind: "unknown"; reason: string };
 
-/** The part of a clip that plays (019/D1–D4a). A clip without `scene` is an Arrange clip. */
+/** The part of a clip that plays. A clip without `scene` is an Arrange clip. */
 export function playRange(
   clip: Pick<Clip, "startPulses" | "endPulses" | "loop" | "scene">,
   sig: TimeSignature = DEFAULT_TIME_SIGNATURE,
@@ -237,7 +237,7 @@ export function playRange(
   const endBar = (p: number) => Math.ceil(p / ppb);
   const { startPulses: start, endPulses: end, loop } = clip;
   if (clip.scene === undefined) {
-    // the loop of an Arrange clip is a copy of the sequence loop (019/D3)
+    // the loop of an Arrange clip is a copy of the sequence loop
     if (start > 0) return { kind: "unknown", reason: `Arrange clip starts at bar ${at(start)} (not checked)` };
     if (start >= end)
       return { kind: "unknown", reason: `start bar ${at(start)} not before clip end bar ${endBar(end)}` };
@@ -267,7 +267,7 @@ export function playedSpan(r: PlayRange): { start: number; end: number } | undef
 
 /**
  * Notes that sound when the clip plays: inside the played span (`playedSpan`), by note start. Events outside it are
- * kept by the MPC but not played (ADR 0003). With an unknown range all notes count, as all are shown (019/D4a).
+ * kept by the MPC but not played (ADR 0003). With an unknown range all notes count, as all are shown.
  * In a looped clip a note sounds at most to the loop end: its `length` is cut there and `writtenLength` keeps the
  * written one (heard on the MPC).
  */

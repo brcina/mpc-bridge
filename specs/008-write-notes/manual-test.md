@@ -65,8 +65,7 @@ the reason it got.
 2. With a **dialog open** (for example the save dialog): reason: dialog or menu.
 3. Into the drum track `Drums`, scene 1. Reason: track type not tried.
 4. Scene 0, and scene 9 (beyond the matrix), and a scene "two". Reasons: scene 0 or unknown, beyond the matrix.
-5. A track name that does not exist (`Bass`), and a name that exists twice (rename `Lead 2` to `Lead` for this step
-   and back afterwards). Reasons: track unknown, name ambiguous.
+5. A track name that does not exist (use a name that is surely not in the project; the refusal lists the tracks). Reason: track unknown.
 6. 17 bars; 0 bars. A note with number 128; a velocity of 0; a note that starts after the end of the clip; a note that
    ends beyond the end of the clip; no notes at all. Reason for each is named.
 

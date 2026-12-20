@@ -1,5 +1,6 @@
 /**
- * MCP server on stdio: three read-only tools over the song open on the MPC. stdout carries the protocol only.
+ * MCP server on stdio: three read-only tools over the song open on the MPC, and two that change it: writing a clip
+ * and taking the last write back. stdout carries the protocol only.
  */
 import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/server";
@@ -8,12 +9,13 @@ import * as z from "zod";
 import { loadCurrentProject, type CurrentProject } from "./current.ts";
 import { FetchFailure, localError } from "./errors.ts";
 import { describeError } from "./messages.ts";
+import { takeBackClip, writeClip, MAX_BARS, MAX_NOTES } from "./write.ts";
 import type { Project } from "./model.ts";
 import type { Deps } from "./source.ts";
 import { materialText, overviewText, sequenceText, type ViewResult } from "./views.ts";
 
 // Three paragraphs for every tool: which tool when, how to read the data, how to answer. What belongs to one tool is in
-// its description (TOOL_TEXTS), as some clients do not pass the instructions on (024/D3).
+// its description (TOOL_TEXTS), as some clients do not pass the instructions on.
 export const INSTRUCTIONS = [
   // Which tool when
   "You can read the song open on the user's Akai MPC. Call get_overview first in a conversation, then load only the " +
@@ -37,14 +39,17 @@ export const INSTRUCTIONS = [
     "pass it on and name what would help (stop playback, close the dialog or menu) instead of asking to save; never " +
     "answer from memory about the song. If a result starts with READ-ONLY MODE, tell the user at the start of the " +
     "conversation that you see only what is saved, so unsaved changes are invisible and you cannot write clips. " +
-    "Explain ideas in plain words; the user enters them by hand.",
+    "Explain ideas in plain words. To put an idea on the MPC, say first what you plan (track, scene, bars, the notes in " +
+    "words) and write it only after the user agrees: write_clip makes a new clip in an empty slot and never changes a " +
+    "clip of the user (a variation is a copy), take_back_clip removes the last write if nothing else happened since. " +
+    "The MPC must stand still for both; a refusal names the reason.",
 ].join("\n\n");
 
-/** Added to the descriptions of the tools that show drum kits (017/D7, D10; 024/D8). */
+/** Added to the descriptions of the tools that show drum kits. */
 export const PAD_SOUND_DESCRIPTION =
   'Drum kits get a block "Pad sound" under their grid: how long each pad sounds (sample length, without envelope: an amp envelope may end the sound earlier), what cuts it, and the key and tempo stored with the sample. The sample key is detected by the MPC and unreliable for percussion one-shots. Note off: the sound starts when the note ends and plays once.';
 
-/** Added to the descriptions of the tools that show notes (moved from the instructions, 024/D3). */
+/** Added to the descriptions of the tools that show notes (moved from the instructions). */
 const VELOCITY_DESCRIPTION =
   'A track header shows "velocity N%" when the track\'s Velocity setting is not 100% (0–200%): the note velocities shown are scaled by it on playback, capped at 127; without it the track plays at 100%.';
 
@@ -91,7 +96,7 @@ export const TOOL_TEXTS = {
   get_overview: {
     title: "Song overview",
     description:
-      "The song open on the MPC: tempo, key (Pad Perform), sequences with locators, tracks, material scenes. No notes. Call this first. For a general question about the song the overview is enough; do not load all notes.",
+      "The song open on the MPC: tempo, key (Pad Perform), all tracks with what is loaded (empty ones too), sequences with locators, material scenes. No notes. Call this first. For a general question about the song the overview is enough; do not load all notes.",
     schema: z.strictObject({}),
   },
   get_sequence: {
@@ -137,22 +142,74 @@ export const TOOL_TEXTS = {
       pads: padRefs,
     }),
   },
+  write_clip: {
+    title: "Write a clip",
+    description:
+      "Changes the MPC: makes a NEW clip with notes in an EMPTY slot of the open project (a plugin track, 4/4); it never changes a clip of the user, and an occupied slot is refused. Ask the user first and say what you will write. The MPC must stand still (no playback, recording or dialog). " +
+      `Give bars (1 to ${MAX_BARS}) for a new clip, or copyOf to add the notes to a copy of an existing clip (it keeps that clip's length; the copy gets its own name). Notes: note number 0 to 127, start and length in quarter notes from the start of the clip (fractions allowed: 0.5, 1.5; a triplet eighth is 1/3), velocity 1 to 127, at most ${MAX_NOTES} notes; every note must start and end inside the clip. ` +
+      "The result says what was written or why not. Takes a few seconds; right afterwards the user can have it taken back with take_back_clip.",
+    schema: z.strictObject({
+      track: z.string().describe("Exact name of the track, as the overview shows it."),
+      scene: z.number().describe("Scene by number as the MPC shows it, from 1."),
+      bars: z.number().optional().describe(`Length of a new clip in whole bars, 1 to ${MAX_BARS}. Not with copyOf.`),
+      name: z
+        .string()
+        .optional()
+        .describe("Name of the clip, up to 64 characters. A copy gets 'original copy' if none is given."),
+      copyOf: z
+        .strictObject({ track: z.string(), scene: z.number() })
+        .optional()
+        .describe("A clip to copy (track and scene); the notes are added to the copy. Not with bars."),
+      notes: z
+        .array(
+          z.strictObject({
+            note: z.number().describe("MIDI note number 0 to 127."),
+            start: z.number().describe("Quarter notes from the start of the clip, from 0."),
+            length: z.number().describe("Quarter notes, more than 0."),
+            velocity: z.number().describe("MIDI velocity 1 to 127."),
+          }),
+        )
+        .describe("The notes of the part, at least one."),
+    }),
+  },
+  take_back_clip: {
+    title: "Take the last write back",
+    description:
+      "Changes the MPC: removes the clip that write_clip made last by undoing exactly the steps of that write (like Undo on the MPC; Redo there brings it back), but only if nothing else happened on the MPC since (no Undo, no other change, no restart of the app); otherwise it refuses and says why, and the user can undo by hand. Ask the user first. The MPC must stand still.",
+    schema: z.strictObject({}),
+  },
 } as const;
 
-/** The tool handlers as plain functions, so tests can call them with a fake loader. */
-export function toolHandlers(load: Loader) {
+async function act(action: () => Promise<string>): Promise<ToolResult> {
+  try {
+    return result(await action());
+  } catch (err) {
+    const known = err instanceof FetchFailure ? err.error : localError(err);
+    if (known) return result(describeError(known, "mcp").message, true);
+    return result(`Unexpected error: ${(err as Error).message}`, true);
+  }
+}
+
+/** The tool handlers as plain functions, so tests can call them with a fake loader and fake SSH. */
+export function toolHandlers(load: Loader, deps?: Deps) {
   return {
+    write_clip: (args: z.infer<typeof TOOL_TEXTS.write_clip.schema>) =>
+      act(() => (deps ? writeClip(deps, args) : Promise.reject(new Error("no connection to the MPC")))),
+    take_back_clip: () =>
+      act(() => (deps ? takeBackClip(deps) : Promise.reject(new Error("no connection to the MPC")))),
     get_overview: () => run(load, overviewText),
     get_sequence: (args: z.infer<typeof TOOL_TEXTS.get_sequence.schema>) => run(load, (p) => sequenceText(p, args)),
     get_material: (args: z.infer<typeof TOOL_TEXTS.get_material.schema>) => run(load, (p) => materialText(p, args)),
   };
 }
 
-function createServer(load: Loader): McpServer {
+function createServer(load: Loader, deps?: Deps): McpServer {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
   const server = new McpServer({ name: "mpc-bridge", version: pkg.version }, { instructions: INSTRUCTIONS });
-  const handlers = toolHandlers(load);
+  const handlers = toolHandlers(load, deps);
   const annotations = { readOnlyHint: true, openWorldHint: false };
+  // the tools that change the MPC are not read-only, so that a client can ask the user first
+  const writing = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
 
   const { get_overview, get_sequence, get_material } = TOOL_TEXTS;
   const meta = (t: { title: string; description: string }) => ({
@@ -169,12 +226,33 @@ function createServer(load: Loader): McpServer {
   server.registerTool("get_material", { ...meta(get_material), inputSchema: get_material.schema }, (args) =>
     handlers.get_material(args),
   );
+  const { write_clip, take_back_clip } = TOOL_TEXTS;
+  server.registerTool(
+    "write_clip",
+    {
+      title: write_clip.title,
+      description: write_clip.description,
+      annotations: writing,
+      inputSchema: write_clip.schema,
+    },
+    (args) => handlers.write_clip(args),
+  );
+  server.registerTool(
+    "take_back_clip",
+    {
+      title: take_back_clip.title,
+      description: take_back_clip.description,
+      annotations: { ...writing, destructiveHint: true },
+      inputSchema: take_back_clip.schema,
+    },
+    () => handlers.take_back_clip(),
+  );
   return server;
 }
 
 /** Serves until the client closes stdin. */
 export async function startMcpServer(deps: Deps): Promise<void> {
-  const server = createServer(() => loadCurrentProject(deps));
+  const server = createServer(() => loadCurrentProject(deps), deps);
   const closed = new Promise<void>((resolve) => {
     server.server.onclose = resolve;
   });

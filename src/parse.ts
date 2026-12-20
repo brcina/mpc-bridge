@@ -99,7 +99,7 @@ function parseScene(raw: RawScene, number: number, indexByName: Map<string, numb
     .filter((c) => c.fingerprint !== "");
   if (clips.length === 0) return [];
   const ppb = pulsesPerBar(first?.timeSignatures[0] ?? DEFAULT_TIME_SIGNATURE);
-  // the last bar any clip plays (019/D6); an unknown range counts up to its last note
+  // the last bar any clip plays; an unknown range counts up to its last note
   const end = Math.max(...clips.map((c) => playedSpan(playRange(c))?.end ?? c.notes[c.notes.length - 1]!.time + 1));
   return [
     { number, name: raw.name ?? String(number), colour: raw.optionalColour, clips, lengthBars: Math.ceil(end / ppb) },
@@ -252,7 +252,7 @@ function parseLocators(
   return { locators: [...byBar.values()].sort((a, b) => a.bar - b.bar), locatorNotices };
 }
 
-/** `scene` is absent for an Arrange clip; it decides how the clip's range plays (019/D3). */
+/** `scene` is absent for an Arrange clip; it decides how the clip's range plays. */
 function parseClip(trackName: string, raw: RawClip, indexByName: Map<string, number>, scene?: number): Clip {
   const events = raw.eventList?.events ?? [];
   const notes: Note[] = [];

@@ -50,7 +50,7 @@ Order of the checks, the first failure ends it; every refusal names its reason (
    the tool before the copy is read: its length comes from the matrix in step 4, so the end check runs after it.
 3. A fresh copy (`resolveSource` with `maxAgeSeconds: 0`, D18). No copy: the reasons of 007/D6, "nothing written".
 4. `slots.ts` on the copy:
-   - track by exact name among the musical tracks: none, `track unknown`; two, `track name ambiguous`; column is the
+   - track by exact name among the musical tracks: none, `track unknown`; column is the
      index of the track in the file (checked on the device: column 3 was the fourth track, "Lead");
    - scene `1 .. number of scenes in the file`; else `scene unknown`; scene 0 and beyond: refused (D18);
    - slot occupied (`sharedClipMatrixData[scene - 1].clips` has the track name): `slot occupied`, with the free scenes
@@ -180,7 +180,7 @@ result (`isError`), as the missing copy is today.
 - `test/slots.test.ts`: occupied slots including empty clips, free scenes, number of scenes, duplicate track names,
   a DrumSynth plugin track, another time signature.
 - `test/write.test.ts`: notes (every refusal of D20, rounding, 320 for a triplet eighth), the plan against the
-  fixtures in `test/fixtures/` (track unknown or ambiguous, scene 0, beyond the matrix, occupied slot with free scenes,
+  fixtures in `test/fixtures/` (track unknown, scene 0, beyond the matrix, occupied slot with free scenes,
   not a plugin track, another time signature, copy source missing), Lua text (escaping of names with quotes, backslash,
   newline, umlauts, an apostrophe through the shell script; a note list round-trips through `load` in an empty
   environment), the default name "<original> copy" and the answer `name=failed` (D14), a timeout after the script took
@@ -211,15 +211,15 @@ result (`isError`), as the missing copy is today.
 
 ## Tasks
 
-- [ ] Measure with a probe on the device: `GetTrackName` base, `GetRows`, `SetClipName`, a write of 16/64/200 notes
-- [ ] `script/mpcbridge.lua`: protocol 3, `write`, `takeback`, record; `.ini` version; test against the made-up MPC
-- [ ] `src/slots.ts` and `src/write.ts`: request, validation, plan, Lua text; tests
-- [ ] `src/channel.ts`: generalised script, `sendWrite`, `sendTakeBack`, answers; tests
-- [ ] `src/source.ts`, `src/current.ts`: fresh copy for writing
-- [ ] `src/messages.ts`, `src/errors.ts`: the reasons and texts
-- [ ] `src/mcp.ts`: both tools, annotations, instructions; tests; `npm run docs`
-- [ ] `src/cli.ts`: `write`, `take-back`; tests
-- [ ] `src/render.ts`: the overview lists all tracks with what is loaded (D22); tests; `npm run docs`
-- [ ] ADR "The tool writes to the MPC through the script" (what ADR 0001 says about SSH that only reads), README
+- [x] Measure with a probe on the device: `GetTrackName` base, `GetRows`, `SetClipName`, a write of 16/64/200 notes
+- [x] `script/mpcbridge.lua`: protocol 3, `write`, `takeback`, record; `.ini` version; test against the made-up MPC
+- [x] `src/slots.ts` and `src/write.ts`: request, validation, plan, Lua text; tests
+- [x] `src/channel.ts`: generalised script, `sendWrite`, `sendTakeBack`, answers; tests
+- [x] `src/source.ts`, `src/current.ts`: fresh copy for writing
+- [x] `src/messages.ts`, `src/errors.ts`: the reasons and texts
+- [x] `src/mcp.ts`: both tools, annotations, instructions; tests; `npm run docs`
+- [x] `src/cli.ts`: `write`, `take-back`; tests
+- [x] `src/render.ts`: the overview lists all tracks with what is loaded (D22); tests; `npm run docs`
+- [x] ADR "The tool writes to the MPC through the script" (what ADR 0001 says about SSH that only reads), README
       ("The script on the MPC": protocol 3, reinstall), glossary entries if the repo has them
-- [ ] Manual test on the device ([manual-test.md](manual-test.md)); Outcome in the requirements; ROADMAP
+- [x] Manual test on the device ([manual-test.md](manual-test.md)); Outcome in the requirements; ROADMAP

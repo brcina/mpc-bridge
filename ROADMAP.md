@@ -38,7 +38,7 @@ Reading comes before writing: daily use showed gaps that make advice wrong witho
 - [x] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Phase: Done (2026-12-20, PR #21); the check
       on the device (2026-12-12) showed that a script can read a command file; first command: save a copy for the
       assistant to read (006)
-- [ ] [008 Write notes into clips](specs/008-write-notes/) · Phase: Build (requirements, design and manual test approved 2026-12-20; branch `spec/008-write-notes`)
+- [x] [008 Write notes into clips](specs/008-write-notes/) · Phase: Done (2026-12-20, branch `spec/008-write-notes`, PR to come); the assistant writes a new clip or a copy with notes into an empty slot of a plugin track and takes the last write back; [Outcome](specs/008-write-notes/requirements.md)
 - [ ] [009 Live state via Lua (v3)](specs/009-live-state/) · Phase: Idea; wish of the user (2026-12-12): read from the
       script what it can tell (selected clip and track, transport, mixer), from the project file only what it cannot
       (notes, pad settings), so that fewer questions need a copy; finding F6 (2026-12-20): the whole selection on the device, not only clip and track.
@@ -156,6 +156,16 @@ device: tuned pads, chop slices, polyphony 1. The rest in the device session 022
 
 ### Unsorted
 
+- [ ] 008: take back with `DeleteClip` instead of, or after, the undo. Now `take_back_clip` goes back in the history to the
+      position before the write and refuses after any other change (Undo, a change by the user, a restart of the app);
+      the clip then stays, though the user still wants it gone. The clip is ours, so deleting it by `DeleteClip` (one
+      undo step) would work when the history changed, if the slot still holds the clip that was written (record of
+      column, row, number of events). Risk: the user has edited that clip meanwhile. Decide when to delete and when to
+      refuse; try on the device. User (2026-12-20), not tried now.
+- [ ] `src/source.ts` holds more than its name says: `resolveSource` (where the project comes from: a local file, a
+      saved project on the MPC, a copy of the open one), the types `Deps` and `ResolvedSource`, `formatTime` and
+      `formatAge`, `listProjects`. A split (`resolve-source.ts`, time formatting apart) would make the names fit. Found in
+      the difit review of 008, user (2026-12-20); twelve files import it.
 - [ ] The texts of the tool are spread: `messages.ts` holds the refusals, but `write.ts` throws its own wording for
       invalid input (`invalid("...")`), `render.ts` and others have theirs. Gather them in one place (for the texts with
       parameters a module of functions, as `messages.ts`, keeps the types checked; a `.json` or `.properties` file would
