@@ -33,6 +33,10 @@ during the manual test of 007 (2026-12-13, 2026-12-20): the system should not be
   lie on `/nvme`, so the exFAT limit does not matter.
 - Where does a folder that stays belong, and what cleans it up when the project changes, and how large may it grow?
 - Does `SaveTrack` give the notes of a track without its samples, in a format that can be read?
+- MIDI export instead of a copy (user, 2026-12-20): a clip can be saved as a MIDI pattern, and all clips too, but there
+  seems to be no such function for a whole sequence. That would give notes without samples. Is there a way to start it
+  without the screen (script, command, a file the app writes)? What does a MIDI file lack against the `.xpj` (pad
+  mapping, probability, ratchet, modifiers)? Asked of the manuals; an own spec only if a way to start it exists.
 - A first save at the start of the app, so that the samples are there before the first question (user, 2026-12-20, later).
 
 ## Requirements
