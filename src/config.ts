@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { FetchFailure } from "./errors.ts";
 
@@ -21,7 +21,7 @@ export interface Config {
   sshSeconds: number;
   /** How long one SSH connection stays open for the next call; 0 opens a new one every time. */
   sshKeepSeconds: number;
-  /** Where the shared SSH connection keeps its socket; set from the environment, no key of the config file. */
+  /** The private folder of the socket of the shared SSH connection; set from the environment, no key of the config file. */
   controlDir?: string;
 }
 
@@ -51,6 +51,29 @@ export function configFile(env: Env): string {
 
 export function cacheDir(env: Env): string {
   return join(env.XDG_CACHE_HOME || join(homedir(), ".cache"), "mpc-mate");
+}
+
+/** A socket path may have 104 bytes on some systems, and ssh adds a suffix of 17 while it sets the socket up. */
+const MAX_CONTROL_PATH = 80;
+/** The longest a socket name can be: `/mpc-mate-` and 10 hex digits. */
+const SOCKET_NAME = "/mpc-mate-0123456789".length;
+
+/**
+ * The folder of the socket of the shared SSH connection: `$XDG_RUNTIME_DIR` (only for the user, mode 700), else a folder
+ * `mpc-mate-<uid>` under the temp folder, made private by `ssh.ts`. Never a path with a space or a `%` (ssh would read
+ * it), and short enough for a socket address.
+ */
+export function controlDirFor(env: Env, tmp: string = tmpdir(), uid: number = process.getuid?.() ?? 0): string {
+  const own = `mpc-mate-${uid}`;
+  const usable = (dir: string | undefined): dir is string =>
+    dir !== undefined &&
+    dir.startsWith("/") &&
+    !/[\s%]/.test(dir) &&
+    Buffer.byteLength(dir) + SOCKET_NAME <= MAX_CONTROL_PATH;
+  const runtime = env.XDG_RUNTIME_DIR || undefined;
+  if (usable(runtime)) return runtime;
+  const inTemp = join(tmp, own);
+  return usable(inTemp) ? inTemp : join("/tmp", own);
 }
 
 export function loadConfig(env: Env): Config {
@@ -124,7 +147,7 @@ export function loadConfig(env: Env): Config {
     }
   }
 
-  config.controlDir = cacheDir(env);
+  config.controlDir = controlDirFor(env);
   const envHost = env.MPC_HOST?.trim();
   if (envHost) config.host = envHost;
   return config;

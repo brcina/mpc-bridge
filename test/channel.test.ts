@@ -122,12 +122,9 @@ test("007/D6: what the script refuses becomes the reason, and nothing is fetched
   }
 });
 
-test("007/D10: a script that does not answer, and an answer that arrives cut", async () => {
+test("007/D10: a save without an answer is a failed save, and an answer that arrives cut", async () => {
   const silent = deps(() => ({ reply: "none" }));
-  assert.deepEqual(await takeCopy(silent.channel, DEFAULT_CONFIG), {
-    kind: "failed",
-    reason: "script does not answer",
-  });
+  assert.deepEqual(await takeCopy(silent.channel, DEFAULT_CONFIG), { kind: "failed", reason: "saving failed" });
   assert.deepEqual(silent.ssh.calls, []);
   const cut = deps(() => ({ reply: "cut" }));
   assert.deepEqual(await takeCopy(cut.channel, DEFAULT_CONFIG), { kind: "failed", reason: "answer cut" });
@@ -361,7 +358,7 @@ test("009/D1: an old script, a state that could not be read, and a script that i
     kind: "none",
     reason: "the script could not read it",
   });
-  assert.deepEqual(await asState(() => ({ reply: "none" })), { kind: "none", reason: "script does not answer" });
+  assert.deepEqual(await asState(() => ({ reply: "none" })), { kind: "none", reason: "no answer in time" });
   assert.deepEqual(await asState(() => ({ reply: "cut" })), { kind: "none", reason: "answer cut" });
 });
 

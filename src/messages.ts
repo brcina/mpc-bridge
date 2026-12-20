@@ -169,7 +169,7 @@ function describe(e: FetchError, target: "cli" | "mcp"): Described {
     case "portBusy":
       return {
         code: 3,
-        message: `The USB MIDI port of the MPC is in use by another program${e.pid === undefined ? "" : ` (pid ${e.pid})`}.`,
+        message: `Another program, or another command of mpc-mate, is still using the USB MIDI port of the MPC${e.pid === undefined ? "" : ` (pid ${e.pid})`}.`,
       };
     case "requestTooLarge":
       return {

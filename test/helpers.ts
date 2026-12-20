@@ -144,7 +144,14 @@ export function fakeMidi(
   options: { ready?: string[]; openError?: FetchError } = {},
 ) {
   const requests: ScriptRequest[] = [];
-  const state = { opened: [] as number[], closed: 0, ready: [...(options.ready ?? [])], waited: [] as number[] };
+  const state = {
+    opened: [] as number[],
+    closed: 0,
+    drained: 0,
+    ready: [...(options.ready ?? [])],
+    waited: [] as number[],
+  };
+  let closed = false;
   const port: Port = {
     async request(id, text, timeoutMs): Promise<Reply> {
       const fields = parseLua(text.replace(/^return /, "")) as Record<string, unknown>;
@@ -168,8 +175,13 @@ export function fakeMidi(
       const index = state.ready.findIndex(match);
       return index < 0 ? undefined : state.ready.splice(index, 1)[0];
     },
+    drain() {
+      state.drained++;
+    },
     close() {
-      state.closed++;
+      // like the real port: closing twice is one close
+      if (!closed) state.closed++;
+      closed = true;
     },
   };
   const midi: OpenPort = async (waitMs) => {
@@ -211,7 +223,13 @@ export function fakeMpc(
  */
 export function tempEnv(extra: Record<string, string> = {}, config: object | null = { readOnly: true }): Deps["env"] {
   const base = mkdtempSync(join(tmpdir(), "mpc-mate-test-"));
-  const env = { XDG_CONFIG_HOME: join(base, "config"), XDG_CACHE_HOME: join(base, "cache"), ...extra };
+  const env = {
+    XDG_CONFIG_HOME: join(base, "config"),
+    XDG_CACHE_HOME: join(base, "cache"),
+    // the socket of the shared SSH connection is made here, not in the real /tmp
+    XDG_RUNTIME_DIR: join(base, "run"),
+    ...extra,
+  };
   if (config) {
     mkdirSync(join(env.XDG_CONFIG_HOME, "mpc-mate"), { recursive: true });
     writeFileSync(join(env.XDG_CONFIG_HOME, "mpc-mate", "config.json"), JSON.stringify(config));

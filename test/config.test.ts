@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { cacheDir, configFile, loadConfig, DEFAULT_CONFIG } from "../src/config.ts";
+import { controlDirFor, configFile, loadConfig, DEFAULT_CONFIG } from "../src/config.ts";
 import { FetchFailure } from "../src/errors.ts";
 import { tempEnv } from "./helpers.ts";
 
@@ -26,7 +26,7 @@ const problem = (env: ReturnType<typeof tempEnv>) => {
 
 test("003/D13: no config file means defaults", () => {
   const env = tempEnv({}, null);
-  assert.deepEqual(loadConfig(env), { ...DEFAULT_CONFIG, controlDir: cacheDir(env) });
+  assert.deepEqual(loadConfig(env), { ...DEFAULT_CONFIG, controlDir: controlDirFor(env) });
 });
 
 test("003/D13: keys are read, the rest keeps defaults", () => {

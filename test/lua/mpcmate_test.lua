@@ -464,6 +464,8 @@ check("unloading stops the timer, gives SysEx back and says so", stopped == true
 check("all seven callbacks exist", mpcmate.HandleMIDINoteOn and mpcmate.HandleMIDINoteOff and mpcmate.HandleMIDICC and mpcmate.HandleMIDISysex and mpcmate.HandleTimer and mpcmate.OnLoad and mpcmate.OnUnload)
 start(); write("w9"); start(); command("b16", { cmd = "takeback" })
 check("loading again starts clean and ready, with the record forgotten", count("script 4 ready dev") == 1 and messages()[1] == "ready 4 dev" and answered("b16", "refused nothing-to-take-back"))
+start(function() mpcmate.mappings.script.SetHandleSysex = function() error("no SysEx here") end end)
+check("without SysEx the script does not say ready, and says why in the journal", #sent == 0 and count("no SysEx, not ready") == 1 and count("script 4 ready dev") == 0)
 start(); mpcmate.midiOut = nil; send("m1", "ping")
 check("a port that is not there does not stop the script", count("answer m1 pong 4") == 1)
 

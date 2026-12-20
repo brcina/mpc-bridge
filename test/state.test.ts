@@ -200,7 +200,7 @@ test("009/D4: without a state the overview works and names the reason", async ()
   const gone = setup();
   await gone.cli("overview");
   gone.world.state = { reply: "none" };
-  assert.match((await gone.cli("overview")).out, /^Current state not available: script does not answer\.\nSource: MPC/);
+  assert.match((await gone.cli("overview")).out, /^Current state not available: no answer in time\.\nSource: MPC/);
   gone.world.script = false;
   assert.match((await gone.cli("overview")).out, /^Current state not available: script not installed\.\nSource: MPC/);
   // an outdated script that refuses the copy for its age is told once
