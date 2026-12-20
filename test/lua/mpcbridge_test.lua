@@ -48,7 +48,7 @@ send("a", "ping")
 check("ping is taken and answered once, though the file stays", count("taken a") == 1 and count("answer a pong 1") == 1)
 
 send("b", "save")
-check("save goes to the one place", count("answer b saved") == 1 and #saved == 1 and saved[1] == "/tmp/mpc-bridge/copy.xpj")
+check("save goes to the one place", count("answer b saved") == 1 and #saved == 1 and saved[1] == "/nvme/mpc-bridge/copy.xpj")
 
 for reason, set in pairs({
   playing = { playing = true }, recording = { record = 2, playing = true }, dialog = { popup = "Mode Select" },

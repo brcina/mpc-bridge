@@ -1,3 +1,4 @@
+import type { NoCopy } from "./channel.ts";
 import { hostName } from "./config.ts";
 import type { FetchError } from "./errors.ts";
 import { MAX_SIMILAR } from "./projects.ts";
@@ -7,6 +8,31 @@ const MCP_WIFI_HINT = "Is the MPC on, on the same Wi-Fi, with developer mode ena
 
 const similarList = (names: string[]) =>
   names.length > MAX_SIMILAR ? `${names.slice(0, MAX_SIMILAR).join(", ")} …` : names.join(", ");
+
+const CONFIG_HINT = "~/.config/mpc-bridge/config.json";
+
+/** What helps against each reason, as a sentence for the CLI and one for the assistant. */
+const NO_COPY_HELP: Record<NoCopy, { cli: string; mcp: string }> = {
+  "MPC is playing": { cli: "Stop playback and ask again,", mcp: "Playback must stop first." },
+  "MPC is recording": { cli: "Stop recording and ask again,", mcp: "Recording must stop first." },
+  "a dialog or menu is open on the MPC": {
+    cli: "Close the dialog or menu on the MPC and ask again,",
+    mcp: "The dialog or menu on the MPC must be closed first.",
+  },
+  "script not installed": {
+    cli: "Install the script (mpc-bridge script deploy),",
+    mcp: "The script must be installed on the MPC first.",
+  },
+  "script does not answer": {
+    cli: "Check that the MPC app runs with the script loaded (restart the app after installing),",
+    mcp: "The MPC app must run with the script loaded (it is loaded when the app starts).",
+  },
+  "script is outdated": {
+    cli: "Install the current script (mpc-bridge script deploy),",
+    mcp: "The script on the MPC must be replaced by the current one.",
+  },
+  "saving failed": { cli: "Ask again,", mcp: "Asking again may help." },
+};
 
 interface Described {
   message: string;
@@ -29,8 +55,24 @@ export function describeError(e: FetchError, target: "cli" | "mcp"): Described {
             : "";
       return { code: 1, message: `Project "${e.name}" not found.${hint}` };
     }
-    case "noUnsavedCopy":
-      return { code: 1, message: `No copy of the unsaved project: ${e.reason}.` };
+    case "noCopy": {
+      if (e.name === undefined) return { code: 1, message: `No copy of the unsaved project: ${e.reason}.` };
+      const what = `No copy of the open project ${e.name}: ${e.reason}.`;
+      const help = NO_COPY_HELP[e.reason];
+      return cli
+        ? { code: 1, message: `${what}\n${help.cli} or read the saved file: set "readOnly": true in ${CONFIG_HINT}.` }
+        : {
+            code: 1,
+            message: `${what} Tell the user the reason. ${help.mcp} Or the user can switch to read-only mode ("readOnly": true in ${CONFIG_HINT}): then the saved file is read, unsaved changes stay invisible and no clips can be written.`,
+          };
+    }
+    case "noCurrentProject":
+      return {
+        code: 1,
+        message: cli
+          ? "No open project detected (new and not saved yet?).\nName a project: mpc-bridge overview <name> · all projects: mpc-bridge list"
+          : "No open project detected on the MPC (new and not saved yet?). Ask the user to save it once.",
+      };
     case "openNotFound":
       return { code: 1, message: `Open project "${e.name}" not found on the drives (drive removed?).` };
     case "offline": {

@@ -46,7 +46,10 @@ const offline = () => fakeMpc(fail(255, "ssh: connect to host x port 22: Operati
 test("003/D9: overview of the current project starts with the source line", async () => {
   const r = await cli(["overview"], online(b35.path).run);
   assert.equal(r.code, 0);
-  assert.match(r.stdout, /^Source: MPC · Berlin-35 · saved 2026-11-28 11:21 \(2 days ago\) · drive 1 · no copy: script not installed\n/);
+  assert.match(
+    r.stdout,
+    /^READ-ONLY MODE: [^\n]*\nSource: MPC · Berlin-35 · saved 2026-11-28 11:21 \(2 days ago\) · drive 1\n/,
+  );
   assert.match(r.stdout, /Berlin-35/);
 });
 
@@ -55,7 +58,7 @@ test("003/D9: fetch prints only the path on stdout and the source line on stderr
   assert.equal(r.code, 0);
   assert.equal(r.stdout.trim().split("\n").length, 1);
   assert.match(r.stdout, /mpc-bridge\/drive-[0-9a-f]{8}\/Berlin-35\.xpj\n$/);
-  assert.match(r.stderr, /^Source: MPC · Berlin-35 · /);
+  assert.match(r.stderr, /^READ-ONLY MODE: [^\n]*\nSource: MPC · Berlin-35 · /);
   const again = await cli(["overview", r.stdout.trim()], offline().run, r.env);
   assert.equal(again.code, 0);
   assert.match(again.stdout, /^Source: file · /);
@@ -159,7 +162,7 @@ test("003/D3: no open project", async () => {
   assert.equal(r.stdout, "");
   assert.equal(
     r.stderr,
-    "No copy of the unsaved project: script not installed.\n",
+    "No open project detected (new and not saved yet?).\nName a project: mpc-bridge overview <name> · all projects: mpc-bridge list\n",
   );
 });
 

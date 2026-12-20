@@ -115,7 +115,9 @@ test("020/D4: a changed host key warns before it points to ssh-keygen", () => {
 
 test("004/D5: MCP messages name no CLI commands and no cache", () => {
   const errors: FetchError[] = [
-    { kind: "noUnsavedCopy", reason: "script not installed" },
+    { kind: "noCopy", reason: "script not installed" },
+    { kind: "noCopy", reason: "MPC is playing", name: "Berlin-35" },
+    { kind: "noCurrentProject" },
     { kind: "openNotFound", name: "X" },
     { kind: "offline", host: "root@mpc.example" },
     { kind: "hostKey", host: "root@mpc.example" },
@@ -127,9 +129,10 @@ test("004/D5: MCP messages name no CLI commands and no cache", () => {
     { kind: "invalidFile", path: "a.xpj", problem: "bad gzip" },
     { kind: "local", path: "/home/u/.cache/mpc-bridge/x.xpj", problem: "disk full" },
   ];
-  for (const e of errors) assert.doesNotMatch(describeError(e, "mcp").message, /mpc-bridge|Cached|cache/, e.kind);
+  for (const e of errors)
+    assert.doesNotMatch(describeError(e, "mcp").message, /mpc-bridge (script|overview|list|ping)|Cached|cache/, e.kind);
   assert.equal(
-    describeError({ kind: "noUnsavedCopy", reason: "MPC is playing" }, "mcp").message,
+    describeError({ kind: "noCopy", reason: "MPC is playing" }, "mcp").message,
     "No copy of the unsaved project: MPC is playing.",
   );
   assert.equal(
