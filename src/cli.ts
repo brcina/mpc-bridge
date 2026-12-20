@@ -19,6 +19,7 @@ import { FetchFailure, localError, type FetchError } from "./errors.ts";
 import { startMcpServer } from "./mcp.ts";
 import { takeBackClip, writeClip, type NoteInput } from "./write.ts";
 import { loadSourceProject } from "./current.ts";
+import { stateText, readCurrentState } from "./state.ts";
 import { loadSampleFiles } from "./samples.ts";
 import { describeError } from "./messages.ts";
 import { ping, PROTOCOL } from "./channel.ts";
@@ -126,11 +127,11 @@ function checkProjectArg(arg: string | undefined): void {
 }
 
 /** Resolves the project (current one on the MPC, a name or a file) and loads it. */
-async function loadSong(sourceArg: string | undefined, deps: Deps) {
+async function loadSong(sourceArg: string | undefined, deps: Deps, options: { state?: boolean } = {}) {
   checkProjectArg(sourceArg);
   let source;
   try {
-    source = await resolveSource(sourceArg, deps, "song");
+    source = await resolveSource(sourceArg, deps, "song", options);
   } catch (err) {
     if (err instanceof FetchFailure) throw describe(err.error);
     throw err;
@@ -194,7 +195,8 @@ function buildProgram(deps: Deps, io: Io): Command {
     .description("project, key, sequences with locators, material scenes")
     .argument("[project|file.xpj]")
     .action(async (sourceArg?: string) => {
-      const { source, project } = await loadSong(sourceArg, deps);
+      const { source, project } = await loadSong(sourceArg, deps, { state: true });
+      if (source.state) io.stdout(`${stateText(source.state)}\n`);
       printView(io, source, overviewText(project));
     });
 
@@ -252,6 +254,13 @@ function buildProgram(deps: Deps, io: Io): Command {
           steps: o.steps,
         }),
       );
+    });
+
+  program
+    .command("state")
+    .description("what is in front of you on the MPC: selected clip and track, screen, playback, started clips")
+    .action(async () => {
+      io.stdout((await readCurrentState(deps)) + "\n");
     });
 
   program

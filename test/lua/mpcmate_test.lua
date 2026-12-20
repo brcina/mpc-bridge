@@ -284,6 +284,94 @@ check("nothing of mpc is touched after the second write", #settings == 2 and lat
 start(); send("r5", "ping")
 check("only reload writes a setting", #settings == 0)
 
+-- 009: what is in front of the user --------------------------------------------------------------------------------
+
+-- Adds what `state` reads to the made-up MPC; `track` is the selected one.
+local function selected_track(track, playing_clips)
+  local d = dev
+  local function value(v) return { value = v } end
+  mpc.tracks = {
+    currentTrack = { Index = value(track.index), Name = value(track.name), Type = value(track.type), PluginPresetName = value(track.preset) },
+    SizeNormalTracks = function() return 5 end,
+  }
+  mpc.engineMode.CurrentMode = value("Clip Matrix")
+  mpc.project.BPM = value(130.5)
+  d.matrix.GetClipName = function(c, r) return d.clips[c .. "," .. r].name end
+  -- every other function of these tables counts as a call that changes something
+  for _, t in ipairs({ mpc.tracks, mpc.sequencer, mpc.engineMode, mpc.project, d.matrix }) do
+    setmetatable(t, { __index = function(_, k) return function() d.calls[#d.calls + 1] = k end end })
+  end
+  d.asked = 0
+  d.matrix.ClipIsPlaying = function(c, r)
+    assert(c >= 0 and c < 5 and r >= 1 and r < 9, "only slots that exist")
+    d.asked = d.asked + 1
+    return (playing_clips or {})[c .. "," .. r] == true
+  end
+end
+local function state_line(id)
+  local found
+  for i, line in ipairs(lines) do
+    local rest = line:match("^%[mpc%-mate%] state " .. id .. " (.*)$")
+    if rest then assert(not found, "one state line"); found = { text = rest, at = i } end
+  end
+  return found
+end
+local function field(id, key) return (" " .. state_line(id).text .. " "):match(" " .. key .. "=(%S*) ") end
+local LEAD = { index = 4, name = "Lead 2", type = "Plugin", preset = "Confused Chord" }
+
+start(); selected_track(LEAD, { ["2,3"] = true, ["4,8"] = true }); dev.clips["4,3"] = { events = {}, name = "Lead 2" }; dev.selected = { 4, 3 }
+send("s1", "state")
+check("state says what is in front of the user", state_line("s1").text ==
+  "clip=4,3 hasclip=yes clipname=Lead%202 track=4 trackname=Lead%202 tracktype=Plugin preset=Confused%20Chord mode=Clip%20Matrix popup=No%20Popup playing=no record=0 tempo=130.5 started=2,3,Bass;4,8,Lead%202")
+check("state is answered once, after its line", count("answer s1 state") == 1 and lines[state_line("s1").at + 1] == "[mpc-mate] answer s1 state")
+check("every slot of the matrix is asked once", dev.asked == 40)
+check("state changes nothing", #dev.calls == 0 and #saved == 0 and #settings == 0 and #dev.steps == 0)
+
+start(); selected_track(LEAD); dev.selected = { 4, 5 }; send("s2", "state")
+check("an empty slot", field("s2", "clip") == "4,5" and field("s2", "hasclip") == "no" and field("s2", "clipname") == "" and field("s2", "started") == "")
+start(); selected_track(LEAD); dev.selected = { 4, 0 }; send("s3", "state")
+check("row 0 is told, without a clip", field("s3", "clip") == "4,0" and field("s3", "hasclip") == "no")
+
+start(); selected_track(LEAD); state.playing = true; state.record = 2; state.popup = "Save"; send("s4", "state")
+check("state is answered while the MPC plays, records and shows a dialog",
+  count("answer s4 state") == 1 and field("s4", "playing") == "yes" and field("s4", "record") == "2" and field("s4", "popup") == "Save")
+
+local nasty = 'a b;"c"=%\n[mpc-mate] answer s5 saved ü'
+start(); selected_track({ index = 4, name = nasty, type = "Plugin" }); dev.clips["4,3"] = { name = "?" }; dev.selected = { 4, 3 }; send("s5", "state")
+check("a name cannot end its value or look like an answer",
+  field("s5", "trackname") == "a%20b%3B%22c%22%3D%25%0A%5Bmpc-mate%5D%20answer%20s5%20saved%20%C3%BC" and field("s5", "clipname") == "%3F")
+check("what cannot be read is ?", field("s5", "preset") == "?")
+
+for _, kind in ipairs({ "Output", "Send", "Submix" }) do
+  start(); selected_track({ index = 30, name = "X", type = kind }); dev.selected = { 4, 3 }; send("s6", "state")
+  check("no column for a master track: " .. kind, field("s6", "clip") == "?" and field("s6", "hasclip") == "?" and field("s6", "clipname") == "?" and field("s6", "tracktype") == kind)
+end
+
+start(); selected_track(LEAD); dev.matrix.ClipIsPlaying = function() error("fails") end; mpc.sequencer = nil; send("s7", "state")
+check("a read that fails does not stop the answer",
+  field("s7", "started") == "?" and field("s7", "playing") == "?" and field("s7", "record") == "?" and field("s7", "track") == "4" and count("answer s7 state") == 1)
+start(); dev.matrix.GetSelectedClipColumn = nil; send("s8", "state")
+check("without a project the script answers", field("s8", "clip") == "?" and field("s8", "trackname") == "?" and count("answer s8 state") == 1)
+
+start(); selected_track(LEAD); mpc.tracks.SizeNormalTracks = function() return 400 end; send("s13", "state")
+check("a huge matrix is not asked slot by slot", field("s13", "started") == "?" and dev.asked == 0)
+
+start(); selected_track(LEAD)
+local real_concat = table.concat
+table.concat = function(...) table.concat = real_concat; error("fails") end
+send("s14", "state")
+table.concat = real_concat
+check("a reading that fails as a whole is said", count("state s14 failed") == 1 and count("answer s14 state") == 1)
+
+start(); selected_track(LEAD); command("s9", { cmd = "save", state = true })
+check("a save brings the state, read before it", #saved == 1 and count("answer s9 saved") == 1 and lines[state_line("s9").at + 1] == "[mpc-mate] answer s9 saved")
+start(); selected_track(LEAD); state.playing = true; command("s10", { cmd = "save", state = true })
+check("a refused save brings the state too", #saved == 0 and count("answer s10 refused playing") == 1 and field("s10", "playing") == "yes")
+start(); selected_track(LEAD); send("s11", "save")
+check("no state line unless asked for", state_line("s11") == nil)
+start(); selected_track(LEAD); send("s12", "state", 4)
+check("state of another protocol is refused", state_line("s12") == nil and count("answer s12 refused outdated") == 1)
+
 start()
 mpcmate.OnUnload()
 check("unloading stops the timer and says so", stopped == true and count("script unloaded") == 1)

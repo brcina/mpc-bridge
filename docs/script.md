@@ -22,6 +22,13 @@ again or the app has started again, older copies are not used.
 The script looks once a second for a command from the computer. What this and saving large projects cost the MPC is not
 measured yet ([031](../specs/031-load-test/requirements.md)).
 
+The command `state` says what is in front of the user: selected clip and track, screen, open dialog, playback, recording,
+project tempo, started clips. It only reads, so it is answered also while the MPC plays, records or shows a dialog. The
+tool asks for it with `mpc-mate state` and `get_current_state`, and together with the copy for the first line of the
+overview; without it the overview works and names the reason. The script logs it as `[mpc-mate] state <id> key=value …`:
+text is percent-encoded, `?` is what could not be read, `started` lists `column,row,track`. The position of the playhead
+and the selected sequence are not in it ([009](../specs/009-live-state/requirements.md)).
+
 `script build` is the one command that does not touch the MPC. `<name>.lua` and a template `<name>.ini.in` go in,
 `build/<name>.lua` and `build/<name>.ini` come out. No signature: the script needs no key. The source holds the line
 `local BUILD_ID = "dev"`; the build puts a short hash of the source there, and the script says it in its first journal

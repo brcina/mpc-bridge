@@ -1,4 +1,4 @@
-import type { NoCopy } from "./channel.ts";
+import type { StateAnswer, NoCopy, NoState } from "./channel.ts";
 
 /** Why a clip was not written or taken back. */
 export type WriteRefusal =
@@ -23,7 +23,13 @@ export type FetchError =
   | { kind: "config"; file: string; problem: string }
   | { kind: "notFound"; name: string; similar: string[] }
   /** The open project gives no content without a copy; `name` is missing for a project that was never saved. */
-  | { kind: "noCopy"; reason: NoCopy; name?: string }
+  | {
+      kind: "noCopy";
+      reason: NoCopy;
+      name?: string;
+      /** What the script still said about the MPC. */ state?: StateAnswer;
+    }
+  | { kind: "noState"; reason: NoState | "read-only mode is on" }
   | { kind: "noCurrentProject" }
   | { kind: "openNotFound"; name: string }
   | { kind: "offline"; host: string }

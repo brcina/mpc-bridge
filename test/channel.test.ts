@@ -4,10 +4,19 @@ import { spawn, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
-import { parseCopy, ping, sendCommand, sendReload, takeCopy, type ChannelRoots } from "../src/channel.ts";
+import {
+  parseCopy,
+  parseState,
+  ping,
+  sendCommand,
+  sendReload,
+  sendState,
+  takeCopy,
+  type ChannelRoots,
+} from "../src/channel.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import type { SshRunner } from "../src/ssh.ts";
-import { makeXpj, wavHeader } from "./helpers.ts";
+import { STATE_FIELDS, makeXpj, wavHeader } from "./helpers.ts";
 import { readFileSync } from "node:fs";
 
 /** The MPC runs BusyBox `sh`; it is used here too when it is installed. */
@@ -23,7 +32,10 @@ function mpc(answer: string | undefined, over: Partial<ChannelRoots> = {}, hangU
   mkdirSync(bin);
   const journal = join(base, "journal");
   writeFileSync(journal, "");
-  writeFileSync(join(bin, "journalctl"), `#!/bin/sh\ncat '${journal}'\n`);
+  writeFileSync(
+    join(bin, "journalctl"),
+    `#!/bin/sh\ncase " $* " in\n  *' -o cat '*) cat '${journal}' ;;\n  *' -o short-unix '*) sed 's/^/1700000000.347434 mpc-live-iii az01-launch-MPC[1]: /' '${journal}' ;;\nesac\n`,
+  );
   chmodSync(join(bin, "journalctl"), 0o755);
   const roots: ChannelRoots = {
     script: join(base, "mpcmate.lua"),
@@ -267,4 +279,98 @@ test("037/D4: reload: no script file, and a script that is silent", async () => 
     kind: "failed",
     reason: "script does not answer",
   });
+});
+
+/** The journal line of the state. */
+const logsState = (fields = STATE_FIELDS, id = "$id") => `echo "[mpc-mate] state ${id} ${fields}" >> "$base/journal"`;
+
+test("009/D1, D2: the state comes with the time of its journal line", async () => {
+  const m = mpc(`${logsState("clip=9,9", "other")}; ${logsState()}; ${says("state")} "$base/journal"`);
+  const r = await sendState(m.run, DEFAULT_CONFIG, m.roots);
+  assert.deepEqual(r, {
+    kind: "state",
+    state: {
+      at: 1700000000,
+      slot: { column: 4, row: 3 },
+      hasClip: true,
+      clipName: "Lead 2",
+      track: 4,
+      trackName: "Lead 2",
+      trackType: "Plugin",
+      preset: "Confused Chord",
+      mode: "Clip Matrix",
+      popup: "No Popup",
+      playing: false,
+      record: "off",
+      tempo: 130.5,
+      started: [
+        { column: 2, row: 3, trackName: "Bass" },
+        { column: 4, row: 8, trackName: "Lead 2" },
+      ],
+    },
+  });
+  assert.equal(existsSync(m.roots.work), false);
+});
+
+test("009/D1: an old script, none, or a silent one is the reason", async () => {
+  const old = mpc(`${says("refused outdated")} "$base/journal"`);
+  assert.deepEqual(await sendState(old.run, DEFAULT_CONFIG, old.roots), { kind: "none", reason: "script is outdated" });
+  const none = mpc(undefined, { script: "/nowhere/mpcmate.lua" });
+  assert.deepEqual(await sendState(none.run, DEFAULT_CONFIG, none.roots), {
+    kind: "none",
+    reason: "script not installed",
+  });
+  const broken = mpc(`${logsState("failed")}; ${says("state")} "$base/journal"`);
+  assert.deepEqual(await sendState(broken.run, DEFAULT_CONFIG, broken.roots), {
+    kind: "none",
+    reason: "the script could not read it",
+  });
+  for (const m of [mpc(undefined, { takeSeconds: 1 }), mpc("sleep 10", { saveSeconds: 1 })])
+    assert.deepEqual(await sendState(m.run, DEFAULT_CONFIG, m.roots), {
+      kind: "none",
+      reason: "script does not answer",
+    });
+});
+
+test("009/D6, D7: one command brings the copy and the state, and a refused copy keeps the state", async () => {
+  const both = mpc(`grep -q 'state = true' "$work/command.lua" && ${logsState()}; ${saved()}`);
+  const r = await takeCopy(both.run, DEFAULT_CONFIG, both.roots, { state: true });
+  assert.ok(r.kind === "copy" && r.state?.kind === "state");
+  assert.deepEqual(r.copy.xpj, makeXpj());
+  assert.equal(r.state.state.clipName, "Lead 2");
+
+  const refused = mpc(`${logsState("playing=yes")}; ${says("refused playing")} "$base/journal"`);
+  const no = await takeCopy(refused.run, DEFAULT_CONFIG, refused.roots, { state: true });
+  assert.ok(no.kind === "failed" && no.reason === "MPC is playing" && no.state?.kind === "state");
+  assert.equal(no.state.state.playing, true);
+
+  const old = mpc(saved());
+  const o = await takeCopy(old.run, DEFAULT_CONFIG, old.roots, { state: true });
+  assert.ok(o.kind === "copy");
+  assert.deepEqual(o.state, { kind: "none", reason: "script is outdated" });
+
+  const silent = mpc(undefined, { takeSeconds: 1 });
+  assert.deepEqual(await takeCopy(silent.run, DEFAULT_CONFIG, silent.roots, { state: true }), {
+    kind: "failed",
+    reason: "script does not answer",
+  });
+});
+
+test("009/D1, D3: names come through as typed, what was not read is missing", () => {
+  const s = parseState(
+    1,
+    "clip=4,0 clipname= trackname=a%20b%3B%22c%22%0A%C3%BC%F0%9F%98%80 tracktype=? track=? playing=? record=7 tempo=x started=1,2;x later=1 mode=a mode=b popup=%FF preset=%3F",
+  );
+  assert.deepEqual(Object.fromEntries(Object.entries(s).filter(([, v]) => v !== undefined)), {
+    at: 1,
+    slot: { column: 4, row: 0 },
+    clipName: "",
+    trackName: 'a b;"c"\nü😀',
+    preset: "?",
+  });
+  assert.deepEqual(parseState(1, "started=").started, []);
+  assert.deepEqual(parseState(1, "started=0,1,a%2Cb%3B;2,3,?").started, [
+    { column: 0, row: 1, trackName: "a,b;" },
+    { column: 2, row: 3, trackName: undefined },
+  ]);
 });

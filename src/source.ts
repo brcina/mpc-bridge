@@ -1,10 +1,11 @@
 import { statSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import { decodeXpj } from "./xpj.ts";
-import { takeCopy, type NoCopy } from "./channel.ts";
+import { takeCopy, type StateAnswer, type NoCopy } from "./channel.ts";
 import { cacheDir, loadConfig, type Config } from "./config.ts";
 import { discover, transfer } from "./device.ts";
 import { FetchFailure, localError } from "./errors.ts";
+import { stateForOverview } from "./state.ts";
 import {
   copyIsCurrent,
   copyPath,
@@ -45,6 +46,8 @@ export interface ResolvedSource {
   line: string;
   /** Where the sample files (WAV headers) are looked up. */
   samples: SamplesSource;
+  /** What is in front of the user, when it was asked for and the script is in use. */
+  state?: StateAnswer;
 }
 
 export type SamplesSource =
@@ -111,7 +114,10 @@ export async function resolveSource(
   deps: Deps,
   mode: "song" | "fetch",
   /** Replaces `copyMaxAgeSeconds` for this call: 0 takes a new copy of the open project. */
-  options: { maxAgeSeconds?: number } = {},
+  options: {
+    maxAgeSeconds?: number;
+    /** Also read what is in front of the user, for the open project. */ state?: boolean;
+  } = {},
 ): Promise<ResolvedSource> {
   if (mode === "song" && arg !== undefined) {
     const local = localFile(arg, deps.now());
@@ -125,7 +131,10 @@ export async function resolveSource(
   // the open project is read by way of a copy, whether it is named or not
   const openName = open?.name ?? openNotFound;
   if (arg === undefined || arg.toLowerCase() === openName?.toLowerCase())
-    return openSource(deps, config, listing, open, openNotFound, options.maxAgeSeconds ?? config.copyMaxAgeSeconds);
+    return openSource(deps, config, listing, open, openNotFound, {
+      maxAgeSeconds: options.maxAgeSeconds ?? config.copyMaxAgeSeconds,
+      state: options.state ?? false,
+    });
 
   const match = chooseByName(projects, arg);
   if (match.kind === "notFound") throw new FetchFailure({ kind: "notFound", name: arg, similar: match.similar });
@@ -141,7 +150,7 @@ async function openSource(
   listing: Listing,
   open: DeviceProject | undefined,
   openNotFound: string | undefined,
-  maxAgeSeconds: number,
+  { maxAgeSeconds, state: wantsState }: { maxAgeSeconds: number; state: boolean },
 ): Promise<ResolvedSource> {
   const unsaved = listing.current === "";
 
@@ -176,12 +185,21 @@ async function openSource(
   const old =
     known && kept && kept.currentMtime === listing.currentMtime && kept.app === listing.app ? kept : undefined;
   const age = old ? now.getTime() / 1000 - old.takenAt : -1;
-  if (old && age >= 0 && age < maxAgeSeconds) return copySource(old);
+  if (old && age >= 0 && age < maxAgeSeconds) {
+    const source = copySource(old);
+    if (!wantsState) return source;
+    const state: StateAnswer = listing.script
+      ? await stateForOverview(deps, config)
+      : { kind: "none", reason: "script not installed" };
+    return { ...source, state };
+  }
 
+  let state: StateAnswer | undefined;
   let reason: NoCopy = "script not installed";
   if (listing.script) {
     try {
-      const result = await takeCopy(deps.run, config);
+      const result = await takeCopy(deps.run, config, undefined, { state: wantsState });
+      state = result.state;
       // the project can also be loaded between discovery and the save
       if (result.kind === "copy" && result.copy.currentMtime !== listing.currentMtime) reason = "saving failed";
       else if (result.kind === "copy") {
@@ -189,7 +207,7 @@ async function openSource(
         const meta = { ...taken, app: listing.app };
         decodeXpj(xpj);
         writeScriptCopy(path, xpj, meta);
-        return copySource(meta);
+        return { ...copySource(meta), ...(state && { state }) };
       } else reason = result.reason;
     } catch (err) {
       // a command that fails on the MPC, or a copy that cannot be read, is a failed save
@@ -200,7 +218,7 @@ async function openSource(
   }
 
   // an older state is never given as the current one (D6)
-  throw new FetchFailure({ kind: "noCopy", reason, ...(unsaved ? {} : { name }) });
+  throw new FetchFailure({ kind: "noCopy", reason, ...(unsaved ? {} : { name }), ...(state && { state }) });
 }
 
 /** The newer of the saved file and its AutoSave. */

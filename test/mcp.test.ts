@@ -250,6 +250,7 @@ test("004/D6: stdio smoke test: initialize and tools/list, only protocol on stdo
     annotations: { readOnlyHint: boolean };
   }[];
   assert.deepEqual(tools.map((t) => t.name).sort(), [
+    "get_current_state",
     "get_material",
     "get_overview",
     "get_sequence",
