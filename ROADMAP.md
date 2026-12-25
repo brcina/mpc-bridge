@@ -32,12 +32,13 @@ error from it in the conversation tests of 024); v2 comes first (2026-12-11).
 - [ ] [031 Load test: our changes do not disturb the MPC](specs/031-load-test/) · Idea (2026-12-12)
 - [x] [032 Read the signing salt from the MPC with a command](specs/032-read-salt/) · Closed, replaced by 037 (2026-12-20)
 - [x] [037 Scripts without signing, with a reload command](specs/037-scripts-without-signing/) · Done (2026-12-20, PR #23)
+- [ ] [040 Research: open questions about the Lua API](specs/040-lua-api-probe/) · Idea, challenged (research, 2026-12-25, user): Q1, Q2, Q4 with the device test of the `script deploy` spec, Q6 parked
 - [ ] [033 Copy without samples](specs/033-copy-without-samples/) · Idea (2026-12-20)
 
 ## Later
 
-- [ ] [039 Research: talk to the script over USB MIDI](specs/039-script-over-usb-midi/) · Research done (2026-12-20): works, about 30 ms; recording and loading without the cable go to the device test of 035
-- [ ] [035 Faster commands](specs/035-faster-commands/) · Ready (2026-12-20): requirements, design and manual test approved; build waits for the user
+- [x] [039 Research: talk to the script over USB MIDI](specs/039-script-over-usb-midi/) · Done (research, 2026-12-20): works; the open points were settled in the hand test of 035
+- [x] [035 Faster commands](specs/035-faster-commands/) · Done (2026-12-25, PR #25)
 - [ ] [034 Write sequences](specs/034-write-sequences/) · Idea (2026-12-20, user)
 - [ ] [038 End-to-end tests on the device](specs/038-e2e-on-device/) · Idea (2026-12-20, user)
 - [ ] [036 Release versions](specs/036-release-versions/) · Idea (2026-12-20, user)
@@ -51,7 +52,6 @@ error from it in the conversation tests of 024); v2 comes first (2026-12-11).
 
 Without a spec yet, ideas:
 
-- [ ] [Second way to the script over MIDI (now 039)](FOLLOW-UPS.md#second-way-to-the-script-over-midi-now-039)
 - [ ] [Watch for new MPC versions automatically](FOLLOW-UPS.md#watch-for-new-mpc-versions-automatically)
 - [ ] [Raspberry Pi next to the MPC](FOLLOW-UPS.md#raspberry-pi-next-to-the-mpc)
 - [ ] [Write settings from the assistant](FOLLOW-UPS.md#write-settings-from-the-assistant)
@@ -64,6 +64,7 @@ Gaps found in daily use:
 - [ ] [Script installed but not loaded costs every read 10 s](FOLLOW-UPS.md#script-installed-but-not-loaded-costs-every-read-10-s)
 - [ ] [Two processes writing the same copy](FOLLOW-UPS.md#two-processes-writing-the-same-copy)
 - [ ] [Lock wait for a copy has no limit](FOLLOW-UPS.md#lock-wait-for-a-copy-has-no-limit)
+- [ ] [Pad tune with Warp on is not shown](FOLLOW-UPS.md#pad-tune-with-warp-on-is-not-shown)
 - [ ] [Selected clip and track in the overview](FOLLOW-UPS.md#selected-clip-and-track-in-the-overview)
 - [ ] [State id in the source line](FOLLOW-UPS.md#state-id-in-the-source-line)
 - [ ] [Preset categories](FOLLOW-UPS.md#preset-categories)
@@ -125,7 +126,6 @@ Research done 2026-12-11. Settled in [021](specs/021-tune-and-chop-length/), in 
 - [ ] [007: no check of free room on /nvme](FOLLOW-UPS.md#007-no-check-of-free-room-on-nvme)
 - [ ] [007: connection lost without a FIN](FOLLOW-UPS.md#007-connection-lost-without-a-fin)
 - [ ] [Write a part as a file instead of note by note](FOLLOW-UPS.md#write-a-part-as-a-file-instead-of-note-by-note)
-- [ ] [Two tracks with the same name](FOLLOW-UPS.md#two-tracks-with-the-same-name)
 - [ ] [Assistant takes the estimate as the song's key](FOLLOW-UPS.md#assistant-takes-the-estimate-as-the-songs-key)
 - [ ] [Key tag with a flat root names notes in sharps](FOLLOW-UPS.md#key-tag-with-a-flat-root-names-notes-in-sharps)
 - [ ] [hoistLegends finds grids by their line text](FOLLOW-UPS.md#hoistlegends-finds-grids-by-their-line-text)
@@ -161,6 +161,8 @@ Things for some day, without a task: [Radar](FOLLOW-UPS.md#radar) in the follow-
 - [x] [Note Off with Pad Loop](FOLLOW-UPS.md#note-off-with-pad-loop)
 - [x] [Polyphony 1](FOLLOW-UPS.md#polyphony-1)
 - [x] [Official SDK compared with our docs](FOLLOW-UPS.md#official-sdk-compared-with-our-docs)
+- [x] [Second way to the script over MIDI (now 039)](FOLLOW-UPS.md#second-way-to-the-script-over-midi-now-039) · Done with 035: it is the only way now
+- [x] [Two tracks with the same name](FOLLOW-UPS.md#two-tracks-with-the-same-name)
 - [x] [After the update to 3.11](FOLLOW-UPS.md#after-the-update-to-311)
 
 ## On the device

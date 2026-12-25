@@ -17,6 +17,9 @@ during the manual test of 007 (2026-12-13, 2026-12-20): the system should not be
 - A second `Save` to the same path did not write the samples again, their dates stayed (006, on the SSD). Whether the app
   looks at the file system or remembers the path was not tried. In 007 the folder was deleted between two saves, and the
   samples were written again each time (32 of 32).
+- SDK (`docs/project-structure-and-file-types.md`, 1.5, read 2026-12-25): on a save the MPC moves the old file and data
+  folder aside, and "sample files that did not need re-saving are moved back". That fits the finding of 006: a second save
+  to the same place does not write the samples again.
 - `/tmp` is a RAM disk of 3.9 GB, 5.8 GB of memory were free with the app running. The internal SSD (`/nvme`, ext4) has
   70 GB free; the external drive is exFAT mounted with `nosymfollow`, so links on it are not followed.
 - Sizes (the user's projects): sample folders of 100 to 470 MB. From the forums (anecdotal): 250 MB to several GB, long

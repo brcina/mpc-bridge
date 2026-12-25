@@ -1,6 +1,6 @@
 <!-- One sentence: what this delivers. Then the link to the spec. No checklist, no review findings. -->
 
-Spec NNN: [requirements](specs/NNN-title/requirements.md), [design](specs/NNN-title/design.md).
+<!-- Then this line, without the comment: Spec NNN: [requirements](specs/NNN-title/requirements.md), [design](specs/NNN-title/design.md). -->
 
 ## What changes
 
