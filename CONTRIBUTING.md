@@ -205,7 +205,7 @@ Everything up to the user's review happens on the branch. The pull request is op
 so it is not a place for work in progress. One pull request per spec, covering one coherent end-to-end function (not
 artificially small).
 
-1. `npm test`, `npm run typecheck` and `npm run format:check` green.
+1. `npm test`, `npm run typecheck`, `npm run format:check` and `npm run links` green: the same steps as the check on GitHub.
 2. AI review by a separate agent in a fresh context: it knows nothing of the conversation that wrote the code and
    gets only the branch diff, the spec (requirements, design) and the standards (this file, ADRs, glossary). It
    checks two things: does the code do what the spec asks, nothing missing, nothing extra; does it follow the
@@ -357,7 +357,7 @@ requirement. How it is built (modules, algorithms, commands on the device, cache
   and D2 were looked at and not taken (too heavy for this size); Excalidraw files are not text.
 - **Comments and function docs in code**: short, one sentence, only where the why is not obvious. No references to
   the docs from code.
-- **Done** means `npm test` and `npm run typecheck` are green, the pull request is merged after the user's review and
+- **Done** means the check on GitHub is green, the pull request is merged after the user's review and
   manual test, and the phase in `ROADMAP.md` is updated.
 
 ## Public repo
