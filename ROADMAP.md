@@ -52,7 +52,6 @@ error from it in the conversation tests of 024); v2 comes first (2026-12-11).
 
 Without a spec yet, ideas:
 
-- [x] [Second way to the script over MIDI (now 039)](FOLLOW-UPS.md#second-way-to-the-script-over-midi-now-039) · Done with 035: it is the only way now
 - [ ] [Watch for new MPC versions automatically](FOLLOW-UPS.md#watch-for-new-mpc-versions-automatically)
 - [ ] [Raspberry Pi next to the MPC](FOLLOW-UPS.md#raspberry-pi-next-to-the-mpc)
 - [ ] [Write settings from the assistant](FOLLOW-UPS.md#write-settings-from-the-assistant)
@@ -162,6 +161,7 @@ Things for some day, without a task: [Radar](FOLLOW-UPS.md#radar) in the follow-
 - [x] [Note Off with Pad Loop](FOLLOW-UPS.md#note-off-with-pad-loop)
 - [x] [Polyphony 1](FOLLOW-UPS.md#polyphony-1)
 - [x] [Official SDK compared with our docs](FOLLOW-UPS.md#official-sdk-compared-with-our-docs)
+- [x] [Second way to the script over MIDI (now 039)](FOLLOW-UPS.md#second-way-to-the-script-over-midi-now-039) · Done with 035: it is the only way now
 - [x] [Two tracks with the same name](FOLLOW-UPS.md#two-tracks-with-the-same-name)
 - [x] [After the update to 3.11](FOLLOW-UPS.md#after-the-update-to-311)
 

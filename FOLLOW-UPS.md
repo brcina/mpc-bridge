@@ -6,12 +6,6 @@ A follow-up that grows gets a spec (`npm run new-spec`) and moves out of here.
 
 ## Ideas, not started
 
-### Second way to the script over MIDI (now 039)
-
-A second way to the script over MIDI (user, 2026-12-20, only an idea, nothing checked): a command and its answer as SysEx
-over the MPC's USB MIDI ports instead of SSH and the journal; it could make `state` take milliseconds. Open: does the
-laptop see the ports, does the script receive reliably, and is a second access next to SSH worth keeping up.
-
 ### Watch for new MPC versions automatically
 
 The release notes of Akai (`https://www.akaipro.com/mpc-release-notes/`) cannot be fetched by a program, the page needs
@@ -160,6 +154,14 @@ looks like a limit of the MPC, not a random fault. Not said for the project's Pa
 "Chromatic" in the file mean Chromatic again.
 
 ## Unsorted
+
+### The current state names only started clips, not all tracks
+
+Found in the manual test of 035 (2026-12-20): `mpc-mate state` and the "in front of you" line name the selected track and
+the clips that are started, so a track without a started clip (here `Lead`) does not appear, and the assistant cannot
+tell from it which tracks exist. The track names came only from a refused `write` ("Tracks: …"). To talk over with the
+user: should `state` also list the tracks (name and type, from `normalTracks`; the script knows both), and how long may
+the line get with 8 to 64 tracks. Touches 009/D4 and the state line of 035.
 
 ### `ping` says why the MPC does not answer
 
@@ -517,18 +519,18 @@ marked "SDK".
 After the update to 3.11: unsigned scripts load, switching the enhancement off and on reloads them; built in 037.
 `~/.config/mpc-mate/salt` on the machine of the user is no longer read and can be deleted.
 
-### The current state names only started clips, not all tracks
-
-Found in the manual test of 035 (2026-12-20): `mpc-mate state` and the "in front of you" line name the selected track and
-the clips that are started, so a track without a started clip (here `Lead`) does not appear, and the assistant cannot
-tell from it which tracks exist. The track names came only from a refused `write` ("Tracks: …"). To talk over with the
-user: should `state` also list the tracks (name and type, from `normalTracks`; the script knows both), and how long may
-the line get with 8 to 64 tracks. Touches 009/D4 and the state line of 035.
-
 ### Two tracks with the same name
 
 Two tracks with the same name do not occur: the MPC numbers equal names itself (manual test of 008, 2026-12-20), so the
 functions of `mpc.tracks` that want a name reach the right one.
+
+### Second way to the script over MIDI (now 039)
+
+A second way to the script over MIDI (user, 2026-12-20, only an idea, nothing checked): a command and its answer as SysEx
+over the MPC's USB MIDI ports instead of SSH and the journal; it could make `state` take milliseconds. Open: does the
+laptop see the ports, does the script receive reliably, and is a second access next to SSH worth keeping up.
+
+Done with 035 (2026-12-25): it is the only way for commands now, SSH carries the files.
 
 ## Radar
 
