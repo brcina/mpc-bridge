@@ -58,6 +58,12 @@ _Input for the design, not binding._
       and say in the source line which one it was
 - [ ] Reading only; the bridge could also write notes, launch clips and change lengths, which belongs to 008
 
+- [ ] Read the memory of the app from outside (user, 2026-12-25, only an idea, nothing tried): over SSH as root, through
+      `/proc/<pid>/mem`, without a library in the app. Reading alone should not bring the app down, unlike the bridge. The
+      hard part is the same: the project lies there as C++ objects linked by addresses, not as a file; the layout is
+      undocumented and can change with every firmware, and the MPC may change the data while it is read. The struct
+      offsets of the bridge for 3.10.1.12 (`docs/PORTING.md`) would be a start. Gain over the copy: no blocked screen.
+
 **Non-goals**
 
 - An own native library in the MPC app.
