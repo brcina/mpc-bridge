@@ -193,4 +193,4 @@ with the user.
   both got their own answer. With the script of protocol 3 `state` named the version and `script deploy --restart`, `ping` did
   not. Fixed after the test and covered by a test, not tried again with the old script.
 
-Open: the DIN ports (Q3).
+Not checked: the DIN ports (Q3), on the [radar](../../FOLLOW-UPS.md#messages-to-the-script-on-the-din-ports).
