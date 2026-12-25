@@ -71,7 +71,6 @@ One term = one meaning, in conversations, specs and code. Code names in `backtic
 | **Copy**              | The open project as the script saves it to `/nvme/mpc-mate` on the MPC, unsaved changes included (007).                                           |
 | **Read-only mode**    | `readOnly` in the config: the open project is read from its file, no copy, notice in every result for the open project.                           |
 | **Local copy**        | The one `.xpj` per project kept on the computer, fetched from the saved file or the AutoSave.                                                     |
-| **Command file**      | Gone since 035: the file the computer wrote on the MPC and the script read once a second (spec 007). Requests go over USB MIDI now.               |
 | **Command**           | A request that changes something on the MPC (`save`, `write`, `take-back`, `reload`); it is answered with done or the reason why not (035).       |
 | **Query**             | A request that only reads (`ping`, `state`); it is answered as well (035).                                                                        |
 | **Current state**     | What is selected and running on the MPC at one moment, read by the script on request: clip, track, screen, transport (009). Code: `CurrentState`. |
