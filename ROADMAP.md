@@ -64,6 +64,7 @@ Gaps found in daily use:
 - [ ] [Script installed but not loaded costs every read 10 s](FOLLOW-UPS.md#script-installed-but-not-loaded-costs-every-read-10-s)
 - [ ] [Two processes writing the same copy](FOLLOW-UPS.md#two-processes-writing-the-same-copy)
 - [ ] [Lock wait for a copy has no limit](FOLLOW-UPS.md#lock-wait-for-a-copy-has-no-limit)
+- [ ] [Pad tune with Warp on is not shown](FOLLOW-UPS.md#pad-tune-with-warp-on-is-not-shown)
 - [ ] [Selected clip and track in the overview](FOLLOW-UPS.md#selected-clip-and-track-in-the-overview)
 - [ ] [State id in the source line](FOLLOW-UPS.md#state-id-in-the-source-line)
 - [ ] [Preset categories](FOLLOW-UPS.md#preset-categories)

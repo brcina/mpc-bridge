@@ -65,6 +65,23 @@ Two processes writing the same local copy at once can leave the `.xpj` of one be
 Waiting for the lock of a copy has no limit: after the Wi-Fi drops while a large copy is being sent, the next read
 can hang until the old connection times out (007 review)
 
+### Pad tune with Warp on is not shown
+
+"Pad sound" names the tune of a pad only when it changes the length, so with Warp off (021/D2). With Warp on a tune
+changes the pitch all the same, but the output says nothing, and the assistant had to read the `.xpj` itself to know in
+which key three synth pads sound (daily use, 2026-12-21). Wanted: the sounding key, like the MPC shows it next to
+Semi ("the analyzed Key of the sample … will adjust based on this value", User Guide 3.10.1, layer parameters): the
+stored sample key (`metadata.key`, already shown as `sample key`) moved by the tune, with Warp on and off. With tune 0
+it is the stored key. To check:
+
+- Does the MPC's display count the pad's and the program's tune too, or only the layer's Semi?
+- `metadata.tune` (probably Tune in Sample Edit) is not read today; does it change the pitch on top?
+- `C Major` is hidden as the default, but may be a real result; in the same kit a sample named "Cm" has it.
+
+The Lua API is no better source: `mpc.samples.GetSampleMetadata(name)` returns a table whose fields are documented
+nowhere (never called; it may hold the key), and there is no function for the tune of a pad or layer
+(`currentInstrument` has only index, pan and volume). The copy the script saves has both, unsaved changes included.
+
 ### Selected clip and track in the overview
 
 The overview names the selected clip and track, and they can be asked for directly (daily use, 2026-12-12: "what
