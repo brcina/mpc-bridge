@@ -261,7 +261,10 @@ test("026/D4, 035: deploy --restart shows the `ready` of the new script, over MI
   );
   assert.equal(r.code, 0);
   assert.equal(mpc.restarts(), 1);
-  assert.deepEqual(mpc.midi.state.waited, [30_000], "reloadSeconds");
+  // what is left until the deadline: the clock runs on for a few ms before the wait starts
+  const [waited = 0, ...more] = mpc.midi.state.waited;
+  assert.ok(waited > 29_000 && waited <= 30_000, `reloadSeconds: ${waited}`);
+  assert.deepEqual(more, []);
   assert.equal(mpc.midi.state.closed, 1);
 });
 
