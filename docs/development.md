@@ -40,7 +40,7 @@ mpc-mate/
 │  ├─ sound.ts     "Pad sound" block: lengths, trigger mode, mute groups
 │  ├─ samples.ts   sample files of a project: WAV headers, cache
 │  ├─ wav.ts       WAV header → rate and frames
-│  ├─ script.ts    build and sign a Lua device script
+│  ├─ script.ts    build a Lua device script
 │  ├─ deploy.ts    install a built script on the MPC, remove it, restart the app
 │  └─ cli.ts       command line
 ├─ src/mpc/        the Lua script that runs on the MPC, and its .ini template

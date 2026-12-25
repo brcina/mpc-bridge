@@ -209,4 +209,4 @@ after the end of the copied clip are not heard.`
       short enough for the 104-byte limit of a socket path); tests of the arguments
 - [x] Five keys in `config.ts` with checks; `sshSeconds` for every SSH call in `ssh.ts`; `docs/setup.md`
 - [x] Messages for the new causes; docs, README, ADR, generated tool docs
-- [ ] Manual test
+- [x] Manual test
