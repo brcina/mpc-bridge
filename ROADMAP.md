@@ -134,6 +134,7 @@ Research done 2026-12-11. Settled in [021](specs/021-tune-and-chop-length/), in 
 - [ ] [Minify for Lua device scripts](FOLLOW-UPS.md#minify-for-lua-device-scripts)
 - [ ] [Test of the default build folder](FOLLOW-UPS.md#test-of-the-default-build-folder)
 - [ ] [script deploy restart: what it does not notice](FOLLOW-UPS.md#script-deploy-restart-what-it-does-not-notice)
+- [ ] [Formatter for the Lua code](FOLLOW-UPS.md#formatter-for-the-lua-code)
 
 ## Under observation
 

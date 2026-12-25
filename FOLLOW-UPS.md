@@ -337,6 +337,13 @@ Test of the default `build/` folder of `script build` (needs a `chdir` in the te
 `remove --restart` none that restarts again and again. That the app loads neither a `.lua` without its `.ini` nor an
 incomplete file is assumed, not tried. (Reviews of 026, 2026-12-12)
 
+### Formatter for the Lua code
+
+No formatter or linter is configured for `src/mpc/`; the style is held by habit only, e.g. short guard clauses on one
+line (`if ok then return value end`). Research first what is common for Lua (user, 2026-12-25): which formatter and
+style guides are widespread, how they treat one-line `if`s, whether the firmware's Lua version is supported. StyLua is
+a candidate with the option `collapse_simple_statement` (from memory, not checked). Then decide and format.
+
 ## Under observation
 
 ### Touchscreen lag
