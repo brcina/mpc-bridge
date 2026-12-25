@@ -39,6 +39,10 @@ overview; without it the overview works and names the reason. The script logs it
 text is percent-encoded, `?` is what could not be read, `started` lists `column,row,track`. The position of the playhead
 and the selected sequence are not in it ([009](../specs/009-live-state/requirements.md)).
 
+The messages between the tool and the script do not end up in a recording: tried on the MPC Live III (2026-12-25) by
+recording a clip while `state` was asked every second. The clip held only the notes and the aftertouch of the pads. Whether
+the messages come out of the DIN ports was not tried.
+
 `script build` is the one command that does not touch the MPC. `<name>.lua` and a template `<name>.ini.in` go in,
 `build/<name>.lua` and `build/<name>.ini` come out. No signature: the script needs no key. The source holds the line
 `local BUILD_ID = "dev"`; the build puts a short hash of the source there, and the script says it in its `ready` message
