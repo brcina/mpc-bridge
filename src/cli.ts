@@ -21,7 +21,7 @@ import { takeBackClip, writeClip, type NoteInput } from "./write.ts";
 import { loadSourceProject } from "./current.ts";
 import { stateText, readCurrentState } from "./state.ts";
 import { loadSampleFiles } from "./samples.ts";
-import { describeError } from "./messages.ts";
+import { cliHelp, describeError } from "./messages.ts";
 import { ping, PROTOCOL, withPort } from "./channel.ts";
 import { buildScript, ScriptError } from "./script.ts";
 import { REAL_MIDI_ENV, findCard, openPort } from "./midi.ts";
@@ -270,8 +270,10 @@ function buildProgram(deps: Deps, io: Io): Command {
     .action(async () => {
       const config = loadConfig(deps.env);
       const answer = await withPort(deps.midi, config, (port) => ping(port, config));
-      if (answer.kind === "failed") throw new ScriptError(`No answer from the MPC: ${answer.reason}.`);
-      if (answer.version !== PROTOCOL) throw new ScriptError("No fitting answer from the MPC: script is outdated.");
+      if (answer.kind === "failed")
+        throw new ScriptError(`No answer from the MPC: ${answer.reason}. ${cliHelp(answer.reason)}`);
+      if (answer.version !== PROTOCOL)
+        throw new ScriptError(`No fitting answer from the MPC: script is outdated. ${cliHelp("script is outdated")}`);
       io.stdout(`The script on the MPC answers, script version ${answer.version}.\n`);
     });
 

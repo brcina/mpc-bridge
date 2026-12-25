@@ -207,9 +207,21 @@ test("007/D11: ping says whether the script answers", async () => {
     return [code, out];
   };
   assert.deepEqual(await ping("pong 4"), [0, "The script on the MPC answers, script version 4.\n"]);
-  assert.deepEqual(await ping({ reply: "none" }), [1, "No answer from the MPC: script does not answer.\n"]);
-  assert.deepEqual(await ping({ reply: "cut" }), [1, "No answer from the MPC: answer cut.\n"]);
-  assert.deepEqual(await ping("pong 1"), [1, "No fitting answer from the MPC: script is outdated.\n"]);
+  const fails = async (answer: typeof t.world.ping, text: RegExp) => {
+    const [code, out] = await ping(answer);
+    assert.equal(code, 1);
+    assert.match(String(out), text);
+  };
+  // 035/D1: an older script never answers over MIDI, so the message names it as a cause and what to do
+  await fails(
+    { reply: "none" },
+    /^No answer from the MPC: script does not answer\. .*version 4\?.*mpc-mate script deploy <file> --restart\.\n$/,
+  );
+  await fails({ reply: "cut" }, /^No answer from the MPC: answer cut\. .*Ask again\.\n$/);
+  await fails(
+    "pong 1",
+    /^No fitting answer from the MPC: script is outdated\. .*mpc-mate script deploy <file> --restart\.\n$/,
+  );
 });
 
 test("007/D14: with readOnly the open project is read from its file, with the notice first and no call to the script", async () => {
