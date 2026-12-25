@@ -36,8 +36,8 @@ error from it in the conversation tests of 024); v2 comes first (2026-12-11).
 
 ## Later
 
-- [ ] [039 Research: talk to the script over USB MIDI](specs/039-script-over-usb-midi/) · Research done (2026-12-20): works, about 30 ms; recording and loading without the cable go to the device test of 035
-- [ ] [035 Faster commands](specs/035-faster-commands/) · Ready (2026-12-20): requirements, design and manual test approved; build waits for the user
+- [x] [039 Research: talk to the script over USB MIDI](specs/039-script-over-usb-midi/) · Done (research, 2026-12-20): works; the open points were settled in the hand test of 035
+- [x] [035 Faster commands](specs/035-faster-commands/) · Done (2026-12-25, PR #25)
 - [ ] [034 Write sequences](specs/034-write-sequences/) · Idea (2026-12-20, user)
 - [ ] [038 End-to-end tests on the device](specs/038-e2e-on-device/) · Idea (2026-12-20, user)
 - [ ] [036 Release versions](specs/036-release-versions/) · Idea (2026-12-20, user)
@@ -51,7 +51,7 @@ error from it in the conversation tests of 024); v2 comes first (2026-12-11).
 
 Without a spec yet, ideas:
 
-- [ ] [Second way to the script over MIDI (now 039)](FOLLOW-UPS.md#second-way-to-the-script-over-midi-now-039)
+- [x] [Second way to the script over MIDI (now 039)](FOLLOW-UPS.md#second-way-to-the-script-over-midi-now-039) · Done with 035: it is the only way now
 - [ ] [Watch for new MPC versions automatically](FOLLOW-UPS.md#watch-for-new-mpc-versions-automatically)
 - [ ] [Raspberry Pi next to the MPC](FOLLOW-UPS.md#raspberry-pi-next-to-the-mpc)
 - [ ] [Write settings from the assistant](FOLLOW-UPS.md#write-settings-from-the-assistant)
