@@ -68,6 +68,52 @@ The CLI and the MCP server are two entrances to the same functions.
 With a copy younger than `copyMaxAgeSeconds`, reading takes no new one: no `save` and no fetch. A project that is named but
 open on the MPC is read like the open one.
 
+## What comes from the project file, what from the API
+
+The **project file** (`.xpj`: a saved project or the copy of the open one) holds the music. The **Lua API** knows what is
+happening right now, and it is the only way to change something.
+
+```mermaid
+flowchart LR
+  file[("Project file<br/>.xpj, over SSH")]
+  api["Lua API<br/>by the script, over USB MIDI"]
+
+  subgraph music["Only in the file: the music"]
+    notes["Notes and automation"]
+    form["Sequences, which one is selected,<br/>locators, time signature, lengths"]
+    key["Key from Pad Perform"]
+    sound["Plugins, drum pads,<br/>samples, tuning"]
+  end
+
+  subgraph both["In both"]
+    names["Names of tracks and clips,<br/>preset, tempo"]
+    where["Selected track, screen"]
+  end
+
+  subgraph now["Only in the API: right now"]
+    sel["Selected clip"]
+    play["Playing, recording,<br/>started clips"]
+    screen["Open dialog"]
+    act["Actions: write a clip, take it back,<br/>save a copy, reload"]
+  end
+
+  file --> music
+  file --> both
+  api --> both
+  api --> now
+
+  classDef device fill:#22c55e,stroke:#14532d,color:#000
+  classDef ai fill:#3b82f6,stroke:#1e3a8a,color:#fff
+  class file,api device
+  class notes,form,key,sound,names,where,sel,play,screen,act ai
+```
+
+- **In both:** the overview takes these from the file, `state` and `write` from the API, because there it counts what is on
+  the MPC at this moment. The file knows it as of the last save.
+- **Why notes need the file:** the API can add notes to a clip but does not give them back in a form the script can read.
+- **From neither:** the name of the open project comes from the settings file `CurrentProject`, the length of a sample from
+  its WAV header, both over SSH. Estimated key, chords and note lengths are worked out by `mpc-mate` (`theory.ts`).
+
 ## The modules on the computer
 
 An arrow means "uses". Only the main paths are drawn; what each file does is in the
