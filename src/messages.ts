@@ -39,6 +39,9 @@ const NO_COPY_HELP: Record<NoCopy, { cli: string; mcp: string }> = {
   "saving failed": { cli: "Ask again,", mcp: "Asking again may help." },
 };
 
+/** The help for the CLI as a sentence of its own. */
+export const cliHelp = (reason: NoCopy) => NO_COPY_HELP[reason].cli.replace(/,$/, ".");
+
 const list = (names: string[]) => names.join(", ");
 
 /** What else a silent script may mean, for a command that may have run (008/D17) and for one that never reached it. */
@@ -67,8 +70,8 @@ export function describeRefusal(r: WriteRefusal, target: "cli" | "mcp"): string 
     case "sourceMissing":
       return `Not written: there is no clip to copy in ${r.track}, scene ${r.scene}.`;
     case "state": {
-      const help = NO_COPY_HELP[r.reason];
-      return `Not done: ${r.reason}. ${target === "cli" ? help.cli.replace(/,$/, ".") : help.mcp} Nothing on the MPC was changed.`;
+      const help = target === "cli" ? cliHelp(r.reason) : NO_COPY_HELP[r.reason].mcp;
+      return `Not done: ${r.reason}. ${help} Nothing on the MPC was changed.`;
     }
     case "late":
       if (r.takeBack)
