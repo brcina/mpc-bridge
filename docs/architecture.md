@@ -41,7 +41,6 @@ flowchart LR
   The port is opened per command and locked; commands of one computer take turns.
 - **Files** go over SSH: the saved `.xpj`, the copy of the open project (so the notes), sample headers and the files of
   the script on deploy. All SSH calls share one connection.
-- **The journal** of the MPC holds the load line of the script; it is not an answer channel.
 - **Without the cable** there are no commands and the tool says so. Reading saved projects over SSH still works.
 - **Without the script**, `mpc-mate` reads only what the MPC has saved (the `.xpj`), over SSH. That is version 1
   ([ADR 0001](adr/0001-read-xpj-over-ssh.md)).
