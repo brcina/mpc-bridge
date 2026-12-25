@@ -102,6 +102,14 @@ Research done 2026-12-11. Settled in [021](specs/021-tune-and-chop-length/), in 
 ### Unsorted
 
 - [ ] [The current state names only started clips, not all tracks](FOLLOW-UPS.md#the-current-state-names-only-started-clips-not-all-tracks)
+- [ ] [`ping` says why the MPC does not answer](FOLLOW-UPS.md#ping-says-why-the-mpc-does-not-answer)
+- [ ] [`script deploy` builds the script itself, `script build` leaves the CLI](FOLLOW-UPS.md#script-deploy-builds-the-script-itself-script-build-leaves-the-cli)
+- [ ] [Overview of the open project with less SSH, or none](FOLLOW-UPS.md#overview-of-the-open-project-with-less-ssh-or-none)
+- [ ] [Script: checks before a write lose the reason of the MPC](FOLLOW-UPS.md#script-checks-before-a-write-lose-the-reason-of-the-mpc)
+- [ ] [Smaller reviews: split a spec into parts that are reviewed one by one](FOLLOW-UPS.md#smaller-reviews-split-a-spec-into-parts-that-are-reviewed-one-by-one)
+- [ ] [Log of the process, as a basis for automating steps](FOLLOW-UPS.md#log-of-the-process-as-a-basis-for-automating-steps)
+- [ ] [Save a copy only when something changed](FOLLOW-UPS.md#save-a-copy-only-when-something-changed)
+- [ ] [Clips longer than 64 beats](FOLLOW-UPS.md#clips-longer-than-64-beats)
 - [ ] [Is project.BPM the tempo of the selected sequence](FOLLOW-UPS.md#is-projectbpm-the-tempo-of-the-selected-sequence)
 - [ ] [Current state lost when a save takes longer than 60 s](FOLLOW-UPS.md#current-state-lost-when-a-save-takes-longer-than-60-s)
 - [ ] [Overview and current state wait for each other](FOLLOW-UPS.md#overview-and-current-state-wait-for-each-other)
