@@ -212,11 +212,12 @@ artificially small).
    standards. Findings are fixed on the branch or answered. Each finding is marked real (fixed) or noise (dropped) in
    the commit message, so the value of the review stays visible; deferred ones go into [FOLLOW-UPS.md](FOLLOW-UPS.md), with a title line under "Follow-ups" in `ROADMAP.md`.
 3. Manual test along `specs/NNN-title/manual-test.md` (see [below](#manual-test)).
-4. No second full AI review after the review fixes. A fix that only tidies up (comments, messages, a table entry, tests)
-   needs none. A fix that adds or changes logic gets a short review of that commit alone, by a separate agent as in
-   step 2; the commit message says which kind it was. The full review (step 2) runs again only after a larger change
-   that is not a review fix. The assistant starts these on its own. Small findings that do not block the merge go
-   into [FOLLOW-UPS.md](FOLLOW-UPS.md), with a title line in `ROADMAP.md`.
+4. No second AI review after the review fixes, as a rule: the tests and step 1 are enough. One short review of a fix
+   commit alone, by a separate agent as in step 2, only when the fix touches something that is costly to get wrong:
+   security, a lock or an open port, data loss, or a write to the device. Not for every fix that changes logic, and
+   never a review of a review fix. The commit message says which kind it was. The full review (step 2) runs again only
+   after a larger change that is not a review fix. The assistant starts these on its own. Small findings that do not
+   block the merge go into [FOLLOW-UPS.md](FOLLOW-UPS.md), with a title line in `ROADMAP.md`.
 5. The user reviews the code locally with [difit](https://github.com/yoshiko-pg/difit) and hands the comments to the
    AI assistant, which fixes them on the branch. The review shows code only: the spec is ready before the build, so
    `specs/` and `ROADMAP.md` are left out. The assistant can start difit itself in the background: closing the browser
@@ -333,6 +334,10 @@ requirement. How it is built (modules, algorithms, commands on the device, cache
 
 - **Language:** everything in the repo is English: code, comments, docs, file names, commit messages. The CLI's text
   output is English since spec 012 (004/D3).
+- **Commits are squashed before the push.** Unpushed commits on `main` (spec and docs work) are squashed by topic when
+  there are more than a few: one commit per topic, in the original order, the message names the topic. No backup branch:
+  note the old `HEAD` hash first and check that `git diff <old hash> HEAD` is empty (the reflog keeps the old commits).
+  Commits on a build branch stay separate (build, review fixes), see [Review](#review).
 - **TypeScript** with erasable syntax only (`erasableSyntaxOnly`, [ADR 0002](docs/adr/0002-typescript-node-no-build.md)):
   no `enum`, no parameter properties, imports with a `.ts` extension.
 - **Dependencies** (ADR 0002), each with its purpose:

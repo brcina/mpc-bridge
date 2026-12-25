@@ -37,7 +37,7 @@ error from it in the conversation tests of 024); v2 comes first (2026-12-11).
 ## Later
 
 - [ ] [039 Research: talk to the script over USB MIDI](specs/039-script-over-usb-midi/) · Research done (2026-12-20): works, about 30 ms; recording and loading without the cable go to the device test of 035
-- [ ] [035 Faster commands](specs/035-faster-commands/) · Idea (2026-12-20, user)
+- [ ] [035 Faster commands](specs/035-faster-commands/) · Ready (2026-12-20): requirements, design and manual test approved; build waits for the user
 - [ ] [034 Write sequences](specs/034-write-sequences/) · Idea (2026-12-20, user)
 - [ ] [038 End-to-end tests on the device](specs/038-e2e-on-device/) · Idea (2026-12-20, user)
 - [ ] [036 Release versions](specs/036-release-versions/) · Idea (2026-12-20, user)
@@ -52,6 +52,7 @@ error from it in the conversation tests of 024); v2 comes first (2026-12-11).
 Without a spec yet, ideas:
 
 - [ ] [Second way to the script over MIDI (now 039)](FOLLOW-UPS.md#second-way-to-the-script-over-midi-now-039)
+- [ ] [Watch for new MPC versions automatically](FOLLOW-UPS.md#watch-for-new-mpc-versions-automatically)
 - [ ] [Raspberry Pi next to the MPC](FOLLOW-UPS.md#raspberry-pi-next-to-the-mpc)
 - [ ] [Write settings from the assistant](FOLLOW-UPS.md#write-settings-from-the-assistant)
 - [ ] [History of project states](FOLLOW-UPS.md#history-of-project-states)
@@ -85,6 +86,7 @@ answer in the conversation tests of 024.
 - [ ] [Show all scene and clip names in the overview](FOLLOW-UPS.md#show-all-scene-and-clip-names-in-the-overview)
 - [ ] [Chord name looks like a note](FOLLOW-UPS.md#chord-name-looks-like-a-note)
 - [ ] [Transpose split in the track header](FOLLOW-UPS.md#transpose-split-in-the-track-header)
+- [ ] [DrumSynth marked as drum machine](FOLLOW-UPS.md#drumsynth-marked-as-drum-machine)
 
 ### C · Device questions (research first, then one device session)
 
@@ -98,6 +100,15 @@ Research done 2026-12-11. Settled in [021](specs/021-tune-and-chop-length/), in 
 
 ### Unsorted
 
+- [ ] [The current state names only started clips, not all tracks](FOLLOW-UPS.md#the-current-state-names-only-started-clips-not-all-tracks)
+- [ ] [`ping` says why the MPC does not answer](FOLLOW-UPS.md#ping-says-why-the-mpc-does-not-answer)
+- [ ] [`script deploy` builds the script itself, `script build` leaves the CLI](FOLLOW-UPS.md#script-deploy-builds-the-script-itself-script-build-leaves-the-cli)
+- [ ] [Overview of the open project with less SSH, or none](FOLLOW-UPS.md#overview-of-the-open-project-with-less-ssh-or-none)
+- [ ] [Script: checks before a write lose the reason of the MPC](FOLLOW-UPS.md#script-checks-before-a-write-lose-the-reason-of-the-mpc)
+- [ ] [Smaller reviews: split a spec into parts that are reviewed one by one](FOLLOW-UPS.md#smaller-reviews-split-a-spec-into-parts-that-are-reviewed-one-by-one)
+- [ ] [Log of the process, as a basis for automating steps](FOLLOW-UPS.md#log-of-the-process-as-a-basis-for-automating-steps)
+- [ ] [Save a copy only when something changed](FOLLOW-UPS.md#save-a-copy-only-when-something-changed)
+- [ ] [Clips longer than 64 beats](FOLLOW-UPS.md#clips-longer-than-64-beats)
 - [ ] [Is project.BPM the tempo of the selected sequence](FOLLOW-UPS.md#is-projectbpm-the-tempo-of-the-selected-sequence)
 - [ ] [Current state lost when a save takes longer than 60 s](FOLLOW-UPS.md#current-state-lost-when-a-save-takes-longer-than-60-s)
 - [ ] [Overview and current state wait for each other](FOLLOW-UPS.md#overview-and-current-state-wait-for-each-other)
@@ -105,7 +116,6 @@ Research done 2026-12-11. Settled in [021](specs/021-tune-and-chop-length/), in 
 - [ ] [Split src/source.ts](FOLLOW-UPS.md#split-srcsourcets)
 - [ ] [Gather the texts of the tool in one place](FOLLOW-UPS.md#gather-the-texts-of-the-tool-in-one-place)
 - [ ] [Launchers](FOLLOW-UPS.md#launchers)
-- [ ] [SDK as a git submodule](FOLLOW-UPS.md#sdk-as-a-git-submodule)
 - [ ] [SDK: a clip with its own time signature](FOLLOW-UPS.md#sdk-a-clip-with-its-own-time-signature)
 - [ ] [SDK: show MIDI automation](FOLLOW-UPS.md#sdk-show-midi-automation)
 - [ ] [SDK: hidden backup folder while the MPC saves](FOLLOW-UPS.md#sdk-hidden-backup-folder-while-the-mpc-saves)
@@ -127,9 +137,9 @@ Research done 2026-12-11. Settled in [021](specs/021-tune-and-chop-length/), in 
 - [ ] [Notes past the end of a clip with loop off](FOLLOW-UPS.md#notes-past-the-end-of-a-clip-with-loop-off)
 - [ ] [Ratchets on a note cut at the loop end](FOLLOW-UPS.md#ratchets-on-a-note-cut-at-the-loop-end)
 - [ ] [Scales not saved one by one in 022](FOLLOW-UPS.md#scales-not-saved-one-by-one-in-022)
-- [ ] [Minify for Lua device scripts](FOLLOW-UPS.md#minify-for-lua-device-scripts)
 - [ ] [Test of the default build folder](FOLLOW-UPS.md#test-of-the-default-build-folder)
 - [ ] [script deploy restart: what it does not notice](FOLLOW-UPS.md#script-deploy-restart-what-it-does-not-notice)
+- [ ] [Formatter for the Lua code](FOLLOW-UPS.md#formatter-for-the-lua-code)
 
 ## Under observation
 
@@ -139,6 +149,10 @@ Not settled by a single test: watched during normal use and tested on purpose. A
 - [ ] [Touchscreen lag](FOLLOW-UPS.md#touchscreen-lag)
 - [ ] [Clip ranges shown as unknown](FOLLOW-UPS.md#clip-ranges-shown-as-unknown)
 - [ ] [list with a second external drive](FOLLOW-UPS.md#list-with-a-second-external-drive)
+
+## Radar
+
+Things for some day, without a task: [Radar](FOLLOW-UPS.md#radar) in the follow-ups.
 
 ## Settled follow-ups
 

@@ -12,6 +12,14 @@ A second way to the script over MIDI (user, 2026-12-20, only an idea, nothing ch
 over the MPC's USB MIDI ports instead of SSH and the journal; it could make `state` take milliseconds. Open: does the
 laptop see the ports, does the script receive reliably, and is a second access next to SSH worth keeping up.
 
+### Watch for new MPC versions automatically
+
+The release notes of Akai (`https://www.akaipro.com/mpc-release-notes/`) cannot be fetched by a program, the page needs
+JavaScript. Wanted (user, 2026-12-20): something that notices a new MPC version and its changes without the user
+copying text, so that the Lua API reference, the file format and the script can be checked against it. Look at: the
+version history of the official SDK (`refs/mpc-sdk`, `git pull`, `docs/mpc-software-history.md`), a feed or an API
+behind the page, and a scheduled check that opens a note when something new appears.
+
 ### Raspberry Pi next to the MPC
 
 Research: a small computer next to the MPC, e.g. a Raspberry Pi (user, 2026-12-20, only an idea, nothing checked): it
@@ -102,6 +110,14 @@ The chord name after a chord looks like a note: `[C#2 G#2] C#5` means a power ch
 note name, so an assistant can read it as a third note. Mark it, e.g. `[C#2 G#2] (chord C#5)`. Changes the note
 format of 012. (Device test of #3, 2026-11-30)
 
+### DrumSynth marked as drum machine
+
+The overview adds `· drum machine` to a track with the plugin `DrumSynth`. The user does not see it as a drum machine, it
+is a plugin; but the assistant should treat it differently from other synths (user, 2026-12-20, during 035). Rename the
+mark to `drum synth` and say in the tool description what it means for the assistant: drum sounds, not a part for a
+melody or bassline. Look up in the user guide (DrumSynth, p. 441) whether a note picks a sound (`Multi`) or the pitch of
+one (`Kick`, `Snare`, …), and word it after that. Keep that its notes are not shifted (015/D6).
+
 ### Transpose split in the track header
 
 Transpose split: the track header shows only the sum (`transpose +24`); with a sequence transpose the assistant
@@ -127,6 +143,121 @@ looks like a limit of the MPC, not a random fault. Not said for the project's Pa
 "Chromatic" in the file mean Chromatic again.
 
 ## Unsorted
+
+### `ping` says why the MPC does not answer
+
+Found while setting up the manual test of 035 (user, 2026-12-25): `mpc-mate ping` only said "Offline: … not reachable",
+although the cable was plugged in and only the network was wrong. Finding the cause took several commands by hand. Wanted:
+`ping` checks step by step and names the first thing that is missing with what to do: USB device, MIDI ports, network,
+SSH, script and its version. With a new address of the MPC it looks for the known host key in the network of the
+configured address and in the networks of the laptop, and names the address found; it does not change the config. A
+local shell script outside the repo does this today and is the template; it goes away once `ping` can do it. After 035,
+because `ping` goes over the cable there and SSH becomes a check of its own.
+
+### `script deploy` builds the script itself, `script build` leaves the CLI
+
+Asked in the review of 035 (user, 2026-12-25): building is a step of the development, not something a user of the tool
+should see. `script build` is from 025, when scripts were signed and there was no `deploy`; today there is one script,
+ours. Proposal, as a small spec right after 035 is merged:
+
+- `script deploy` takes no file: it builds `src/mpc/mpcmate.lua` itself, with all checks and the identifier, and
+  installs it. `--restart` and `--no-reload` stay. An old build can no longer be installed by mistake.
+- `script build` and the `build/` folder go away; `buildScript` in `src/script.ts` stays as a function.
+- This also repairs messages that name `mpc-mate script deploy --restart` without a file, which fails today.
+
+Lost: installing another script or an older version, as test 8 of 035 did with the script of protocol 3. An `npm run`
+command under `tools/` could do that, only once it is needed. Changes decisions 025/D1 and 026/D2. The follow-up
+"Test of the default build folder" is then settled.
+
+### Overview of the open project with less SSH, or none
+
+Asked in the review of 035 (user, 2026-12-25): could `get_overview` run over USB MIDI alone? Not as far as known: the
+script reads neither the name or path of the open project (`mpc.project` has none) nor files or notes. Two points:
+
+- **Try `Read` on 3.11** (reading only): the MPC program has `ScriptableFileHandler` with `Read(path)`. On 3.10.1.12
+  `mpc.filesystem` held only `Help`, so scripts could not reach it; 3.11 was not tried. If it works, the script could send
+  the path from `CurrentProject` and perhaps the copy itself, and the overview would need no Wi-Fi. Then also measure how
+  long a copy of 130 to 380 KB takes in parts of 4000 bytes; an answer holds at most 127 parts, about 500 KB.
+- **No search for the open project:** every read lists the projects of all drives (`discover`), although the path in
+  `CurrentProject` is nearly enough for the open one. Needed besides: the time of that file, the start of the app, whether
+  the script is installed, and the name of the drive. Makes the code simpler; little time to win, as an overview on a young
+  copy takes about 0.4 s over the kept connection.
+
+### Script: checks before a write lose the reason of the MPC
+
+Found in the review of 035 (user, 2026-12-25): the helper `read` in `src/mpc/mpcmate.lua` catches an error of the MPC and
+returns `nil`, so the text of the error is lost. In the checks of `write_clip`, `track_named` and `take_back` an error then
+looks like a missing value, e.g. "track unknown" for a track that exists. Nothing wrong is written, only the message
+misleads. Wanted:
+
+- The checks before the first change call the MPC directly, inside one shared `pcall`; an error becomes "failed, nothing
+  changed" with the reason (`why`), as `make_clip` does it already.
+- `read` stays where a missing value is an answer: in `state` (the other values still arrive), in `busy` (in doubt nothing
+  is done) and while rolling back (a second error must not stop the cleaning up).
+
+Together with the small spec for `script deploy` after 035. Afterwards repeat on the device: writing, refusals, take back.
+
+### Smaller reviews: split a spec into parts that are reviewed one by one
+
+Wanted (user, 2026-12-25, in the review of 035): no more reviews of this size, they are hard to follow. 035 came as one
+branch of 43 files, about 3400 lines added and 1500 removed, although parts of it stand alone. The faster SSH (shared
+connection, time limits: `ssh.ts`, `config.ts`) was even a commit of its own, 5 files and under 200 lines, and needed
+nothing of the rest. Settled with the user (2026-12-25), to be tried on the next spec:
+
+1. After "build it" the assistant shows the **parts**: a few lines with files and order. A small spec is one part, and all
+   stays as it is today. More than about 5 parts mean that the spec is too big.
+2. Per part: build, tests green, AI review of this part only, then difit for the user. The comments are worked in before the
+   next part starts.
+3. At the end one hand test, a short diff with the fixes from it, and **one pull request per spec**. A part that all others
+   stand on is tried on the MPC at once (in 035: the USB MIDI port).
+
+What only works together stays one part. Aim: a review in one sitting, as a first guess up to about 400 changed lines
+without tests. 035 could have been: faster SSH; `midi.ts`; commands over MIDI with the script; writing by track name.
+
+**First with the user in every step, later automated** (user, 2026-12-25): the user reviews each part at first; stage by
+stage an AI takes over. To know when a stage is ready, write down per part what the user found and the AI review did not
+(ideas of the assistant, still open: hand over a stage when several parts in a row show nothing new; keep the user for
+the cut of the parts, for code that writes on the MPC, and for the merge).
+
+First try: the small spec after 035 (`script deploy`, reason of the MPC). Then change `CONTRIBUTING.md` (Review),
+`docs/workflow.md` and the template of `design.md`.
+
+### Log of the process, as a basis for automating steps
+
+Wanted (user, 2026-12-25): the steps of the workflow are logged, so that it can later be decided with facts which step an AI
+can take over and where the process can be better. Belongs to "Smaller reviews". Proposal, still to settle:
+
+- **One line per step and part:** spec and part, step (spec check, build, AI review, user review, hand test), who did it
+  (user, which model), what came out, how long it took, tokens where they can be read.
+- **One line per finding:** who found it, in which step, what kind (bug, not needed, hard to understand, wording, wrong
+  message), taken or dropped and why, and **in which earlier step it could have been found**. This one decides about
+  automating.
+- **Only what answers a question:** which step finds what the others miss, which findings are noise, what a step costs, how
+  often the user still finds something new. A field that answers none of them is left out.
+- **Written by the assistant or a hook**, not by the user; read at the end of each spec, in a few lines with a proposal.
+- **Local, not in this repo:** it is public, and nothing from the reviews goes onto GitHub (`CONTRIBUTING.md`).
+
+Open: a Markdown table or a file a program can read (JSONL); what a hook can record by itself (time, model, tokens). Start
+small with the first spec that is built in parts, and look after two or three specs which fields were of use.
+
+### Save a copy only when something changed
+
+Found in the review of 035 (user, 2026-12-25): does every reading tool have to save a copy? Today a copy older than
+`copyMaxAgeSeconds` (30) is taken again, which blocks the screen of the MPC for a moment, also when nothing was changed.
+Idea: the script tells the number of undo steps (`mpc.commandManager.NumCommands()`, with `CanRedo()`, as undone steps
+count too); if it is the same as at the last copy, in the same project and start of the app, the copy is used again,
+perhaps also while the MPC plays.
+
+First a test on the device: does every change count as a step (notes, mixer, a knob in a plugin, pad settings, tempo,
+recording, names)? Where it does not, the old copy would be given as current, which 007 rules out. Needs a spec.
+
+### Clips longer than 64 beats
+
+Found in the review of 035 (user, 2026-12-25): `write` takes 1 to 64 beats; more is refused with a message, nothing is cut.
+No technical reason is known, the limit comes from the old rule of at most 16 bars (008/D11). Proposal: drop it in the
+tool (`MAX_BEATS`) and in the script (`well_formed`, 61440 pulses), the limit of 256 notes stays. Then try a clip of 128
+beats on the MPC. The length of the sequence as a fixed length was talked about and is not proposed: a clip of 2 bars
+shall loop in a sequence of 32; the assistant sees the lengths in the overview and can suggest one.
 
 ### Is project.BPM the tempo of the selected sequence
 
@@ -175,14 +306,6 @@ SSH (the main gain for other users); (2) tiles as buttons for our script by writ
 reports to a stick for bug reports. Test first, on the device: a "hello" launcher writes a line to
 `/tmp/mpc-mate/command.lua`; does the script see it (the launcher runs in its own systemd unit, `/tmp` may differ)?
 Security: a launcher runs as root without a prompt, say so in the README before offering one.
-
-### SDK as a git submodule
-
-SDK as a git submodule (decided 2026-12-20: not before it is needed): add `inmusic-software/mpc-sdk` (3.4 MB, MIT)
-with the first test that reads it, e.g. every `mpc.` call of our script must exist in the SDK's
-`api-reference.md`, so that a firmware update turns it red when inMusic renames something. Then also: the
-checker of [Checking the controller script](docs/development.md#checking-the-controller-script) in CI, and
-`submodules: true` in the workflow. Command: `git submodule add --depth 1 <url> vendor/mpc-sdk`.
 
 ### SDK: a clip with its own time signature
 
@@ -300,12 +423,6 @@ Ratchets on a note cut at the loop end: written or played length divided? (023, 
 Scales not saved one by one in 022 (Major, Pentatonic Major and Minor, Lydian, Mixolydian, Locrian) and the
 notes of Blues as the MPC plays it. (Device session 022)
 
-### Minify for Lua device scripts
-
-Minify for Lua device scripts: 025/D3 copies the source as it is. Only if measuring shows that comments or size
-cost something on the MPC: an optional step with an existing tool in front of the build (LuaSrcDiet runs with
-`lua5.4`, no JavaScript needed). (Review of 025, 2026-12-11)
-
 ### Test of the default build folder
 
 Test of the default `build/` folder of `script build` (needs a `chdir` in the test). (Review of 025, 2026-12-11)
@@ -315,6 +432,13 @@ Test of the default `build/` folder of `script build` (needs a `chdir` in the te
 `script deploy --restart` does not notice an app that stops more than 5 seconds after the script loaded, and
 `remove --restart` none that restarts again and again. That the app loads neither a `.lua` without its `.ini` nor an
 incomplete file is assumed, not tried. (Reviews of 026, 2026-12-12)
+
+### Formatter for the Lua code
+
+No formatter or linter is configured for `src/mpc/`; the style is held by habit only, e.g. short guard clauses on one
+line (`if ok then return value end`). Research first what is common for Lua (user, 2026-12-25): which formatter and
+style guides are widespread, how they treat one-line `if`s, whether the firmware's Lua version is supported. StyLua is
+a candidate with the option `collapse_simple_statement` (from memory, not checked). Then decide and format.
 
 ## Under observation
 
@@ -375,3 +499,46 @@ marked "SDK".
 
 After the update to 3.11: unsigned scripts load, switching the enhancement off and on reloads them; built in 037.
 `~/.config/mpc-mate/salt` on the machine of the user is no longer read and can be deleted.
+
+### The current state names only started clips, not all tracks
+
+Found in the manual test of 035 (2026-12-20): `mpc-mate state` and the "in front of you" line name the selected track and
+the clips that are started, so a track without a started clip (here `Lead`) does not appear, and the assistant cannot
+tell from it which tracks exist. The track names came only from a refused `write` ("Tracks: …"). To talk over with the
+user: should `state` also list the tracks (name and type, from `normalTracks`; the script knows both), and how long may
+the line get with 8 to 64 tracks. Touches 009/D4 and the state line of 035.
+
+## Radar
+
+Good to know, perhaps some day: nobody works on it and it has no line in the roadmap. Each entry names the occasion to
+look at it again; then it moves up to the follow-ups or goes away.
+
+### Messages to the script on the DIN ports
+
+Whether the SysEx messages between the tool and the script also come out of the DIN MIDI ports of the MPC was not checked
+(035/Q3). Occasion: a device on a DIN port behaves strangely, or such a device is connected for another test.
+
+### Commands on macOS and Windows
+
+The commands over USB MIDI work on Linux only (035/D6). On macOS and Windows they need a MIDI package for Node. Wanted
+later (user, 2026-12-20).
+
+Occasion: somebody wants to use the tool there.
+
+### SDK as a git submodule
+
+SDK as a git submodule (decided 2026-12-20: not before it is needed): add `inmusic-software/mpc-sdk` (3.4 MB, MIT)
+with the first test that reads it, e.g. every `mpc.` call of our script must exist in the SDK's
+`api-reference.md`, so that a firmware update turns it red when inMusic renames something. Then also: the
+checker of [Checking the controller script](docs/development.md#checking-the-controller-script) in CI, and
+`submodules: true` in the workflow. Command: `git submodule add --depth 1 <url> vendor/mpc-sdk`.
+
+Occasion: the first test that needs the SDK.
+
+### Minify for Lua device scripts
+
+Minify for Lua device scripts: 025/D3 copies the source as it is. Only if measuring shows that comments or size
+cost something on the MPC: an optional step with an existing tool in front of the build (LuaSrcDiet runs with
+`lua5.4`, no JavaScript needed). (Review of 025, 2026-12-11)
+
+Occasion: a measurement shows that the size of the script matters.

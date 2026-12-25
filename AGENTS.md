@@ -34,7 +34,7 @@ What to do depends on the phase:
 - **Ready → Build:** create the branch `spec/NNN-…` from `main`, run the spec check with a small model, then build
   (models: see `CONTRIBUTING.md`), tick off the tasks.
 - **Review:** run the AI review from `CONTRIBUTING.md` (a separate agent with only diff, spec and standards, e.g. a
-  code-review skill), fix the findings (a fix with new logic gets a short review of that commit, step 4 in
+  code-review skill), fix the findings (a short review of a fix commit only for security, locks, data loss or device writes, step 4 in
   `CONTRIBUTING.md`), then hand
   `manual-test.md` over to the user. After the manual test (gone through together): write the result into "Outcome", tick the acceptance
   criteria, start difit for the user's review. Only then ask before opening the pull request.
@@ -44,6 +44,8 @@ What to do depends on the phase:
 
 ## Working with the user
 
+- Before the user pushes `main` with more than a few unpushed commits, squash them by topic ("Conventions" in
+  `CONTRIBUTING.md`) and say so; do not wait to be asked.
 - Commits carry only the human author, without co-author or "Generated with" lines.
 - Agree on any command that writes on the device with the user first.
 - The user takes in documentation better as a picture than as text. Show a process, the architecture or a phase as a

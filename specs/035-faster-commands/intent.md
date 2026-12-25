@@ -8,11 +8,13 @@ of a second; the rest is sending, waiting and answering.
 
 ## Afterwards
 
-A command answers in well under a second, so that ideas land on the MPC without the conversation stalling.
+A command answers in well under a second, reading the notes of the open project in under three seconds, so that
+ideas land on the MPC without the conversation stalling.
 
 ## Not included
 
-Anything that changes what the commands do. Only how fast they answer. Not urgent.
+New commands. Writing loses three checks that need a copy of the project (D4, D5), and commands need the USB cable
+and Linux (D1, D6).
 
 ## Worth
 
