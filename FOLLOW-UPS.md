@@ -75,12 +75,12 @@ stored sample key (`metadata.key`, already shown as `sample key`) moved by the t
 it is the stored key. To check:
 
 - Does the MPC's display count the pad's and the program's tune too, or only the layer's Semi?
-- `metadata.tune` (probably Tune in Sample Edit) is not read today; does it change the pitch on top?
+- `metadata.tune` (probably Tune in Sample Edit) is not read today; it is 0 in all 13 projects looked at (2026-12-25), so it
+  can wait.
 - `C Major` is hidden as the default, but may be a real result; in the same kit a sample named "Cm" has it.
 
-The Lua API is no better source: `mpc.samples.GetSampleMetadata(name)` returns a table whose fields are documented
-nowhere (never called; it may hold the key), and there is no function for the tune of a pad or layer
-(`currentInstrument` has only index, pan and volume). The copy the script saves has both, unsaved changes included.
+The Lua API cannot replace the file here: there is no function for the tune of a pad or layer (`currentInstrument` has
+only index, pan and volume). Whether it gives the key of a sample is Q1 of [040](specs/040-lua-api-probe/requirements.md). The copy the script saves has both, unsaved changes included.
 
 ### Selected clip and track in the overview
 
@@ -191,10 +191,11 @@ command under `tools/` could do that, only once it is needed. Changes decisions 
 Asked in the review of 035 (user, 2026-12-25): could `get_overview` run over USB MIDI alone? Not as far as known: the
 script reads neither the name or path of the open project (`mpc.project` has none) nor files or notes. Two points:
 
-- **Try `Read` on 3.11** (reading only): the MPC program has `ScriptableFileHandler` with `Read(path)`. On 3.10.1.12
-  `mpc.filesystem` held only `Help`, so scripts could not reach it; 3.11 was not tried. If it works, the script could send
-  the path from `CurrentProject` and perhaps the copy itself, and the overview would need no Wi-Fi. Then also measure how
-  long a copy of 130 to 380 KB takes in parts of 4000 bytes; an answer holds at most 127 parts, about 500 KB.
+- **`Read` on 3.11:** `mpc.filesystem` has `Read(path)` now, but by the SDK it drops spaces, tabs and line breaks. A copy is
+  gzip and cannot be unpacked after that (tried on the laptop with four copies, 2026-12-25). Whether it is so on the
+  device is Q2 of [040](specs/040-lua-api-probe/requirements.md). If it is, a small helper on the MPC would have to write
+  the copy as base64 first (no spaces in it), as a script cannot start programs; the largest copy seen would be 503 KB, just
+  under the 127 parts of 4000 bytes an answer holds. Built only when an overview without Wi-Fi is really needed.
 - **No search for the open project:** every read lists the projects of all drives (`discover`), although the path in
   `CurrentProject` is nearly enough for the open one. Needed besides: the time of that file, the start of the app, whether
   the script is installed, and the name of the drive. Makes the code simpler; little time to win, as an overview on a young
@@ -266,7 +267,10 @@ count too); if it is the same as at the last copy, in the same project and start
 perhaps also while the MPC plays.
 
 First a test on the device: does every change count as a step (notes, mixer, a knob in a plugin, pad settings, tempo,
-recording, names)? Where it does not, the old copy would be given as current, which 007 rules out. Needs a spec.
+recording, names)? Where it does not, the old copy would be given as current, which 007 rules out. Needs a spec. The test is
+Q4 of [040](specs/040-lua-api-probe/requirements.md). Known already: an undo followed by one new change gives the same number
+as before ([033](specs/033-copy-without-samples/requirements.md)), so the number at the last copy is not enough; the script
+would have to notice the undo in between.
 
 ### Clips longer than 64 beats
 
@@ -278,8 +282,9 @@ shall loop in a sequence of 32; the assistant sees the lengths in the overview a
 
 ### Is project.BPM the tempo of the selected sequence
 
-Current state: is `project.BPM` the tempo of the selected sequence? Read `GetBPM` of `currentSequence` and `sequencer` in a
-project whose sequences differ in tempo; until then the line says "project tempo" (009, Q1)
+No: by the SDK `project.BPM` is the tempo of the sequencer, `mpc.currentSequence.GetBPM()` that of the current sequence
+(looked up 2026-12-25, not measured). Left to do: `state` reads the second one as well and names it, instead of only
+"project tempo"; compare both once in a project whose sequences differ in tempo (009, Q1)
 
 ### Current state lost when a save takes longer than 60 s
 
@@ -295,9 +300,9 @@ of the overview line; share one reading if T5 of the hand test shows it (009 rev
 008: take back with `DeleteClip` instead of, or after, the undo. Now `take_back_clip` goes back in the history to the
 position before the write and refuses after any other change (Undo, a change by the user, a restart of the app);
 the clip then stays, though the user still wants it gone. The clip is ours, so deleting it by `DeleteClip` (one
-undo step) would work when the history changed, if the slot still holds the clip that was written (record of
-column, row, number of events). Risk: the user has edited that clip meanwhile. Decide when to delete and when to
-refuse; try on the device. User (2026-12-20), not tried now.
+undo step, works: device check of 008) would do when the history changed, if the slot still holds the clip that was
+written (record of column, row, number of events). Risk: the user has edited that clip meanwhile. Open is only the
+decision when to delete and when to refuse. User (2026-12-20), not tried now.
 
 ### Split src/source.ts
 
@@ -347,7 +352,8 @@ WAV). One frame of difference at most; look when a length is checked to the samp
 ### SDK: does project.Load take .mpcpattern or .mid
 
 SDK: the Lua `project.Load` takes a file path; whether it takes a `.mpcpattern`, `.mid` or `.xtk` like the file
-browser does is not documented (see "Write a part as a file"). Device check after the update to 3.11.
+browser does is not documented (see "Write a part as a file"). Device check: Q6 of
+[040](specs/040-lua-api-probe/requirements.md), parked.
 
 ### 007: every device error becomes saving failed
 
@@ -374,12 +380,6 @@ there. Nothing tried. Look at it when 007 and 008 run, as an improvement. (User,
 Update 2026-12-20 (SDK): `.mpcpattern` is documented (JSON, notes with probability, ratchet, modifiers, CC, pitch bend,
 960 pulses per quarter, loading replaces all events of the current clip in one undo step), and 3.11 adds
 `mpc.filesystem.Write`, so the script could write the file itself. Open: does `project.Load` take it.
-
-### Two tracks with the same name
-
-Two tracks with the same name: which one do the functions of `mpc.tracks` reach, which want a name? Unknown.
-Device check the next time a script is installed anyway: two tracks of one name, read and set the colour by name.
-(User review of 028, 2026-12-12)
 
 ### Assistant takes the estimate as the song's key
 
@@ -524,6 +524,11 @@ the clips that are started, so a track without a started clip (here `Lead`) does
 tell from it which tracks exist. The track names came only from a refused `write` ("Tracks: …"). To talk over with the
 user: should `state` also list the tracks (name and type, from `normalTracks`; the script knows both), and how long may
 the line get with 8 to 64 tracks. Touches 009/D4 and the state line of 035.
+
+### Two tracks with the same name
+
+Two tracks with the same name do not occur: the MPC numbers equal names itself (manual test of 008, 2026-12-20), so the
+functions of `mpc.tracks` that want a name reach the right one.
 
 ## Radar
 

@@ -32,6 +32,7 @@ error from it in the conversation tests of 024); v2 comes first (2026-12-11).
 - [ ] [031 Load test: our changes do not disturb the MPC](specs/031-load-test/) · Idea (2026-12-12)
 - [x] [032 Read the signing salt from the MPC with a command](specs/032-read-salt/) · Closed, replaced by 037 (2026-12-20)
 - [x] [037 Scripts without signing, with a reload command](specs/037-scripts-without-signing/) · Done (2026-12-20, PR #23)
+- [ ] [040 Research: open questions about the Lua API](specs/040-lua-api-probe/) · Idea, challenged (research, 2026-12-25, user): Q1, Q2, Q4 with the device test of the `script deploy` spec, Q6 parked
 - [ ] [033 Copy without samples](specs/033-copy-without-samples/) · Idea (2026-12-20)
 
 ## Later
@@ -126,7 +127,6 @@ Research done 2026-12-11. Settled in [021](specs/021-tune-and-chop-length/), in 
 - [ ] [007: no check of free room on /nvme](FOLLOW-UPS.md#007-no-check-of-free-room-on-nvme)
 - [ ] [007: connection lost without a FIN](FOLLOW-UPS.md#007-connection-lost-without-a-fin)
 - [ ] [Write a part as a file instead of note by note](FOLLOW-UPS.md#write-a-part-as-a-file-instead-of-note-by-note)
-- [ ] [Two tracks with the same name](FOLLOW-UPS.md#two-tracks-with-the-same-name)
 - [ ] [Assistant takes the estimate as the song's key](FOLLOW-UPS.md#assistant-takes-the-estimate-as-the-songs-key)
 - [ ] [Key tag with a flat root names notes in sharps](FOLLOW-UPS.md#key-tag-with-a-flat-root-names-notes-in-sharps)
 - [ ] [hoistLegends finds grids by their line text](FOLLOW-UPS.md#hoistlegends-finds-grids-by-their-line-text)
@@ -162,6 +162,7 @@ Things for some day, without a task: [Radar](FOLLOW-UPS.md#radar) in the follow-
 - [x] [Note Off with Pad Loop](FOLLOW-UPS.md#note-off-with-pad-loop)
 - [x] [Polyphony 1](FOLLOW-UPS.md#polyphony-1)
 - [x] [Official SDK compared with our docs](FOLLOW-UPS.md#official-sdk-compared-with-our-docs)
+- [x] [Two tracks with the same name](FOLLOW-UPS.md#two-tracks-with-the-same-name)
 - [x] [After the update to 3.11](FOLLOW-UPS.md#after-the-update-to-311)
 
 ## On the device
