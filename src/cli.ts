@@ -21,9 +21,10 @@ import { takeBackClip, writeClip, type NoteInput } from "./write.ts";
 import { loadSourceProject } from "./current.ts";
 import { stateText, readCurrentState } from "./state.ts";
 import { loadSampleFiles } from "./samples.ts";
-import { describeError } from "./messages.ts";
-import { ping, PROTOCOL } from "./channel.ts";
+import { cliHelp, describeError } from "./messages.ts";
+import { ping, PROTOCOL, withPort } from "./channel.ts";
 import { buildScript, ScriptError } from "./script.ts";
+import { REAL_MIDI_ENV, findCard, openPort } from "./midi.ts";
 import { shellQuote, spawnSsh } from "./ssh.ts";
 import { materialText, overviewText, sequenceText, type ViewResult } from "./views.ts";
 import { formatTime, listProjects, resolveSource, type Deps, type ProjectList } from "./source.ts";
@@ -267,9 +268,12 @@ function buildProgram(deps: Deps, io: Io): Command {
     .command("ping")
     .description("ask the script of mpc-mate on the MPC whether it answers")
     .action(async () => {
-      const answer = await ping(deps.run, loadConfig(deps.env));
-      if (answer.kind === "failed") throw new ScriptError(`No answer from the MPC: ${answer.reason}.`);
-      if (answer.version !== PROTOCOL) throw new ScriptError("No fitting answer from the MPC: script is outdated.");
+      const config = loadConfig(deps.env);
+      const answer = await withPort(deps.midi, config, (port) => ping(port, config));
+      if (answer.kind === "failed")
+        throw new ScriptError(`No answer from the MPC: ${answer.reason}. ${cliHelp(answer.reason)}`);
+      if (answer.version !== PROTOCOL)
+        throw new ScriptError(`No fitting answer from the MPC: script is outdated. ${cliHelp("script is outdated")}`);
       io.stdout(`The script on the MPC answers, script version ${answer.version}.\n`);
     });
 
@@ -296,12 +300,19 @@ function buildProgram(deps: Deps, io: Io): Command {
       const config = loadConfig(deps.env);
       const quoted = /^[\w./-]+$/.test(file) ? file : shellQuote(file);
       if (o.restart) {
-        await copyScript(deps.run, config, built);
-        io.stdout(`Copied ${built.name} to the MPC. Restarting the MPC app ...\n`);
-        io.stdout(`Loaded: ${await restartWithScript(deps.run, config)}\n`);
+        // the port first: without the cable nothing on the MPC is changed, and the missing cable is named at once
+        const port = await deps.midi((config.saveSeconds + 10) * 1000);
+        try {
+          await copyScript(deps.run, config, built);
+          io.stdout(`Copied ${built.name} to the MPC. Restarting the MPC app ...\n`);
+          const loaded = await restartWithScript(deps, config, built, port);
+          io.stdout(`Loaded: [mpc-mate] script ${loaded.version} ready ${loaded.buildId}\n`);
+        } finally {
+          port.close();
+        }
         return;
       }
-      const out = await deployScript(deps.run, config, built, { reload: o.reload });
+      const out = await deployScript(deps, config, built, { reload: o.reload });
       io.stdout(`Copied ${built.name} to the MPC.\n`);
       if (out.kind === "reloaded") {
         io.stdout(`Script reloaded: [mpc-mate] script ${out.version} ready ${out.buildId}\n`);
@@ -317,10 +328,10 @@ function buildProgram(deps: Deps, io: Io): Command {
           `The script on the MPC is not running. Check that Enable Enhancements and Unverified Controller Scripts are on, then switch Unverified Controller Scripts off and on in Preferences, or use ${`mpc-mate script deploy ${quoted} --restart`} (closes the open project).\n`,
         );
       } else if (out.why === "reload" && out.result.kind === "refused") {
-        io.stdout(`${reloadProblem(out.result)}\n`);
+        io.stdout(`${reloadProblem(out.result, config)}\n`);
       } else if (out.why === "reload") {
         // the script may not be running any more: not a success for whoever called deploy
-        throw new ScriptError(`${reloadProblem(out.result)}`);
+        throw new ScriptError(reloadProblem(out.result, config));
       }
     });
   script
@@ -331,7 +342,7 @@ function buildProgram(deps: Deps, io: Io): Command {
       `\n${RELOAD_OTHERS_NOTE} It writes one setting, Enhancements.UnverifiedControllerScripts, off and on.`,
     )
     .action(async () => {
-      const r = await reloadScript(deps.run, loadConfig(deps.env));
+      const r = await reloadScript(deps, loadConfig(deps.env));
       io.stdout(`Script reloaded: [mpc-mate] script ${r.version} ready ${r.buildId}\n`);
       if (r.others > 0) io.stdout(`${RELOAD_OTHERS_NOTE}\n`);
     });
@@ -353,7 +364,7 @@ function buildProgram(deps: Deps, io: Io): Command {
       // also restarts when there was nothing to delete: a script removed before runs until the next start
       if (!o.restart) {
         io.stdout(
-          `${removed} The running script keeps running until the app starts again but no longer answers (the channel sees no script); a restart closes the open project, so save first.\n`,
+          `${removed} The running script keeps running and answering until the app starts again; a restart closes the open project, so save first.\n`,
         );
         return;
       }
@@ -368,16 +379,20 @@ function buildProgram(deps: Deps, io: Io): Command {
     .argument("<notes.json>", 'JSON list of notes {note, start, length, velocity}; "-" reads standard input')
     .requiredOption("--track <name>", "exact name of the track")
     .requiredOption("--scene <n>", "scene as the MPC shows it, from 1", wholeNumber)
-    .option("--bars <n>", "length of a new clip in bars, 1 to 16", wholeNumber)
-    .option("--copy-of <track:scene>", "add the notes to a copy of this clip (it keeps that clip's length)")
+    .option("--beats <n>", "length of a new clip in beats (quarter notes), 1 to 64", wholeNumber)
+    .option(
+      "--copy-of <track:scene>",
+      "add the notes to a copy of this clip (it keeps that clip's length, unknown to the tool)",
+    )
     .option("--name <text>", "name of the clip")
     .action(
-      async (file: string, o: { track: string; scene: number; bars?: number; copyOf?: string; name?: string }) => {
+      async (file: string, o: { track: string; scene: number; beats?: number; copyOf?: string; name?: string }) => {
         if (loadConfig(deps.env).readOnly) throw new FetchFailure({ kind: "refused", refusal: { code: "readOnly" } });
         const notes = readNotes(file);
         const copyOf = o.copyOf === undefined ? undefined : parseCopyOf(o.copyOf);
         io.stdout(
-          (await writeClip(deps, { track: o.track, scene: o.scene, bars: o.bars, name: o.name, copyOf, notes })) + "\n",
+          (await writeClip(deps, { track: o.track, scene: o.scene, beats: o.beats, name: o.name, copyOf, notes })) +
+            "\n",
         );
       },
     );
@@ -435,7 +450,13 @@ export async function runCli(argv: string[], deps: Deps, io: Io): Promise<number
 }
 
 if (import.meta.main) {
-  const deps: Deps = { run: spawnSsh, now: () => new Date(), env: process.env };
+  const deps: Deps = {
+    run: spawnSsh,
+    midi: (waitMs) => openPort(REAL_MIDI_ENV, waitMs),
+    cable: () => findCard(REAL_MIDI_ENV.proc) !== undefined,
+    now: () => new Date(),
+    env: process.env,
+  };
   const io: Io = { stdout: (s) => process.stdout.write(s), stderr: (s) => process.stderr.write(s) };
   process.exitCode = await runCli(process.argv.slice(2), deps, io);
 }

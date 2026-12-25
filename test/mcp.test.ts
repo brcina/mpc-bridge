@@ -12,7 +12,7 @@ const ALL_TEXTS = [INSTRUCTIONS, ...Object.values(TOOL_TEXTS).map((t) => t.descr
 import { loadCurrentProject } from "../src/current.ts";
 import { runCli } from "../src/cli.ts";
 import { FetchFailure } from "../src/errors.ts";
-import { fail, fakeMpc, isSamplesCall, listingText, makeXpj, ok, songData, tempEnv } from "./helpers.ts";
+import { fail, fakeMpc, isSamplesCall, listingText, makeXpj, ok, songData, tempEnv, noMidi } from "./helpers.ts";
 import type { Deps } from "../src/source.ts";
 
 const A = "/media/disk-a/Projects";
@@ -22,7 +22,7 @@ const now = new Date(1_700_000_600_000);
 function online(current = song.path, bytes = makeXpj(songData())) {
   const listed = { ...song, size: bytes.length };
   const mpc = fakeMpc(ok(listingText(current, [["/media/disk-a", ""]], [listed])), { [song.path]: bytes });
-  const deps: Deps = { run: mpc.run, now: () => now, env: tempEnv() };
+  const deps: Deps = { run: mpc.run, midi: noMidi, now: () => now, env: tempEnv() };
   return { mpc, deps };
 }
 
@@ -133,7 +133,7 @@ test("004/D4: the same content under another name shows the new name", async () 
   const copy = fakeMpc(ok(listingText(path, [["/media/disk-a", ""]], [{ ...song, path, size: bytes.length }])), {
     [path]: bytes,
   });
-  const b = await loadCurrentProject({ run: copy.run, now: () => now, env: tempEnv() });
+  const b = await loadCurrentProject({ run: copy.run, midi: noMidi, now: () => now, env: tempEnv() });
   assert.notEqual(a.project.name, "Copy");
   assert.equal(b.project.name, "Copy");
 });

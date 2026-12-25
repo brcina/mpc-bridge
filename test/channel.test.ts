@@ -1,119 +1,136 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { join } from "node:path";
 import {
+  fetchScript,
+  parseCommandAnswer,
   parseCopy,
   parseState,
   ping,
+  PROTOCOL,
   sendCommand,
   sendReload,
   sendState,
   takeCopy,
+  withPort,
+  type ChannelDeps,
   type ChannelRoots,
 } from "../src/channel.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
+import { FetchFailure } from "../src/errors.ts";
 import type { SshRunner } from "../src/ssh.ts";
-import { STATE_FIELDS, makeXpj, wavHeader } from "./helpers.ts";
-import { readFileSync } from "node:fs";
+import {
+  STATE_FIELDS,
+  copyStream,
+  fakeMidi,
+  makeXpj,
+  ok,
+  wavHeader,
+  type ScriptReply,
+  type ScriptRequest,
+} from "./helpers.ts";
 
-/** The MPC runs BusyBox `sh`; it is used here too when it is installed. */
-const SHELL = spawnSync("busybox", ["true"]).status === 0 ? ["busybox", "sh", "-s"] : ["sh", "-s"];
+const NOW = new Date(1_700_000_000_000);
+const xpj = makeXpj();
 
-/**
- * A made-up MPC: the shell scripts run here with `sh`, a fake `journalctl` reads a file, and a loop plays the script:
- * it reads the command and answers as `answer` says (shell code; `$id`, `$work` and `$copy` are set).
- */
-function mpc(answer: string | undefined, over: Partial<ChannelRoots> = {}, hangUp?: "close" | "term") {
-  const base = mkdtempSync(join(tmpdir(), "mpc-channel-"));
-  const bin = join(base, "bin");
-  mkdirSync(bin);
-  const journal = join(base, "journal");
-  writeFileSync(journal, "");
-  writeFileSync(
-    join(bin, "journalctl"),
-    `#!/bin/sh\ncase " $* " in\n  *' -o cat '*) cat '${journal}' ;;\n  *' -o short-unix '*) sed 's/^/1700000000.347434 mpc-live-iii az01-launch-MPC[1]: /' '${journal}' ;;\nesac\n`,
-  );
-  chmodSync(join(bin, "journalctl"), 0o755);
-  const roots: ChannelRoots = {
-    script: join(base, "mpcmate.lua"),
-    currentProject: join(base, "CurrentProject"),
-    work: join(base, "work"),
-    copy: join(base, "copy"),
-    lock: join(base, "lock"),
-    takeSeconds: 3,
-    saveSeconds: 3,
-    reloadSeconds: 2,
-    ...over,
+/** What a deploy leaves on the MPC, and what the script saved. */
+function fakeSsh(stream: Buffer = copyStream(xpj, 1_700_000_000, 100)) {
+  const calls: string[] = [];
+  const run: SshRunner = async (_args, { input }) => {
+    calls.push(String(input));
+    return ok(stream);
   };
-  if (!over.script) writeFileSync(roots.script, "");
-  writeFileSync(roots.currentProject, "x");
-  writeFileSync(join(base, "project.xpj"), makeXpj());
-  writeFileSync(join(base, "kick.wav"), wavHeader({ rate: 44100, frames: 100 }));
-
-  const player =
-    answer === undefined
-      ? ""
-      : `work='${roots.work}'; copy='${roots.copy}'; base='${base}'; last=
-while :; do
-  id=$(sed -n 's/.*id = "\\([^"]*\\)".*/\\1/p' "$work/command.lua" 2>/dev/null)
-  if [ -n "$id" ] && [ "$id" != "$last" ]; then
-    last=$id; echo "[mpc-mate] taken $id" >> '${journal}'
-    ${answer}
-  fi
-  sleep 0.05
-done`;
-
-  const run: SshRunner = (_args, { input }) =>
-    new Promise((resolve) => {
-      const env = { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}` };
-      const script = player ? spawn("sh", ["-c", player], { stdio: "ignore", detached: true }) : undefined;
-      const child = spawn(SHELL[0]!, SHELL.slice(1), { env });
-      const out: Buffer[] = [];
-      child.stdout.on("data", (c: Buffer) => out.push(c));
-      child.stderr.on("data", () => {});
-      if (hangUp)
-        setTimeout(() => {
-          if (hangUp === "term") child.kill("SIGTERM");
-          else {
-            child.stdout.destroy();
-            child.stderr.destroy();
-          }
-        }, 700);
-      child.on("close", (code) => {
-        if (script?.pid) process.kill(-script.pid);
-        resolve({ stdout: Buffer.concat(out), stderr: "", code: code ?? 255 });
-      });
-      child.stdin.end(input);
-    });
-  return { run, roots, base, journal };
+  return { run, calls };
 }
 
-const says = (text: string) => `echo "[mpc-mate] answer $id ${text}" >>`;
-const saved = (journal = `"$base/journal"`) =>
-  `cp "$base/project.xpj" "$copy/copy.xpj"; mkdir "$copy/copy_[ProjectData]"; cp "$base/kick.wav" "$copy/copy_[ProjectData]/"; ${says("saved")} ${journal}`;
+function deps(script?: Parameters<typeof fakeMidi>[0], stream?: Buffer) {
+  const midi = fakeMidi(script);
+  const ssh = fakeSsh(stream);
+  const channel: ChannelDeps = { run: ssh.run, midi: midi.midi, now: () => NOW };
+  return { channel, midi, ssh };
+}
 
-test("007/D11: ping gets the version of the script", async () => {
-  const m = mpc(`${says("pong 3")} "$base/journal"`);
-  assert.deepEqual(await ping(m.run, DEFAULT_CONFIG, m.roots), { kind: "pong", version: 3 });
-  assert.equal(existsSync(m.roots.work), false);
-  assert.equal(existsSync(m.roots.copy), false);
+/** A script that answers `ping` and, to anything else, as `script` does. */
+const withPong =
+  (script: (r: ScriptRequest) => ScriptReply): ((r: ScriptRequest) => ScriptReply) =>
+  (r) =>
+    r.cmd === "ping" ? "pong 4" : script(r);
+
+test("035: a request is a Lua table of the protocol, and the port is open only while it is used", async () => {
+  const { channel, midi } = deps(() => "pong 4");
+  assert.deepEqual(await withPort(channel.midi, DEFAULT_CONFIG, (port) => ping(port, DEFAULT_CONFIG)), {
+    kind: "pong",
+    version: 4,
+  });
+  assert.equal(PROTOCOL, 4);
+  const r = midi.requests[0]!;
+  assert.match(r.text, /^return \{ id = "[\w-]+", cmd = "ping", protocol = 4 \}$/);
+  assert.equal(r.timeoutMs, 2000, "answerSeconds");
+  assert.deepEqual(midi.state.opened, [70_000], "saveSeconds plus 10 s for another program that holds the port");
+  assert.equal(midi.state.closed, 1);
 });
 
-test("007/D3, D8: a copy comes with its sample headers and nothing stays on the MPC", async () => {
-  const m = mpc(saved());
-  const r = await takeCopy(m.run, DEFAULT_CONFIG, m.roots);
+test("035: the port is given back when the work fails, and a missing cable stops before anything is sent", async () => {
+  const { channel, midi } = deps();
+  await assert.rejects(
+    withPort(channel.midi, DEFAULT_CONFIG, async () => {
+      throw new Error("boom");
+    }),
+    /boom/,
+  );
+  assert.equal(midi.state.closed, 1);
+  const none = fakeMidi(() => "pong 4", { openError: { kind: "noCable" } });
+  await assert.rejects(
+    withPort(none.midi, DEFAULT_CONFIG, (port) => ping(port, DEFAULT_CONFIG)),
+    (e: unknown) => e instanceof FetchFailure && e.error.kind === "noCable",
+  );
+  assert.deepEqual(none.requests, []);
+});
+
+test("035/D1: a ping without an answer, with a part missing, or from an older script is the reason", async () => {
+  const run = (reply: ScriptReply) => {
+    const { channel } = deps(() => reply);
+    return withPort(channel.midi, DEFAULT_CONFIG, (port) => ping(port, DEFAULT_CONFIG));
+  };
+  assert.deepEqual(await run({ reply: "none" }), { kind: "failed", reason: "script does not answer" });
+  assert.deepEqual(await run({ reply: "cut" }), { kind: "failed", reason: "answer cut" });
+  assert.deepEqual(await run("something else"), { kind: "failed", reason: "script is outdated" });
+});
+
+test("007/D3, D8: a copy: save over MIDI with the time of `saveSeconds`, then one SSH call, with its sample headers", async () => {
+  const wav = wavHeader({ rate: 44100, frames: 100 });
+  const stream = Buffer.concat([
+    Buffer.from(`COPY 1700000000 100 ${xpj.length}\n`),
+    xpj,
+    Buffer.from(`WAV\t${wav.length}\tkick.wav\n`),
+    wav,
+    Buffer.from("END\n"),
+  ]);
+  const { channel, midi, ssh } = deps(
+    withPong(() => "saved"),
+    stream,
+  );
+  const r = await takeCopy(channel, DEFAULT_CONFIG);
   assert.ok(r.kind === "copy", JSON.stringify(r));
-  assert.deepEqual(r.copy.xpj, makeXpj());
+  assert.deepEqual(r.copy.xpj, xpj);
   assert.deepEqual(Object.keys(r.copy.samples!), ["kick.wav"]);
-  assert.ok(r.copy.takenAt > 0 && r.copy.currentMtime > 0);
-  assert.equal(existsSync(m.roots.work), false);
-  assert.equal(existsSync(m.roots.copy), false);
+  assert.equal(r.copy.takenAt, 1_700_000_000);
+  assert.equal(r.copy.currentMtime, 100);
+  assert.deepEqual(
+    midi.requests.map((q) => q.cmd),
+    ["ping", "save"],
+    "without a state the script is pinged first",
+  );
+  assert.equal(midi.requests[0]!.timeoutMs, 2000, "answerSeconds");
+  assert.equal(midi.requests[1]!.timeoutMs, 60_000, "saveSeconds");
+  assert.equal(ssh.calls.length, 1, "one SSH call for the copy and the headers");
+  assert.equal(midi.state.closed, 1);
 });
 
-test("007/D6: what the script refuses becomes the reason", async () => {
+test("007/D6: what the script refuses becomes the reason, and nothing is fetched", async () => {
   for (const [why, reason] of [
     ["playing", "MPC is playing"],
     ["recording", "MPC is recording"],
@@ -121,134 +138,201 @@ test("007/D6: what the script refuses becomes the reason", async () => {
     ["outdated", "script is outdated"],
     ["failed", "saving failed"],
   ] as const) {
-    const m = mpc(`${says(`refused ${why}`)} "$base/journal"`);
-    assert.deepEqual(await takeCopy(m.run, DEFAULT_CONFIG, m.roots), { kind: "failed", reason }, why);
-    assert.equal(existsSync(m.roots.work), false, why);
-    assert.equal(existsSync(m.roots.copy), false, why);
+    const { channel, ssh } = deps(withPong(() => `refused ${why}`));
+    assert.deepEqual(await takeCopy(channel, DEFAULT_CONFIG), { kind: "failed", reason }, why);
+    assert.deepEqual(ssh.calls, [], why);
   }
 });
 
-test("007/D6: without the script file there is no waiting", async () => {
-  const m = mpc(undefined, { script: "/nowhere/mpcmate.lua", takeSeconds: 60 });
-  assert.deepEqual(await takeCopy(m.run, DEFAULT_CONFIG, m.roots), { kind: "failed", reason: "script not installed" });
+test("007/D10: a save without an answer is a failed save, and an answer that arrives cut", async () => {
+  const silent = deps(withPong(() => ({ reply: "none" })));
+  assert.deepEqual(await takeCopy(silent.channel, DEFAULT_CONFIG), { kind: "failed", reason: "saving failed" });
+  assert.deepEqual(silent.ssh.calls, []);
+  const cut = deps(withPong(() => ({ reply: "cut" })));
+  assert.deepEqual(await takeCopy(cut.channel, DEFAULT_CONFIG), { kind: "failed", reason: "answer cut" });
 });
 
-test("007/D10: a script that does not answer, and a save that takes too long", async () => {
-  const silent = mpc(undefined, { takeSeconds: 1 });
-  assert.deepEqual(await takeCopy(silent.run, DEFAULT_CONFIG, silent.roots), {
-    kind: "failed",
-    reason: "script does not answer",
-  });
-  assert.equal(existsSync(silent.roots.work), false, "the command is withdrawn");
-  assert.equal(existsSync(silent.roots.copy), false, "the command is withdrawn");
-
-  const slow = mpc("sleep 10", { saveSeconds: 1 });
-  assert.deepEqual(await takeCopy(slow.run, DEFAULT_CONFIG, slow.roots), { kind: "failed", reason: "saving failed" });
-});
-
-test("007/D9: a project loaded while saving: the copy is not used", async () => {
-  const m = mpc(`sleep 1.1; echo y > "$base/CurrentProject"; ${saved()}`);
-  assert.deepEqual(await takeCopy(m.run, DEFAULT_CONFIG, m.roots), { kind: "failed", reason: "saving failed" });
-});
-
-test("007/D8: leftovers of an interrupted run go before the next save", async () => {
-  const m = mpc(saved());
-  mkdirSync(join(m.roots.copy, "copy_[ProjectData]"), { recursive: true });
-  writeFileSync(join(m.roots.copy, "copy_[ProjectData]", "old.wav"), "old");
-  const r = await takeCopy(m.run, DEFAULT_CONFIG, m.roots);
-  assert.ok(r.kind === "copy");
-  assert.deepEqual(Object.keys(r.copy.samples!), ["kick.wav"]);
-});
-
-test("007/D8, D10: a lost connection or a kill withdraws the command and cleans up", async () => {
-  for (const hangUp of ["close", "term"] as const) {
-    const m = mpc("sleep 30", { saveSeconds: 30 }, hangUp);
-    const before = Date.now();
-    await takeCopy(m.run, DEFAULT_CONFIG, m.roots).catch(() => {}); // the caller is gone
-    assert.ok(Date.now() - before < 10_000, `${hangUp}: the script on the MPC ends at once`);
-    assert.equal(existsSync(m.roots.work), false, hangUp);
-    assert.equal(existsSync(m.roots.copy), false, hangUp);
-  }
-});
-
-test("007: a late answer to a ping is no failed save", async () => {
-  const m = mpc("sleep 10", { saveSeconds: 1 });
-  assert.deepEqual(await ping(m.run, DEFAULT_CONFIG, m.roots), { kind: "failed", reason: "script does not answer" });
-});
-
-test("007/D12: two calls at the same time are both answered", async () => {
-  const m = mpc(saved());
-  const results = await Promise.all([1, 2].map(() => takeCopy(m.run, DEFAULT_CONFIG, m.roots)));
+test("035: a script that does not even answer the ping is not blamed on the save, and nothing is saved", async () => {
+  const none = deps(() => ({ reply: "none" }));
+  assert.deepEqual(await takeCopy(none.channel, DEFAULT_CONFIG), { kind: "failed", reason: "script does not answer" });
   assert.deepEqual(
-    results.map((r) => r.kind),
-    ["copy", "copy"],
+    none.midi.requests.map((q) => [q.cmd, q.timeoutMs]),
+    [["ping", 2000]],
+    "no save is sent to a script that is not there",
   );
-  assert.equal(readdirSync(m.base).includes("work"), false);
-  assert.equal(readdirSync(m.base).includes("copy"), false);
+  assert.deepEqual(none.ssh.calls, []);
+  const cut = deps(() => ({ reply: "cut" }));
+  assert.deepEqual(await takeCopy(cut.channel, DEFAULT_CONFIG), { kind: "failed", reason: "answer cut" });
+});
+
+test("007/D9: a project loaded while saving: the copy is not used (by time, not by two readings)", () => {
+  // the MPC says: now 1000, CurrentProject written at 996; the save was sent 3 s ago (and one second of margin)
+  const copy = (mtime: number, since: number) => parseCopy(copyStream(xpj, 1000, mtime), since).kind;
+  assert.equal(copy(996, 3), "failed", "written after the save was sent");
+  assert.equal(copy(997, 3), "failed");
+  assert.equal(copy(995, 3.2), "failed", "a fraction of a second counts as the next whole second");
+  assert.equal(copy(995, 3), "copy", "before the save, with a margin");
+  assert.equal(copy(100, 3), "copy", "long before");
+  assert.equal(copy(0, 3), "copy", "a file that could not be read proves nothing");
 });
 
 test("007: a stream that is cut off counts as a failed save", () => {
   const failed = { kind: "failed", reason: "saving failed" };
-  assert.deepEqual(parseCopy(Buffer.from("COPY 1 2 100\nshort")), failed);
-  assert.deepEqual(parseCopy(Buffer.from("COPY 1 2 2\nabWAV\t10\tx.wav\n")), failed);
-  assert.deepEqual(parseCopy(Buffer.from("")), failed);
+  assert.deepEqual(parseCopy(Buffer.from("COPY 1 2 100\nshort"), 0), failed);
+  assert.deepEqual(parseCopy(Buffer.from("COPY 1 2 2\nabWAV\t10\tx.wav\n"), 0), failed);
+  assert.deepEqual(parseCopy(Buffer.from(""), 0), failed);
 });
 
-test("008/D9, D17: a write command reaches the MPC as written, the answer comes back, nothing stays", async () => {
-  const m = mpc(
-    `cp "$work/command.lua" "$base/seen.lua"; ${says("written slot=3,2 notes=1 events=1 selection=restored name=set steps=1-3")} "$base/journal"`,
+/** The fetch script really runs here, with `sh` (BusyBox when it is installed), against a folder that stands for the MPC. */
+test("007/D8, 035: the fetch brings the copy and its sample headers and deletes both, the folder stays", () => {
+  const base = mkdtempSync(join(tmpdir(), "mpc-fetch-"));
+  const roots: ChannelRoots = { currentProject: join(base, "CurrentProject"), copy: join(base, "mpc-mate") };
+  mkdirSync(join(roots.copy, "copy_[ProjectData]"), { recursive: true });
+  writeFileSync(join(roots.copy, "copy.xpj"), xpj);
+  writeFileSync(join(roots.copy, "copy_[ProjectData]", "kick.wav"), wavHeader({ rate: 44100, frames: 100 }));
+  writeFileSync(roots.currentProject, "x");
+  utimesSync(roots.currentProject, 1_600_000_000, 1_600_000_000);
+  const shell = spawnSync("busybox", ["true"]).status === 0 ? ["busybox", "sh", "-s"] : ["sh", "-s"];
+  const run = spawnSync(shell[0]!, shell.slice(1), { input: fetchScript(roots) });
+  assert.equal(run.status, 0, String(run.stderr));
+  const r = parseCopy(run.stdout, 0);
+  assert.ok(r.kind === "copy", JSON.stringify(r));
+  assert.deepEqual(r.copy.xpj, xpj);
+  assert.deepEqual(Object.keys(r.copy.samples!), ["kick.wav"]);
+  assert.ok(r.copy.takenAt > 1_700_000_000 && r.copy.currentMtime > 0);
+  assert.deepEqual(readdirSync(roots.copy), [], "nothing of the copy stays; the folder does");
+  // without a copy the call fails: nothing is made up
+  assert.notEqual(spawnSync(shell[0]!, shell.slice(1), { input: fetchScript(roots) }).status, 0);
+  assert.ok(existsSync(roots.copy));
+});
+
+test("035: the SSH call after `saved` that fails is a failed save", async () => {
+  const failing: SshRunner = async () => ({ stdout: Buffer.alloc(0), stderr: "stat: can't stat", code: 1 });
+  const midi = fakeMidi(withPong(() => "saved"));
+  await assert.rejects(
+    takeCopy({ run: failing, midi: midi.midi, now: () => NOW }, DEFAULT_CONFIG),
+    (e: unknown) => e instanceof FetchFailure && e.error.kind === "device",
   );
-  const answer = await sendCommand(
-    m.run,
-    DEFAULT_CONFIG,
-    "write",
-    { column: 3, row: 2, track: "Lead's", name: 'Say "hi"', notes: [[60, 0, 0.5, 240]], skipped: undefined },
-    m.roots,
+  assert.equal(midi.state.closed, 1);
+});
+
+test("008/D9, D17: a write request reaches the script as written, the answer comes back", async () => {
+  const { channel, midi } = deps(
+    () => "written slot=3,2 notes=1 events=1 selection=restored name=set steps=1-3 length=unknown",
   );
-  assert.equal(answer.kind, "written");
-  const seen = readFileSync(`${m.base}/seen.lua`, "utf8");
+  const answer = await withPort(channel.midi, DEFAULT_CONFIG, (port) =>
+    sendCommand(port, DEFAULT_CONFIG, "write", {
+      track: "Lead's",
+      row: 2,
+      name: 'Say "hi"\\',
+      notes: [[60, 0, 0.5, 240]],
+      skipped: undefined,
+    }),
+  );
+  assert.deepEqual(answer, {
+    kind: "written",
+    column: 3,
+    row: 2,
+    notes: 1,
+    events: 1,
+    selection: "restored",
+    name: "set",
+    stepsBefore: 1,
+    stepsAfter: 3,
+    lengthUnknown: true,
+  });
+  const text = midi.requests[0]!.text;
   assert.match(
-    seen,
-    /cmd = "write", protocol = 3, column = 3, row = 2, track = "Lead's", name = "Say \\"hi\\"", notes = \{ \{ 60, 0, 0\.5, 240 \} \}/,
+    text,
+    /cmd = "write", protocol = 4, track = "Lead's", row = 2, name = "Say \\"hi\\"\\\\", notes = \{ \{ 60, 0, 0\.5, 240 \} \} \}$/,
   );
-  assert.doesNotMatch(seen, /skipped/);
-  assert.equal(existsSync(m.roots.work), false);
+  assert.doesNotMatch(text, /skipped/);
+  assert.deepEqual(midi.requests[0]!.fields.notes, [[60, 0, 0.5, 240]]);
+  assert.equal(midi.requests[0]!.timeoutMs, 2000);
 });
 
-test("008/D17: a command that was taken but not answered is late, not lost", async () => {
-  const m = mpc(`echo "[mpc-mate] taken $id" >/dev/null`, { takeSeconds: 2, saveSeconds: 1 });
-  assert.deepEqual(await sendCommand(m.run, DEFAULT_CONFIG, "takeback", {}, m.roots), {
-    kind: "failed",
-    reason: "late",
-  });
-  const none = mpc(undefined, { takeSeconds: 1 });
-  assert.deepEqual(await sendCommand(none.run, DEFAULT_CONFIG, "takeback", {}, none.roots), {
-    kind: "failed",
-    reason: "script does not answer",
-  });
-  const bare = mpc(undefined, { script: "/does/not/exist" });
-  assert.deepEqual(await sendCommand(bare.run, DEFAULT_CONFIG, "write", { column: 1 }, bare.roots), {
-    kind: "failed",
-    reason: "script not installed",
-  });
+test("008/D17: a command without an answer, cut, or on a cable that went away is late, not lost; one too large is refused", async () => {
+  for (const reply of [{ reply: "none" }, { reply: "cut" }, { throws: { kind: "noCable" } }] as const) {
+    const { channel } = deps(() => reply);
+    const answer = await withPort(channel.midi, DEFAULT_CONFIG, (port) =>
+      sendCommand(port, DEFAULT_CONFIG, "takeback", {}),
+    );
+    assert.deepEqual(answer, { kind: "failed", reason: "late" }, JSON.stringify(reply));
+  }
+  const { channel } = deps(() => ({ throws: { kind: "requestTooLarge", bytes: 20000, limit: 16384 } }));
+  await assert.rejects(
+    withPort(channel.midi, DEFAULT_CONFIG, (port) => sendCommand(port, DEFAULT_CONFIG, "write", {})),
+    (e: unknown) => e instanceof FetchFailure && e.error.kind === "requestTooLarge",
+  );
 });
 
-const BASE_READY = "[mpc-mate] script 3 ready";
-
-test("037/D3, D7: reload: after the answer the new ready line with its identifier is the result", async () => {
-  const m = mpc(`${says("reloading")} "$base/journal"; echo "${BASE_READY} abc12345" >> "$base/journal"`);
-  assert.deepEqual(await sendReload(m.run, DEFAULT_CONFIG, m.roots), {
-    kind: "reloaded",
-    version: 3,
-    buildId: "abc12345",
-  });
-  assert.equal(existsSync(m.roots.work), false);
+test("035: what the MPC said is taken from the end of an answer", () => {
+  const failed = parseCommandAnswer("refused failed rolled-back reason=fails%3A%20CreateNoteEvent");
+  assert.equal(failed.kind === "refused" && failed.detail, "fails: CreateNoteEvent");
+  const named = parseCommandAnswer("written slot=3,2 notes=3 events=3 selection=restored name=failed steps=1-4 reason=bad%20name");
+  assert.equal(named.kind === "written" && named.nameReason, "bad name");
 });
 
-test("037/D7: reload: a ready line from before the command does not count", async () => {
-  const m = mpc(`${says("reloading")} "$base/journal"`);
-  writeFileSync(m.journal, `${BASE_READY} old00000\n`);
-  assert.deepEqual(await sendReload(m.run, DEFAULT_CONFIG, m.roots), { kind: "failed", reason: "no ready" });
+test("035: the refusals of the script carry what the tool needs to say why", () => {
+  assert.deepEqual(parseCommandAnswer("refused occupied free=1,3,4 ours=yes"), {
+    kind: "refused",
+    reason: "occupied",
+    ours: true,
+    free: [1, 3, 4],
+  });
+  assert.deepEqual(parseCommandAnswer("refused occupied free="), {
+    kind: "refused",
+    reason: "occupied",
+    ours: false,
+    free: [],
+  });
+  assert.deepEqual(parseCommandAnswer("refused track-unknown track=Le%27a known=Kit,Lead%202,Le%27a%0Ax"), {
+    kind: "refused",
+    reason: "track-unknown",
+    ours: false,
+    track: "Le'a",
+    known: ["Kit", "Lead 2", "Le'a\nx"],
+  });
+  assert.deepEqual(parseCommandAnswer("refused row-unknown rows=8 scene=9"), {
+    kind: "refused",
+    reason: "row-unknown",
+    ours: false,
+    scenes: 8,
+    scene: 9,
+  });
+  assert.deepEqual(parseCommandAnswer("refused track-type track=Kit type=Drum"), {
+    kind: "refused",
+    reason: "track-type",
+    ours: false,
+    track: "Kit",
+    type: "Drum",
+  });
+  assert.deepEqual(parseCommandAnswer("refused failed rolled-back"), {
+    kind: "refused",
+    reason: "failed",
+    ours: false,
+    rolledBack: true,
+  });
+  assert.deepEqual(parseCommandAnswer("refused source-missing"), {
+    kind: "refused",
+    reason: "source-missing",
+    ours: false,
+  });
+  assert.deepEqual(parseCommandAnswer("refused too-large"), { kind: "refused", reason: "too-large", ours: false });
+  assert.deepEqual(parseCommandAnswer("taken-back slot=3,2"), { kind: "takenBack", column: 3, row: 2 });
+  assert.deepEqual(parseCommandAnswer("what is this"), { kind: "failed", reason: "script is outdated" });
+});
+
+const reload = async (script: (r: { cmd: string }) => ScriptReply, ready: string[] = []) => {
+  const midi = fakeMidi(script, { ready });
+  const result = await withPort(midi.midi, DEFAULT_CONFIG, (port) => sendReload(port, DEFAULT_CONFIG));
+  return { result, midi };
+};
+
+test("037/D3, D7: reload: after the answer the `ready` of the new script with its identifier is the result", async () => {
+  const { result, midi } = await reload(() => "reloading", ["ready 4 abc12345"]);
+  assert.deepEqual(result, { kind: "reloaded", version: 4, buildId: "abc12345" });
+  assert.deepEqual(midi.state.waited, [30_000], "reloadSeconds");
 });
 
 test("037/D4: reload: the words of the script become the reasons", async () => {
@@ -258,39 +342,38 @@ test("037/D4: reload: the words of the script become the reasons", async () => {
     ["dialog", "a dialog or menu is open on the MPC"],
     ["outdated", "script is outdated"],
   ] as const) {
-    const m = mpc(`${says(`refused ${why}`)} "$base/journal"`);
-    assert.deepEqual(await sendReload(m.run, DEFAULT_CONFIG, m.roots), { kind: "refused", reason }, why);
+    assert.deepEqual((await reload(() => `refused ${why}`)).result, { kind: "refused", reason }, why);
   }
 });
 
-test("037/D4: reload: a failed write of the script is its own result", async () => {
-  const m = mpc(`${says("reloading")} "$base/journal"; echo "[mpc-mate] reload failed first" >> "$base/journal"`);
-  assert.deepEqual(await sendReload(m.run, DEFAULT_CONFIG, m.roots), { kind: "failed", reason: "reload failed" });
-});
-
-test("037/D4: reload: no script file, and a script that is silent", async () => {
-  const none = mpc(undefined, { script: "/nowhere/mpcmate.lua", takeSeconds: 60 });
-  assert.deepEqual(await sendReload(none.run, DEFAULT_CONFIG, none.roots), {
+test("037/D4: reload: no ready, a failed write of the script, and a script that is silent", async () => {
+  assert.deepEqual((await reload(() => "reloading")).result, { kind: "failed", reason: "no ready" });
+  assert.deepEqual((await reload(() => "reloading", ["reload failed first"])).result, {
     kind: "failed",
-    reason: "script not installed",
+    reason: "reload failed",
   });
-  const silent = mpc(undefined, { takeSeconds: 1 });
-  assert.deepEqual(await sendReload(silent.run, DEFAULT_CONFIG, silent.roots), {
+  assert.deepEqual((await reload(() => "reloading", ["reload failed second"])).result, {
+    kind: "failed",
+    reason: "reload failed",
+  });
+  assert.deepEqual((await reload(() => ({ reply: "none" }))).result, {
     kind: "failed",
     reason: "script does not answer",
   });
+  assert.deepEqual((await reload(() => "pong 4")).result, { kind: "failed", reason: "script does not answer" });
 });
 
-/** The journal line of the state. */
-const logsState = (fields = STATE_FIELDS, id = "$id") => `echo "[mpc-mate] state ${id} ${fields}" >> "$base/journal"`;
+const asState = async (script: () => ScriptReply) => {
+  const { channel } = deps(script);
+  return withPort(channel.midi, DEFAULT_CONFIG, (port) => sendState(port, DEFAULT_CONFIG, channel.now));
+};
 
-test("009/D1, D2: the state comes with the time of its journal line", async () => {
-  const m = mpc(`${logsState("clip=9,9", "other")}; ${logsState()}; ${says("state")} "$base/journal"`);
-  const r = await sendState(m.run, DEFAULT_CONFIG, m.roots);
+test("009/D1, D2: the state comes with the time of the computer when the answer arrived", async () => {
+  const r = await asState(() => ({ words: "state", state: STATE_FIELDS }));
   assert.deepEqual(r, {
     kind: "state",
     state: {
-      at: 1700000000,
+      at: 1_700_000_000,
       slot: { column: 4, row: 3 },
       hasClip: true,
       clipName: "Lead 2",
@@ -309,51 +392,46 @@ test("009/D1, D2: the state comes with the time of its journal line", async () =
       ],
     },
   });
-  assert.equal(existsSync(m.roots.work), false);
 });
 
-test("009/D1: an old script, none, or a silent one is the reason", async () => {
-  const old = mpc(`${says("refused outdated")} "$base/journal"`);
-  assert.deepEqual(await sendState(old.run, DEFAULT_CONFIG, old.roots), { kind: "none", reason: "script is outdated" });
-  const none = mpc(undefined, { script: "/nowhere/mpcmate.lua" });
-  assert.deepEqual(await sendState(none.run, DEFAULT_CONFIG, none.roots), {
-    kind: "none",
-    reason: "script not installed",
-  });
-  const broken = mpc(`${logsState("failed")}; ${says("state")} "$base/journal"`);
-  assert.deepEqual(await sendState(broken.run, DEFAULT_CONFIG, broken.roots), {
+test("009/D1: an old script, a state that could not be read, and a script that is silent are the reason", async () => {
+  assert.deepEqual(await asState(() => "refused outdated"), { kind: "none", reason: "script is outdated" });
+  assert.deepEqual(await asState(() => ({ words: "state", state: "failed" })), {
     kind: "none",
     reason: "the script could not read it",
   });
-  for (const m of [mpc(undefined, { takeSeconds: 1 }), mpc("sleep 10", { saveSeconds: 1 })])
-    assert.deepEqual(await sendState(m.run, DEFAULT_CONFIG, m.roots), {
-      kind: "none",
-      reason: "script does not answer",
-    });
+  assert.deepEqual(await asState(() => ({ reply: "none" })), { kind: "none", reason: "no answer in time" });
+  assert.deepEqual(await asState(() => ({ reply: "cut" })), { kind: "none", reason: "answer cut" });
 });
 
-test("009/D6, D7: one command brings the copy and the state, and a refused copy keeps the state", async () => {
-  const both = mpc(`grep -q 'state = true' "$work/command.lua" && ${logsState()}; ${saved()}`);
-  const r = await takeCopy(both.run, DEFAULT_CONFIG, both.roots, { state: true });
+test("009/D6, D7: the copy comes with the state, asked first, and a refused copy keeps the state", async () => {
+  const both = deps((r) => (r.cmd === "state" ? { words: "state", state: STATE_FIELDS } : "saved"));
+  const r = await takeCopy(both.channel, DEFAULT_CONFIG, undefined, { state: true });
   assert.ok(r.kind === "copy" && r.state?.kind === "state");
-  assert.deepEqual(r.copy.xpj, makeXpj());
+  assert.deepEqual(r.copy.xpj, xpj);
   assert.equal(r.state.state.clipName, "Lead 2");
+  assert.deepEqual(
+    both.midi.requests.map((q) => q.cmd),
+    ["state", "save"],
+  );
+  assert.equal(both.midi.state.opened.length, 1, "one port for both");
 
-  const refused = mpc(`${logsState("playing=yes")}; ${says("refused playing")} "$base/journal"`);
-  const no = await takeCopy(refused.run, DEFAULT_CONFIG, refused.roots, { state: true });
+  const refused = deps((r) => (r.cmd === "state" ? { words: "state", state: "playing=yes" } : "refused playing"));
+  const no = await takeCopy(refused.channel, DEFAULT_CONFIG, undefined, { state: true });
   assert.ok(no.kind === "failed" && no.reason === "MPC is playing" && no.state?.kind === "state");
   assert.equal(no.state.state.playing, true);
 
-  const old = mpc(saved());
-  const o = await takeCopy(old.run, DEFAULT_CONFIG, old.roots, { state: true });
+  const old = deps((r) => (r.cmd === "state" ? "refused outdated" : "saved"));
+  const o = await takeCopy(old.channel, DEFAULT_CONFIG, undefined, { state: true });
   assert.ok(o.kind === "copy");
   assert.deepEqual(o.state, { kind: "none", reason: "script is outdated" });
 
-  const silent = mpc(undefined, { takeSeconds: 1 });
-  assert.deepEqual(await takeCopy(silent.run, DEFAULT_CONFIG, silent.roots, { state: true }), {
+  const silent = deps(() => ({ reply: "none" }));
+  assert.deepEqual(await takeCopy(silent.channel, DEFAULT_CONFIG, undefined, { state: true }), {
     kind: "failed",
     reason: "script does not answer",
   });
+  assert.equal(silent.midi.requests.length, 1, "a script that does not answer is not asked for a save as well");
 });
 
 test("009/D1, D3: names come through as typed, what was not read is missing", () => {
@@ -373,4 +451,29 @@ test("009/D1, D3: names come through as typed, what was not read is missing", ()
     { column: 0, row: 1, trackName: "a,b;" },
     { column: 2, row: 3, trackName: undefined },
   ]);
+});
+
+test("007/D9, 035: the check of a copy against a project loaded meanwhile follows the injected clock", async () => {
+  // the MPC says: copy taken at 1000, CurrentProject written at 995, i.e. 5 s before the copy
+  const stream = copyStream(xpj, 1000, 995);
+  const run = async (secondsBetween: number) => {
+    const ticks = [1_700_000_000_000, 1_700_000_000_000 + secondsBetween * 1000];
+    const { channel } = deps(
+      withPong(() => "saved"),
+      stream,
+    );
+    // the clock is read when the save is sent and when the copy has been fetched
+    const clocked: ChannelDeps = { ...channel, now: () => new Date(ticks.shift() ?? ticks[1]!) };
+    return (await takeCopy(clocked, DEFAULT_CONFIG)).kind;
+  };
+  assert.equal(await run(1), "copy", "1 s since the save was sent: written before it, so the copy is of this project");
+  assert.equal(await run(10), "failed", "10 s since: the file may have been written after the save was sent");
+});
+
+test("009/D4: `at` of a state is the clock of the computer when the answer arrived", async () => {
+  const { channel } = deps(() => ({ words: "state", state: STATE_FIELDS }));
+  const answer = await withPort(channel.midi, DEFAULT_CONFIG, (port) =>
+    sendState(port, DEFAULT_CONFIG, () => new Date(1_800_000_123_456)),
+  );
+  assert.equal(answer.kind === "state" && answer.state.at, 1_800_000_123);
 });

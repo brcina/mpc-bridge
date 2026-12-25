@@ -10,7 +10,7 @@ import { loadCurrentProject, type CurrentProject } from "./current.ts";
 import { FetchFailure, localError } from "./errors.ts";
 import { stateText, readCurrentState } from "./state.ts";
 import { describeError } from "./messages.ts";
-import { takeBackClip, writeClip, MAX_BARS, MAX_NOTES } from "./write.ts";
+import { takeBackClip, writeClip, MAX_BEATS, MAX_NOTES } from "./write.ts";
 import type { Project } from "./model.ts";
 import type { Deps } from "./source.ts";
 import { materialText, overviewText, sequenceText, type ViewResult } from "./views.ts";
@@ -44,7 +44,7 @@ export const INSTRUCTIONS = [
     "pass it on and name what would help (stop playback, close the dialog or menu) instead of asking to save; never " +
     "answer from memory about the song. If a result starts with READ-ONLY MODE, tell the user at the start of the " +
     "conversation that you see only what is saved, so unsaved changes are invisible and you cannot write clips. " +
-    "Explain ideas in plain words. To put an idea on the MPC, say first what you plan (track, scene, bars, the notes in " +
+    "Explain ideas in plain words. To put an idea on the MPC, say first what you plan (track, scene, beats, the notes in " +
     "words) and write it only after the user agrees: write_clip makes a new clip in an empty slot and never changes a " +
     "clip of the user (a variation is a copy), take_back_clip removes the last write if nothing else happened since. " +
     "The MPC must stand still for both; a refusal names the reason.",
@@ -158,13 +158,16 @@ export const TOOL_TEXTS = {
   write_clip: {
     title: "Write a clip",
     description:
-      "Changes the MPC: makes a NEW clip with notes in an EMPTY slot of the open project (a plugin track, 4/4); it never changes a clip of the user, and an occupied slot is refused. Ask the user first and say what you will write. The MPC must stand still (no playback, recording or dialog). " +
-      `Give bars (1 to ${MAX_BARS}) for a new clip, or copyOf to add the notes to a copy of an existing clip (it keeps that clip's length; the copy gets its own name). Notes: note number 0 to 127, start and length in quarter notes from the start of the clip (fractions allowed: 0.5, 1.5; a triplet eighth is 1/3), velocity 1 to 127, at most ${MAX_NOTES} notes; every note must start and end inside the clip. ` +
-      "The result says what was written or why not. Takes a few seconds; right afterwards the user can have it taken back with take_back_clip.",
+      "Changes the MPC: makes a NEW clip with notes in an EMPTY slot of the open project (a plugin track); it never changes a clip of the user, and an occupied slot is refused. Ask the user first and say what you will write. The MPC must stand still (no playback, recording or dialog). " +
+      `Give beats (1 to ${MAX_BEATS}; a bar of 4/4 is 4 beats) for a new clip, or copyOf to add the notes to a copy of an existing clip (it keeps that clip's length, which the tool does not know: notes after its end are not heard; the copy gets its own name). Notes: note number 0 to 127, start and length in quarter notes from the start of the clip (fractions allowed: 0.5, 1.5; a triplet eighth is 1/3), velocity 1 to 127, at most ${MAX_NOTES} notes; every note must start and end inside a new clip. ` +
+      "The result says what was written or why not. Answers in well under a second; right afterwards the user can have it taken back with take_back_clip.",
     schema: z.strictObject({
       track: z.string().describe("Exact name of the track, as the overview shows it."),
       scene: z.number().describe("Scene by number as the MPC shows it, from 1."),
-      bars: z.number().optional().describe(`Length of a new clip in whole bars, 1 to ${MAX_BARS}. Not with copyOf.`),
+      beats: z
+        .number()
+        .optional()
+        .describe(`Length of a new clip in whole beats (quarter notes), 1 to ${MAX_BEATS}. Not with copyOf.`),
       name: z
         .string()
         .optional()
@@ -172,7 +175,7 @@ export const TOOL_TEXTS = {
       copyOf: z
         .strictObject({ track: z.string(), scene: z.number() })
         .optional()
-        .describe("A clip to copy (track and scene); the notes are added to the copy. Not with bars."),
+        .describe("A clip to copy (track and scene); the notes are added to the copy. Not with beats."),
       notes: z
         .array(
           z.strictObject({

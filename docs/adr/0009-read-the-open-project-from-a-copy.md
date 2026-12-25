@@ -1,6 +1,6 @@
 # 0009 Read the open project from a copy the MPC saves
 
-**Status:** Accepted · **Date:** 2026-12-12 · **Spec:** 007
+**Status:** Accepted, amended by ADR 0012 (the command file is replaced by USB MIDI) · **Date:** 2026-12-12 · **Spec:** 007
 
 ## Context
 

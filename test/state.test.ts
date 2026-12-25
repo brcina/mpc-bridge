@@ -1,28 +1,24 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
-import { CHANNEL_MARK, parseState } from "../src/channel.ts";
+import { parseState } from "../src/channel.ts";
 import { runCli } from "../src/cli.ts";
-import { DEFAULT_CONFIG } from "../src/config.ts";
 import { loadCurrentProject } from "../src/current.ts";
-import { STATE_BUDGET_MS, stateForOverview, describeState } from "../src/state.ts";
+import { describeState } from "../src/state.ts";
 import { INSTRUCTIONS, TOOL_TEXTS, toolHandlers } from "../src/mcp.ts";
 import type { Deps } from "../src/source.ts";
-import { spawnSsh } from "../src/ssh.ts";
 import {
   copyStream,
   fail,
+  fakeMidi,
   listingText,
   STATE_FIELDS,
-  stateStream,
   local,
   makeXpj,
   ok,
   songData,
   stateLine,
   tempEnv,
+  type ScriptReply,
 } from "./helpers.ts";
 
 const NOW = local(2026, 11, 30, 14, 2);
@@ -92,40 +88,31 @@ test("009: a name stays on one line", () => {
 const open = "/media/a/Projects/Berlin-35.xpj";
 const xpj = makeXpj(songData());
 
-/** A made-up MPC; `copy` and `state` are what the channel prints for the two commands. */
+/** A made-up MPC: what the script answers to `state` and `save` over MIDI, and what the SSH calls print. */
 function setup(
   over: {
-    copy?: Buffer;
-    /** The answer when the state was not asked for. */
-    plain?: Buffer;
-    state?: Buffer | "offline" | "hangs";
+    /** The answer to `state`. */
+    state?: ScriptReply;
+    /** The words of the answer to `save`. */
+    save?: string;
     script?: boolean;
   } = {},
   config: object | null = null,
 ) {
   const world = {
-    copy: Buffer.concat([stateStream(NOW), copyStream(xpj, NOW, 100)]),
-    state: stateStream(NOW),
-    plain: copyStream(xpj, NOW, 100),
+    state: { words: "state", state: STATE_FIELDS } as ScriptReply,
+    save: "saved",
     script: true,
     ...over,
   };
-  const commands: string[] = [];
+  const midi = fakeMidi((r) => (r.cmd === "state" ? world.state : r.cmd === "ping" ? "pong 4" : world.save));
   const deps: Deps = {
     env: tempEnv({}, config),
+    midi: midi.midi,
     now: () => new Date(NOW * 1000),
-    run: async (args, { input, signal }) => {
+    run: async (args, { input }) => {
       const script = input?.toString() ?? "";
-      if (script.startsWith(CHANNEL_MARK)) {
-        const cmd = /cmd = "(\w+)"/.exec(script)![1]! + (script.includes("state = true") ? "+state" : "");
-        commands.push(cmd);
-        if (cmd === "save") return ok(world.plain); // not asked for the state
-        if (cmd.startsWith("save")) return ok(world.copy);
-        if (world.state === "offline") return fail(255, "Connection reset");
-        if (world.state === "hangs")
-          return new Promise((resolve) => signal!.addEventListener("abort", () => resolve(fail(127, "aborted"))));
-        return ok(Buffer.concat([world.state as Buffer, Buffer.from("ANSWER state\n")]));
-      }
+      if (script.startsWith("# mpc-mate fetch")) return ok(copyStream(xpj, NOW, 100));
       if (script.startsWith("d='")) return ok("NODIR\n");
       if (args.includes("sh")) {
         const files = [{ path: open, mtime: NOW - 60, size: xpj.length }];
@@ -141,7 +128,7 @@ function setup(
     return { code, out, err };
   };
   const tools = toolHandlers((options) => loadCurrentProject(deps, options), deps);
-  return { world, commands, deps, cli, tools };
+  return { world, midi, commands: () => midi.requests.map((r) => r.cmd), deps, cli, tools };
 }
 const textOf = (r: { content: { text: string }[] }) => r.content[0]!.text;
 
@@ -150,20 +137,21 @@ test("009/D4, D6: the overview starts with the line, read together with the copy
   const r = await t.cli("overview");
   assert.equal(r.code, 0);
   assert.ok(r.out.startsWith(`${STATE}\nSource: MPC · Berlin-35 · copy of 14:02`), r.out.slice(0, 600));
-  assert.deepEqual(t.commands, ["save+state"]);
+  assert.deepEqual(t.commands(), ["state", "save"]);
   // a young copy is used again: the state is asked alone
   assert.ok(textOf(await t.tools.get_overview()).startsWith(`${STATE}\nSource:`));
-  assert.deepEqual(t.commands, ["save+state", "state"]);
+  assert.deepEqual(t.commands(), ["state", "save", "state"]);
+  assert.equal(t.midi.state.opened.length, 2, "one port for state and save, one for the state alone");
 });
 
 test("009/D4: only the overview of the open project asks for the state", async () => {
   const t = setup();
   assert.ok((await t.cli("sequence")).out.startsWith("Source:"));
   assert.ok(textOf(await t.tools.get_material({ scene: 1 })).startsWith("Source:"));
-  assert.deepEqual(t.commands, ["save"]);
+  assert.deepEqual(t.commands(), ["ping", "save"], "no state, so a ping first");
   const readOnly = setup({}, { readOnly: true });
   assert.ok((await readOnly.cli("overview")).out.startsWith("READ-ONLY MODE"));
-  assert.deepEqual(readOnly.commands, []);
+  assert.deepEqual(readOnly.commands(), []);
 });
 
 test("009/D4: calls at the same time: the overview has its line, the others do not", async () => {
@@ -171,21 +159,18 @@ test("009/D4: calls at the same time: the overview has its line, the others do n
   const [overview, sequence] = await Promise.all([t.tools.get_overview(), t.tools.get_sequence({})]);
   assert.ok(textOf(overview).startsWith(STATE));
   assert.ok(textOf(sequence).startsWith("Source:"));
-  assert.deepEqual(t.commands, ["save+state"]);
+  assert.deepEqual(t.commands(), ["state", "save"]);
   const other = setup();
   const [, late] = await Promise.all([other.tools.get_sequence({}), other.tools.get_overview()]);
   assert.ok(textOf(late).startsWith(STATE));
-  assert.deepEqual(other.commands, ["save", "state"], "one save, its copy is used again");
+  assert.deepEqual(other.commands(), ["ping", "save", "state"], "one save, its copy is used again");
 });
 
 test("009/D7: the overview waits for another read: refused, it still asks for the state; offline, it fails once", async () => {
-  const t = setup({
-    copy: Buffer.concat([stateStream(NOW), Buffer.from("ANSWER refused playing\n")]),
-    plain: Buffer.from("ANSWER refused playing\n"),
-  });
+  const t = setup({ save: "refused playing" });
   const [, overview] = await Promise.all([t.tools.get_sequence({}), t.tools.get_overview()]);
   assert.ok(textOf(overview).endsWith(`\n${STATE}`), textOf(overview));
-  assert.deepEqual(t.commands, ["save", "save+state"]);
+  assert.deepEqual(t.commands(), ["ping", "save", "state", "save"]);
 
   let calls = 0;
   const offline: Deps = { ...t.deps, run: async () => (calls++, fail(255, "Connection reset")) };
@@ -196,7 +181,7 @@ test("009/D7: the overview waits for another read: refused, it still asks for th
 });
 
 test("009/D7: a refused overview still says what is in front of the user", async () => {
-  const t = setup({ copy: Buffer.concat([stateStream(NOW), Buffer.from("ANSWER refused dialog\n")]) });
+  const t = setup({ save: "refused dialog" });
   const cli = await t.cli("overview");
   assert.equal(cli.code, 1);
   assert.match(cli.err, /^No copy of the open project Berlin-35: a dialog or menu is open on the MPC\./);
@@ -207,48 +192,67 @@ test("009/D7: a refused overview still says what is in front of the user", async
 });
 
 test("009/D4: without a state the overview works and names the reason", async () => {
-  const old = setup({ copy: copyStream(xpj, NOW, 100), state: Buffer.alloc(0) });
+  const old = setup({ state: "refused outdated" });
   const first = await old.cli("overview");
   assert.equal(first.code, 0);
   assert.match(first.out, /^Current state not available: script is outdated\.\nSource: MPC/);
   assert.match((await old.cli("overview")).out, /^Current state not available: script is outdated\.\nSource: MPC/);
   const gone = setup();
   await gone.cli("overview");
-  gone.world.state = "offline";
-  assert.match((await gone.cli("overview")).out, /^Current state not available: script does not answer\.\nSource: MPC/);
+  gone.world.state = { reply: "none" };
+  assert.match((await gone.cli("overview")).out, /^Current state not available: no answer in time\.\nSource: MPC/);
   gone.world.script = false;
   assert.match((await gone.cli("overview")).out, /^Current state not available: script not installed\.\nSource: MPC/);
   // an outdated script that refuses the copy for its age is told once
-  const refused = setup({ copy: Buffer.from("ANSWER refused outdated\n") });
+  const refused = setup({ state: "refused outdated", save: "refused outdated" });
   assert.doesNotMatch((await refused.cli("overview")).err, /Current state/);
 });
 
-test("009/D6: a state that takes too long is cut off", async () => {
-  const t = setup({ state: "hangs" });
-  assert.deepEqual(await stateForOverview(t.deps, DEFAULT_CONFIG, 20), { kind: "none", reason: "no answer in time" });
-  assert.equal(STATE_BUDGET_MS, 3000);
-  // and the real ssh ends with it
-  const bin = mkdtempSync(join(tmpdir(), "mpc-ssh-"));
-  writeFileSync(join(bin, "ssh"), "#!/bin/sh\nexec sleep 20\n");
-  chmodSync(join(bin, "ssh"), 0o755);
-  const path = process.env.PATH;
-  process.env.PATH = `${bin}${delimiter}${path}`;
-  try {
-    const before = Date.now();
-    const r = await stateForOverview({ ...t.deps, run: spawnSsh }, DEFAULT_CONFIG, 100);
-    assert.deepEqual(r, { kind: "none", reason: "no answer in time" });
-    assert.ok(Date.now() - before < 5000);
-  } finally {
-    process.env.PATH = path;
+test("035/D1: the overview needs the cable, with a young copy as well, and names it", async () => {
+  const t = setup();
+  await t.cli("overview");
+  let err = "";
+  const gone = { ...t.deps, midi: fakeMidi(() => "x", { openError: { kind: "noCable" } }).midi };
+  for (const run of [
+    () => runCli(["overview"], gone, { stdout: () => {}, stderr: (s) => (err += s) }),
+    () => runCli(["state"], gone, { stdout: () => {}, stderr: (s) => (err += s) }),
+  ]) {
+    err = "";
+    assert.equal(await run(), 3);
+    assert.match(err, /^No USB MIDI connection to the MPC: plug in the USB cable \(MPC Live III MIDI 1 not found\)\./);
   }
+});
+
+test("035: without the cable a young copy still serves what asks for no state", async () => {
+  const t = setup();
+  await t.cli("sequence"); // makes the copy
+  const before = t.commands().length;
+  const gone = { ...t.deps, cable: () => false, midi: fakeMidi(() => "x", { openError: { kind: "noCable" } }).midi };
+  let out = "";
+  assert.equal(await runCli(["sequence"], gone, { stdout: (s) => (out += s), stderr: () => {} }), 0);
+  assert.match(out, /^Source: MPC/);
+  assert.equal(t.commands().length, before, "nothing was asked over MIDI");
+  const tools = toolHandlers((options) => loadCurrentProject(gone, options), gone);
+  assert.ok(textOf(await tools.get_sequence({})).startsWith("Source:"));
+  // the overview asks for the state, which needs the cable
+  assert.equal(await runCli(["overview"], gone, { stdout: () => {}, stderr: () => {} }), 3);
+});
+
+test("035: a state that does not come says what may be wrong, not only to ask again", async () => {
+  const t = setup({ state: { reply: "none" } });
+  await t.cli("sequence");
+  const r = await t.cli("state");
+  assert.equal(r.code, 1);
+  assert.match(r.err, /no answer in time\. If the script does not answer at all .*script deploy --restart/);
+  assert.doesNotMatch(r.err, /Asking again may help/);
 });
 
 test("009/D4: `state` and get_current_state say it, or why not", async () => {
   const t = setup();
   assert.deepEqual(await t.cli("state"), { code: 0, out: `${STATE}\n`, err: "" });
   assert.equal(textOf(await t.tools.get_current_state()), STATE);
-  assert.deepEqual(t.commands, ["state", "state"]);
-  t.world.state = Buffer.alloc(0);
+  assert.deepEqual(t.commands(), ["state", "state"]);
+  t.world.state = "refused outdated";
   const old = await t.cli("state");
   assert.equal(old.code, 1);
   assert.match(old.err, /^Current state not available: script is outdated\. Install the current script/);
@@ -257,7 +261,7 @@ test("009/D4: `state` and get_current_state say it, or why not", async () => {
   assert.match(textOf(tool), /must be replaced by the current one/);
   const readOnly = setup({}, { readOnly: true });
   assert.match((await readOnly.cli("state")).err, /^Current state not available: read-only mode is on\./);
-  assert.deepEqual(readOnly.commands, []);
+  assert.deepEqual(readOnly.commands(), []);
 });
 
 test("009/D4, D5: the assistant is told when to call it and that the sequence is not in it", () => {

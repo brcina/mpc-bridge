@@ -10,7 +10,7 @@ import { loadProject } from "../src/parse.ts";
 import { localSampleFiles, wantedFiles } from "../src/samples.ts";
 import { materialText, sequenceText } from "../src/views.ts";
 import { fixture } from "./fixture.ts";
-import { fail, fakeMpc, listingText, local, makeXpj, ok, tempEnv, wavHeader } from "./helpers.ts";
+import { fail, fakeMpc, listingText, local, makeXpj, ok, tempEnv, wavHeader, noMidi } from "./helpers.ts";
 
 const A = "/media/disk-a/Projects";
 const mounts: [string, string][] = [["/media/disk-a", ""]];
@@ -24,7 +24,7 @@ async function cli(args: string[], run: SshRunner, env = tempEnv()) {
   let stderr = "";
   const code = await runCli(
     args,
-    { run, now: () => now, env },
+    { run, midi: noMidi, now: () => now, env },
     { stdout: (s) => (stdout += s), stderr: (s) => (stderr += s) },
   );
   return { code, stdout, stderr, env };

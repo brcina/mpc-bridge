@@ -16,6 +16,7 @@ import {
   type ScriptCopy,
 } from "./copy.ts";
 import { samplesDirName } from "./samples.ts";
+import type { OpenPort } from "./midi.ts";
 import type { SshRunner } from "./ssh.ts";
 import type { SyntaxCheck } from "./script.ts";
 import {
@@ -31,7 +32,13 @@ import type { WavInfo } from "./wav.ts";
 
 export interface Deps {
   run: SshRunner;
+  /** Opens the USB MIDI port of the MPC; tests pass a fake. */
+  midi: OpenPort;
+  /** Whether the MPC is plugged in over USB, without opening anything; undefined: not checked up front (tests). */
+  cable?: () => boolean;
   now: () => Date;
+  /** Waits; tests pass one that does not. */
+  sleep?: (ms: number) => Promise<void>;
   env: Record<string, string | undefined>;
   /** Lua syntax check for `script build`; the default uses `luac` when installed. */
   syntaxCheck?: SyntaxCheck;
@@ -125,6 +132,10 @@ export async function resolveSource(
   }
 
   const config = loadConfig(deps.env);
+  // the state comes over USB MIDI: say so before the first SSH call, which takes a while with a cold connection. A
+  // young copy needs no cable, so only the overview, which asks for the state, stops here
+  if (arg === undefined && options.state && !config.readOnly && deps.cable?.() === false)
+    throw new FetchFailure({ kind: "noCable" });
   const listing = await discover(deps.run, config);
   const { projects, open, openNotFound } = buildProjects(listing);
 
@@ -198,7 +209,7 @@ async function openSource(
   let reason: NoCopy = "script not installed";
   if (listing.script) {
     try {
-      const result = await takeCopy(deps.run, config, undefined, { state: wantsState });
+      const result = await takeCopy(deps, config, undefined, { state: wantsState });
       state = result.state;
       // the project can also be loaded between discovery and the save
       if (result.kind === "copy" && result.copy.currentMtime !== listing.currentMtime) reason = "saving failed";

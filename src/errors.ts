@@ -7,16 +7,13 @@ export type WriteRefusal =
   | { code: "trackUnknown"; track: string; known: string[] }
   | { code: "sceneUnknown"; scene: number; scenes: number }
   | { code: "occupied"; track: string; scene: number; free: number[]; ours: boolean }
-  | { code: "trackType"; track: string }
-  | { code: "timeSignature" }
+  | { code: "trackType"; track: string; type?: string }
   | { code: "sourceMissing"; track: string; scene: number }
-  /** The script says the matrix is not as the copy showed, also after a second try. */
-  | { code: "matrixChanged"; what: "track" | "rows" }
   | { code: "state"; reason: NoCopy }
   /** The command was taken but not answered in time: it may have run. */
   | { code: "late"; takeBack?: boolean }
-  | { code: "failed"; rolledBack: boolean }
-  | { code: "takeBack"; why: "nothing" | "history" | "failed" };
+  | { code: "failed"; rolledBack: boolean; detail?: string }
+  | { code: "takeBack"; why: "nothing" | "history" | "failed"; detail?: string };
 
 export type FetchError =
   | { kind: "refused"; refusal: WriteRefusal }
@@ -32,6 +29,13 @@ export type FetchError =
   | { kind: "noState"; reason: NoState | "read-only mode is on" }
   | { kind: "noCurrentProject" }
   | { kind: "openNotFound"; name: string }
+  /** The USB cable is not plugged in: no MPC among the sound cards (035). */
+  | { kind: "noCable" }
+  | { kind: "noPermission" }
+  | { kind: "portBusy"; pid?: number }
+  /** The file that says who holds the port cannot be read, so the tool cannot tell whether the port is its own. */
+  | { kind: "portUnreadable"; path: string; problem: string }
+  | { kind: "requestTooLarge"; bytes: number; limit: number }
   | { kind: "offline"; host: string }
   | { kind: "hostKey"; host: string }
   | { kind: "hostKeyChanged"; host: string }

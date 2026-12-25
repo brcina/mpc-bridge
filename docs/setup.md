@@ -46,17 +46,22 @@ The IP can change when the router assigns a new one; the name stays.
 
 Optional configuration in `~/.config/mpc-mate/config.json`; every key has a default, `MPC_HOST` overrides `host`:
 
-| Key                     | Default                   | Meaning                                          |
-| ----------------------- | ------------------------- | ------------------------------------------------ |
-| `host`                  | `root@mpc-live-iii.local` | SSH destination, also a `~/.ssh/config` alias    |
-| `extraProjectDirs`      | `[]`                      | Additional absolute folders on the MPC to search |
-| `connectTimeoutSeconds` | `5`                       | SSH connect timeout                              |
-| `copyMaxAgeSeconds`     | `30`                      | How long a copy is used again; `0` saves always  |
-| `readOnly`              | `false`                   | Read the open project from its file (no copy)    |
+| Key                     | Default                   | Meaning                                           |
+| ----------------------- | ------------------------- | ------------------------------------------------- |
+| `host`                  | `root@mpc-live-iii.local` | SSH destination, also a `~/.ssh/config` alias     |
+| `extraProjectDirs`      | `[]`                      | Additional absolute folders on the MPC to search  |
+| `connectTimeoutSeconds` | `5`                       | SSH connect timeout                               |
+| `copyMaxAgeSeconds`     | `30`                      | How long a copy is used again; `0` saves always   |
+| `readOnly`              | `false`                   | Read the open project from its file (no copy)     |
+| `answerSeconds`         | `2`                       | Wait for the answer of the script over USB MIDI   |
+| `saveSeconds`           | `60`                      | Wait for the save of the copy; also the port wait |
+| `reloadSeconds`         | `30`                      | Wait for `ready` after a reload or restart        |
+| `sshSeconds`            | `30`                      | Limit for every SSH call                          |
+| `sshKeepSeconds`        | `60`                      | How long the shared SSH connection stays open     |
 
 Projects are searched in `Projects/` on every mounted drive and in `/nvme/MPC Documents`. The tool reads
 only when a command runs (no polling). It writes with `script deploy` and `script remove`, and reading the open
-project has the script save a copy to `/nvme/mpc-mate`; the computer writes a command file to `/tmp/mpc-mate`. Both are deleted right after; only the empty lock file `/tmp/mpc-mate.lock` stays (memory, gone with a restart).
+project has the script save a copy to `/nvme/mpc-mate` (the internal SSD of the MPC, not its memory); the file is deleted right after the fetch; the folder stays. Commands go over USB MIDI, not over files. SSH calls share one connection (`ControlMaster`, socket in `$XDG_RUNTIME_DIR`, else in a folder `mpc-mate-<uid>` under the temp folder that only the user may use, closed after `sshKeepSeconds`; `0` turns sharing off).
 
 ## Use with an AI assistant
 

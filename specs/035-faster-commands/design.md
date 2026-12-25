@@ -198,15 +198,15 @@ after the end of the copied clip are not heard.`
 
 ## Tasks
 
-- [ ] `src/midi.ts` with tests
-- [ ] Script: SysEx in and out, protocol 4, `write` by name with the new refusals, `ready`, reload by timer; `.ini` with
+- [x] `src/midi.ts` with tests
+- [x] Script: SysEx in and out, protocol 4, `write` by name with the new refusals, `ready`, reload by timer; `.ini` with
       `USB MIDI Port 1`; Lua tests
-- [ ] `channel.ts` over MIDI; shell channel and journal reading removed; tests
-- [ ] Copy: `save` over MIDI, SSH fetch, switched check by time; tests
-- [ ] `write.ts` without copy and plan; `slots.ts` removed; `beats` in CLI and MCP; texts; tests
-- [ ] `deploy.ts`: `ready` over MIDI, `--restart` without journal; tests
-- [ ] `ssh.ts`: `ControlMaster=auto`, `ControlPersist=<sshKeepSeconds>`, the socket in the cache folder (`ControlPath`,
+- [x] `channel.ts` over MIDI; shell channel and journal reading removed; tests
+- [x] Copy: `save` over MIDI, SSH fetch, switched check by time; tests
+- [x] `write.ts` without copy and plan; `slots.ts` removed; `beats` in CLI and MCP; texts; tests
+- [x] `deploy.ts`: `ready` over MIDI, `--restart` without journal; tests
+- [x] `ssh.ts`: `ControlMaster=auto`, `ControlPersist=<sshKeepSeconds>`, the socket in the cache folder (`ControlPath`,
       short enough for the 104-byte limit of a socket path); tests of the arguments
-- [ ] Five keys in `config.ts` with checks; `sshSeconds` for every SSH call in `ssh.ts`; `docs/setup.md`
-- [ ] Messages for the new causes; docs, README, ADR, generated tool docs
-- [ ] Manual test
+- [x] Five keys in `config.ts` with checks; `sshSeconds` for every SSH call in `ssh.ts`; `docs/setup.md`
+- [x] Messages for the new causes; docs, README, ADR, generated tool docs
+- [x] Manual test

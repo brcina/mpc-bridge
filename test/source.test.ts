@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { formatAge, formatTime, listProjects, resolveSource, type Deps } from "../src/source.ts";
 import { cacheDir } from "../src/config.ts";
 import { FetchFailure, type FetchError } from "../src/errors.ts";
-import { fail, fakeMpc, listingText, local, makeXpj, ok, tempEnv } from "./helpers.ts";
+import { fail, fakeMpc, listingText, local, makeXpj, noMidi, ok, tempEnv } from "./helpers.ts";
 
 const A = "/media/disk-a/Projects";
 const B = "/media/disk-b/Projects";
@@ -26,7 +26,7 @@ function setup(
   // the listed size is the real one, as on the MPC, so the transfer check (D8) sees an unchanged file
   const listed = files.map((f) => ({ size: xpj.length, ...f }));
   const mpc = fakeMpc(ok(listingText(current, mounts, listed)), Object.fromEntries(files.map((f) => [f.path, xpj])));
-  const deps: Deps = { run: mpc.run, now: () => now, env: tempEnv(extra, config) };
+  const deps: Deps = { run: mpc.run, midi: noMidi, now: () => now, env: tempEnv(extra, config) };
   return { mpc, deps };
 }
 
@@ -168,10 +168,14 @@ test("003/D16: an unknown host key is reported as such", async () => {
 
 test("003/D7: an invalid transferred file is reported and not saved", async () => {
   const mpc = fakeMpc(ok(listingText(saved.path, mounts, [saved])), { [saved.path]: Buffer.from("junk") });
-  const deps: Deps = { run: mpc.run, now: () => now, env: tempEnv() };
+  const deps: Deps = { run: mpc.run, midi: noMidi, now: () => now, env: tempEnv() };
   const e = await errorOf(resolveSource(undefined, deps, "fetch"));
   assert.equal(e.kind, "invalidFile");
-  assert.equal(existsSync(cacheDir(deps.env)), false);
+  const files = existsSync(cacheDir(deps.env)) ? readdirSync(cacheDir(deps.env), { recursive: true }) : [];
+  assert.deepEqual(
+    files.filter((f) => String(f).endsWith(".xpj")),
+    [],
+  );
 });
 
 test("003/D15: listProjects returns structured data, the open project and no mount paths", async () => {
@@ -249,4 +253,21 @@ test("007/D3: in the default mode another project is read from its file, with no
   );
   // the open project in the same mode gives no content without the script
   await assert.rejects(resolveSource(undefined, deps, "song"), (e: unknown) => e instanceof FetchFailure);
+});
+
+test("035: the overview of the open project names a missing cable before the first SSH call, so a cold connection costs nothing", async () => {
+  const { mpc, deps } = setup("", [], {}, null);
+  const started = Date.now();
+  assert.deepEqual(await errorOf(resolveSource(undefined, { ...deps, cable: () => false }, "fetch", { state: true })), {
+    kind: "noCable",
+  });
+  assert.deepEqual(mpc.calls, [], "no SSH call");
+  assert.ok(Date.now() - started < 1000);
+  // a named project that is not the open one needs no cable; read-only mode needs none either
+  const named = setup(`${A}/Berlin-35.xpj`, [saved], {}, null);
+  await resolveSource("Berlin-35", { ...named.deps, cable: () => false }, "fetch").catch(() => {});
+  assert.ok(named.mpc.calls.length > 0, "a named project goes to the MPC");
+  const readOnly = setup(`${A}/Berlin-35.xpj`, [saved]);
+  await resolveSource(undefined, { ...readOnly.deps, cable: () => false }, "fetch");
+  assert.ok(readOnly.mpc.calls.length > 0);
 });

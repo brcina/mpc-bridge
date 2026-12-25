@@ -4,7 +4,7 @@ What the assistant gets, and the same on the command line.
 
 ## What the assistant gets
 
-The assistant gets three read-only tools for the project **open on the MPC** and two that write ([below](#writing-clips)); each call asks the MPC (one short SSH call; for the open project the script saves a copy, which shows a short modal on the MPC and blocks its screen for about a second; for other projects a transfer only if the file changed) and starts with the source line. In the [read-only mode](#read-only-mode) it
+The assistant gets three read-only tools for the project **open on the MPC** and two that write ([below](#writing-clips)); each call asks the MPC (for the open project the script saves a copy, which shows a short modal on the MPC and blocks its screen for about a second; for other projects a transfer only if the file changed) and starts with the source line. In the [read-only mode](#read-only-mode) it
 starts with a notice before that, and the assistant sees only what is saved:
 
 - `get_overview`: tempo, key (Pad Perform), sequences with locators and tracks, material scenes; no notes.
@@ -60,7 +60,7 @@ node src/cli.ts state                                                    # what 
 node src/cli.ts overview [project|file.xpj]                              # sequences, locators, key, material
 node src/cli.ts sequence [project|file.xpj] [--seq N|name] [--locator name|slot | --bars 17-32] [--track a,b] [--pad a,b] [--steps 16|32]
 node src/cli.ts material [project|file.xpj] <scene> [--bars 3-4] [--track a,b] [--pad a,b] [--steps 16|32]   # clips of a scene
-node src/cli.ts write <notes.json> --track <name> --scene <n> [--bars <n> | --copy-of <track>:<scene>] [--name <text>]   # a new clip with notes (changes the MPC)
+node src/cli.ts write <notes.json> --track <name> --scene <n> [--beats <n> | --copy-of <track>:<scene>] [--name <text>]   # a new clip with notes (changes the MPC)
 node src/cli.ts take-back                                                # take the clip `write` made last back, if nothing else happened
 node src/cli.ts script build <source.lua> [--out folder]                  # build a Lua device script (no MPC needed)
 node src/cli.ts script deploy <build/name.lua> [--no-reload] [--restart]  # copy a built script to the MPC and let the app load it
@@ -102,15 +102,23 @@ quarter notes from the start of the clip, velocity 1 to 127. Rules in short:
 - Only into an **empty slot**, named by track (exact name) and scene (as the MPC shows it, from 1); an occupied slot is
   refused and the free scenes are named. A clip of yours is never changed; a variation is `--copy-of`, a copy with the
   notes added, under a name of its own.
-- Plugin tracks in 4/4 only so far; 1 to 16 bars. Every note starts and ends inside the clip.
-- Only while the MPC stands still (no playback, recording or dialog); every write takes a new copy first.
+- Plugin tracks only so far; 1 to 64 beats (`--beats`, whole numbers). A new clip is checked against its length: every note starts and ends inside it. A copy (`--copy-of`) has a length the tool does not know, so notes after its end are not heard.
+- Only while the MPC stands still (no playback, recording or dialog); a write needs no copy and takes well under a second.
 - The selection on the MPC is put back afterwards; the view may switch.
 - `take-back` removes the last write in one step, but only when nothing else happened since (no Undo, no other change,
   no restart of the app); otherwise undo it by hand on the MPC. It is best effort, see
   [008/D15](../specs/008-write-notes/requirements.md).
 - Not in the [read-only mode](#read-only-mode).
 
-The script on the MPC has to be the current one (protocol 3): build and deploy it again after an update of mpc-mate.
+The script on the MPC has to be the current one (protocol 4): build and deploy it again after an update of mpc-mate.
+
+## USB cable
+
+State, write, saving the copy and reload go over the USB cable (MIDI), not over SSH. Needs **Linux**, the cable to the
+MPC and the user in the `audio` group. One command runs at a time: a second one waits for the port (up to the save time
+plus 10 seconds), then says that another program holds it. Two MPCs on one computer are not supported. Without the
+cable the commands say so; reading saved projects over SSH still works. While the MPC records, an answer may take
+longer than `answerSeconds` (not measured).
 
 ## Read-only mode
 

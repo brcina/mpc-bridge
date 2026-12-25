@@ -1,3 +1,4 @@
+import { noMidi } from "./helpers.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -251,7 +252,7 @@ async function cli(args: string[], syntaxCheck: SyntaxCheck = ok) {
   };
   const code = await runCli(
     args,
-    { run, now: () => new Date(), env: {}, syntaxCheck },
+    { run, midi: noMidi, now: () => new Date(), env: {}, syntaxCheck },
     { stdout: (s) => (stdout += s), stderr: (s) => (stderr += s) },
   );
   return { code, stdout, stderr };
