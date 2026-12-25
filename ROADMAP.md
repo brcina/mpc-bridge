@@ -48,7 +48,6 @@ error from it in the conversation tests of 024); v2 comes first (2026-12-11).
 - [ ] [013 Content-based naming of clips and scenes](specs/013-content-based-naming/) · Idea
 - [ ] [014 Shared notation for ideas](specs/014-shared-notation/) · Idea
 - [ ] [018 Song notes for the assistant](specs/018-song-notes/) · Idea
-- [ ] [Commands on macOS and Windows](FOLLOW-UPS.md#commands-on-macos-and-windows) · Idea (2026-12-20, user), last on the list: Linux only at first (035/D6)
 
 Without a spec yet, ideas:
 
@@ -117,7 +116,6 @@ Research done 2026-12-11. Settled in [021](specs/021-tune-and-chop-length/), in 
 - [ ] [Split src/source.ts](FOLLOW-UPS.md#split-srcsourcets)
 - [ ] [Gather the texts of the tool in one place](FOLLOW-UPS.md#gather-the-texts-of-the-tool-in-one-place)
 - [ ] [Launchers](FOLLOW-UPS.md#launchers)
-- [ ] [SDK as a git submodule](FOLLOW-UPS.md#sdk-as-a-git-submodule)
 - [ ] [SDK: a clip with its own time signature](FOLLOW-UPS.md#sdk-a-clip-with-its-own-time-signature)
 - [ ] [SDK: show MIDI automation](FOLLOW-UPS.md#sdk-show-midi-automation)
 - [ ] [SDK: hidden backup folder while the MPC saves](FOLLOW-UPS.md#sdk-hidden-backup-folder-while-the-mpc-saves)
@@ -139,7 +137,6 @@ Research done 2026-12-11. Settled in [021](specs/021-tune-and-chop-length/), in 
 - [ ] [Notes past the end of a clip with loop off](FOLLOW-UPS.md#notes-past-the-end-of-a-clip-with-loop-off)
 - [ ] [Ratchets on a note cut at the loop end](FOLLOW-UPS.md#ratchets-on-a-note-cut-at-the-loop-end)
 - [ ] [Scales not saved one by one in 022](FOLLOW-UPS.md#scales-not-saved-one-by-one-in-022)
-- [ ] [Minify for Lua device scripts](FOLLOW-UPS.md#minify-for-lua-device-scripts)
 - [ ] [Test of the default build folder](FOLLOW-UPS.md#test-of-the-default-build-folder)
 - [ ] [script deploy restart: what it does not notice](FOLLOW-UPS.md#script-deploy-restart-what-it-does-not-notice)
 - [ ] [Formatter for the Lua code](FOLLOW-UPS.md#formatter-for-the-lua-code)
@@ -152,6 +149,10 @@ Not settled by a single test: watched during normal use and tested on purpose. A
 - [ ] [Touchscreen lag](FOLLOW-UPS.md#touchscreen-lag)
 - [ ] [Clip ranges shown as unknown](FOLLOW-UPS.md#clip-ranges-shown-as-unknown)
 - [ ] [list with a second external drive](FOLLOW-UPS.md#list-with-a-second-external-drive)
+
+## Radar
+
+Things for some day, without a task: [Radar](FOLLOW-UPS.md#radar) in the follow-ups.
 
 ## Settled follow-ups
 

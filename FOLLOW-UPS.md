@@ -29,11 +29,6 @@ Pi may be the host and need not register as one); what still needs SSH (the copy
 does the assistant run on the Pi with the model in the cloud; how does the user talk to it (phone, tablet, voice);
 which model of the Pi is enough. Try with the laptop and a USB cable before buying anything.
 
-### Commands on macOS and Windows
-
-The commands over USB MIDI work on Linux only (035/D6). On macOS and Windows they need a MIDI package for Node. Wanted
-later (user, 2026-12-20).
-
 ### Write settings from the assistant
 
 Write settings from the assistant (track transposition `SetTrackTransposition`, audio tuning); split off from 008 (user, 2026-12-20), not tried on the device. Needs a spec of its own
@@ -312,14 +307,6 @@ reports to a stick for bug reports. Test first, on the device: a "hello" launche
 `/tmp/mpc-mate/command.lua`; does the script see it (the launcher runs in its own systemd unit, `/tmp` may differ)?
 Security: a launcher runs as root without a prompt, say so in the README before offering one.
 
-### SDK as a git submodule
-
-SDK as a git submodule (decided 2026-12-20: not before it is needed): add `inmusic-software/mpc-sdk` (3.4 MB, MIT)
-with the first test that reads it, e.g. every `mpc.` call of our script must exist in the SDK's
-`api-reference.md`, so that a firmware update turns it red when inMusic renames something. Then also: the
-checker of [Checking the controller script](docs/development.md#checking-the-controller-script) in CI, and
-`submodules: true` in the workflow. Command: `git submodule add --depth 1 <url> vendor/mpc-sdk`.
-
 ### SDK: a clip with its own time signature
 
 SDK: a clip carries its own `timeSignatureList` (clip version 3); we read only the sequence's time signature.
@@ -436,12 +423,6 @@ Ratchets on a note cut at the loop end: written or played length divided? (023, 
 Scales not saved one by one in 022 (Major, Pentatonic Major and Minor, Lydian, Mixolydian, Locrian) and the
 notes of Blues as the MPC plays it. (Device session 022)
 
-### Minify for Lua device scripts
-
-Minify for Lua device scripts: 025/D3 copies the source as it is. Only if measuring shows that comments or size
-cost something on the MPC: an optional step with an existing tool in front of the build (LuaSrcDiet runs with
-`lua5.4`, no JavaScript needed). (Review of 025, 2026-12-11)
-
 ### Test of the default build folder
 
 Test of the default `build/` folder of `script build` (needs a `chdir` in the test). (Review of 025, 2026-12-11)
@@ -526,3 +507,38 @@ the clips that are started, so a track without a started clip (here `Lead`) does
 tell from it which tracks exist. The track names came only from a refused `write` ("Tracks: …"). To talk over with the
 user: should `state` also list the tracks (name and type, from `normalTracks`; the script knows both), and how long may
 the line get with 8 to 64 tracks. Touches 009/D4 and the state line of 035.
+
+## Radar
+
+Good to know, perhaps some day: nobody works on it and it has no line in the roadmap. Each entry names the occasion to
+look at it again; then it moves up to the follow-ups or goes away.
+
+### Messages to the script on the DIN ports
+
+Whether the SysEx messages between the tool and the script also come out of the DIN MIDI ports of the MPC was not checked
+(035/Q3). Occasion: a device on a DIN port behaves strangely, or such a device is connected for another test.
+
+### Commands on macOS and Windows
+
+The commands over USB MIDI work on Linux only (035/D6). On macOS and Windows they need a MIDI package for Node. Wanted
+later (user, 2026-12-20).
+
+Occasion: somebody wants to use the tool there.
+
+### SDK as a git submodule
+
+SDK as a git submodule (decided 2026-12-20: not before it is needed): add `inmusic-software/mpc-sdk` (3.4 MB, MIT)
+with the first test that reads it, e.g. every `mpc.` call of our script must exist in the SDK's
+`api-reference.md`, so that a firmware update turns it red when inMusic renames something. Then also: the
+checker of [Checking the controller script](docs/development.md#checking-the-controller-script) in CI, and
+`submodules: true` in the workflow. Command: `git submodule add --depth 1 <url> vendor/mpc-sdk`.
+
+Occasion: the first test that needs the SDK.
+
+### Minify for Lua device scripts
+
+Minify for Lua device scripts: 025/D3 copies the source as it is. Only if measuring shows that comments or size
+cost something on the MPC: an optional step with an existing tool in front of the build (LuaSrcDiet runs with
+`lua5.4`, no JavaScript needed). (Review of 025, 2026-12-11)
+
+Occasion: a measurement shows that the size of the script matters.
