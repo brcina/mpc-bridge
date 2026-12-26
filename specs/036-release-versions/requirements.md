@@ -12,6 +12,10 @@ plan), the protocol number between script and tool (`VERSION` in `script/mpcmate
 `.ini` of the script (read by the loader of the MPC, only `1.0` is known to load) and `"version": "0.1.0"` in
 `package.json`, which was never touched. There are no git tags and no changelog.
 
+**Parked (user, 2026-12-26):** nobody else uses the tool yet, and a changelog without readers is only upkeep. It goes on when
+someone else wants to use `mpc-mate`. A release then also carries the finished script for `script install`
+([041](../041-script-install/requirements.md)).
+
 ## Open questions
 
 - Where does the generator take its entries from: the Done lines of the ROADMAP (one per spec, with the PR number), the

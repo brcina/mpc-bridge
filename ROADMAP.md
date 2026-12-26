@@ -42,7 +42,7 @@ error from it in the conversation tests of 024); v2 comes first (2026-12-11).
 - [x] [035 Faster commands](specs/035-faster-commands/) · Done (2026-12-25, PR #25)
 - [ ] [034 Write sequences](specs/034-write-sequences/) · Idea (2026-12-20, user)
 - [ ] [038 End-to-end tests on the device](specs/038-e2e-on-device/) · Idea (2026-12-20, user)
-- [ ] [036 Release versions](specs/036-release-versions/) · Idea (2026-12-20, user)
+- [ ] [036 Release versions](specs/036-release-versions/) · Idea, parked until someone else wants to use the tool (2026-12-26)
 - [ ] [029 Read notes from the running app, without the project file](specs/029-read-notes-from-app/) · Idea, set aside by the user (2026-12-12)
 - [ ] [030 Own list of Lua names, as an exchangeable input of the extraction](specs/030-own-list-of-lua-names/) · Idea, probably obsolete (2026-12-20)
 - [ ] [010 Mixdown analysis (v4)](specs/010-mixdown-analysis/) · Idea
