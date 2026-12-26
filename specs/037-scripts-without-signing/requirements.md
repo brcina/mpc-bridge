@@ -33,7 +33,7 @@ Output 1` and the `f_midi` names did not match (Live III, no other model tried).
 - Opening another project in the MPC app restarts the app and unloads the script (journal: `script unloaded`, then the
   service restarts, then `ready`). The script is loaded again by itself at the restart.
 - The timer of a script does not stop when the script is unloaded (SDK: call `timer.Stop()` in `OnUnload`); done and on `main`
-  (`adc0be4`), with all seven callbacks defined.
+  (2026-12-20), with all seven callbacks defined.
 
 ## Open questions
 

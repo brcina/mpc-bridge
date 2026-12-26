@@ -5,7 +5,7 @@ happened; a few words are enough.
 
 What cannot be judged by looking, the AI assistant checks and ticks itself.
 
-Tests 1 to 6 need no device and no judgement, so the assistant ran them itself on 2026-12-11 at commit `065cc9b`
+Tests 1 to 6 need no device and no judgement, so the assistant ran them itself on 2026-12-11 on the finished build
 (20 checks, all passed) and ticked them. The steps stay as they are, to replay after a change. Only test 7 is for you.
 
 ## Before you start
@@ -102,7 +102,7 @@ What happened:
 Checked by the assistant:
 
 - [x] The checksum equals the one of the independent community `sign_script.py` for the same file
-      (2026-12-11, at `065cc9b`).
+      (2026-12-11, on the finished build).
 - [x] A signed hello world loaded on the Live III and printed its line in the journal (spec 005, device check
       2026-12-11). It was built by an earlier version of this command that still minified; the signing rule is the same,
       but the unminified artifact itself has not been loaded on the device yet.

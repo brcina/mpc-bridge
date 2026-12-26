@@ -240,7 +240,8 @@ artificially small).
    The review has already happened; the pull request is the gate (`test`) and the summary with a number to point to.
 7. `test` runs on the pull request. If it fails, the fix goes onto the branch and the user looks at that difference
    in difit.
-8. The user merges. An AI assistant never merges.
+8. The user merges, with **Squash and merge**: one build is one commit on `main`, titled `NNN What it delivers (#PR)`. The single
+   steps stay readable in the pull request. An AI assistant never merges.
 
 Work without a spec (docs, tooling) takes the same steps; the manual test is left out where nothing can be tried.
 
@@ -281,14 +282,7 @@ Kept after a trial over three pull requests (2026-11-29): a reviewer that is a d
 model finds more than the same model reviewing itself (models favour their own output); a weaker reviewer adds
 little.
 
-| Pull request | Spec check (real / findings) | Review (real / findings) |
-| ------------ | ---------------------------- | ------------------------ |
-| 012          | 22 / 23                      | 15 / 15                  |
-| 003          | 28 / 40                      | 15 / 15                  |
-| 004          | 21 / 25                      | 10 / 10                  |
-| 015          | 11 / 19                      | 12 / 12                  |
-| 016          | 13 / 19                      | 14 / 14                  |
-| 017          | 27 / 29                      | 13 / 13                  |
+The numbers per spec are in the [process log](docs/process-log.md#reviews-before-041).
 
 The review found real bugs the tests had missed in every pull request; the spec check is noisier but cheap to sort
 and catches contradictions between stacked specs before the build.
@@ -359,7 +353,7 @@ requirement. How it is built (modules, algorithms, commands on the device, cache
 - **Commits are squashed before the push.** Unpushed commits on `main` (spec and docs work) are squashed by topic when
   there are more than a few: one commit per topic, in the original order, the message names the topic. No backup branch:
   note the old `HEAD` hash first and check that `git diff <old hash> HEAD` is empty (the reflog keeps the old commits).
-  Commits on a build branch stay separate (build, review fixes), see [Review](#review).
+  Commits on a build branch stay separate (build, review fixes) until the merge squashes them, see [Review](#review).
 - **TypeScript** with erasable syntax only (`erasableSyntaxOnly`, [ADR 0002](docs/adr/0002-typescript-node-no-build.md)):
   no `enum`, no parameter properties, imports with a `.ts` extension.
 - **Dependencies** (ADR 0002), each with its purpose:
