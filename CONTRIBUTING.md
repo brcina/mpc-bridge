@@ -144,7 +144,7 @@ The file only shows what is stored, not how the MPC applies it. Use values that 
 a check that is left out is marked there as not checked.
 
 What the documentation answers is not checked on the device: the official SDK (`refs/mpc-sdk`), the manuals
-(`refs/manuals`), then the web, in that order, with the `mpc-manual-research` agent. Only what they leave open or
+(`refs/manuals`), then the web, in that order. Only what they leave open or
 contradict is checked, and only if it is elementary or important. A documented answer goes into `requirements.md` with
 its source.
 
@@ -233,8 +233,8 @@ artificially small).
    goes on. Only a really large change, or one the user asks to see, gets another round in difit.
 
 6. Pull request, after asking the user. Only when every step of `manual-test.md` has passed and every acceptance
-   criterion is ticked; what does not apply is named with the reason. The same commit round fills in "Outcome" and the
-   phase in `ROADMAP.md`.
+   criterion is ticked; what does not apply is named with the reason. The same commit round fills in "Outcome", the
+   phase in `ROADMAP.md` and the entry in the [process log](#process-log).
    Description: what it delivers in one sentence and the link to the spec; no checklist, no review findings. The
    template `.github/pull_request_template.md` gives the sections (what changes, side effects, tested, left out).
    The review has already happened; the pull request is the gate (`test`) and the summary with a number to point to.
@@ -259,6 +259,21 @@ while testing.
   reads conversation logs only with the user's permission.
 - The assistant writes the result into "Outcome" of `requirements.md`: the date and that every step passed, or what did
   not and why, such as `MPC off: not testable on this trip`. Then it ticks the acceptance criteria from the results.
+
+#### Process log
+
+The workflow is meant to get better all the time, with facts instead of impressions. [docs/process-log.md](docs/process-log.md)
+holds one entry per spec: what each step brought and cost, and who found what, in which step, and where it could have been
+found earlier.
+
+- **Writing:** the assistant, once per spec, right before the pull request, briefly. It takes the findings from the commit
+  messages, the outcome and `decisions.md` and examines nothing again. What comes up after the merge is added on `main`.
+- **Reading:** after every three specs the assistant goes through the log with the user and proposes at most one change to
+  the workflow. The change and its reason go into the log, the rule into this file. If two such looks change nothing, the
+  log is dropped.
+- **Public:** entries are neutral summaries. Comments of the user in their own words, their time and anything personal stay out.
+
+Introduced with 041 (2026-12-26).
 
 #### Models
 
@@ -292,23 +307,26 @@ Markdown format) is green. Everything without code (specs until they are ready, 
 every push to `main` as well, so a red check shows up there. Whether the manual test is done is not checked by GitHub:
 step 6 is the safeguard.
 
+Local branches without a pull request are rebased and merged with `--ff-only`, without a merge commit.
+
 ### Where things live
 
-| What         | Where                                    | Holds                                                                                                                                                        |
-| ------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Roadmap      | [ROADMAP.md](ROADMAP.md)                 | Order, phase and link of every spec. The only place for status.                                                                                              |
-| Follow-ups   | [FOLLOW-UPS.md](FOLLOW-UPS.md)           | Text of everything without a spec: ideas, small fixes, untested cases. The titles are in the roadmap.                                                        |
-| Intent       | `specs/NNN-title/intent.md`              | _Why_, for the person: one page without technical terms. Why, what is different afterwards, what stays out, worth. The name is our own, not from a standard. |
-| Requirements | `specs/NNN-title/requirements.md`        | _What and why_: goal, non-goals, user-visible behaviour, acceptance criteria. No implementation.                                                             |
-| Decisions    | `specs/NNN-title/decisions.md`           | Decisions of this spec with reasons (D1, D2, …, never renumbered). Specs before 040 keep them in `requirements.md`.                                          |
-| Design       | `specs/NNN-title/design.md`              | _How_: modules, interfaces, data formats, errors, testing, tasks.                                                                                            |
-| Trial tools  | `specs/NNN-title/tools/`                 | Scripts of a [research](#research) that will be used again, with a `README.md`. Not part of the tool, not covered by `npm test`.                             |
-| Manual test  | `specs/NNN-title/manual-test.md`         | What to try by hand, step by step.                                                                                                                           |
-| ADR          | [docs/adr/](docs/adr/README.md)          | A decision that outlives a single spec.                                                                                                                      |
-| Glossary     | [GLOSSARY.md](GLOSSARY.md)               | Fixed terms.                                                                                                                                                 |
-| Workflow     | [docs/workflow.md](docs/workflow.md)     | This workflow as diagrams. The rules are here, not there.                                                                                                    |
-| Research     | [docs/research.md](docs/research.md)     | Research, rejected paths, device findings.                                                                                                                   |
-| Format       | [docs/xpj-format.md](docs/xpj-format.md) | The `.xpj` file format, verified on the device.                                                                                                              |
+| What         | Where                                      | Holds                                                                                                                                                        |
+| ------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Roadmap      | [ROADMAP.md](ROADMAP.md)                   | Order, phase and link of every spec. The only place for status.                                                                                              |
+| Follow-ups   | [FOLLOW-UPS.md](FOLLOW-UPS.md)             | Text of everything without a spec: ideas, small fixes, untested cases. The titles are in the roadmap.                                                        |
+| Intent       | `specs/NNN-title/intent.md`                | _Why_, for the person: one page without technical terms. Why, what is different afterwards, what stays out, worth. The name is our own, not from a standard. |
+| Requirements | `specs/NNN-title/requirements.md`          | _What and why_: goal, non-goals, user-visible behaviour, acceptance criteria. No implementation.                                                             |
+| Decisions    | `specs/NNN-title/decisions.md`             | Decisions of this spec with reasons (D1, D2, …, never renumbered). Specs before 040 keep them in `requirements.md`.                                          |
+| Design       | `specs/NNN-title/design.md`                | _How_: modules, interfaces, data formats, errors, testing, tasks.                                                                                            |
+| Trial tools  | `specs/NNN-title/tools/`                   | Scripts of a [research](#research) that will be used again, with a `README.md`. Not part of the tool, not covered by `npm test`.                             |
+| Manual test  | `specs/NNN-title/manual-test.md`           | What to try by hand, step by step.                                                                                                                           |
+| ADR          | [docs/adr/](docs/adr/README.md)            | A decision that outlives a single spec.                                                                                                                      |
+| Glossary     | [GLOSSARY.md](GLOSSARY.md)                 | Fixed terms.                                                                                                                                                 |
+| Workflow     | [docs/workflow.md](docs/workflow.md)       | This workflow as diagrams. The rules are here, not there.                                                                                                    |
+| Process log  | [docs/process-log.md](docs/process-log.md) | What each step of the workflow brought, per spec, and what was changed because of it.                                                                        |
+| Research     | [docs/research.md](docs/research.md)       | Research, rejected paths, device findings.                                                                                                                   |
+| Format       | [docs/xpj-format.md](docs/xpj-format.md)   | The `.xpj` file format, verified on the device.                                                                                                              |
 
 **Requirements or design?** Whatever a user sees or decides (commands, output, messages, configuration) is a
 requirement. How it is built (modules, algorithms, commands on the device, cache file layout) is design.
@@ -334,6 +352,10 @@ requirement. How it is built (modules, algorithms, commands on the device, cache
 
 - **Language:** everything in the repo is English: code, comments, docs, file names, commit messages. The CLI's text
   output is English since spec 012 (004/D3).
+- **File names** are lower case with hyphens; standard names such as `README.md` keep their form.
+- **One way per task.** No fallback, no automatic choice between two ways, no second script, unless the user asks for it.
+  When designing, first ask what can be left out. Only what the user really said is recorded as their decision.
+  Introduced with 035: an invented fallback over SSH had to be taken out again.
 - **Commits are squashed before the push.** Unpushed commits on `main` (spec and docs work) are squashed by topic when
   there are more than a few: one commit per topic, in the original order, the message names the topic. No backup branch:
   note the old `HEAD` hash first and check that `git diff <old hash> HEAD` is empty (the reflog keeps the old commits).
@@ -372,5 +394,10 @@ Everything committed is public.
 ## Working on the device
 
 The MPC is accessed over SSH as `root` (developer mode). It runs a BusyBox userland: `head -n 40`, `stat -c %Y`
-instead of GNU options. The root filesystem is read-only. `.xpj` files are never modified over SSH
-([ADR 0001](docs/adr/0001-read-xpj-over-ssh.md)); MPC must be restarted after installing a new controller script.
+instead of GNU options; `find -newermt`, `nice`, `timeout` and `grep -b` are missing (instead of `-newermt`: `touch -d` a
+reference file and `find -newer`). Never hide `stderr`: in 006 a refused option looked like "no new files". The root filesystem is read-only. `.xpj` files are never modified over SSH
+([ADR 0001](docs/adr/0001-read-xpj-over-ssh.md)); a new script is loaded by `script install`, without
+a restart once a script of `mpc-mate` runs.
+
+How a Lua function behaves is looked up in [docs/lua-api/](docs/lua-api/README.md) before it is tried on the device. Saving is expensive for
+the MPC: `project.Save` is never called regularly, and never while it plays.

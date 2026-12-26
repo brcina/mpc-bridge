@@ -38,7 +38,8 @@ What to do depends on the phase:
   `CONTRIBUTING.md`), then hand
   `manual-test.md` over to the user. After the manual test (gone through together): write the result into "Outcome", tick the acceptance
   criteria, start difit for the user's review. Only then ask before opening the pull request.
-  Nothing from the reviews goes onto GitHub. Never merge.
+  Comments from the reviews never go onto GitHub; the process log holds neutral summaries only. Never merge.
+- **Before the pull request:** write the entry in [docs/process-log.md](docs/process-log.md) ("Process log" in `CONTRIBUTING.md`).
 - The spec changes during the build: commit it on `main`, apart from the code (`CONTRIBUTING.md` says when the user
   approves first).
 
@@ -48,7 +49,5 @@ What to do depends on the phase:
   `CONTRIBUTING.md`) and say so; do not wait to be asked.
 - Commits carry only the human author, without co-author or "Generated with" lines.
 - Agree on any command that writes on the device with the user first.
-- The user takes in documentation better as a picture than as text. Show a process, the architecture or a phase as a
-  Mermaid diagram, with little text beside it, and open the file in Typora when handing it over. Rules per diagram type,
-  colours and size: "Diagrams" in `CONTRIBUTING.md`. When the workflow or the way the parts talk to each other
-  changes, update `docs/workflow.md` or `docs/architecture.md` in the same commit.
+- When the workflow or the way the parts talk to each other changes, update the diagrams in `docs/workflow.md` or
+  `docs/architecture.md` in the same commit ("Diagrams" in `CONTRIBUTING.md`).

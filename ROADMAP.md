@@ -30,7 +30,7 @@ error from it in the conversation tests of 024); v2 comes first (2026-12-11).
 - [x] [008 Write notes into clips](specs/008-write-notes/) · Done (2026-12-20, PR #22)
 - [x] [009 Current state via Lua (v3)](specs/009-live-state/) · Done (2026-12-20, PR #24)
 - [x] [041 `script install` instead of `script deploy`](specs/041-script-install/) · Done (2026-12-26, PR #26)
-- [ ] [031 Load test: our changes do not disturb the MPC](specs/031-load-test/) · Idea (2026-12-12)
+- [ ] ⏸ [031 Load test: our changes do not disturb the MPC](specs/031-load-test/) · Idea, on hold until the setup of the user suits it (2026-12-26)
 - [x] [032 Read the signing salt from the MPC with a command](specs/032-read-salt/) · Closed, replaced by 037 (2026-12-20)
 - [x] [037 Scripts without signing, with a reload command](specs/037-scripts-without-signing/) · Done (2026-12-20, PR #23)
 - [ ] [040 Research: open questions about the Lua API](specs/040-lua-api-probe/) · Idea, challenged (research, 2026-12-25, user): Q1, Q2, Q4 in the next device session, Q6 parked
@@ -107,7 +107,6 @@ Research done 2026-12-11. Settled in [021](specs/021-tune-and-chop-length/), in 
 - [ ] [Overview of the open project with less SSH, or none](FOLLOW-UPS.md#overview-of-the-open-project-with-less-ssh-or-none)
 - [ ] [Script: checks before a write lose the reason of the MPC](FOLLOW-UPS.md#script-checks-before-a-write-lose-the-reason-of-the-mpc)
 - [ ] [Smaller reviews: split a spec into parts that are reviewed one by one](FOLLOW-UPS.md#smaller-reviews-split-a-spec-into-parts-that-are-reviewed-one-by-one)
-- [ ] [Log of the process, as a basis for automating steps](FOLLOW-UPS.md#log-of-the-process-as-a-basis-for-automating-steps)
 - [ ] [Save a copy only when something changed](FOLLOW-UPS.md#save-a-copy-only-when-something-changed)
 - [ ] [Clips longer than 64 beats](FOLLOW-UPS.md#clips-longer-than-64-beats)
 - [ ] [Is project.BPM the tempo of the selected sequence](FOLLOW-UPS.md#is-projectbpm-the-tempo-of-the-selected-sequence)

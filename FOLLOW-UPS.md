@@ -228,24 +228,6 @@ the cut of the parts, for code that writes on the MPC, and for the merge).
 First try: the next spec with more than one part; 041 is a single part. Then change `CONTRIBUTING.md` (Review),
 `docs/workflow.md` and the template of `design.md`.
 
-### Log of the process, as a basis for automating steps
-
-Wanted (user, 2026-12-25): the steps of the workflow are logged, so that it can later be decided with facts which step an AI
-can take over and where the process can be better. Belongs to "Smaller reviews". Proposal, still to settle:
-
-- **One line per step and part:** spec and part, step (spec check, build, AI review, user review, hand test), who did it
-  (user, which model), what came out, how long it took, tokens where they can be read.
-- **One line per finding:** who found it, in which step, what kind (bug, not needed, hard to understand, wording, wrong
-  message), taken or dropped and why, and **in which earlier step it could have been found**. This one decides about
-  automating.
-- **Only what answers a question:** which step finds what the others miss, which findings are noise, what a step costs, how
-  often the user still finds something new. A field that answers none of them is left out.
-- **Written by the assistant or a hook**, not by the user; read at the end of each spec, in a few lines with a proposal.
-- **Local, not in this repo:** it is public, and nothing from the reviews goes onto GitHub (`CONTRIBUTING.md`).
-
-Open: a Markdown table or a file a program can read (JSONL); what a hook can record by itself (time, model, tokens). Start
-small with the first spec that is built in parts, and look after two or three specs which fields were of use.
-
 ### Save a copy only when something changed
 
 Found in the review of 035 (user, 2026-12-25): does every reading tool have to save a copy? Today a copy older than

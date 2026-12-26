@@ -17,7 +17,7 @@ can run the tests yourself, with a real machine or with the desktop software".
   writes to the device.
 - Desktop software: do device scripts load there at all (`research.md` says unconfirmed)? Is the Lua API the same?
   Cheap check by the user first; if no, the desktop half is closed.
-- Ask `mpc-manual-research` first (SDK FAQ "standalone versus desktop", manuals) before any device test.
+- Look it up first (SDK FAQ "standalone versus desktop", manuals) before any device test.
 - What stays a manual test anyway (display, sound)?
 
 ## Requirements

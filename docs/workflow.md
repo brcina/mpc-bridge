@@ -143,7 +143,8 @@ flowchart TB
   hand -- "all fine" --> difit["Code review in difit"]
   difit -- "comments" --> fix2["Work in the comments"]
   fix2 --> difit
-  difit -- "all fine" --> push["Push"]
+  difit -- "all fine" --> log["Entry in the process log:<br/>what did each step bring?"]
+  log --> push["Push"]
   push --> pr["Open the pull request,<br/>after asking: summary<br/>from the template"]
   pr --> ci["Gate: check test on GitHub<br/>(the review is already done)"]
   ci --> merge["Merge"]
@@ -153,9 +154,11 @@ flowchart TB
   classDef ai fill:#3b82f6,stroke:#1e3a8a,color:#fff
   classDef result fill:#22c55e,stroke:#14532d,color:#000
   class go,hand,difit,push,merge user
-  class check,code,air,fix,fix2,pr,ci,back ai
+  class check,code,air,fix,fix2,log,pr,ci,back ai
   class done result
 ```
+
+After every three specs the [process log](process-log.md) is read together: at most one change to the workflow, with its reason.
 
 ## 5. What this looks like in Git
 
