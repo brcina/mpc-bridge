@@ -379,7 +379,7 @@ test("008/D17: no answer in time, an answer that arrives cut, or a cable that go
   }
   assert.match(describeRefusal({ code: "late" }, "cli"), /may have been written after all/);
   assert.match(describeRefusal({ code: "late", takeBack: true }, "cli"), /taken back after all/);
-  assert.match(describeRefusal({ code: "late" }, "cli"), /older than version 4.*mpc-mate script deploy --restart/);
+  assert.match(describeRefusal({ code: "late" }, "cli"), /older than version 4.*mpc-mate script install <file> --restart/);
 });
 
 test("035: a request over 16 KB is not sent, and its size is told", async () => {

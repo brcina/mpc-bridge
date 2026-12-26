@@ -215,12 +215,12 @@ test("007/D11: ping says whether the script answers", async () => {
   // 035/D1: an older script never answers over MIDI, so the message names it as a cause and what to do
   await fails(
     { reply: "none" },
-    /^No answer from the MPC: script does not answer\. .*version 4\?.*mpc-mate script deploy <file> --restart\.\n$/,
+    /^No answer from the MPC: script does not answer\. .*version 4\?.*mpc-mate script install <file> --restart\.\n$/,
   );
   await fails({ reply: "cut" }, /^No answer from the MPC: answer cut\. .*Ask again\.\n$/);
   await fails(
     "pong 1",
-    /^No fitting answer from the MPC: script is outdated\. .*mpc-mate script deploy <file> --restart\.\n$/,
+    /^No fitting answer from the MPC: script is outdated\. .*mpc-mate script install <file> --restart\.\n$/,
   );
 });
 

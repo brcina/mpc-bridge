@@ -40,7 +40,7 @@ flowchart LR
   as SysEx: about 50 ms instead of one to two seconds ([ADR 0012](adr/0012-commands-over-usb-midi-files-over-ssh.md)).
   The port is opened per command and locked; commands of one computer take turns.
 - **Files** go over SSH: the saved `.xpj`, the copy of the open project (so the notes), sample headers and the files of
-  the script on deploy. All SSH calls share one connection.
+  the script on install. All SSH calls share one connection.
 - **Without the cable** there are no commands and the tool says so. Reading saved projects over SSH still works.
 - **Without the script**, `mpc-mate` reads only what the MPC has saved (the `.xpj`), over SSH. That is version 1
   ([ADR 0001](adr/0001-read-xpj-over-ssh.md)).
@@ -50,20 +50,19 @@ flowchart LR
 
 The CLI and the MCP server are two entrances to the same functions.
 
-| CLI                       | MCP tool                       | USB MIDI (command to the script) | SSH (files)                   | Changes the MPC           |
-| ------------------------- | ------------------------------ | -------------------------------- | ----------------------------- | ------------------------- |
-| `overview`                | `get_overview`                 | `state`, then `save`             | find projects, fetch the copy | no                        |
-| `sequence`, `material`    | `get_sequence`, `get_material` | `ping`, then `save`              | find projects, fetch the copy | no                        |
-| the same with a project   | –                              | –                                | find projects, fetch the file | no                        |
-| `state`                   | `get_current_state`            | `state`                          | –                             | no                        |
-| `write`                   | `write_clip`                   | `write`                          | –                             | new clip in an empty slot |
-| `take-back`               | `take_back_clip`               | `takeback`                       | –                             | removes that clip         |
-| `ping`                    | –                              | `ping`                           | –                             | no                        |
-| `script build`            | –                              | –                                | –                             | no                        |
-| `script deploy`           | –                              | `ping`, then `reload`            | copy the script               | installs, loads it again  |
-| `script deploy --restart` | –                              | waits for `ready`                | copy the script, restart      | closes the open project   |
-| `script reload`           | –                              | `reload`                         | look for other scripts        | loads the script again    |
-| `script remove`           | –                              | –                                | delete the script             | removes it                |
+| CLI                        | MCP tool                       | USB MIDI (command to the script) | SSH (files)                   | Changes the MPC           |
+| -------------------------- | ------------------------------ | -------------------------------- | ----------------------------- | ------------------------- |
+| `overview`                 | `get_overview`                 | `state`, then `save`             | find projects, fetch the copy | no                        |
+| `sequence`, `material`     | `get_sequence`, `get_material` | `ping`, then `save`              | find projects, fetch the copy | no                        |
+| the same with a project    | –                              | –                                | find projects, fetch the file | no                        |
+| `state`                    | `get_current_state`            | `state`                          | –                             | no                        |
+| `write`                    | `write_clip`                   | `write`                          | –                             | new clip in an empty slot |
+| `take-back`                | `take_back_clip`               | `takeback`                       | –                             | removes that clip         |
+| `ping`                     | –                              | `ping`                           | –                             | no                        |
+| `script install`           | –                              | `ping`, then `reload`            | copy the script               | installs, loads it again  |
+| `script install --restart` | –                              | waits for `ready`                | copy the script, restart      | closes the open project   |
+| `script reload`            | –                              | `reload`                         | look for other scripts        | loads the script again    |
+| `script remove`            | –                              | –                                | delete the script             | removes it                |
 
 With a copy younger than `copyMaxAgeSeconds`, reading takes no new one: no `save` and no fetch. A project that is named but
 open on the MPC is read like the open one.
@@ -128,7 +127,7 @@ flowchart TB
   source["source.ts<br/>which file, new copy or not"]
   state["state.ts<br/>what is in front of you"]
   write["write.ts<br/>write, take back"]
-  deploy["deploy.ts<br/>install, reload"]
+  install["install.ts<br/>install, reload"]
   channel["channel.ts<br/>commands and answers"]
   midi["midi.ts<br/>port, SysEx"]
   ssh["device.ts, ssh.ts<br/>files"]
@@ -138,15 +137,15 @@ flowchart TB
   cli --> current
   cli --> state
   cli --> write
-  cli --> deploy
+  cli --> install
   current --> parse
   current --> source
   source --> ssh
   source --> channel
   state --> channel
   write --> channel
-  deploy --> channel
-  deploy --> ssh
+  install --> channel
+  install --> ssh
   channel --> midi
   channel -- "fetch the copy" --> ssh
   midi -- "USB" --> mpc
@@ -154,7 +153,7 @@ flowchart TB
 
   classDef ai fill:#3b82f6,stroke:#1e3a8a,color:#fff
   classDef device fill:#22c55e,stroke:#14532d,color:#000
-  class cli,views,current,parse,source,state,write,deploy,channel,midi,ssh ai
+  class cli,views,current,parse,source,state,write,install,channel,midi,ssh ai
   class mpc device
 ```
 
@@ -249,7 +248,7 @@ flowchart TB
 
 ## Loading a new script
 
-`script deploy` without `--restart`; the open project stays open.
+`script install` without `--restart`; the open project stays open.
 
 ```mermaid
 sequenceDiagram
@@ -285,4 +284,4 @@ One question at a time, in this order:
 | How does a command get to the script and back?    | `src/channel.ts`: `exchange`; then `src/midi.ts`: `openPort`     |
 | Where do the notes of the open project come from? | `src/source.ts`: `openSource`; `src/channel.ts`: `takeCopy`      |
 | What does the user read when a write is refused?  | `src/write.ts`: `conclude`; `src/messages.ts`: `describeRefusal` |
-| How does a new script get onto the MPC?           | `src/deploy.ts`: `deployScript`, `restartWithScript`             |
+| How does a new script get onto the MPC?           | `src/install.ts`: `installAndReload`, `restartWithScript`        |

@@ -23,7 +23,7 @@ export interface ScriptRoots {
 }
 const SCRIPT_ROOTS: ScriptRoots = {
   documents: "/nvme/MPC Documents",
-  staging: "/tmp/mpc-mate-deploy",
+  staging: "/tmp/mpc-mate-install",
   copy: CHANNEL_ROOTS.copy,
 };
 
@@ -37,24 +37,24 @@ export interface BuiltScript {
   name: string;
   lua: Buffer;
   ini: Buffer;
-  /** The identifier `script build` put into the script (037/D7); what `ready` has to say after a reload. */
+  /** The identifier the build put into the script (037/D7); what `ready` has to say after a reload. */
   buildId: string;
 }
 
-/** The pair `script build` wrote. */
+/** The pair the build wrote. */
 export function readBuiltScript(luaPath: string): BuiltScript {
-  if (!luaPath.endsWith(".lua")) throw new ScriptError(`${luaPath}: must be the .lua file that script build wrote.`);
+  if (!luaPath.endsWith(".lua")) throw new ScriptError(`${luaPath}: must be the .lua file of a built script.`);
   const name = basename(luaPath, ".lua");
   const iniPath = join(dirname(luaPath), `${name}.ini`);
   if (!existsSync(luaPath)) throw new ScriptError(`${luaPath}: not found.`);
-  if (!existsSync(iniPath)) throw new ScriptError(`${iniPath}: not found; run script build first.`);
+  if (!existsSync(iniPath)) throw new ScriptError(`${iniPath}: not found; it belongs next to the .lua file.`);
   const ini = readUtf8(iniPath);
   const { problems } = checkIni(ini, iniPath, `${name}.lua`);
   if (problems.length) throw new ScriptError(problems.join("\n"));
   const lua = readable(luaPath, () => readFileSync(luaPath));
   const buildId = /^local BUILD_ID = "([^"\n]*)"/m.exec(lua.toString("latin1"))?.[1];
   if (buildId === undefined) {
-    throw new ScriptError(`${luaPath}: no line \`local BUILD_ID = "..."\`; it was not made by script build.`);
+    throw new ScriptError(`${luaPath}: no line \`local BUILD_ID = "..."\`; it is not a built script.`);
   }
   return { name, lua, ini: Buffer.from(ini, "utf8"), buildId };
 }
@@ -197,8 +197,8 @@ echo "OTHERS $n"`),
   return word === "OTHERS" ? Number(rest) || 0 : 0;
 }
 
-/** What `deploy` did after the copy (037/D5). */
-export type DeployOutcome =
+/** What `script install` did after the copy (037/D5). */
+export type InstallOutcome =
   | { kind: "reloaded"; version: number; buildId: string; others: number }
   | { kind: "copied"; why: "no-reload" | "not-installed" | "not-running" }
   | { kind: "copied"; why: "reload"; result: Exclude<ReloadResult, { kind: "reloaded" }> };
@@ -207,12 +207,12 @@ export type DeployOutcome =
  * Copies the script and has the running one reload it. The script is pinged before the copy: no answer means nothing
  * to reload and no waiting. Whatever the reload comes to, the files stay copied.
  */
-export async function deployScript(
+export async function installAndReload(
   deps: ChannelDeps,
   config: Config,
   script: BuiltScript,
   options: { reload?: boolean } = {},
-): Promise<DeployOutcome> {
+): Promise<InstallOutcome> {
   if (!(options.reload ?? true)) {
     await copyScript(deps.run, config, script);
     return { kind: "copied", why: "no-reload" };
@@ -230,7 +230,7 @@ export async function deployScript(
   });
 }
 
-/** `script reload`: the same wait and the same words as `deploy`, without a copy. */
+/** `script reload`: the same wait and the same words as `script install`, without a copy. */
 export async function reloadScript(
   deps: ChannelDeps,
   config: Config,
@@ -246,11 +246,11 @@ export function reloadProblem(result: Exclude<ReloadResult, { kind: "reloaded" }
     if (result.reason === "script is outdated") {
       return "The script on the MPC is of an older version and does not know reload. Switch Unverified Controller Scripts off and on once in Preferences, or use --restart. After that the script reloads by itself.";
     }
-    return `Not reloaded: ${result.reason}. Run mpc-mate script reload when the MPC is quiet (the files of a deploy are in place).`;
+    return `Not reloaded: ${result.reason}. Run mpc-mate script reload when the MPC is quiet (the installed files are in place).`;
   }
   switch (result.reason) {
     case "script not installed":
-      return "There is no script of mpc-mate on the MPC. Install it once with: mpc-mate script deploy <file> --restart";
+      return "There is no script of mpc-mate on the MPC. Install it once with: mpc-mate script install <file> --restart";
     case "script does not answer":
       return "The script does not answer over USB MIDI: the app has not loaded it, or it is older than version 4. Check that the USB cable is plugged in and that Enable Enhancements and Unverified Controller Scripts are on, then switch Unverified Controller Scripts off and on once in Preferences, or use --restart.";
     case "no ready":

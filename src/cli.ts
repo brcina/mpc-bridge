@@ -7,14 +7,14 @@ import { Command, CommanderError, InvalidArgumentError, Option } from "commander
 import { hostName, loadConfig } from "./config.ts";
 import {
   copyScript,
-  deployScript,
+  installAndReload,
   readBuiltScript,
   reloadProblem,
   reloadScript,
   removeScript,
   restartWithoutScript,
   restartWithScript,
-} from "./deploy.ts";
+} from "./install.ts";
 import { FetchFailure, localError, type FetchError } from "./errors.ts";
 import { startMcpServer } from "./mcp.ts";
 import { takeBackClip, writeClip, type NoteInput } from "./write.ts";
@@ -23,7 +23,7 @@ import { stateText, readCurrentState } from "./state.ts";
 import { loadSampleFiles } from "./samples.ts";
 import { cliHelp, describeError } from "./messages.ts";
 import { ping, PROTOCOL, withPort } from "./channel.ts";
-import { buildScript, ScriptError } from "./script.ts";
+import { ScriptError } from "./script.ts";
 import { REAL_MIDI_ENV, findCard, openPort } from "./midi.ts";
 import { shellQuote, spawnSsh } from "./ssh.ts";
 import { materialText, overviewText, sequenceText, type ViewResult } from "./views.ts";
@@ -277,22 +277,12 @@ function buildProgram(deps: Deps, io: Io): Command {
       io.stdout(`The script on the MPC answers, script version ${answer.version}.\n`);
     });
 
-  const script = program.command("script").description("build, install and remove Lua device scripts for the MPC");
+  const script = program.command("script").description("install and remove the script of mpc-mate on the MPC");
   script
-    .command("build")
-    .description("build a Lua script for the MPC; writes <name>.lua (with the identifier of its source) and <name>.ini")
-    .argument("<source.lua>", 'the script, with a line `local BUILD_ID = "dev"`; <name>.ini.in sits next to it')
-    .option("--out <folder>", "where the pair is written", "build")
-    .action(async (source: string, o: { out: string }) => {
-      const r = buildScript({ source, outDir: o.out, syntaxCheck: deps.syntaxCheck });
-      r.warnings.forEach((w) => io.stderr(`${w}\n`));
-      io.stdout(`Built ${r.luaPath} (${r.bytes} bytes) and ${r.iniPath}\nidentifier ${r.buildId}\n`);
-    });
-  script
-    .command("deploy")
-    .description("copy a built script to the MPC and let the app load it again; replaces the one installed before")
+    .command("install")
+    .description("copy the finished script to the MPC and let the app load it again; replaces the one installed before")
     .addHelpText("after", `\n${RELOAD_OTHERS_NOTE}`)
-    .argument("<name.lua>", "the .lua file that script build wrote, with its .ini next to it")
+    .argument("<name.lua>", "the .lua file of the finished script, with its .ini next to it")
     .option("--no-reload", "only copy; the running script stays as it is")
     .option("--restart", "restart the MPC app so that the script runs; closes the open project")
     .action(async (file: string, o: { reload: boolean; restart?: boolean }) => {
@@ -312,7 +302,7 @@ function buildProgram(deps: Deps, io: Io): Command {
         }
         return;
       }
-      const out = await deployScript(deps, config, built, { reload: o.reload });
+      const out = await installAndReload(deps, config, built, { reload: o.reload });
       io.stdout(`Copied ${built.name} to the MPC.\n`);
       if (out.kind === "reloaded") {
         io.stdout(`Script reloaded: [mpc-mate] script ${out.version} ready ${out.buildId}\n`);
@@ -321,16 +311,16 @@ function buildProgram(deps: Deps, io: Io): Command {
         io.stdout("The running script is not changed. Load the new one with: mpc-mate script reload\n");
       } else if (out.why === "not-installed") {
         io.stdout(
-          `Installed for the first time. The app loads it at its next start: save the project, then ${`mpc-mate script deploy ${quoted} --restart`} (or switch Unverified Controller Scripts off and on in Preferences). If a script was running before (after script remove), mpc-mate script reload is enough.\n`,
+          `Installed for the first time. The app loads it at its next start: save the project, then ${`mpc-mate script install ${quoted} --restart`} (or switch Unverified Controller Scripts off and on in Preferences). If a script was running before (after script remove), mpc-mate script reload is enough.\n`,
         );
       } else if (out.why === "not-running") {
         io.stdout(
-          `The script on the MPC is not running. Check that Enable Enhancements and Unverified Controller Scripts are on, then switch Unverified Controller Scripts off and on in Preferences, or use ${`mpc-mate script deploy ${quoted} --restart`} (closes the open project).\n`,
+          `The script on the MPC is not running. Check that Enable Enhancements and Unverified Controller Scripts are on, then switch Unverified Controller Scripts off and on in Preferences, or use ${`mpc-mate script install ${quoted} --restart`} (closes the open project).\n`,
         );
       } else if (out.why === "reload" && out.result.kind === "refused") {
         io.stdout(`${reloadProblem(out.result, config)}\n`);
       } else if (out.why === "reload") {
-        // the script may not be running any more: not a success for whoever called deploy
+        // the script may not be running any more: not a success for whoever called install
         throw new ScriptError(reloadProblem(out.result, config));
       }
     });

@@ -60,7 +60,7 @@ Optional configuration in `~/.config/mpc-mate/config.json`; every key has a defa
 | `sshKeepSeconds`        | `60`                      | How long the shared SSH connection stays open     |
 
 Projects are searched in `Projects/` on every mounted drive and in `/nvme/MPC Documents`. The tool reads
-only when a command runs (no polling). It writes with `script deploy` and `script remove`, and reading the open
+only when a command runs (no polling). It writes with `script install` and `script remove`, and reading the open
 project has the script save a copy to `/nvme/mpc-mate` (the internal SSD of the MPC, not its memory); the file is deleted right after the fetch; the folder stays. Commands go over USB MIDI, not over files. SSH calls share one connection (`ControlMaster`, socket in `$XDG_RUNTIME_DIR`, else in a folder `mpc-mate-<uid>` under the temp folder that only the user may use, closed after `sshKeepSeconds`; `0` turns sharing off).
 
 ## Use with an AI assistant

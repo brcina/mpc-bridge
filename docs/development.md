@@ -40,13 +40,14 @@ mpc-mate/
 │  ├─ sound.ts     "Pad sound" block: lengths, trigger mode, mute groups
 │  ├─ samples.ts   sample files of a project: WAV headers, cache
 │  ├─ wav.ts       WAV header → rate and frames
-│  ├─ script.ts    build a Lua device script
-│  ├─ deploy.ts    install a built script on the MPC, remove it, restart the app
+│  ├─ script.ts    what a built Lua device script must look like
+│  ├─ install.ts   install a built script on the MPC, remove it, restart the app
 │  └─ cli.ts       command line
 ├─ src/mpc/        the Lua script that runs on the MPC, and its .ini template
-├─ tools/          generated documents (npm run docs, npm run lua-api), new specs (npm run new-spec)
+├─ tools/          generated documents (npm run docs, npm run lua-api), new specs (npm run new-spec), the build of the Lua script (npm run build-script)
 │  ├─ docs/        docs/assistant-interface.md from the tool texts
 │  ├─ lua-api/     the Lua API reference: *.py read it from the MPC program, reference.ts builds the document
+│  ├─ script/      builds the Lua script
 │  └─ specs/       next spec number and folder from the template
 ├─ test/           node:test, fixtures/ with real projects
 ├─ specs/          one folder per piece of work: requirements, design

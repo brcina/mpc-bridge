@@ -16,7 +16,7 @@ from the program itself. Firmware 3.10.1.12 on an MPC Live III unless noted; the
 1. A script is a folder in `MPC Documents/Devices/` with `<name>.lua` and `<name>.ini`. Since 3.11 no checksum is needed
    when **Enable Enhancements** and **Unverified Controller Scripts** are on in Preferences. The `.ini` should list the
    MIDI ports (`input=`, `output=`, real names such as `MPC LIVE III DIN-A`): without ports the script loads at the start
-   of the app but not on a rescan. `mpc-mate script build` writes both files ([README](../script.md)).
+   of the app but not on a rescan. `npm run build-script` writes both files of `mpc-mate` ([README](../script.md)).
 2. Scripts are read at the start of the app and again when **Unverified Controller Scripts** is switched off and on
    (`mpc.engine.SetUserSetting("Enhancements.UnverifiedControllerScripts", "0")`, then `"1"`, does the same from a
    script). A reload takes every unsigned script along and keeps the open project; a restart of the app closes it, so

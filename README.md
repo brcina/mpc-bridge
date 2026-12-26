@@ -21,7 +21,7 @@ small script on the MPC. Progress: [ROADMAP.md](ROADMAP.md). Reading projects wa
 
 **The script (MPC 3.11):** switch on **Enable Enhancements** and **Unverified Controller Scripts** in Preferences. The script needs no
 signing key; its `.ini` names the port `USB MIDI Port 1`. A new version of the script
-is loaded by `mpc-mate script deploy` without a restart, the open project stays open; the reload loads every unsigned script
+is loaded by `mpc-mate script install <file>` without a restart, the open project stays open; the reload loads every unsigned script
 on the MPC again. MPC 3.10 only reads projects. Details: [docs/script.md](docs/script.md).
 
 **Commands over USB:** the commands to the script (state, write, saving the copy of the open project, reload) go over
