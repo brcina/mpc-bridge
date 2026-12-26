@@ -21,20 +21,20 @@ const NO_COPY_HELP: Record<NoCopy, { cli: string; mcp: string }> = {
     mcp: "The dialog or menu on the MPC must be closed first.",
   },
   "script not installed": {
-    cli: 'Install the script (README, "The script on the MPC"),',
+    cli: "Install the script with: mpc-mate script install <file> --restart,",
     mcp: "The script must be installed on the MPC first.",
   },
   "script does not answer": {
-    cli: "The script on the MPC does not answer over USB MIDI. Is the MPC app running, are Enable Enhancements and Unverified Controller Scripts on, and is the script version 4? Install it with: mpc-mate script deploy <file> --restart,",
-    mcp: "The script on the MPC does not answer over USB MIDI: the MPC app must run with Enable Enhancements and Unverified Controller Scripts on and the script of version 4 (the user installs it with: mpc-mate script deploy --restart).",
+    cli: "The script on the MPC does not answer over USB MIDI. Is the MPC app running, are Enable Enhancements and Unverified Controller Scripts on, and is the script version 4? Install it with: mpc-mate script install <file> --restart,",
+    mcp: "The script on the MPC does not answer over USB MIDI: the MPC app must run with Enable Enhancements and Unverified Controller Scripts on and the script of version 4 (the user installs it with: mpc-mate script install <file> --restart).",
   },
   "answer cut": {
     cli: "Part of the answer of the script was lost on the way. Ask again,",
     mcp: "Part of the answer of the script was lost. Asking again may help.",
   },
   "script is outdated": {
-    cli: "Install the current script with: mpc-mate script deploy <file> --restart,",
-    mcp: "The script on the MPC must be replaced by the current one (the user runs: mpc-mate script deploy --restart).",
+    cli: "Install the current script with: mpc-mate script install <file> --restart,",
+    mcp: "The script on the MPC must be replaced by the current one (the user runs: mpc-mate script install <file> --restart).",
   },
   "saving failed": { cli: "Ask again,", mcp: "Asking again may help." },
 };
@@ -46,7 +46,7 @@ const list = (names: string[]) => names.join(", ");
 
 /** What else a silent script may mean, for a command that may have run (008/D17) and for one that never reached it. */
 const NO_ANSWER_CAUSES =
-  "If the script does not answer at all (MPC app not running, script not loaded, or older than version 4), install it with: mpc-mate script deploy --restart";
+  "If the script does not answer at all (MPC app not running, script not loaded, or older than version 4), install it with: mpc-mate script install <file> --restart";
 
 /** What a refused write or take-back says; `cli` and `mcp` differ only in the hint for a missing copy. */
 export function describeRefusal(r: WriteRefusal, target: "cli" | "mcp"): string {

@@ -29,7 +29,7 @@ error from it in the conversation tests of 024); v2 comes first (2026-12-11).
 - [x] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Done (2026-12-20, PR #21)
 - [x] [008 Write notes into clips](specs/008-write-notes/) · Done (2026-12-20, PR #22)
 - [x] [009 Current state via Lua (v3)](specs/009-live-state/) · Done (2026-12-20, PR #24)
-- [ ] 🚧 [041 `script install` instead of `script deploy`](specs/041-script-install/) · Build (2026-12-26)
+- [ ] 🚧 [041 `script install` instead of `script deploy`](specs/041-script-install/) · Review (2026-12-26)
 - [ ] [031 Load test: our changes do not disturb the MPC](specs/031-load-test/) · Idea (2026-12-12)
 - [x] [032 Read the signing salt from the MPC with a command](specs/032-read-salt/) · Closed, replaced by 037 (2026-12-20)
 - [x] [037 Scripts without signing, with a reload command](specs/037-scripts-without-signing/) · Done (2026-12-20, PR #23)
@@ -137,8 +137,7 @@ Research done 2026-12-11. Settled in [021](specs/021-tune-and-chop-length/), in 
 - [ ] [Notes past the end of a clip with loop off](FOLLOW-UPS.md#notes-past-the-end-of-a-clip-with-loop-off)
 - [ ] [Ratchets on a note cut at the loop end](FOLLOW-UPS.md#ratchets-on-a-note-cut-at-the-loop-end)
 - [ ] [Scales not saved one by one in 022](FOLLOW-UPS.md#scales-not-saved-one-by-one-in-022)
-- [ ] [Test of the default build folder](FOLLOW-UPS.md#test-of-the-default-build-folder)
-- [ ] [script deploy restart: what it does not notice](FOLLOW-UPS.md#script-deploy-restart-what-it-does-not-notice)
+- [ ] [script install restart: what it does not notice](FOLLOW-UPS.md#script-install-restart-what-it-does-not-notice)
 - [ ] [Formatter for the Lua code](FOLLOW-UPS.md#formatter-for-the-lua-code)
 
 ## Under observation

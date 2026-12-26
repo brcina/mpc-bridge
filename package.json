@@ -15,6 +15,8 @@
     "format:check": "prettier --check \"**/*.md\"",
     "docs": "node tools/docs.ts",
     "lua-api": "node tools/lua-api.ts",
+    "build-script": "node tools/build-script.ts",
+    "install-script": "npm run build-script && node src/cli.ts script install build/mpcmate.lua",
     "new-spec": "node tools/new-spec.ts",
     "links": "remark . --quiet --frail --ignore-path .prettierignore"
   },

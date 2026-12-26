@@ -7,7 +7,7 @@
 -- What happens is also printed to the journal (`journalctl -u acvs`), for debugging; the tool does not read it.
 
 local VERSION = 4 -- of the protocol between this script and the tool
-local BUILD_ID = "dev" -- `script build` puts a short hash of this source here; `ready` names it (037/D7)
+local BUILD_ID = "dev" -- the build puts a short hash of this source here; `ready` names it (037/D7)
 -- The one setting this script ever writes, and only to reload itself (037/D3).
 local RELOAD_KEY = "Enhancements.UnverifiedControllerScripts"
 local COPY = "/nvme/mpc-mate/copy.xpj" -- the only file the script ever writes, by way of Save; on the SSD, not in memory

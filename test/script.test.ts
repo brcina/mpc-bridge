@@ -1,12 +1,16 @@
 import { noMidi } from "./helpers.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { runCli } from "../src/cli.ts";
-import { buildScript, checkIni, ScriptError, type SyntaxCheck } from "../src/script.ts";
+import { describeRefusal } from "../src/messages.ts";
+import { checkIni, ScriptError } from "../src/script.ts";
+import { buildScript, type SyntaxCheck } from "../tools/script/build.ts";
 
 const LUA = [
   "-- a comment",
@@ -244,47 +248,65 @@ test("025/D2, D4: build: a BOM in the template or the source is refused, not dro
   assert.equal(existsSync(withBom.out) || existsSync(bomSource.out), false);
 });
 
-async function cli(args: string[], syntaxCheck: SyntaxCheck = ok) {
-  let stdout = "";
-  let stderr = "";
-  const run = async () => {
-    throw new Error("script build must not touch the device");
-  };
-  const code = await runCli(
-    args,
-    { run, midi: noMidi, now: () => new Date(), env: {}, syntaxCheck },
-    { stdout: (s) => (stdout += s), stderr: (s) => (stderr += s) },
-  );
-  return { code, stdout, stderr };
+/** Runs `npm run build-script` in a folder that looks like the repo. */
+function buildCommand(lua: string | undefined, env = process.env) {
+  const dir = mkdtempSync(join(tmpdir(), "mpc-mate-script-"));
+  mkdirSync(join(dir, "src", "mpc"), { recursive: true });
+  if (lua !== undefined) writeFileSync(join(dir, "src", "mpc", "mpcmate.lua"), lua);
+  writeFileSync(join(dir, "src", "mpc", "mpcmate.ini.in"), INI.replace("hello.lua", "mpcmate.lua"));
+  const tool = fileURLToPath(new URL("../tools/build-script.ts", import.meta.url));
+  return { dir, ...spawnSync(process.execPath, [tool], { cwd: dir, encoding: "utf8", env }) };
 }
 
-test("037/D1: cli: script build prints the identifier and needs no salt and no device", async () => {
-  const { source, out } = folder();
-  const r = await cli(["script", "build", source, "--out", out]);
-  assert.equal(r.code, 0);
-  assert.match(r.stdout, /^Built .*hello\.lua \(\d+ bytes\) and .*hello\.ini\nidentifier [0-9a-f]{8}\n$/);
+test("041/D2: build-script writes the pair into build/ and prints the identifier", () => {
+  const r = buildCommand(LUA);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^Built build\/mpcmate\.lua \(\d+ bytes\) and build\/mpcmate\.ini\nidentifier [0-9a-f]{8}\n$/);
   assert.ok(r.stdout.includes(id(LUA)));
+  assert.equal(readFileSync(join(r.dir, "build", "mpcmate.lua"), "utf8"), built(LUA));
 });
 
-test("037/D1: cli: script build has no --salt-file any more", async () => {
-  const { source, out } = folder();
-  const r = await cli(["script", "build", source, "--out", out, "--salt-file", "x"]);
-  assert.equal(r.code, 2);
-  assert.match(r.stderr, /unknown option '--salt-file'/);
+test("041/D2: build-script ends with exit code 1 and the reason, and writes nothing", () => {
+  const r = buildCommand(undefined);
+  assert.equal(r.status, 1);
+  assert.equal(r.stderr, "src/mpc/mpcmate.lua: not found.\n");
+  assert.equal(existsSync(join(r.dir, "build")), false);
 });
 
-test("025/D4: cli: errors exit 1 with the message", async () => {
-  const bad = folder(LUA, INI.replace("1.0", "1.2.0"));
-  const r = await cli(["script", "build", bad.source, "--out", bad.out]);
-  assert.equal(r.code, 1);
-  assert.match(r.stderr, /hello\.ini\.in:7: scriptVersion "1\.2\.0"/);
-});
-
-test("025/Q2: cli: a missing syntax compiler warns on stderr and still builds", async () => {
-  const { source, out } = folder();
-  const r = await cli(["script", "build", source, "--out", out], () => ({ skipped: true }));
-  assert.equal(r.code, 0);
+test("025/Q2: build-script without a Lua compiler warns on stderr and still builds", () => {
+  const r = buildCommand(LUA, { PATH: mkdtempSync(join(tmpdir(), "mpc-mate-empty-")) });
+  assert.equal(r.status, 0);
   assert.match(r.stderr, /syntax was not checked/);
+});
+
+test("041/D1, D2: script deploy and script build are unknown commands", async () => {
+  for (const old of ["deploy", "build"]) {
+    let stderr = "";
+    const run = async () => {
+      throw new Error("must not touch the device");
+    };
+    const code = await runCli(
+      ["script", old, "x.lua"],
+      { run, midi: noMidi, now: () => new Date(), env: {} },
+      { stdout: () => {}, stderr: (s) => (stderr += s) },
+    );
+    assert.equal(code, 2);
+    assert.match(stderr, new RegExp(`unknown command '${old}'`));
+  }
+});
+
+test("041/D4: the help for a missing, silent or outdated script names the command with its file", () => {
+  for (const reason of ["script not installed", "script does not answer", "script is outdated"] as const)
+    assert.match(describeRefusal({ code: "state", reason }, "cli"), /mpc-mate script install <file> --restart/);
+});
+
+test("041/D4: every text of the tool that names script install names the file", () => {
+  const src = fileURLToPath(new URL("../src/", import.meta.url));
+  for (const file of readdirSync(src).filter((f) => f.endsWith(".ts"))) {
+    const text = readFileSync(join(src, file), "utf8");
+    assert.doesNotMatch(text, /script (deploy|build)\b/, file);
+    assert.doesNotMatch(text, /mpc-mate script install (?!<file>|\$\{quoted\})/, file);
+  }
 });
 
 test("037/D7: build: a source that is not UTF-8 is copied byte for byte, with the identifier in place", () => {

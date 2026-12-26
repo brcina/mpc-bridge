@@ -18,7 +18,6 @@ import {
 import { samplesDirName } from "./samples.ts";
 import type { OpenPort } from "./midi.ts";
 import type { SshRunner } from "./ssh.ts";
-import type { SyntaxCheck } from "./script.ts";
 import {
   buildProjects,
   chooseByName,
@@ -40,8 +39,6 @@ export interface Deps {
   /** Waits; tests pass one that does not. */
   sleep?: (ms: number) => Promise<void>;
   env: Record<string, string | undefined>;
-  /** Lua syntax check for `script build`; the default uses `luac` when installed. */
-  syntaxCheck?: SyntaxCheck;
 }
 
 export interface ResolvedSource {

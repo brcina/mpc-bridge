@@ -428,13 +428,9 @@ Ratchets on a note cut at the loop end: written or played length divided? (023, 
 Scales not saved one by one in 022 (Major, Pentatonic Major and Minor, Lydian, Mixolydian, Locrian) and the
 notes of Blues as the MPC plays it. (Device session 022)
 
-### Test of the default build folder
+### script install restart: what it does not notice
 
-Test of the default `build/` folder of `script build` (needs a `chdir` in the test). (Review of 025, 2026-12-11)
-
-### script deploy restart: what it does not notice
-
-`script deploy --restart` does not notice an app that stops more than 5 seconds after the script loaded, and
+`script install --restart` does not notice an app that stops more than 5 seconds after the script loaded, and
 `remove --restart` none that restarts again and again. That the app loads neither a `.lua` without its `.ini` nor an
 incomplete file is assumed, not tried. (Reviews of 026, 2026-12-12)
 

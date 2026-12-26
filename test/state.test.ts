@@ -243,7 +243,7 @@ test("035: a state that does not come says what may be wrong, not only to ask ag
   await t.cli("sequence");
   const r = await t.cli("state");
   assert.equal(r.code, 1);
-  assert.match(r.err, /no answer in time\. If the script does not answer at all .*script deploy --restart/);
+  assert.match(r.err, /no answer in time\. If the script does not answer at all .*script install <file> --restart/);
   assert.doesNotMatch(r.err, /Asking again may help/);
 });
 

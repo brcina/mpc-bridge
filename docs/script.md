@@ -8,8 +8,7 @@ project of the user is not changed, undo history and the question about unsaved 
 Needs MPC 3.11 or later with **Enable Enhancements** and **Unverified Controller Scripts** switched on in Preferences (MPC 3.10 is not supported for the script; reading `.xpj` files works there as before). Install it once:
 
 ```sh
-node src/cli.ts script build src/mpc/mpcmate.lua
-node src/cli.ts script deploy build/mpcmate.lua --restart    # closes the open project, save first
+npm run install-script -- --restart    # builds and installs; closes the open project, save first
 node src/cli.ts ping
 ```
 
@@ -43,20 +42,21 @@ The messages between the tool and the script do not end up in a recording: tried
 recording a clip while `state` was asked every second. The clip held only the notes and the aftertouch of the pads. Whether
 the messages come out of the DIN ports was not tried.
 
-`script build` is the one command that does not touch the MPC. `<name>.lua` and a template `<name>.ini.in` go in,
-`build/<name>.lua` and `build/<name>.ini` come out. No signature: the script needs no key. The source holds the line
+Building is a step of the development and not part of the CLI: `npm run build-script` turns `src/mpc/mpcmate.lua` and the
+template `mpcmate.ini.in` into `build/mpcmate.lua` and `build/mpcmate.ini`, without touching the MPC. `npm run install-script`
+builds and then calls `script install` with that file; options go after `--`. No signature: the script needs no key. The source holds the line
 `local BUILD_ID = "dev"`; the build puts a short hash of the source there, and the script says it in its `ready` message
 (`script 4 ready <id>`), so the tool can tell which text runs. The `.ini` names the port `USB MIDI Port 1` (`input=` and
 `output=`), over which the commands come. A `checksum=` line is refused. The build refuses what the loader would skip silently (a wrong
 `scriptVersion`, a missing `[info]` line) and checks the syntax with `luac` when it is installed.
 
-`script deploy` copies the two built files to the internal drive of the MPC, into `MPC Documents/Devices/mpc-mate/`.
+`script install <name.lua>` copies the finished script and the `.ini` next to it to the internal drive of the MPC, into `MPC Documents/Devices/mpc-mate/`.
 That folder holds one script: whatever was in it before is deleted first. It pings the running script first, copies, and
 then has the script **reload**: the app loads the files again, the open project stays open, and the command prints
 `Script reloaded: [mpc-mate] script 4 ready <id>`. `--no-reload` only copies. `script reload` does just the reload.
 No reload happens while the MPC plays or records or a dialog is open (the files stay copied; run `script reload`
 later), and the first install of a script (nothing running yet) needs one start: save the project, then add `--restart`
-(`deploy --restart` waits up to `reloadSeconds` for the `ready` of the script and shows it), or switch **Unverified
+(`script install --restart` waits up to `reloadSeconds` for the `ready` of the script and shows it), or switch **Unverified
 Controller Scripts** off and on in Preferences.
 
 A reload switches that one setting off and on, so it loads **every** unsigned script on the MPC again, not only this one.
@@ -67,4 +67,4 @@ If the script does not answer or load: check that both switches are on, that the
 `input=` and `output=` of the `.ini` name `USB MIDI Port 1`, and the journal of the app (`journalctl -u acvs`; the script
 writes its load line there, and its answers are logged there too, for debugging). If a reload stopped after switching off, switch **Unverified
 Controller Scripts** on again in Preferences. A script of an older version (before 037) cannot reload: switch the
-setting off and on once by hand, after that `deploy` reloads by itself.
+setting off and on once by hand, after that `script install` reloads by itself.

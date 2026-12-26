@@ -26,7 +26,7 @@ As before. `&&` stops `install-script` after a failed build.
 
 ## Tasks
 
-- [ ] Move the build to `tools/`, add the npm commands
-- [ ] Rename `deploy` to `install` in code, tests and messages
-- [ ] Docs: README, `script.md`, `usage.md`, `setup.md`, `architecture.md`, `development.md`, `lua-api/README.md`
-- [ ] Remove the follow-up "Test of the default build folder" (settled by the new test), adjust the one about `--restart`
+- [x] Move the build to `tools/`, add the npm commands
+- [x] Rename `deploy` to `install` in code, tests and messages
+- [x] Docs: README, `script.md`, `usage.md`, `setup.md`, `architecture.md`, `development.md`, `lua-api/README.md`
+- [x] Remove the follow-up "Test of the default build folder" (settled by the new test), adjust the one about `--restart`

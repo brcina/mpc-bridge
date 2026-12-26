@@ -8,7 +8,7 @@ import { runCli } from "../src/cli.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import {
   appIsUp,
-  deployScript,
+  installAndReload,
   installScript,
   otherScripts,
   prepareScript,
@@ -18,13 +18,13 @@ import {
   restartScript,
   stillRunning,
   uninstallScript,
-} from "../src/deploy.ts";
+} from "../src/install.ts";
 import type { SshRunner } from "../src/ssh.ts";
 import { fail, fakeMidi, tempEnv, type ScriptReply } from "./helpers.ts";
 
 const DEVICES = "nvme/MPC Documents/Devices";
 const OURS = `${DEVICES}/mpc-mate`;
-const STAGING = "tmp/mpc-mate-deploy";
+const STAGING = "tmp/mpc-mate-install";
 // with a byte that is no UTF-8, to see that the file goes over unchanged
 const LUA = Buffer.concat([
   Buffer.from('local BUILD_ID = "b1d2c3e4"\nprint("[mpc-mate] hello")\n-- '),
@@ -63,7 +63,7 @@ function device(
     openError?: { kind: "noCable" };
   } = {},
 ): FakeDevice {
-  const root = mkdtempSync(join(tmpdir(), "mpc-mate-deploy-"));
+  const root = mkdtempSync(join(tmpdir(), "mpc-mate-install-"));
   const bin = join(root, "bin");
   mkdirSync(bin);
   mkdirSync(join(root, "tmp"));
@@ -158,15 +158,15 @@ test("026: every answer word of the scripts is a success or has a message", () =
   assert.deepEqual([...words].sort(), [...successes, ...Object.keys(PROBLEMS)].sort());
 });
 
-test("037/D5: a first deploy copies both files unchanged, does not wait for a reload and says what to do once", async () => {
+test("037/D5: a first install copies both files unchanged, does not wait for a reload and says what to do once", async () => {
   const mpc = device();
   const file = built();
-  const r = await cli(mpc, "deploy", file);
+  const r = await cli(mpc, "install", file);
   assert.equal(r.stderr, "");
   assert.equal(r.code, 0);
   assert.equal(
     r.stdout,
-    `Copied hello to the MPC.\nInstalled for the first time. The app loads it at its next start: save the project, then mpc-mate script deploy ${file} --restart (or switch Unverified Controller Scripts off and on in Preferences). If a script was running before (after script remove), mpc-mate script reload is enough.\n`,
+    `Copied hello to the MPC.\nInstalled for the first time. The app loads it at its next start: save the project, then mpc-mate script install ${file} --restart (or switch Unverified Controller Scripts off and on in Preferences). If a script was running before (after script remove), mpc-mate script reload is enough.\n`,
   );
   assert.deepEqual(ls(mpc, OURS), ["hello.ini", "hello.lua"]);
   assert.deepEqual(readFileSync(join(mpc.root, OURS, "hello.lua")), LUA);
@@ -176,27 +176,27 @@ test("037/D5: a first deploy copies both files unchanged, does not wait for a re
 
 test("026/D2: a missing or wrong .ini is an error before the MPC is touched", async () => {
   const mpc = device();
-  const other = await cli(mpc, "deploy", built("hello", "other.lua"));
+  const other = await cli(mpc, "install", built("hello", "other.lua"));
   assert.equal(other.code, 1);
   assert.match(other.stderr, /hello\.ini:4: script must be hello\.lua/);
   const source = join(mkdtempSync(join(tmpdir(), "mpc-mate-built-")), "hello.lua");
-  assert.match((await cli(mpc, "deploy", source)).stderr, /hello\.lua: not found/);
+  assert.match((await cli(mpc, "install", source)).stderr, /hello\.lua: not found/);
   writeFileSync(source, LUA);
-  const unbuilt = await cli(mpc, "deploy", source);
+  const unbuilt = await cli(mpc, "install", source);
   assert.equal(unbuilt.code, 1);
-  assert.match(unbuilt.stderr, /hello\.ini: not found; run script build first/);
-  assert.match((await cli(mpc, "deploy", source.replace(".lua", ".ini"))).stderr, /must be the \.lua file/);
+  assert.match(unbuilt.stderr, /hello\.ini: not found; it belongs next to the \.lua file/);
+  assert.match((await cli(mpc, "install", source.replace(".lua", ".ini"))).stderr, /must be the \.lua file/);
   assert.deepEqual(mpc.calls, []);
 });
 
-test("026/D5, D6: deploy leaves only the new script, also over one with another name, and no other folder changes", async () => {
+test("026/D5, D6: install leaves only the new script, also over one with another name, and no other folder changes", async () => {
   const mpc = device();
   put(mpc, `${OURS}/old.lua`);
   put(mpc, `${OURS}/old.ini`);
   put(mpc, `${OURS}/notes/x.txt`);
   put(mpc, `${DEVICES}/Other Controller/a.lua`);
   put(mpc, `${STAGING}/stale.lua`);
-  assert.equal((await cli(mpc, "deploy", built())).code, 0);
+  assert.equal((await cli(mpc, "install", built())).code, 0);
   assert.deepEqual(ls(mpc, OURS), ["hello.ini", "hello.lua"]);
   assert.deepEqual(ls(mpc, `${DEVICES}/Other Controller`), ["a.lua"]);
 });
@@ -205,7 +205,7 @@ test("026/D6: a connection lost on the way leaves the old script as it was", asy
   for (const breakAt of [1, 2, 3, 4]) {
     const mpc = device({ breakAt });
     put(mpc, `${OURS}/old.lua`);
-    const r = await cli(mpc, "deploy", built());
+    const r = await cli(mpc, "install", built());
     assert.equal(r.code, 3, `call ${breakAt}`);
     assert.match(r.stderr, /not reachable/);
     assert.equal(r.stdout, "");
@@ -217,7 +217,7 @@ test("026/D6: a file that arrives incomplete is noticed and nothing is replaced"
   for (const cutFile of ["hello.lua", "hello.ini"]) {
     const mpc = device({ cutFile });
     put(mpc, `${OURS}/old.lua`);
-    const r = await cli(mpc, "deploy", built());
+    const r = await cli(mpc, "install", built());
     assert.equal(r.code, 1);
     assert.equal(r.stderr, "The copy on the MPC is damaged, nothing was changed. Try again.\n");
     assert.deepEqual(ls(mpc, OURS), ["old.lua"]);
@@ -227,7 +227,7 @@ test("026/D6: a file that arrives incomplete is noticed and nothing is replaced"
 test("026/D6: a drive that cannot be written leaves no script and says so", async () => {
   const mpc = device({ noCopy: true });
   put(mpc, `${OURS}/old.lua`);
-  const r = await cli(mpc, "deploy", built());
+  const r = await cli(mpc, "install", built());
   assert.equal(r.code, 1);
   assert.equal(r.stderr, "The script could not be written to the drive of the MPC. No script is installed now.\n");
   assert.equal(ls(mpc, OURS), undefined);
@@ -246,14 +246,14 @@ test("026: a script for the MPC that is cut off on its way does nothing", async 
 });
 
 test("026: no MPC Documents folder is an error of its own", async () => {
-  const r = await cli(device({ documents: false }), "deploy", built());
+  const r = await cli(device({ documents: false }), "install", built());
   assert.equal(r.code, 1);
   assert.equal(r.stderr, 'No "MPC Documents" folder on the internal drive of the MPC.\n');
 });
 
-test("026/D4, 035: deploy --restart shows the `ready` of the new script, over MIDI", async () => {
+test("026/D4, 035: install --restart shows the `ready` of the new script, over MIDI", async () => {
   const mpc = device({ ready: ["ready 4 b1d2c3e4"] });
-  const r = await cli(mpc, "deploy", built(), "--restart");
+  const r = await cli(mpc, "install", built(), "--restart");
   assert.equal(r.stderr, "");
   assert.equal(
     r.stdout,
@@ -270,14 +270,14 @@ test("026/D4, 035: deploy --restart shows the `ready` of the new script, over MI
 
 test("035: --restart reads no journal: the calls to the MPC are the copy and the restart", async () => {
   const mpc = device({ ready: ["ready 4 b1d2c3e4"] });
-  await cli(mpc, "deploy", built(), "--restart");
+  await cli(mpc, "install", built(), "--restart");
   assert.ok(mpc.calls.every((c) => !c.includes("journalctl")));
   assert.equal(mpc.midi.requests.length, 0, "the ready comes on its own, nothing is asked");
 });
 
-test("035/D1: deploy --restart without the cable changes nothing on the MPC and says so at once", async () => {
+test("035/D1: install --restart without the cable changes nothing on the MPC and says so at once", async () => {
   const mpc = device({ openError: { kind: "noCable" } });
-  const r = await cli(mpc, "deploy", built(), "--restart");
+  const r = await cli(mpc, "install", built(), "--restart");
   assert.equal(r.code, 3);
   assert.match(r.stderr, /No USB MIDI connection to the MPC/);
   assert.equal(r.stdout, "", "nothing was copied");
@@ -288,7 +288,7 @@ test("035/D1: deploy --restart without the cable changes nothing on the MPC and 
 
 test("035: --restart drains the port after the copy and right before the restart", async () => {
   const mpc = device({ ready: ["ready 4 b1d2c3e4"] });
-  await cli(mpc, "deploy", built(), "--restart");
+  await cli(mpc, "install", built(), "--restart");
   assert.equal(mpc.midi.state.drained, 1);
   // prepare, the two files, install; then the drain; then the restart and the look afterwards
   assert.deepEqual(
@@ -302,7 +302,7 @@ test("035: the wait after `ready` is made here, so the SSH call for the look is 
   const deps = { run: mpc.run, midi: mpc.midi.midi, now: () => new Date(), env: tempEnv({}, { sshSeconds: 1 }) };
   const sleeps: number[] = [];
   const code = await runCli(
-    ["script", "deploy", built(), "--restart"],
+    ["script", "install", built(), "--restart"],
     { ...deps, sleep: async (ms) => void sleeps.push(ms) },
     {
       stdout: () => {},
@@ -316,40 +316,40 @@ test("035: the wait after `ready` is made here, so the SSH call for the look is 
 
 test("035: only the `ready` of the script that was built counts; others are waited through", async () => {
   const mpc = device({ ready: ["ready 4 someone-else", "ready 4 b1d2c3e4"] });
-  const r = await cli(mpc, "deploy", built(), "--restart");
+  const r = await cli(mpc, "install", built(), "--restart");
   assert.equal(r.code, 0);
   assert.equal(r.stdout.split("\n")[1], "Loaded: [mpc-mate] script 4 ready b1d2c3e4");
-  const other = await cli(device({ ready: ["ready 4 someone-else"] }), "deploy", built(), "--restart");
+  const other = await cli(device({ ready: ["ready 4 someone-else"] }), "install", built(), "--restart");
   assert.equal(other.code, 1, "the wrong script said ready, the right one never did");
   assert.match(
     other.stderr,
     /^The script that runs \(someone-else\) is not the one that was copied \(b1d2c3e4\)\. Look at the journal/,
   );
-  const none = await cli(device({ ready: [] }), "deploy", built(), "--restart");
+  const none = await cli(device({ ready: [] }), "install", built(), "--restart");
   assert.match(none.stderr, /did not say ready over USB MIDI/, "no ready at all stays as it was");
 });
 
 test("026, 035: after `ready` the app must still be the same start; else it stopped again", async () => {
   const stable = device({ ready: ["ready 4 b1d2c3e4"] });
-  assert.equal((await cli(stable, "deploy", built(), "--restart")).code, 0);
+  assert.equal((await cli(stable, "install", built(), "--restart")).code, 0);
   assert.deepEqual(stable.calls.slice(-1), ["sh"], "one more look after ready");
   const crashed = device({ ready: ["ready 4 b1d2c3e4"], crashed: true });
-  const r = await cli(crashed, "deploy", built(), "--restart");
+  const r = await cli(crashed, "install", built(), "--restart");
   assert.equal(r.code, 1);
   assert.match(r.stderr, /stopped again after the restart.*\nTake the script off again/);
   const down = device({ ready: ["ready 4 b1d2c3e4"], active: false });
-  assert.match((await cli(down, "deploy", built(), "--restart")).stderr, /stopped again after the restart/);
+  assert.match((await cli(down, "install", built(), "--restart")).stderr, /stopped again after the restart/);
 });
 
 test("026/D4: a script that does not load is an error", async () => {
-  const r = await cli(device({ ready: [] }), "deploy", built(), "--restart");
+  const r = await cli(device({ ready: [] }), "install", built(), "--restart");
   assert.equal(r.code, 1);
   assert.match(r.stdout, /^Copied hello/);
   assert.match(r.stderr, /did not say ready over USB MIDI.*Enable Enhancements/);
 });
 
 test("026: an app that does not come back is an error, with the way to take the script off", async () => {
-  const r = await cli(device({ active: false }), "deploy", built(), "--restart");
+  const r = await cli(device({ active: false }), "install", built(), "--restart");
   assert.equal(r.code, 1);
   assert.match(
     r.stderr,
@@ -397,7 +397,7 @@ test("026/D3: remove --restart restarts and waits for the app", async () => {
 test("037/D5: --no-reload only copies, and says how to load the new script", async () => {
   const mpc = device();
   put(mpc, `${OURS}/mpcmate.lua`, "old");
-  const r = await cli(mpc, "deploy", built(), "--no-reload");
+  const r = await cli(mpc, "install", built(), "--no-reload");
   assert.equal(r.code, 0);
   assert.equal(
     r.stdout,
@@ -423,6 +423,7 @@ test("037/D4: every failed reload has a text of its own", () => {
   assert.match(texts[4]!, /older than version 4.*Enable Enhancements/);
   assert.match(texts[5]!, /renamed by a firmware update/);
   assert.match(texts[6]!, /switch it on in Preferences/);
+  for (const i of [2, 3, 4]) assert.match(texts[i]!, /mpc-mate script install <file> --restart/);
   for (const t of texts) assert.doesNotMatch(t, /salt/i);
 });
 
@@ -430,8 +431,8 @@ test("037/D1: no text of the failures asks about the salt", () => {
   for (const text of Object.values(PROBLEMS)) assert.doesNotMatch(text, /salt/i);
 });
 
-test("037/D3: reload --help and deploy --help name the side effect on other scripts", async () => {
-  for (const command of ["reload", "deploy"]) {
+test("037/D3: reload --help and install --help name the side effect on other scripts", async () => {
+  for (const command of ["reload", "install"]) {
     const r = await cli(device(), command, "--help");
     assert.match(r.stdout, /every unsigned script on the MPC/, command);
   }
@@ -465,9 +466,9 @@ function stub(
   };
 }
 
-test("037/D5, D7: deploy of a running script pings, copies, reloads, compares the identifier and counts the others", async () => {
+test("037/D5, D7: install of a running script pings, copies, reloads, compares the identifier and counts the others", async () => {
   const d = stub({ others: 2 });
-  const out = await deployScript(d.channel, DEFAULT_CONFIG, readBuiltScript(built()));
+  const out = await installAndReload(d.channel, DEFAULT_CONFIG, readBuiltScript(built()));
   assert.deepEqual(out, { kind: "reloaded", version: 4, buildId: "b1d2c3e4", others: 2 });
   assert.deepEqual(d.order(), ["ping", "reload"]);
   assert.deepEqual(d.calls, ["prepare", "copy", "copy", "copy", "others"]);
@@ -478,27 +479,27 @@ test("037/D5, D7: deploy of a running script pings, copies, reloads, compares th
 test("037/D7: a script that runs another text than the one copied is an error", async () => {
   const d = stub({ ready: ["ready 4 00000000"] });
   await assert.rejects(
-    deployScript(d.channel, DEFAULT_CONFIG, readBuiltScript(built())),
+    installAndReload(d.channel, DEFAULT_CONFIG, readBuiltScript(built())),
     /not the one that was copied \(b1d2c3e4\)/,
   );
 });
 
 test("037/D5, Q4: an old script, none installed and none running are told apart, and only the first reloads", async () => {
   const old = stub({ reload: "refused outdated" });
-  assert.deepEqual(await deployScript(old.channel, DEFAULT_CONFIG, readBuiltScript(built())), {
+  assert.deepEqual(await installAndReload(old.channel, DEFAULT_CONFIG, readBuiltScript(built())), {
     kind: "copied",
     why: "reload",
     result: { kind: "refused", reason: "script is outdated" },
   });
   // no answer to the ping, and no script file before the copy
   const none = stub({ ping: { reply: "none" }, installed: false });
-  assert.deepEqual(await deployScript(none.channel, DEFAULT_CONFIG, readBuiltScript(built())), {
+  assert.deepEqual(await installAndReload(none.channel, DEFAULT_CONFIG, readBuiltScript(built())), {
     kind: "copied",
     why: "not-installed",
   });
   // no answer, with a script file there: the app does not run it (or it is older than version 4)
   const silent = stub({ ping: { reply: "none" } });
-  assert.deepEqual(await deployScript(silent.channel, DEFAULT_CONFIG, readBuiltScript(built())), {
+  assert.deepEqual(await installAndReload(silent.channel, DEFAULT_CONFIG, readBuiltScript(built())), {
     kind: "copied",
     why: "not-running",
   });
@@ -508,7 +509,7 @@ test("037/D5, Q4: an old script, none installed and none running are told apart,
 
 test("037/D5: --no-reload does not even open the port", async () => {
   const d = stub();
-  assert.deepEqual(await deployScript(d.channel, DEFAULT_CONFIG, readBuiltScript(built()), { reload: false }), {
+  assert.deepEqual(await installAndReload(d.channel, DEFAULT_CONFIG, readBuiltScript(built()), { reload: false }), {
     kind: "copied",
     why: "no-reload",
   });
@@ -516,7 +517,7 @@ test("037/D5: --no-reload does not even open the port", async () => {
   assert.deepEqual(d.order(), []);
 });
 
-test("037/D4: cli: script reload prints the ready line and the note; a failure exits 1; deploy exits 1 when the reload failed", async () => {
+test("037/D4: cli: script reload prints the ready line and the note; a failure exits 1; install exits 1 when the reload failed", async () => {
   const ok = await cli(stub({ others: 1 }).device, "reload");
   assert.equal(ok.code, 0);
   assert.equal(
@@ -528,20 +529,20 @@ test("037/D4: cli: script reload prints the ready line and the note; a failure e
   const none = await cli(stub({ ready: [] }).device, "reload");
   assert.equal(none.code, 1);
   assert.match(none.stderr, /did not report within 30 seconds/);
-  const deployed = await cli(stub({ ready: [] }).device, "deploy", built());
-  assert.equal(deployed.code, 1);
-  assert.match(deployed.stdout, /^Copied hello to the MPC\./);
-  assert.match(deployed.stderr, /did not report within 30 seconds/);
-  const busy = await cli(stub({ reload: "refused playing" }).device, "deploy", built());
-  assert.equal(busy.code, 0, "a busy MPC is no failure of the deploy");
+  const installed = await cli(stub({ ready: [] }).device, "install", built());
+  assert.equal(installed.code, 1);
+  assert.match(installed.stdout, /^Copied hello to the MPC\./);
+  assert.match(installed.stderr, /did not report within 30 seconds/);
+  const busy = await cli(stub({ reload: "refused playing" }).device, "install", built());
+  assert.equal(busy.code, 0, "a busy MPC is no failure of the install");
   assert.match(busy.stdout, /Not reloaded: MPC is playing/);
   const failed = await cli(stub({ ready: ["reload failed second"] }).device, "reload");
   assert.equal(failed.code, 1);
   assert.match(failed.stderr, /could not switch the setting/);
 });
 
-test("035/D1: reload and deploy without the cable name it and change nothing", async () => {
-  for (const argv of [["reload"], ["deploy", built()]]) {
+test("035/D1: reload and install without the cable name it and change nothing", async () => {
+  for (const argv of [["reload"], ["install", built()]]) {
     const mpc = device({ openError: { kind: "noCable" } });
     const r = await cli(mpc, ...argv);
     assert.equal(r.code, 3, argv[0]);
@@ -550,10 +551,10 @@ test("035/D1: reload and deploy without the cable name it and change nothing", a
   }
 });
 
-test("037/D2: a built script without its BUILD_ID line is refused by deploy", () => {
+test("037/D2: a built script without its BUILD_ID line is refused by install", () => {
   const file = built();
   writeFileSync(file, "print(1)\n");
-  assert.throws(() => readBuiltScript(file), /was not made by script build/);
+  assert.throws(() => readBuiltScript(file), /is not a built script/);
 });
 
 test("037/D3: otherScripts counts the folders of other scripts, also with a space in the path", async () => {

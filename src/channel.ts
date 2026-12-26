@@ -22,7 +22,7 @@ export interface ChannelDeps {
 /** Where the copy lies on the MPC, and the file that says which project is open. */
 export interface ChannelRoots {
   currentProject: string;
-  /** Where the script saves the copy, on the SSD and not in memory; the folder is made by `script deploy`. */
+  /** Where the script saves the copy, on the SSD and not in memory; the folder is made by `script install`. */
   copy: string;
 }
 export const CHANNEL_ROOTS: ChannelRoots = {

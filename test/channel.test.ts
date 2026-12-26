@@ -36,7 +36,7 @@ import {
 const NOW = new Date(1_700_000_000_000);
 const xpj = makeXpj();
 
-/** What a deploy leaves on the MPC, and what the script saved. */
+/** What an install leaves on the MPC, and what the script saved. */
 function fakeSsh(stream: Buffer = copyStream(xpj, 1_700_000_000, 100)) {
   const calls: string[] = [];
   const run: SshRunner = async (_args, { input }) => {

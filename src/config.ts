@@ -15,7 +15,7 @@ export interface Config {
   answerSeconds: number;
   /** The answer of the script to `save`. */
   saveSeconds: number;
-  /** `ready` of the new script after `reload` and `deploy --restart`. */
+  /** `ready` of the new script after `reload` and `script install --restart`. */
   reloadSeconds: number;
   /** Every SSH call as a whole. */
   sshSeconds: number;
