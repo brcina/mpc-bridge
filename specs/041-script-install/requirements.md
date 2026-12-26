@@ -28,14 +28,21 @@ Decisions, with reasons: [decisions.md](decisions.md).
 
 ## Acceptance criteria
 
-- [ ] D1: `script install <file>` does what `script deploy <file>` did, with `--no-reload` and `--restart` (tests of 026, 035
+- [x] D1: `script install <file>` does what `script deploy <file>` did, with `--no-reload` and `--restart` (tests of 026, 035
       and 037 under the new name).
-- [ ] D1, D2: `script deploy` and `script build` are refused as unknown commands (test).
-- [ ] D2: `npm run build-script` writes the pair and prints the identifier; a problem ends with exit code 1 (test).
-- [ ] D3: `npm run install-script` installs the version just built, and nothing when the build fails.
-- [ ] D4: no message, help text or current document names `script deploy` or `script build`; messages that say how to install
+- [x] D1, D2: `script deploy` and `script build` are refused as unknown commands (test).
+- [x] D2: `npm run build-script` writes the pair and prints the identifier; a problem ends with exit code 1 (test).
+- [x] D3: `npm run install-script` installs the version just built, and nothing when the build fails.
+- [x] D4: no message, help text or current document names `script deploy` or `script build`; messages that say how to install
       name the file (test for the messages).
 
 ## Outcome
 
-_After the build: findings, deviations._
+Manual test on 2026-12-26 (MPC Live III): every step passed. Build and install in one step, and installing the finished file,
+both reloaded the script with the identifier just built; the open project stayed open, its state was the same before and
+after. The old commands are refused. In a first run the dialog "New Project" was open: the files were copied and the reload
+was refused with the reason, as intended.
+
+- Not tried on the device: `--restart` (unchanged code, covered by the tests), and `install-script` after a failed build
+  (the build ends with exit code 1 in the test, `&&` does the rest).
+- The hint of the assistant for a missing script still names no command (004/D5).
