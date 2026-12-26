@@ -21,7 +21,7 @@ const NO_COPY_HELP: Record<NoCopy, { cli: string; mcp: string }> = {
     mcp: "The dialog or menu on the MPC must be closed first.",
   },
   "script not installed": {
-    cli: 'Install the script (README, "The script on the MPC"),',
+    cli: "Install the script with: mpc-mate script install <file> --restart,",
     mcp: "The script must be installed on the MPC first.",
   },
   "script does not answer": {

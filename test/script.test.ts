@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runCli } from "../src/cli.ts";
+import { describeRefusal } from "../src/messages.ts";
 import { checkIni, ScriptError } from "../src/script.ts";
 import { buildScript, type SyntaxCheck } from "../tools/script/build.ts";
 
@@ -248,13 +249,13 @@ test("025/D2, D4: build: a BOM in the template or the source is refused, not dro
 });
 
 /** Runs `npm run build-script` in a folder that looks like the repo. */
-function buildCommand(lua: string | undefined) {
+function buildCommand(lua: string | undefined, env = process.env) {
   const dir = mkdtempSync(join(tmpdir(), "mpc-mate-script-"));
   mkdirSync(join(dir, "src", "mpc"), { recursive: true });
   if (lua !== undefined) writeFileSync(join(dir, "src", "mpc", "mpcmate.lua"), lua);
   writeFileSync(join(dir, "src", "mpc", "mpcmate.ini.in"), INI.replace("hello.lua", "mpcmate.lua"));
   const tool = fileURLToPath(new URL("../tools/build-script.ts", import.meta.url));
-  return { dir, ...spawnSync(process.execPath, [tool], { cwd: dir, encoding: "utf8" }) };
+  return { dir, ...spawnSync(process.execPath, [tool], { cwd: dir, encoding: "utf8", env }) };
 }
 
 test("041/D2: build-script writes the pair into build/ and prints the identifier", () => {
@@ -272,6 +273,12 @@ test("041/D2: build-script ends with exit code 1 and the reason, and writes noth
   assert.equal(existsSync(join(r.dir, "build")), false);
 });
 
+test("025/Q2: build-script without a Lua compiler warns on stderr and still builds", () => {
+  const r = buildCommand(LUA, { PATH: mkdtempSync(join(tmpdir(), "mpc-mate-empty-")) });
+  assert.equal(r.status, 0);
+  assert.match(r.stderr, /syntax was not checked/);
+});
+
 test("041/D1, D2: script deploy and script build are unknown commands", async () => {
   for (const old of ["deploy", "build"]) {
     let stderr = "";
@@ -286,6 +293,11 @@ test("041/D1, D2: script deploy and script build are unknown commands", async ()
     assert.equal(code, 2);
     assert.match(stderr, new RegExp(`unknown command '${old}'`));
   }
+});
+
+test("041/D4: the help for a missing, silent or outdated script names the command with its file", () => {
+  for (const reason of ["script not installed", "script does not answer", "script is outdated"] as const)
+    assert.match(describeRefusal({ code: "state", reason }, "cli"), /mpc-mate script install <file> --restart/);
 });
 
 test("041/D4: every text of the tool that names script install names the file", () => {

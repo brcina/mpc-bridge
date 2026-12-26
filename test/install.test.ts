@@ -423,6 +423,7 @@ test("037/D4: every failed reload has a text of its own", () => {
   assert.match(texts[4]!, /older than version 4.*Enable Enhancements/);
   assert.match(texts[5]!, /renamed by a firmware update/);
   assert.match(texts[6]!, /switch it on in Preferences/);
+  for (const i of [2, 3, 4]) assert.match(texts[i]!, /mpc-mate script install <file> --restart/);
   for (const t of texts) assert.doesNotMatch(t, /salt/i);
 });
 

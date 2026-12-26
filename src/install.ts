@@ -244,7 +244,7 @@ export async function reloadScript(
 export function reloadProblem(result: Exclude<ReloadResult, { kind: "reloaded" }>, config: Config): string {
   if (result.kind === "refused") {
     if (result.reason === "script is outdated") {
-      return "The script on the MPC is of an older version and does not know reload. Switch Unverified Controller Scripts off and on once in Preferences, or use --restart. After that the script reloads by itself.";
+      return "The script on the MPC is of an older version and does not know reload. Switch Unverified Controller Scripts off and on once in Preferences, or use mpc-mate script install <file> --restart (closes the open project). After that the script reloads by itself.";
     }
     return `Not reloaded: ${result.reason}. Run mpc-mate script reload when the MPC is quiet (the installed files are in place).`;
   }
@@ -252,7 +252,7 @@ export function reloadProblem(result: Exclude<ReloadResult, { kind: "reloaded" }
     case "script not installed":
       return "There is no script of mpc-mate on the MPC. Install it once with: mpc-mate script install <file> --restart";
     case "script does not answer":
-      return "The script does not answer over USB MIDI: the app has not loaded it, or it is older than version 4. Check that the USB cable is plugged in and that Enable Enhancements and Unverified Controller Scripts are on, then switch Unverified Controller Scripts off and on once in Preferences, or use --restart.";
+      return "The script does not answer over USB MIDI: the app has not loaded it, or it is older than version 4. Check that the USB cable is plugged in and that Enable Enhancements and Unverified Controller Scripts are on, then switch Unverified Controller Scripts off and on once in Preferences, or use mpc-mate script install <file> --restart (closes the open project).";
     case "no ready":
       return `The script said it reloads but the new one did not report within ${config.reloadSeconds} seconds. Look at the journal (journalctl -u acvs). The setting key may have been renamed by a firmware update. Check that Enable Enhancements and Unverified Controller Scripts are on, and that input= and output= of the .ini name USB MIDI Port 1.`;
     case "reload failed":
