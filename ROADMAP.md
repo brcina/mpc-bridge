@@ -29,11 +29,11 @@ error from it in the conversation tests of 024); v2 comes first (2026-12-11).
 - [x] [007 Message channel laptop → Lua script](specs/007-message-channel-to-script/) · Done (2026-12-20, PR #21)
 - [x] [008 Write notes into clips](specs/008-write-notes/) · Done (2026-12-20, PR #22)
 - [x] [009 Current state via Lua (v3)](specs/009-live-state/) · Done (2026-12-20, PR #24)
-- [ ] 🚧 [041 `script install` instead of `script deploy`](specs/041-script-install/) · Review (2026-12-26)
+- [x] [041 `script install` instead of `script deploy`](specs/041-script-install/) · Done (2026-12-26, PR #26)
 - [ ] [031 Load test: our changes do not disturb the MPC](specs/031-load-test/) · Idea (2026-12-12)
 - [x] [032 Read the signing salt from the MPC with a command](specs/032-read-salt/) · Closed, replaced by 037 (2026-12-20)
 - [x] [037 Scripts without signing, with a reload command](specs/037-scripts-without-signing/) · Done (2026-12-20, PR #23)
-- [ ] [040 Research: open questions about the Lua API](specs/040-lua-api-probe/) · Idea, challenged (research, 2026-12-25, user): Q1, Q2, Q4 with the device test of 041, Q6 parked
+- [ ] [040 Research: open questions about the Lua API](specs/040-lua-api-probe/) · Idea, challenged (research, 2026-12-25, user): Q1, Q2, Q4 in the next device session, Q6 parked
 - [ ] [033 Copy without samples](specs/033-copy-without-samples/) · Idea (2026-12-20)
 
 ## Later

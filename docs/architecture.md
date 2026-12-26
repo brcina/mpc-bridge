@@ -50,19 +50,22 @@ flowchart LR
 
 The CLI and the MCP server are two entrances to the same functions.
 
-| CLI                        | MCP tool                       | USB MIDI (command to the script) | SSH (files)                   | Changes the MPC           |
-| -------------------------- | ------------------------------ | -------------------------------- | ----------------------------- | ------------------------- |
-| `overview`                 | `get_overview`                 | `state`, then `save`             | find projects, fetch the copy | no                        |
-| `sequence`, `material`     | `get_sequence`, `get_material` | `ping`, then `save`              | find projects, fetch the copy | no                        |
-| the same with a project    | –                              | –                                | find projects, fetch the file | no                        |
-| `state`                    | `get_current_state`            | `state`                          | –                             | no                        |
-| `write`                    | `write_clip`                   | `write`                          | –                             | new clip in an empty slot |
-| `take-back`                | `take_back_clip`               | `takeback`                       | –                             | removes that clip         |
-| `ping`                     | –                              | `ping`                           | –                             | no                        |
-| `script install`           | –                              | `ping`, then `reload`            | copy the script               | installs, loads it again  |
-| `script install --restart` | –                              | waits for `ready`                | copy the script, restart      | closes the open project   |
-| `script reload`            | –                              | `reload`                         | look for other scripts        | loads the script again    |
-| `script remove`            | –                              | –                                | delete the script             | removes it                |
+| CLI                        | MCP tool                       | USB MIDI (command to the script) | SSH (files)                   | Changes the MPC                     |
+| -------------------------- | ------------------------------ | -------------------------------- | ----------------------------- | ----------------------------------- |
+| `list`                     | –                              | –                                | find projects                 | no                                  |
+| `overview`                 | `get_overview`                 | `state`, then `save`             | find projects, fetch the copy | no                                  |
+| `sequence`, `material`     | `get_sequence`, `get_material` | `ping`, then `save`              | find projects, fetch the copy | no                                  |
+| `fetch`                    | –                              | `ping`, then `save`              | find projects, fetch the copy | no                                  |
+| the same with a project    | –                              | –                                | find projects, fetch the file | no                                  |
+| `state`                    | `get_current_state`            | `state`                          | –                             | no                                  |
+| `write`                    | `write_clip`                   | `write`                          | –                             | new clip in an empty slot           |
+| `take-back`                | `take_back_clip`               | `takeback`                       | –                             | removes that clip                   |
+| `ping`                     | –                              | `ping`                           | –                             | no                                  |
+| `script install`           | –                              | `ping`, then `reload`            | copy the script               | installs, loads it again            |
+| `script install --restart` | –                              | waits for `ready`                | copy the script, restart      | closes the open project             |
+| `script reload`            | –                              | `reload`                         | look for other scripts        | loads the script again              |
+| `script remove`            | –                              | –                                | delete the script             | removes it                          |
+| `script remove --restart`  | –                              | –                                | delete the script, restart    | removes it, closes the open project |
 
 With a copy younger than `copyMaxAgeSeconds`, reading takes no new one: no `save` and no fetch. A project that is named but
 open on the MPC is read like the open one.
@@ -236,7 +239,7 @@ flowchart TB
   make -- works --> record["record the write,<br/>for takeback"]
   record --> sel["select again what<br/>the user had selected"]
   sel --> written["written"]
-  written -. "later: takeback" .-> same{"nothing else<br/>happened since?"}
+  written -- "later: takeback" --> same{"nothing else<br/>happened since?"}
   same -- yes --> undo["undo: slot empty again"]
   same -- no --> keep["refused, clip stays"]
 

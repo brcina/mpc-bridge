@@ -14,7 +14,7 @@ of the user (2026-12-25), from the question what `GetSampleMetadata` returns.
 A question gets in only when a feature, a follow-up or the user waits for the answer. Checked against the SDK and our own
 specs on 2026-12-25; the numbers stay, answered ones are listed below.
 
-Reading only, together with the device test of [041](../041-script-install/intent.md), where a script is installed anyway:
+Reading only, in the next device session (not done with the test of 041, 2026-12-26):
 
 - **Q1 Sample key live.** Which fields does `mpc.samples.GetSampleMetadata(name)` return, is the key among them, is it the
   same as in the project file, and does it change at once when the key is changed on the device? The user wants to know
