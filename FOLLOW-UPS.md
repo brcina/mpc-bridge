@@ -173,21 +173,6 @@ configured address and in the networks of the laptop, and names the address foun
 local shell script outside the repo does this today and is the template; it goes away once `ping` can do it. After 035,
 because `ping` goes over the cable there and SSH becomes a check of its own.
 
-### `script deploy` builds the script itself, `script build` leaves the CLI
-
-Asked in the review of 035 (user, 2026-12-25): building is a step of the development, not something a user of the tool
-should see. `script build` is from 025, when scripts were signed and there was no `deploy`; today there is one script,
-ours. Proposal, as a small spec right after 035 is merged:
-
-- `script deploy` takes no file: it builds `src/mpc/mpcmate.lua` itself, with all checks and the identifier, and
-  installs it. `--restart` and `--no-reload` stay. An old build can no longer be installed by mistake.
-- `script build` and the `build/` folder go away; `buildScript` in `src/script.ts` stays as a function.
-- This also repairs messages that name `mpc-mate script deploy --restart` without a file, which fails today.
-
-Lost: installing another script or an older version, as test 8 of 035 did with the script of protocol 3. An `npm run`
-command under `tools/` could do that, only once it is needed. Changes decisions 025/D1 and 026/D2. The follow-up
-"Test of the default build folder" is then settled.
-
 ### Overview of the open project with less SSH, or none
 
 Asked in the review of 035 (user, 2026-12-25): could `get_overview` run over USB MIDI alone? Not as far as known: the
@@ -215,7 +200,8 @@ misleads. Wanted:
 - `read` stays where a missing value is an answer: in `state` (the other values still arrive), in `busy` (in doubt nothing
   is done) and while rolling back (a second error must not stop the cleaning up).
 
-Together with the small spec for `script deploy` after 035. Afterwards repeat on the device: writing, refusals, take back.
+Open: does one track whose name cannot be read stop every write, or only a write whose track was not found (proposal)? A
+change of its own, not part of 041 (user, 2026-12-26). Afterwards repeat on the device: writing, refusals, take back.
 
 ### Smaller reviews: split a spec into parts that are reviewed one by one
 
@@ -239,7 +225,7 @@ stage an AI takes over. To know when a stage is ready, write down per part what 
 (ideas of the assistant, still open: hand over a stage when several parts in a row show nothing new; keep the user for
 the cut of the parts, for code that writes on the MPC, and for the merge).
 
-First try: the small spec after 035 (`script deploy`, reason of the MPC). Then change `CONTRIBUTING.md` (Review),
+First try: the next spec with more than one part; 041 is a single part. Then change `CONTRIBUTING.md` (Review),
 `docs/workflow.md` and the template of `design.md`.
 
 ### Log of the process, as a basis for automating steps
